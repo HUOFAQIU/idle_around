@@ -5,6 +5,7 @@ signal died(unit: BattleUnit)
 signal moved(unit: BattleUnit, from_cell: Vector2i, to_cell: Vector2i)
 
 enum Team { PLAYER, ENEMY }
+enum AnimState { IDLE, MOVE, LANDING }
 
 const SUPPRESS_STATE_LOG_TAG : StringName = &"Data.SuppressStateLog"
 const PLAYER_STATS_SCRIPT: GDScript = preload("res://godot_gas/attributes/player_stats_attribute_set.gd")
@@ -44,6 +45,9 @@ var anim_phase: float = 0.0
 var swing: float = 0.0
 var flash: float = 0.0
 var is_moving: bool = false
+var move_blend: float = 0.0
+var anim_state: int = AnimState.IDLE
+var hop_move_sync: bool = false
 var batch_key: String = ""
 var visual_scale: float = 1.0
 var hit_height: float = 0.6
@@ -219,6 +223,7 @@ func cache_monster_visuals(data: MonsterData) -> void:
 	debris_color = data.debris_color
 	if data.anim_config != null:
 		move_phase_scale = data.anim_config.move_phase_scale
+		hop_move_sync = data.anim_config.hop_move_sync
 		attack_anim_speed = data.anim_config.attack_speed
 		flash_decay = data.anim_config.flash_decay
 
@@ -389,6 +394,8 @@ func recycle_to_pool() -> void:
 	swing = 0.0
 	flash = 0.0
 	is_moving = false
+	move_blend = 0.0
+	anim_state = AnimState.IDLE
 	ground_y_dirty = true
 	_active_effect_count = 0
 	_souls_loaded = false

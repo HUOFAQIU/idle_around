@@ -279,11 +279,15 @@ func _step_session_visuals(dt: float) -> void:
 		rt.refresh_from_ability()
 	var p := _session.battle.player
 	if p != null and not p.is_dead:
-		p.flash = maxf(0.0, p.flash - dt * 5.0)
-		p.swing = maxf(0.0, p.swing - dt * 2.15)
+		if not _paused:
+			p.flash = maxf(0.0, p.flash - dt * 5.0)
+			p.swing = maxf(0.0, p.swing - dt * 2.15)
+			p.anim_phase = fposmod(p.anim_phase + dt * 2.8, TAU)
 		soldier_yaw = p.yaw
 		soldier_swing = p.swing
 		soldier_flash = p.flash
+	if _paused:
+		return
 	for u in _session.battle.enemies:
 		if u == null or u.is_dead:
 			continue
@@ -291,6 +295,7 @@ func _step_session_visuals(dt: float) -> void:
 			u.flash = maxf(0.0, u.flash - dt * u.flash_decay)
 		if u.swing > 0.0:
 			u.swing = maxf(0.0, u.swing - dt * u.attack_anim_speed)
+		_step_unit_locomotion_anim(u, dt)
 
 
 func _render_session_units() -> void:
@@ -298,7 +303,7 @@ func _render_session_units() -> void:
 	if _is_session_mode() and _session.battle != null:
 		var p := _session.battle.player
 		if p != null and not p.is_dead:
-			_renderer.push_unit("soldier", _logic_to_3d(p.position), p.yaw, 1.18, 0.0, p.swing, p.flash, 0.0)
+			_renderer.push_unit("soldier", _logic_to_3d(p.position), p.yaw, 1.18, p.anim_phase, p.swing, p.flash, 0.0)
 		for u in _session.battle.enemies:
 			if u == null or u.is_dead:
 				continue
@@ -314,7 +319,7 @@ func _render_session_units() -> void:
 				u.anim_phase,
 				u.swing,
 				u.flash,
-				1.0 if u.is_moving else 0.0
+				u.move_blend
 			)
 	_renderer.flush()
 
@@ -326,3 +331,33 @@ func _ensure_monster_batch(data: MonsterData) -> String:
 			_renderer.register_batch(key, data.mesh_3d, BATCH_CAP, data.anim_config)
 		return key
 	return ""
+
+
+func _step_unit_locomotion_anim(u: BattleUnit, dt: float) -> void:
+	if u.is_moving:
+		u.anim_state = BattleUnit.AnimState.MOVE
+		u.move_blend = minf(1.0, u.move_blend + dt * 7.0)
+		return
+	if u.anim_state == BattleUnit.AnimState.MOVE:
+		u.anim_state = BattleUnit.AnimState.LANDING if u.hop_move_sync else BattleUnit.AnimState.IDLE
+	if u.anim_state == BattleUnit.AnimState.LANDING:
+		var mod_phase := fposmod(u.anim_phase, TAU)
+		if mod_phase <= 0.04 or mod_phase >= TAU - 0.04:
+			u.anim_phase = 0.0
+			u.anim_state = BattleUnit.AnimState.IDLE
+		else:
+			var step_rate := maxf(u.move_speed, 8.0) * 0.28 * u.move_phase_scale
+			var next_phase := mod_phase + dt * step_rate
+			if next_phase >= TAU:
+				u.anim_phase = 0.0
+				u.anim_state = BattleUnit.AnimState.IDLE
+			else:
+				u.anim_phase = next_phase
+				u.move_blend = 1.0
+				return
+	if u.move_blend > 0.0:
+		u.move_blend = maxf(0.0, u.move_blend - dt * 5.5)
+		if not u.hop_move_sync:
+			u.anim_phase = fposmod(u.anim_phase + dt * 3.0, TAU)
+	else:
+		u.anim_phase = fposmod(u.anim_phase + dt * 3.0, TAU)

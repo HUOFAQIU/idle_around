@@ -5,6 +5,8 @@ extends Resource
 @export_group("节奏（CPU）")
 ## 移动速度换算为动作相位的倍率
 @export_range(0.5, 10.0, 0.05) var move_phase_scale: float = 3.8
+## 跳跃同步位移（史莱姆类开启：腾空快、落地蓄力慢，停步时走完当前跳跃再落地）
+@export var hop_move_sync: bool = false
 ## 攻击动作播放速率（越大挥击/扑咬越快）
 @export_range(0.4, 6.0, 0.05) var attack_speed: float = 1.95
 ## 攻击伤害判定的归一化时机（0=起手，1=收招）

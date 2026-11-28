@@ -2,6 +2,7 @@ class_name BattleManager extends Node
 
 const MOVE_BUDGET_PER_FRAME : int = 200
 const TICK_END_PHYSICS_PRIORITY : int = 128
+const MOVE_RESUME_HYSTERESIS : float = 4.0
 
 var spawn_enemy: Callable = Callable()
 var recycle_enemy: Callable = Callable()
@@ -241,7 +242,8 @@ func _integrate_enemy_motion(
 	var distance := sqrt(d2) if d2 > 0.0001 else 0.0
 	if distance > 0.001:
 		unit.yaw = atan2(to_player.x, to_player.y)
-	if unit.is_unit_frozen() or distance <= unit.attack_range:
+	var stop_threshold := unit.attack_range if unit.is_moving else unit.attack_range + MOVE_RESUME_HYSTERESIS
+	if unit.is_unit_frozen() or distance <= stop_threshold:
 		unit.velocity = Vector2.ZERO
 		unit.is_moving = false
 		return
@@ -252,7 +254,10 @@ func _integrate_enemy_motion(
 	var dir := to_player / distance
 	var min_player_dist := unit.body_radius + player_r
 	var stop_dist := maxf(min_player_dist, unit.attack_range * 0.9)
-	var step_dist := minf(speed * delta, maxf(distance - stop_dist, 0.0))
+	var eff_speed := speed
+	if unit.hop_move_sync:
+		eff_speed = speed * (0.15 + 1.35 * absf(sin(unit.anim_phase * 0.5)))
+	var step_dist := minf(eff_speed * delta, maxf(distance - stop_dist, 0.0))
 	unit.velocity = dir * speed
 	unit.position += dir * step_dist + unit.cached_sep * delta
 	_clamp_unit_outside_player(unit, player_pos, min_player_dist, -dir)

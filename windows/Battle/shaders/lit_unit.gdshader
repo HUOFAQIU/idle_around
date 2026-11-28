@@ -37,7 +37,8 @@ void vertex() {
 	v_flash = INSTANCE_CUSTOM.b;
 	float mv_raw = INSTANCE_CUSTOM.a;
 	float cast_u = max(0.0, mv_raw - 2.0);
-	float mv = clamp(mv_raw > 1.5 ? 0.0 : mv_raw, 0.0, 1.0);
+	float mv_lin = clamp(mv_raw > 1.5 ? 0.0 : mv_raw, 0.0, 1.0);
+	float mv = mv_lin * mv_lin * (3.0 - 2.0 * mv_lin);
 	float idle_w = (1.0 - mv) * u_anim_move.z;
 
 	vec3 piv = CUSTOM0.xyz;
@@ -124,11 +125,11 @@ void vertex() {
 			v = rot_y(tp, atk_twist) + vec3(0.0, 0.56, atk_lunge * 0.38);
 			n = rot_y(n, atk_twist);
 		}
-		float breath = sin(TIME * 2.8 + phase) * 0.025 * idle_w;
+		float breath = sin(phase) * 0.025 * idle_w;
 		v.y += bob + (pid >= 2.5 ? breath : 0.0);
 	} else if (pid > 5.5 && pid < 6.5) {
 		// Wraith float & sway
-		float tw = TIME + phase * 0.35;
+		float tw = phase * 0.65;
 		v = rot_z(v, sin(tw * 1.3) * 0.06);
 		n = rot_z(n, sin(tw * 1.3) * 0.06);
 		v.y += sin(tw * 2.1) * 0.07;
@@ -145,22 +146,24 @@ void vertex() {
 			v = rot_x(v - piv, a) + piv;
 			n = rot_x(n, a);
 		}
-		v.y *= 1.0 + sin(TIME * 3.0 + phase) * 0.03 * idle_w;
+		v.y *= 1.0 + sin(phase) * 0.03 * idle_w;
 		v.y += bob + lng * 0.14;
 		v.z += lng * 0.28;
 	} else if (pid > 19.5 && pid < 20.5) {
 		// Slime / Bog Toad squash & hop
-		float hop = abs(sin(phase * 0.6)) * mv;
+		float hop_raw = abs(sin(phase * 0.5));
+		float hop = hop_raw * mv;
 		float lng = sin(clamp(swing, 0.0, 1.0) * 3.14159);
-		float idle_breath = sin(TIME * 3.6 + phase) * 0.065 * idle_w;
-		float sy = 1.0 + (hop - 0.35) * 0.34 * mv + idle_breath;
+		float hit_sq = sin(clamp(v_flash, 0.0, 1.0) * 3.14159) * 0.16;
+		float idle_breath = sin(phase) * 0.065 * idle_w;
+		float sy = 1.0 + (hop_raw - 0.35) * 0.34 * mv + idle_breath - hit_sq;
 		float sxz = 1.0 / sqrt(max(sy, 0.4));
 		v.x *= sxz;
 		v.z *= sxz;
 		v.y *= sy;
-		v.x += sin(TIME * 2.3 + phase) * 0.025 * v.y * idle_w;
-		v.y += hop * 0.28 + lng * 0.14;
-		v.z += lng * 0.22;
+		v.x += sin(phase * 0.5) * 0.022 * v.y * idle_w;
+		v.y += hop * 0.30 + lng * 0.14;
+		v.z += lng * 0.22 - hit_sq * 0.30;
 	} else if (pid >= 31.0 && pid <= 33.5) {
 		// Flyer (Bat, Gargoyle, Wisp)
 		float flap = sin(phase) * 0.78;
@@ -183,16 +186,16 @@ void vertex() {
 			v = rot_y(v - piv, -a) + piv;
 			n = rot_y(n, -a);
 		}
-		v.y *= 1.0 + sin(TIME * 3.2 + phase) * 0.03 * idle_w;
+		v.y *= 1.0 + sin(phase) * 0.03 * idle_w;
 		v.y += lng * 0.12;
 		v.z += lng * 0.24;
 	} else if (pid > 49.5 && pid < 50.5) {
 		// Serpent (Snake, Fu): S-curve slither + coiled head lunge driven by UnitAnimConfig
 		float hw = clamp(piv.y, 0.0, 1.0);
 		float slither = sin(phase * 1.15 - v.z * 4.2 * u_anim_move.y) * 0.085 * u_anim_move.x * mv;
-		float sway = sin(TIME * 2.6 + phase) * 0.035 * u_anim_move.z * hw;
+		float sway = sin(phase) * 0.035 * u_anim_move.z * hw * (1.0 - mv * 0.5);
 		v.x += slither + sway;
-		v.y += sin(TIME * 3.2 + phase) * 0.022 * u_anim_move.z * hw;
+		v.y += sin(phase * 1.2) * 0.022 * u_anim_move.z * hw;
 		if (swing > 0.01) {
 			v.z += atk_lunge * 1.65 * hw;
 			v.y += max(atk_lunge, 0.0) * 0.55 * hw;

@@ -16,3 +16,4 @@ attack_strike = 0.65
 attack_lunge = 1.0
 flash_color = Color(1, 0.9, 0.76, 1)
 flash_intensity = 0.6
+hop_move_sync = true

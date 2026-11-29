@@ -35,7 +35,7 @@
 | `State.Swift` / `State.Sluggish` | 单位级迅捷/迟缓的 `granted_tags`（`swift_unit.tres` / `sluggish_unit.tres`）；用 `PERCENT_ADD ±0.5` 修饰 `move_speed`，不影响魂灵充能 |
 | `Cue.Status.Freeze` | 单位冻结持久状态标签（由 3D 表现层监听） |
 | `Cue.Combat.ClawSlash` | 命中爪痕（`Battle3DBridge` → `BattleFxPool.spawn_claw_slash`）；由技能资源的 `hit_cue_tag` 触发，带方向 |
-| `Data.TriggerMagnitude` / `Data.SkillMagnitude` / `Data.CritMultiplier` / `Data.SuppressStateLog` | 触发数值 / 主动技能步骤数值 / 暴击倍率 / 批量日志抑制的 SetByCaller 键 |
+| `Data.SkillMagnitude` / `Data.CritMultiplier` / `Data.SuppressStateLog` | 动作数值 / 暴击倍率 / 批量日志抑制的 SetByCaller 键 |
 
 单位状态（迅捷/迟缓/冻结）的时长由施加来源决定：`SoulAction.resolve_duration()` > 0 时写入本次 `GameplayEffectSpec.duration`，否则用效果资源的默认 `duration`（三个单位状态默认 1 秒）；重复施加由 `REFRESH_DURATION` 按新时长重置。
 

@@ -374,14 +374,6 @@ static func get_monster_ids() -> Array[StringName]:
 	return ModLoader.get_monster_ids()
 
 
-static func get_monster_spawn_distances(id : StringName) -> Array[int]:
-	var monster := ModLoader.get_monster(id)
-	if monster == null:
-		push_warning("TestAPI：怪物不存在 %s" % id)
-		return []
-	return monster.spawn_distances.duplicate()
-
-
 static func _format_tooltip(
 	title : String, body : String, format : TooltipText.Format
 ) -> String:

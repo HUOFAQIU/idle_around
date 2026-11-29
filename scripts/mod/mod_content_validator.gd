@@ -111,12 +111,6 @@ func validate_monster_config(mod: ModInfo, monster: MonsterData) -> void:
 		_report_error.call(mod, "怪物 %s 的 health_per_level 必须大于 0：%s" % [monster.content_id, monster.health_per_level])
 	if monster.move_speed < 0.0:
 		_report_error.call(mod, "怪物 %s 的 move_speed 不能为负：%s" % [monster.content_id, monster.move_speed])
-	if monster.spawn_distances.is_empty():
-		_report_error.call(mod, "怪物 %s 的 spawn_distances 不能为空" % monster.content_id)
-	for distance in monster.spawn_distances:
-		if distance < 1:
-			_report_error.call(mod, "怪物 %s 的刷新距离必须 >= 1：%d" % [monster.content_id, distance])
-	if monster.mesh_3d == null:
 		_report_error.call(mod, "怪物 %s 缺少 mesh_3d" % monster.content_id)
 
 

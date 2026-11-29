@@ -267,10 +267,6 @@ static func get_monster_ids() -> Array[StringName]:
 	return INVENTORY.get_monster_ids()
 
 
-static func get_monster_spawn_distances(id : StringName) -> Array[int]:
-	return INVENTORY.get_monster_spawn_distances(id)
-
-
 static func get_map_ids() -> Array[StringName]:
 	return MAP.get_map_ids()
 

@@ -7,6 +7,9 @@ signal player_spawned(unit: BattleUnit)
 const REVIVE_DELAY: float = 3.0
 const MAP_RESTART_DELAY: float = 5.0
 const MAX_ENEMY_POOL: int = 512
+const MAX_ALIVE_ENEMIES: int = 240
+const DEFAULT_SPAWN_MIN_LOGIC: float = 96.0
+const DEFAULT_SPAWN_MAX_LOGIC: float = 128.0
 var units_root: Node
 var attach_observers: Callable = Callable()
 var loot_sink: Callable = Callable()
@@ -26,9 +29,6 @@ var _pending_spawns: Array[Dictionary] = []
 var _map_finished: bool = false
 var _manual_time: bool = false
 var _map_kills: Dictionary = {}
-var _test_monster_id: StringName = &""
-var _next_spawn_is_test: bool = false
-var _next_spawn_level: int = 1
 var _enemy_pool: Array[BattleUnit] = []
 
 
@@ -48,7 +48,6 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 	battle = BattleManager.new()
 	battle.name = "BattleManager"
 	add_child(battle)
-	battle.spawn_enemy = _spawn_enemy
 	battle.recycle_enemy = _recycle_enemy
 	battle.loot_sink = loot_sink
 	battle.setup()
@@ -71,7 +70,7 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 		battle.log_line("%s  HP %.0f" % [unit.unit_name, unit.health_attr.current_value], "white")
 	if _map_run != null:
 		_enqueue_spawns(_map_run.take_initial_spawns(battle.rng))
-	battle.spawn_one()
+	_drain_pending_spawns()
 	battle_started.emit(battle)
 
 
@@ -97,8 +96,6 @@ func stop() -> void:
 	_pending_spawns.clear()
 	_map_finished = false
 	_map_kills.clear()
-	_test_monster_id = &""
-	_next_spawn_is_test = false
 	battle_ended.emit()
 
 
@@ -107,13 +104,7 @@ func spawn_monster_for_test(monster_id: StringName) -> bool:
 		return false
 	if ModLoader.get_monster(monster_id) == null:
 		return false
-	var before := battle.units.size()
-	_test_monster_id = monster_id
-	battle.spawn_one()
-	if battle.units.size() > before:
-		return true
-	_test_monster_id = &""
-	return false
+	return _spawn_enemy({"monster_id": monster_id, "level": 1, "is_test": true})
 
 
 func set_manual_time(enabled: bool) -> bool:
@@ -215,8 +206,7 @@ func advance(delta: float) -> void:
 	if battle == null or not battle.is_running or _map_run == null or _map_finished:
 		return
 	_enqueue_spawns(_map_run.advance(delta, battle.rng))
-	while not _pending_spawns.is_empty():
-		battle.spawn_one()
+	_drain_pending_spawns()
 	_check_map_finished()
 
 
@@ -254,16 +244,25 @@ func _spawn_player() -> BattleUnit:
 	return unit
 
 
-func _spawn_enemy() -> void:
-	var monster := _take_next_monster()
-	if monster == null:
+func _drain_pending_spawns() -> void:
+	if battle == null:
 		return
-	var is_test := _next_spawn_is_test
+	while not _pending_spawns.is_empty() and battle.enemy_count() < MAX_ALIVE_ENEMIES:
+		var req: Dictionary = _pending_spawns.pop_front()
+		_spawn_enemy(req)
+
+
+func _spawn_enemy(req: Dictionary) -> bool:
+	var monster_id: StringName = req.get("monster_id", &"")
+	var monster := ModLoader.get_monster(monster_id)
+	if monster == null:
+		return false
+	var is_test := bool(req.get("is_test", false))
+	var spawn_level := maxi(int(req.get("level", 1)), 1)
 	var unit := _acquire_enemy_unit()
 	var is_pooled := unit != null
 	if not is_pooled:
 		unit = BattleUnit.create_headless(BattleUnit.Team.ENEMY)
-	var spawn_level := maxi(_next_spawn_level, 1)
 	unit.cache_monster_visuals(monster)
 	unit.level = spawn_level
 	unit.tier = monster.tier
@@ -281,10 +280,11 @@ func _spawn_enemy() -> void:
 		units_root.add_child(unit)
 		unit.setup_from_scene(battle)
 		unit.died.connect(_on_enemy_died)
-	_place_spawned_enemy(unit, monster)
+	_place_spawned_enemy(unit)
 	battle.add_unit(unit)
 	if on_monster_seen.is_valid():
 		on_monster_seen.call(monster)
+	return true
 
 
 func _acquire_enemy_unit() -> BattleUnit:
@@ -306,36 +306,12 @@ func _recycle_enemy(unit: BattleUnit) -> void:
 	_enemy_pool.append(unit)
 
 
-func _place_spawned_enemy(unit: BattleUnit, monster: MonsterData) -> void:
-	var radius: float
-	if spawn_radius_min_logic > 0.0 and spawn_radius_max_logic >= spawn_radius_min_logic:
-		radius = battle.rng.randf_range(spawn_radius_min_logic, spawn_radius_max_logic)
-	else:
-		var wanted: Array[int] = monster.spawn_distances
-		var dist_cells: int = wanted[battle.rng.randi() % wanted.size()] if not wanted.is_empty() else 3
-		radius = maxf(float(dist_cells), 1.0) * 32.0 * battle.rng.randf_range(0.92, 1.12)
-	var ang: float = battle.rng.randf() * TAU
+func _place_spawned_enemy(unit: BattleUnit) -> void:
+	var min_r := spawn_radius_min_logic if spawn_radius_min_logic > 0.0 else DEFAULT_SPAWN_MIN_LOGIC
+	var max_r := spawn_radius_max_logic if spawn_radius_max_logic >= min_r else maxf(min_r, DEFAULT_SPAWN_MAX_LOGIC)
 	var origin: Vector2 = battle.player.position if battle.player != null else Vector2.ZERO
-	unit.position = origin + Vector2.from_angle(ang) * radius
+	unit.position = battle.spatial.find_clear_spawn_pos(origin, min_r, max_r, unit.body_radius, battle.rng, 4)
 	unit.ground_y_dirty = true
-
-
-func _take_next_monster() -> MonsterData:
-	_next_spawn_is_test = false
-	_next_spawn_level = 1
-	if not _test_monster_id.is_empty():
-		var forced := ModLoader.get_monster(_test_monster_id)
-		_test_monster_id = &""
-		_next_spawn_is_test = true
-		return forced
-	while not _pending_spawns.is_empty():
-		var req: Dictionary = _pending_spawns.pop_front()
-		var monster_id: StringName = req.get("monster_id", &"")
-		var monster := ModLoader.get_monster(monster_id)
-		if monster != null:
-			_next_spawn_level = maxi(int(req.get("level", 1)), 1)
-			return monster
-	return null
 
 
 func _enqueue_spawns(requests: Array[Dictionary]) -> void:

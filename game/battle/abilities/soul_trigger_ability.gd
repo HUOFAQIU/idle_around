@@ -7,6 +7,8 @@ var source_index: int = -1
 var owner_unit: BattleUnit
 var fired: bool = false
 var run_count: int = 0
+var _is_executing: bool = false
+var _last_root_trace_id: int = -1
 
 
 func _init(
@@ -28,6 +30,8 @@ func _init(
 
 
 func _activate_ability() -> bool:
+	if _is_executing:
+		return false
 	if definition == null or owner_unit == null or not is_instance_valid(owner_unit):
 		return false
 	if owner_unit.is_dead:
@@ -39,9 +43,14 @@ func _activate_ability() -> bool:
 	if not _conditions_match(payload):
 		return false
 
+	var parent_trace := _trace(payload)
+	if parent_trace.root_id > 0 and parent_trace.root_id == _last_root_trace_id:
+		return false
+
+	_is_executing = true
+	_last_root_trace_id = parent_trace.root_id
 	var event_target := _event_target(payload)
 	var label := trigger_label()
-	var parent_trace := _trace(payload)
 	var trace := parent_trace.child("trigger:" + source_name + ":" + label)
 	run_count += 1
 	if definition.once_per_battle:
@@ -83,29 +92,33 @@ func _activate_ability() -> bool:
 			if effect != null and effect.granted_tags.has(GameplayTags.State_Frozen) and runtime != null:
 				runtime.add_counter("freezes_applied")
 
+	_execute_trigger_steps(battle, trace)
+
 	if definition.charge_source_seconds > 0.0 and source_ability != null:
 		source_ability.add_charge(definition.charge_source_seconds, trace)
 		if runtime != null:
 			runtime.add_counter("charges_given", definition.charge_source_seconds)
 		if owner_unit.brain != null:
 			owner_unit.brain.request_activation(source_ability, trace)
+
+	_is_executing = false
 	return true
 
 
+func _execute_trigger_steps(battle: BattleManager, trace: CombatTrace) -> void:
+	if definition.steps.is_empty() or battle == null:
+		return
+	var auto_ability := source_ability as AutoCastAbility
+	if auto_ability == null:
+		return
+	var ctx := SkillCastContext.new(auto_ability, battle, trace, 0, 1)
+	for step in definition.steps:
+		if step != null:
+			step.execute(ctx)
+
+
 static func ability_tag_for_event(event_tag: StringName) -> StringName:
-	match event_tag:
-		GameplayTags.Event_Movement_UnitMoved:
-			return GameplayTags.Skill_Trigger_Movement
-		GameplayTags.Event_Health_BelowPercent:
-			return GameplayTags.Skill_Trigger_Health
-		GameplayTags.Event_Combat_SoulUsed:
-			return GameplayTags.Skill_Trigger_SoulUsed
-		GameplayTags.Event_Combat_FreezeApplied:
-			return GameplayTags.Skill_Trigger_Freeze
-		GameplayTags.Event_Combat_SlowApplied:
-			return GameplayTags.Skill_Trigger_Slow
-		_:
-			return &"Skill.Trigger"
+	return PassiveTrigger.ability_tag_for(event_tag)
 
 
 func trigger_label() -> String:
@@ -155,13 +168,12 @@ func _conditions_match(payload: Dictionary) -> bool:
 				return false
 			if not _matches_used_soul(used as ChargedAbility, payload):
 				return false
-		GameplayTags.Event_Combat_FreezeApplied:
-			if not (payload.get("target") is BattleUnit):
+		GameplayTags.Event_Combat_DamageDealt:
+			if definition.ignore_dot and bool(payload.get("is_dot", false)):
 				return false
-		GameplayTags.Event_Combat_SlowApplied:
-			if not (payload.get("target") is BattleUnit):
+			if definition.require_crit and not bool(payload.get("is_crit", false)):
 				return false
-		GameplayTags.Event_Movement_UnitMoved:
+		GameplayTags.Event_Combat_FreezeApplied, GameplayTags.Event_Combat_SlowApplied, GameplayTags.Event_Movement_UnitMoved:
 			if not (payload.get("target") is BattleUnit):
 				return false
 	return true

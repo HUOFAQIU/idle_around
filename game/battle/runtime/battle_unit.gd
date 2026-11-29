@@ -243,9 +243,8 @@ func add_soul_abilities(
 func _refresh_trigger_listeners() -> void:
 	if battle == null:
 		return
-	_sync_trigger_listener(GameplayTags.Event_Movement_UnitMoved)
-	_sync_trigger_listener(GameplayTags.Event_Combat_FreezeApplied)
-	_sync_trigger_listener(GameplayTags.Event_Combat_SlowApplied)
+	for event_tag in PassiveTrigger.global_listener_tags():
+		_sync_trigger_listener(event_tag)
 
 
 func _sync_trigger_listener(event_tag: StringName) -> void:
@@ -256,9 +255,8 @@ func _sync_trigger_listener(event_tag: StringName) -> void:
 func _clear_trigger_listeners() -> void:
 	if battle == null:
 		return
-	battle.set_trigger_listener(self, GameplayTags.Event_Movement_UnitMoved, false)
-	battle.set_trigger_listener(self, GameplayTags.Event_Combat_FreezeApplied, false)
-	battle.set_trigger_listener(self, GameplayTags.Event_Combat_SlowApplied, false)
+	for event_tag in PassiveTrigger.global_listener_tags():
+		battle.set_trigger_listener(self, event_tag, false)
 
 
 func runtime_for_source_index(index: int) -> SoulRuntime:
@@ -285,9 +283,14 @@ func sync_asc_processing() -> void:
 
 func _connect_asc() -> void:
 	asc.attribute_changed.connect(_on_attribute_changed)
+	asc.effect_received.connect(_on_effect_received)
 	asc.periodic_effect_ticked.connect(_on_periodic_effect_ticked)
 	asc.active_effect_added.connect(_on_active_effect_added)
 	asc.active_effect_removed.connect(_on_active_effect_removed)
+
+
+func _on_effect_received(source_asc: AbilitySystemComponent, spec: GameplayEffectSpec) -> void:
+	UnitTriggerDispatcher.dispatch_from_effect_received(self, source_asc, spec)
 
 
 func _on_active_effect_added(_active_effect: ActiveGameplayEffect) -> void:

@@ -43,8 +43,15 @@ func execute(ctx: SkillCastContext) -> SkillStepResult:
 			if ctx.ability.soul_runtime != null:
 				ctx.ability.soul_runtime.add_counter("charges_given", charge_duration)
 			charge_applied = true
-		if haste_duration > 0.0:
-			target.apply_haste(haste_duration, ctx.trace)
+		if haste_duration > 0.0 and target.apply_haste(haste_duration, ctx.trace):
+			if ctx.caster_unit != null:
+				UnitTriggerDispatcher.dispatch_self_event(
+					ctx.caster_unit,
+					GameplayTags.Event_Combat_HasteApplied,
+					ctx.caster_unit,
+					ctx.trace,
+					{"duration": haste_duration}
+				)
 		if slow_duration > 0.0:
 			target.apply_slow(slow_duration, ctx.trace)
 		if freeze_duration > 0.0:

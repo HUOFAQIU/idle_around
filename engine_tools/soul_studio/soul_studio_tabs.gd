@@ -5,13 +5,6 @@ const IO_SCRIPT = preload("res://engine_tools/soul_studio/soul_studio_io.gd")
 
 const TARGET_MODES: Array[String] = ["RANDOM", "ALL", "LOWEST_HP_PERCENT", "NEAREST", "REPEAT"]
 const SOUL_TARGET_MODES: Array[String] = ["LEFT", "RIGHT", "BOTH_SIDES", "RANDOM", "ALL"]
-const TRIGGER_EVENTS: Array[StringName] = [
-	&"Event.Movement.UnitMoved",
-	&"Event.Health.BelowPercent",
-	&"Event.Combat.SoulUsed",
-	&"Event.Combat.FreezeApplied",
-	&"Event.Combat.SlowApplied",
-]
 const PLACEHOLDERS: Array[String] = [
 	"{cooldown}",
 	"{damage}",
@@ -260,13 +253,14 @@ static func populate_triggers_tab(container: VBoxContainer, entry: Dictionary, o
 		_add_label(grid, "事件")
 		var ev_opt := OptionButton.new()
 		var sel := 0
-		for idx in range(TRIGGER_EVENTS.size()):
-			ev_opt.add_item(PassiveTrigger.event_label(TRIGGER_EVENTS[idx]), idx)
-			if TRIGGER_EVENTS[idx] == trig.event_tag:
+		var all_events := PassiveTrigger.all_event_tags()
+		for idx in range(all_events.size()):
+			ev_opt.add_item(PassiveTrigger.event_label(all_events[idx]), idx)
+			if all_events[idx] == trig.event_tag:
 				sel = idx
 		ev_opt.select(sel)
 		ev_opt.item_selected.connect(func(idx: int) -> void:
-			trig.event_tag = TRIGGER_EVENTS[idx]
+			trig.event_tag = all_events[idx]
 			on_changed.call()
 		)
 		grid.add_child(ev_opt)
@@ -303,6 +297,22 @@ static func populate_triggers_tab(container: VBoxContainer, entry: Dictionary, o
 			on_changed.call()
 		)
 		grid.add_child(once_cb)
+		var crit_cb := CheckBox.new()
+		crit_cb.text = "仅暴击触发"
+		crit_cb.button_pressed = trig.require_crit
+		crit_cb.toggled.connect(func(on: bool) -> void:
+			trig.require_crit = on
+			on_changed.call()
+		)
+		grid.add_child(crit_cb)
+		var dot_cb := CheckBox.new()
+		dot_cb.text = "忽略DoT跳伤"
+		dot_cb.button_pressed = trig.ignore_dot
+		dot_cb.toggled.connect(func(on: bool) -> void:
+			trig.ignore_dot = on
+			on_changed.call()
+		)
+		grid.add_child(dot_cb)
 
 
 static func populate_emotions_tab(container: VBoxContainer, entry: Dictionary, on_changed: Callable) -> void:

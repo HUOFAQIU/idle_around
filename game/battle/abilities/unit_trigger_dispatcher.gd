@@ -2,6 +2,113 @@ class_name UnitTriggerDispatcher
 extends RefCounted
 
 
+static func dispatch_self_event(
+	owner: BattleUnit,
+	event_tag: StringName,
+	event_target: BattleUnit = null,
+	parent_trace: CombatTrace = null,
+	extra: Dictionary = {}
+) -> void:
+	if owner == null or owner.is_dead or owner.battle == null or not owner.battle.is_running or owner.asc == null:
+		return
+	if owner.soul_loadout == null or not owner.soul_loadout.has_trigger(event_tag):
+		return
+	var trace := parent_trace if parent_trace != null else CombatTrace.new("event:" + String(event_tag), null)
+	var payload: Dictionary = extra.duplicate()
+	payload["source"] = owner
+	payload["target"] = event_target if event_target != null else owner
+	payload["trace"] = trace
+	owner.asc.send_gameplay_event(event_tag, payload)
+
+
+static func dispatch_enemy_killed(battle: BattleManager, dead_unit: BattleUnit) -> void:
+	if battle == null or not battle.is_running or dead_unit == null:
+		return
+	var listeners := battle.trigger_listeners(GameplayTags.Event_Combat_EnemyKilled)
+	if listeners.is_empty():
+		return
+	var trace := CombatTrace.new("event:EnemyKilled", null)
+	for unit in listeners:
+		if unit.team == dead_unit.team or unit.asc == null:
+			continue
+		if unit.soul_loadout == null or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_EnemyKilled):
+			continue
+		unit.asc.send_gameplay_event(GameplayTags.Event_Combat_EnemyKilled, {
+			"source": unit,
+			"target": dead_unit,
+			"tier": dead_unit.tier,
+			"trace": trace,
+		})
+
+
+static func dispatch_from_effect_received(
+	target_unit: BattleUnit,
+	source_asc: AbilitySystemComponent,
+	spec: GameplayEffectSpec
+) -> void:
+	if target_unit == null or spec == null or target_unit.battle == null or not target_unit.battle.is_running:
+		return
+	var source_unit: BattleUnit = null
+	if source_asc != null and source_asc.get_parent() is BattleUnit:
+		source_unit = source_asc.get_parent() as BattleUnit
+	var parent_trace: CombatTrace = null
+	if spec.context is SoulEffectContext:
+		parent_trace = (spec.context as SoulEffectContext).trace
+
+	var health_delta := float(spec.calculated_deltas.get("health", 0.0))
+	var shield_delta := float(spec.calculated_deltas.get("shield", 0.0))
+	var poison_delta := float(spec.calculated_deltas.get("poison", 0.0))
+	var burn_delta := float(spec.calculated_deltas.get("burn", 0.0))
+	var is_dot := spec.period > 0.0
+	var is_crit := spec.has_tag(GameplayTags.Event_Combat_Critical)
+
+	var damage_dealt := maxf(-health_delta, 0.0) + maxf(-shield_delta, 0.0)
+	if damage_dealt > 0.0 and source_unit != null and source_unit != target_unit:
+		dispatch_self_event(
+			source_unit,
+			GameplayTags.Event_Combat_DamageDealt,
+			target_unit,
+			parent_trace,
+			{"amount": damage_dealt, "is_crit": is_crit, "is_dot": is_dot}
+		)
+
+	if shield_delta > 0.0:
+		dispatch_self_event(
+			target_unit,
+			GameplayTags.Event_Combat_ShieldGained,
+			target_unit,
+			parent_trace,
+			{"amount": shield_delta, "is_crit": is_crit}
+		)
+
+	if health_delta > 0.0 and not is_dot:
+		dispatch_self_event(
+			target_unit,
+			GameplayTags.Event_Combat_HealApplied,
+			target_unit,
+			parent_trace,
+			{"amount": health_delta, "is_crit": is_crit}
+		)
+
+	if poison_delta > 0.0 and source_unit != null:
+		dispatch_self_event(
+			source_unit,
+			GameplayTags.Event_Combat_PoisonApplied,
+			target_unit,
+			parent_trace,
+			{"amount": poison_delta, "is_crit": is_crit}
+		)
+
+	if burn_delta > 0.0 and source_unit != null:
+		dispatch_self_event(
+			source_unit,
+			GameplayTags.Event_Combat_BurnApplied,
+			target_unit,
+			parent_trace,
+			{"amount": burn_delta, "is_crit": is_crit}
+		)
+
+
 static func on_enemy_moved(
 	owner: BattleUnit,
 	moving_unit: BattleUnit,

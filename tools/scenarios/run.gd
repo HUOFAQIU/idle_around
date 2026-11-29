@@ -8,6 +8,7 @@ const CASES: Array[GDScript] = [
 	preload("res://tools/scenarios/cases/battle_kong_lang_gas.gd"),
 	preload("res://tools/scenarios/cases/battle_crowd_and_spawn.gd"),
 	preload("res://tools/scenarios/cases/battle_targeting_and_range.gd"),
+	preload("res://tools/scenarios/cases/battle_event_ports.gd"),
 ]
 
 var _total: int = 0

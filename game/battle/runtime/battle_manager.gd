@@ -206,6 +206,7 @@ func _on_unit_died(unit: BattleUnit) -> void:
 	if unit == player:
 		is_running = false
 		return
+	UnitTriggerDispatcher.dispatch_enemy_killed(self, unit)
 	spatial.unregister(unit)
 	registry.remove(unit)
 	_loot.roll(unit, rng, loot_rarity)

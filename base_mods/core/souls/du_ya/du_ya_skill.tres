@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://bcow77l0bnh0s" path="res://addons/GodotGAS/effects/gameplay_effect_modifier.gd" id="2_mfyci"]
 [ext_resource type="Script" uid="uid://bv4stpiicg6w3" path="res://game/content/souls/skill_definition.gd" id="3_skill"]
 [ext_resource type="Script" uid="uid://poo8nj4gqn4e" path="res://game/battle/targeting/target_rule.gd" id="4_rule"]
-[ext_resource type="Script" path="res://game/battle/executions/poison_damage_execution.gd" id="5_poison_damage"]
+[ext_resource type="Script" uid="uid://d0dga7q1oy6h4" path="res://game/battle/executions/poison_damage_execution.gd" id="5_poison_damage"]
 [ext_resource type="Resource" uid="uid://eiwxffuc188x" path="res://base_mods/core/effects/poison_tick.tres" id="6_poison_tick"]
 [ext_resource type="Script" uid="uid://c2n78a4inilr" path="res://game/content/souls/skill_step.gd" id="skill_step_base"]
 [ext_resource type="Script" uid="uid://cv5eaghc0xswx" path="res://game/battle/abilities/unit_skill_step.gd" id="skill_step_unit"]

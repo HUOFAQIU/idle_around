@@ -23,8 +23,10 @@
 | Mod 系统架构、加载顺序、内置 core 与 Mod 制作打包 | `架构/Mod系统.md`、`指南/Mod制作.md` | `scripts/mod/`、`base_mods/core/mod.json`、`mods/example_souls/`、`engine_tools/modkit/`、`windows/ModWindow/` |
 | 扩展点（新增魂灵/怪物/魂器/技能/窗口/特效） | `指南/扩展点.md` | `base_mods/core/`、`game/content/`、`main/control.gd` |
 | 新增怪物与魂灵端到端制作流程（原型卡片→模型→魂灵→波次→验收） | `指南/内容制作流程.md` | `base_mods/core/mod.json`、`game/content/monsters/monster_data.gd`、`windows/Battle/shaders/lit_unit.gdshader` |
-| 魂灵规则（尺寸/标签/主动冷却/被动触发/Tooltip 格式） | `设计/魂灵.md` | `game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd`、`game/content/souls/passive_soul_data.gd`、`windows/Tooltip/` |
+| 魂灵规则（尺寸/标签/主动冷却/被动触发/Tooltip 格式） | `设计/魂灵.md` |
+ `game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd`、`game/content/souls/passive_soul_data.gd`、`windows/Tooltip/` |
 | 魂器、角色魂器网格与情绪抽签系统 | `设计/魂器.md`、`设计/情绪系统.md` | `game/inventory/grid_base_inventory_system/core/model/item/soul_vessel_data.gd`、`game/content/soul_emotion*.gd`、`windows/Vessel/`、`windows/Character/`、`game/battle/runtime/loot_roller.gd` |
+| 构筑机制参考（大巴扎 Attribute / Ability / Aura / 过滤 / 附魔与 ICD） | `设计/构筑机制参考_大巴扎.md` | — |
 | 怪物设计、刷新距离、掉落与玩家/怪物属性池 | `设计/单位与属性.md` | `base_mods/core/monsters/`、`game/content/monsters/monster_data.gd`、`godot_gas/attributes/` |
 | 地图物品、05 面地图板、刷怪配额、数量石与战斗设计 | `设计/地图与战斗.md` | `game/content/map_*.gd`、`scripts/state/map_board.gd`、`main/Cube/Scripts/faces/map_board_content.gd`、`game/battle/runtime/map_run.gd` |
 | 颜色规范与色板插件 | `架构/颜色与主题.md` | `scripts/config/game_colors.gd`、`scripts/config/game_color_catalog.gd`、`engine_tools/color_catalog/` |

@@ -79,7 +79,7 @@ window/per_pixel_transparency/allowed=true
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/GodotGAS/plugin.cfg", "res://engine_tools/color_catalog/plugin.cfg", "res://engine_tools/kanban_tasks/plugin.cfg", "res://addons/script-ide/plugin.cfg")
+enabled=PackedStringArray("res://addons/GodotGAS/plugin.cfg", "res://engine_tools/color_catalog/plugin.cfg", "res://engine_tools/kanban_tasks/plugin.cfg", "res://engine_tools/soul_studio/plugin.cfg", "res://engine_tools/vessel_studio/plugin.cfg", "res://addons/script-ide/plugin.cfg")
 
 [file_customization]
 

@@ -1,11 +1,11 @@
 [gd_resource type="Resource" script_class="SkillDefinition" format=3 uid="uid://bd063bllthqct"]
 
-[ext_resource type="Script" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="1_effect"]
-[ext_resource type="Script" path="res://game/content/souls/skill_definition.gd" id="2_skill"]
-[ext_resource type="Script" path="res://game/battle/targeting/target_rule.gd" id="3_rule"]
-[ext_resource type="Script" path="res://game/content/souls/skill_step.gd" id="skill_step_base"]
-[ext_resource type="Script" path="res://game/battle/abilities/unit_skill_step.gd" id="skill_step_unit"]
-[ext_resource type="Resource" path="res://base_mods/core/effects/sluggish_unit.tres" id="4_sluggish"]
+[ext_resource type="Script" uid="uid://c81papidngxvg" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="1_effect"]
+[ext_resource type="Script" uid="uid://bv4stpiicg6w3" path="res://game/content/souls/skill_definition.gd" id="2_skill"]
+[ext_resource type="Script" uid="uid://poo8nj4gqn4e" path="res://game/battle/targeting/target_rule.gd" id="3_rule"]
+[ext_resource type="Resource" uid="uid://drrg62pgevie4" path="res://base_mods/core/effects/sluggish_unit.tres" id="4_sluggish"]
+[ext_resource type="Script" uid="uid://c2n78a4inilr" path="res://game/content/souls/skill_step.gd" id="skill_step_base"]
+[ext_resource type="Script" uid="uid://cv5eaghc0xswx" path="res://game/battle/abilities/unit_skill_step.gd" id="skill_step_unit"]
 
 [sub_resource type="Resource" id="Resource_target_rule"]
 script = ExtResource("3_rule")
@@ -14,8 +14,8 @@ max_range = 100.0
 
 [sub_resource type="Resource" id="Resource_skill_step"]
 script = ExtResource("skill_step_unit")
-effects = Array[ExtResource("1_effect")]([ExtResource("4_sluggish")])
 target_rule = SubResource("Resource_target_rule")
+effects = Array[ExtResource("1_effect")]([ExtResource("4_sluggish")])
 effect_duration = 2.0
 
 [resource]

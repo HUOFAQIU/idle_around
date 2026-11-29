@@ -7,9 +7,9 @@
 [ext_resource type="Script" uid="uid://ccvfqmqr8q1pm" path="res://addons/GodotGAS/gameplay_tag/gameplay_tag_query.gd" id="4_57rb0"]
 [ext_resource type="Script" uid="uid://bv4stpiicg6w3" path="res://game/content/souls/skill_definition.gd" id="6_kxtoe"]
 [ext_resource type="Script" uid="uid://poo8nj4gqn4e" path="res://game/battle/targeting/target_rule.gd" id="7_wqsw1"]
-
 [ext_resource type="Script" uid="uid://c2n78a4inilr" path="res://game/content/souls/skill_step.gd" id="skill_step_base"]
 [ext_resource type="Script" uid="uid://cv5eaghc0xswx" path="res://game/battle/abilities/unit_skill_step.gd" id="skill_step_unit"]
+
 [sub_resource type="Resource" id="Resource_query_not_dead"]
 script = ExtResource("4_57rb0")
 ignore_tags = Array[StringName]([&"State.Dead"])
@@ -31,8 +31,8 @@ max_range = 360.0
 
 [sub_resource type="Resource" id="Resource_skill_step"]
 script = ExtResource("skill_step_unit")
-effects = Array[ExtResource("3_nlx2s")]([SubResource("Resource_effect_damage")])
 target_rule = SubResource("Resource_target_rule")
+effects = Array[ExtResource("3_nlx2s")]([SubResource("Resource_effect_damage")])
 uses_projectile = true
 
 [resource]

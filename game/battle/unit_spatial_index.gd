@@ -1,7 +1,7 @@
 class_name UnitSpatialIndex extends RefCounted
 
 const BUCKET_PX: float = 36.0
-const SOFT_RADIUS_RATIO: float = 0.66
+const SOFT_RADIUS_RATIO: float = 1.0
 const SOFT_STIFFNESS: float = 5.0
 const MASS_RATIO_THRESHOLD: float = 1.15
 const SMALL_ON_BIG_PUSH: float = 0.0

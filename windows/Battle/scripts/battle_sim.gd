@@ -124,6 +124,28 @@ func get_progress_label() -> String:
 	return "%d/%d" % [progress.x, progress.y] if progress.y > 0 else "MAP"
 
 
+func get_collider_entries() -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	if not _is_session_mode() or _session.battle == null:
+		return entries
+	var p := _session.battle.player
+	if p != null and not p.is_dead:
+		entries.append({
+			"pos": _logic_to_3d(p.position),
+			"radius": p.body_radius * LOGIC_TO_3D_SCALE,
+			"is_player": true,
+		})
+	for u in _session.battle.enemies:
+		if u == null or u.is_dead:
+			continue
+		entries.append({
+			"pos": _unit_pos_3d(u),
+			"radius": u.body_radius * LOGIC_TO_3D_SCALE,
+			"is_player": false,
+		})
+	return entries
+
+
 func get_hp_bar_entries() -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	if not _is_session_mode() or _session.battle == null:

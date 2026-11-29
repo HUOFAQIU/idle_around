@@ -7,6 +7,9 @@ const SOLDIER_HP_FILL := Color(0.32, 0.86, 0.96)
 const SOLDIER_HP_LOW := Color(0.96, 0.34, 0.24)
 const MOB_HP_FRAME := Color(0.04, 0.04, 0.06, 0.82)
 const MOB_HP_FILL := Color(0.95, 0.42, 0.24)
+const COL_PLAYER_RING := Color(0.10, 0.72, 1.0, 0.95)
+const COL_MONSTER_RING := Color(1.0, 0.86, 0.24, 0.90)
+const COL_RING_SEGS := 20
 
 var _main: BattleArena
 var _game: BattleSim
@@ -121,10 +124,40 @@ func update_ui(_dt: float) -> void:
 	overlay.queue_redraw()
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.keycode == KEY_F3:
+			CombatTelemetry.show_colliders = not CombatTelemetry.show_colliders
+			if overlay != null:
+				overlay.queue_redraw()
+			get_viewport().set_input_as_handled()
+
+
+func _draw_ground_ring(center: Vector3, radius: float, color: Color, width: float) -> void:
+	if radius <= 0.001:
+		return
+	var pts := PackedVector2Array()
+	pts.resize(COL_RING_SEGS + 1)
+	for i in range(COL_RING_SEGS + 1):
+		var ang := TAU * float(i) / float(COL_RING_SEGS)
+		var wp := Vector3(center.x + cos(ang) * radius, center.y + 0.06, center.z + sin(ang) * radius)
+		pts[i] = _view_3d.world_to_screen(wp)
+	overlay.draw_polyline(pts, color, width, false)
+
+
 func _on_overlay_draw() -> void:
 	if _game == null or _view_3d == null:
 		return
 	var s := float(ui_s)
+
+	if CombatTelemetry.show_colliders:
+		for entry in _game.get_collider_entries():
+			var pos3: Vector3 = entry["pos"]
+			var r: float = entry["radius"]
+			var is_player: bool = entry["is_player"]
+			var col := COL_PLAYER_RING if is_player else COL_MONSTER_RING
+			_draw_ground_ring(pos3, r, col, maxf(1.5, s * 0.6))
 
 	if not _game.soldier_dead:
 		var sp := _view_3d.world_to_screen(_game.soldier_pos + Vector3(0.0, _game.get_player_hp_bar_height(), 0.0))

@@ -75,6 +75,11 @@ static func _build_entries() -> Dictionary:
 			"handler": Callable(BATTLE, "damage"),
 			"complete": [Callable(COMPLETERS, "damage_targets")],
 		},
+		"battle.hitbox": {
+			"usage": "battle.hitbox [on|off]",
+			"summary": "开关战斗碰撞体显示（也可按 F3）",
+			"handler": Callable(BATTLE, "hitbox"),
+		},
 		"soul.list": {
 			"usage": "soul.list",
 			"summary": "列出所有魂灵 content_id",

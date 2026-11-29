@@ -9,6 +9,7 @@ const FILE_FLUSH_EVERY: int = 50
 const TRIM_RATIO: float = 0.1
 
 var enabled: bool = true
+var show_colliders: bool = false
 var record_detail_globally: bool = false
 var record_to_file: bool = false
 var max_events: int = MAX_EVENTS_DEFAULT

@@ -3,18 +3,25 @@ extends Node3D
 
 signal face_identified(face_index: int, face_name: String, accent_color: Color)
 
+enum InteractionState {
+	IDLE,
+	PRESSED,
+	DRAGGING_CUBE,
+	MOVING_HANDLE,
+	UI_CAPTURING,
+}
+
 const DRAG_THRESHOLD_PX := 7.0
 const RAY_LENGTH := 50.0
 const FACE_COLLISION_MASK := 1
 
 @export var drag_handle_path: NodePath = ^"../DragHandle/Dot"
 
+var _state: InteractionState = InteractionState.IDLE
 var _hover_face: Face3D
 var _pressed_face: Face3D
 var _ui_face: Face3D
 var _press_position := Vector2.ZERO
-var _dragging: bool = false
-var _moving_handle: bool = false
 var _move_start_center := Vector2.ZERO
 var _placement: CubePlacement
 
@@ -35,7 +42,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _ui_face != null and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if _state == InteractionState.UI_CAPTURING and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		_cancel_ui_capture()
 
 
@@ -55,35 +62,34 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var mouse_motion := event as InputEventMouseMotion
 
-	if _ui_face != null:
-		if (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
-			_cancel_ui_capture()
-			return
-		_ui_face.forward_mouse_motion(
-				mouse_motion,
-				_world_on_face(_ui_face, mouse_motion.position),
-		)
-		get_viewport().set_input_as_handled()
-		return
-
-	if _moving_handle:
-		if (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
-			_finish_handle_drag()
+	match _state:
+		InteractionState.UI_CAPTURING:
+			if (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+				_cancel_ui_capture()
+				return
+			_ui_face.forward_mouse_motion(
+					mouse_motion,
+					_world_on_face(_ui_face, mouse_motion.position),
+			)
+			get_viewport().set_input_as_handled()
+		InteractionState.MOVING_HANDLE:
+			if (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+				_finish_handle_drag()
+				_update_hover(mouse_motion.position)
+			else:
+				_move_handle_to(mouse_motion.position)
+				get_viewport().set_input_as_handled()
+		InteractionState.DRAGGING_CUBE:
+			if (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
+				_finish_drag()
+			else:
+				_orientation.drag_by(mouse_motion.relative)
+				get_viewport().set_input_as_handled()
+		InteractionState.PRESSED:
+			_handle_pressed_motion(mouse_motion)
+			get_viewport().set_input_as_handled()
+		InteractionState.IDLE:
 			_update_hover(mouse_motion.position)
-		else:
-			_move_handle_to(mouse_motion.position)
-			get_viewport().set_input_as_handled()
-	elif _dragging:
-		if (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
-			_finish_drag()
-		else:
-			_orientation.drag_by(mouse_motion.relative)
-			get_viewport().set_input_as_handled()
-	elif _pressed_face != null:
-		_handle_pressed_motion(mouse_motion)
-		get_viewport().set_input_as_handled()
-	else:
-		_update_hover(mouse_motion.position)
 
 
 func _notification(what: int) -> void:
@@ -109,32 +115,36 @@ func get_faces() -> Array[Face3D]:
 
 
 func pointer_left() -> void:
-	if _ui_face != null or _pressed_face != null or _dragging or _moving_handle:
+	if _state != InteractionState.IDLE:
 		return
 	_clear_hover()
 
 
 func cancel_window_interaction() -> void:
-	if _ui_face != null:
-		_ui_face.cancel_interaction()
-		_ui_face = null
-		_clear_hover()
-		return
-	if _moving_handle:
-		_finish_handle_drag()
-		_clear_hover()
-		return
-	if _dragging:
-		_finish_drag()
-		return
-	if _pressed_face != null:
-		_pressed_face.cancel_interaction()
-		_pressed_face = null
-	_clear_hover()
+	match _state:
+		InteractionState.UI_CAPTURING:
+			if _ui_face != null:
+				_ui_face.cancel_interaction()
+				_ui_face = null
+			_state = InteractionState.IDLE
+			_clear_hover()
+		InteractionState.MOVING_HANDLE:
+			_finish_handle_drag()
+			_clear_hover()
+		InteractionState.DRAGGING_CUBE:
+			_finish_drag()
+		InteractionState.PRESSED:
+			if _pressed_face != null:
+				_pressed_face.cancel_interaction()
+				_pressed_face = null
+			_state = InteractionState.IDLE
+			_clear_hover()
+		InteractionState.IDLE:
+			_clear_hover()
 
 
 func _handle_primary_pressed(event: InputEventMouseButton) -> void:
-	if _pressed_face != null or _ui_face != null or _dragging or _moving_handle:
+	if _state != InteractionState.IDLE:
 		return
 
 	if _try_begin_handle_drag(event.position):
@@ -154,6 +164,7 @@ func _handle_primary_pressed(event: InputEventMouseButton) -> void:
 			_hover_face.leave()
 		_hover_face = face
 		_ui_face = face
+		_state = InteractionState.UI_CAPTURING
 		face.forward_mouse_button(event, hit["position"])
 		get_viewport().set_input_as_handled()
 		return
@@ -163,53 +174,49 @@ func _handle_primary_pressed(event: InputEventMouseButton) -> void:
 	_hover_face = face
 	_pressed_face = face
 	_press_position = event.position
+	_state = InteractionState.PRESSED
 	face.press_at(hit["position"])
 	get_viewport().set_input_as_handled()
 
 
 func _handle_primary_released(event: InputEventMouseButton) -> void:
-	if _ui_face != null:
-		var released_face := _ui_face
-		_ui_face = null
-		var world_position := _world_on_face(released_face, event.position)
-		released_face.forward_mouse_button(event, world_position)
-		if released_face.has_content_point(world_position):
-			_hover_face = released_face
-		else:
-			released_face.leave()
-			_hover_face = null
-		get_viewport().set_input_as_handled()
-		return
-
-	if _moving_handle:
-		_finish_handle_drag()
-		_update_hover(event.position)
-		get_viewport().set_input_as_handled()
-		return
-
-	if _dragging:
-		_finish_drag()
-		get_viewport().set_input_as_handled()
-		return
-
-	if _pressed_face == null:
-		return
-
-	var face := _pressed_face
-	_pressed_face = null
-	var hit := _raycast_at(event.position)
-	var is_click: bool = not hit.is_empty() and hit["face"] == face
-	is_click = is_click and event.position.distance_to(_press_position) <= DRAG_THRESHOLD_PX
-
-	if is_click:
-		face.release_at(hit["position"])
-		_hover_face = face
-	else:
-		face.cancel_interaction()
-		_hover_face = null
-		_update_hover(event.position)
-
-	get_viewport().set_input_as_handled()
+	match _state:
+		InteractionState.UI_CAPTURING:
+			var released_face := _ui_face
+			_ui_face = null
+			_state = InteractionState.IDLE
+			var world_position := _world_on_face(released_face, event.position)
+			released_face.forward_mouse_button(event, world_position)
+			if released_face.has_content_point(world_position):
+				_hover_face = released_face
+			else:
+				released_face.leave()
+				_hover_face = null
+			get_viewport().set_input_as_handled()
+		InteractionState.MOVING_HANDLE:
+			_finish_handle_drag()
+			_update_hover(event.position)
+			get_viewport().set_input_as_handled()
+		InteractionState.DRAGGING_CUBE:
+			_finish_drag()
+			get_viewport().set_input_as_handled()
+		InteractionState.PRESSED:
+			var face := _pressed_face
+			_pressed_face = null
+			_state = InteractionState.IDLE
+			var hit := _raycast_at(event.position)
+			var is_click: bool = not hit.is_empty() and hit["face"] == face
+			is_click = is_click and event.position.distance_to(_press_position) <= DRAG_THRESHOLD_PX
+			if is_click:
+				face.release_at(hit["position"])
+				_hover_face = face
+			else:
+				face.cancel_interaction()
+				_hover_face = null
+				_update_hover(event.position)
+			get_viewport().set_input_as_handled()
+		InteractionState.IDLE:
+			pass
 
 
 func _handle_auxiliary_button(event: InputEventMouseButton) -> void:
@@ -227,6 +234,7 @@ func _handle_auxiliary_button(event: InputEventMouseButton) -> void:
 
 func _handle_pressed_motion(event: InputEventMouseMotion) -> void:
 	if _pressed_face == null:
+		_state = InteractionState.IDLE
 		return
 
 	if event.position.distance_to(_press_position) > DRAG_THRESHOLD_PX:
@@ -240,6 +248,7 @@ func _handle_pressed_motion(event: InputEventMouseMotion) -> void:
 
 	_pressed_face.cancel_interaction()
 	_pressed_face = null
+	_state = InteractionState.IDLE
 	_hover_face = null
 	_update_hover(event.position)
 
@@ -250,7 +259,7 @@ func _begin_drag(current_position: Vector2) -> void:
 	_hover_face = null
 	face.cancel_interaction()
 
-	_dragging = true
+	_state = InteractionState.DRAGGING_CUBE
 	_orientation.begin_drag()
 
 	var initial_relative := current_position - _press_position
@@ -273,8 +282,7 @@ func _try_begin_handle_drag(screen_position: Vector2) -> bool:
 	_orientation.stop_rotation()
 	_clear_hover()
 	_pressed_face = null
-	_dragging = false
-	_moving_handle = true
+	_state = InteractionState.MOVING_HANDLE
 	_press_position = screen_position
 	_move_start_center = _placement.get_screen_center()
 	_drag_handle.set_active(true)
@@ -291,17 +299,17 @@ func _move_handle_to(screen_position: Vector2) -> void:
 
 
 func _finish_handle_drag() -> void:
-	if not _moving_handle:
+	if _state != InteractionState.MOVING_HANDLE:
 		return
-	_moving_handle = false
+	_state = InteractionState.IDLE
 	if _drag_handle != null:
 		_drag_handle.set_active(false)
 
 
 func _finish_drag() -> void:
-	if not _dragging:
+	if _state != InteractionState.DRAGGING_CUBE:
 		return
-	_dragging = false
+	_state = InteractionState.IDLE
 	_clear_hover()
 	_orientation.end_drag()
 
@@ -331,11 +339,13 @@ func _update_hover(screen_position: Vector2) -> void:
 
 
 func _cancel_ui_capture() -> void:
-	if _ui_face == null:
+	if _state != InteractionState.UI_CAPTURING:
 		return
 	var face := _ui_face
 	_ui_face = null
-	face.cancel_interaction()
+	_state = InteractionState.IDLE
+	if face != null:
+		face.cancel_interaction()
 	_clear_face_hover()
 	_update_hover(get_viewport().get_mouse_position())
 
@@ -398,7 +408,7 @@ func _world_on_face(face: Face3D, screen_position: Vector2) -> Vector3:
 
 
 func _on_orientation_settled() -> void:
-	if _dragging or _moving_handle or _pressed_face != null or _ui_face != null:
+	if _state != InteractionState.IDLE:
 		return
 	_update_hover(get_viewport().get_mouse_position())
 

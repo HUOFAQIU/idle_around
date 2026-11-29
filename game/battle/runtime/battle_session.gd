@@ -4,6 +4,13 @@ signal battle_started(battle: BattleManager)
 signal battle_ended()
 signal player_spawned(unit: BattleUnit)
 
+enum SessionState {
+	STOPPED,
+	RUNNING,
+	MAP_CLEARED_WAIT,
+	PLAYER_DEAD_WAIT,
+}
+
 const REVIVE_DELAY: float = 3.0
 const MAP_RESTART_DELAY: float = 5.0
 const MAX_ENEMY_POOL: int = 512
@@ -26,7 +33,7 @@ var souls: Array[SoulData] = []
 var _map_item: MapItemData
 var _map_run: MapRun
 var _pending_spawns: Array[Dictionary] = []
-var _map_finished: bool = false
+var session_state: SessionState = SessionState.STOPPED
 var _manual_time: bool = false
 var _map_kills: Dictionary = {}
 var _enemy_pool: Array[BattleUnit] = []
@@ -64,6 +71,7 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 	player_spawned.emit(battle.player)
 	CombatTelemetry.begin_run(run_id, battle, battle.player.loadout)
 	CombatTelemetry.watch_unit(battle.player)
+	session_state = SessionState.RUNNING
 	battle.begin()
 	battle.log_line("========== 战斗开始 ==========", "yellow")
 	for unit in battle.units:
@@ -94,7 +102,7 @@ func stop() -> void:
 	_map_item = null
 	_map_run = null
 	_pending_spawns.clear()
-	_map_finished = false
+	session_state = SessionState.STOPPED
 	_map_kills.clear()
 	battle_ended.emit()
 
@@ -159,7 +167,8 @@ func get_state() -> Dictionary:
 	state["elapsed"] = battle.elapsed_seconds()
 	state["player"] = _unit_state(battle.player)
 	state["map_id"] = _map_run.state().get("map_id", "") if _map_run != null else ""
-	state["map_finished"] = _map_finished
+	state["map_finished"] = session_state == SessionState.MAP_CLEARED_WAIT
+	state["session_state"] = SessionState.keys()[session_state]
 	state["map"] = _map_run.state() if _map_run != null else {}
 	state["pending_spawns"] = _pending_spawns.size()
 	var kills := {}
@@ -203,7 +212,7 @@ func _physics_process(delta: float) -> void:
 
 
 func advance(delta: float) -> void:
-	if battle == null or not battle.is_running or _map_run == null or _map_finished:
+	if session_state != SessionState.RUNNING or battle == null or not battle.is_running or _map_run == null:
 		return
 	_enqueue_spawns(_map_run.advance(delta, battle.rng))
 	_drain_pending_spawns()
@@ -332,14 +341,14 @@ func _on_enemy_died(unit: BattleUnit) -> void:
 
 
 func _check_map_finished() -> void:
-	if _map_finished or _map_run == null or battle == null:
+	if session_state != SessionState.RUNNING or _map_run == null or battle == null:
 		return
 	if not _map_run.is_finished() or not _pending_spawns.is_empty():
 		return
 	for unit in battle.enemies:
 		if unit != null and not unit.is_dead:
 			return
-	_map_finished = true
+	session_state = SessionState.MAP_CLEARED_WAIT
 	battle.log_line("地图完成，%.0f 秒后重新开始……" % MAP_RESTART_DELAY, "yellow")
 	var current_run := run_id
 	@warning_ignore("missing_await")
@@ -360,6 +369,7 @@ func _restart_map_later(clock: BattleClock, current_run: int) -> void:
 
 
 func _on_player_died(_unit: BattleUnit) -> void:
+	session_state = SessionState.PLAYER_DEAD_WAIT
 	battle.log_line("角色倒下了，%.0f 秒后重来……" % REVIVE_DELAY, "yellow")
 	var current_run := run_id
 	var next_slots: Array[SoulSlot] = []

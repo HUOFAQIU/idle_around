@@ -1,9 +1,11 @@
 class_name CombatTelemetryBinder extends RefCounted
 
+enum BindLevel { NONE, DEATH_ONLY, FULL }
+
 var _record_fn: Callable
 var _is_detailed_fn: Callable
 var _get_watch_id_fn: Callable
-var _bound_units: Dictionary = {}
+var _bound_units: Dictionary[int, BindLevel] = {}
 var _bound_abilities: Dictionary = {}
 
 
@@ -22,16 +24,16 @@ func bind_unit(unit: BattleUnit) -> void:
 	if unit == null or not is_instance_valid(unit) or unit.asc == null:
 		return
 	var unit_id := unit.get_instance_id()
-	var state := String(_bound_units.get(unit_id, ""))
-	if state == "full":
+	var level: BindLevel = _bound_units.get(unit_id, BindLevel.NONE)
+	if level == BindLevel.FULL:
 		return
 	var watch_id := int(_get_watch_id_fn.call())
 	var full := unit.team == BattleUnit.Team.PLAYER or unit_id == watch_id
-	if not full and state.is_empty():
+	if not full and level == BindLevel.NONE:
 		unit.died.connect(_on_unit_died)
-		_bound_units[unit_id] = "death"
+		_bound_units[unit_id] = BindLevel.DEATH_ONLY
 		return
-	_bound_units[unit_id] = "full"
+	_bound_units[unit_id] = BindLevel.FULL
 
 	if not unit.died.is_connected(_on_unit_died):
 		unit.died.connect(_on_unit_died)

@@ -5,6 +5,13 @@ signal slot_requested
 signal delete_requested
 signal delete_confirmation_started
 
+enum SlotState {
+	EMPTY,
+	OCCUPIED,
+	ACTIVE,
+	CONFIRMING_DELETE,
+}
+
 const DELETE_HEIGHT: float = 20.0
 const DELETE_MARGIN: float = 3.0
 const DELETE_WIDTH: float = 20.0
@@ -13,9 +20,7 @@ const DELETE_TEXT: String = "×"
 const DELETE_CONFIRM_TEXT: String = "确认"
 
 var _slot: int = 0
-var _occupied: bool = false
-var _active: bool = false
-var _confirming: bool = false
+var _state: SlotState = SlotState.EMPTY
 var _slot_name_color: Color
 var _character_name_color: Color
 var _active_text_color: Color
@@ -44,51 +49,59 @@ func _ready() -> void:
 
 
 func set_slot(slot: int, occupied: bool, character_name: String, active: bool) -> void:
-	var was_active := _active
+	var was_active := _state == SlotState.ACTIVE
 	_slot = slot
-	_occupied = occupied
-	_active = active
-	_slot_name.text = "存档 %d" % (slot + 1) if occupied else "空"
-	_character_name.visible = occupied
+	if not occupied:
+		_state = SlotState.EMPTY
+	elif active:
+		_state = SlotState.ACTIVE
+	elif _state != SlotState.CONFIRMING_DELETE:
+		_state = SlotState.OCCUPIED
+
+	var is_occupied := _state != SlotState.EMPTY
+	var is_active := _state == SlotState.ACTIVE
+	_slot_name.text = "存档 %d" % (slot + 1) if is_occupied else "空"
+	_character_name.visible = is_occupied
 	_character_name.text = character_name
 	_main_button.mouse_filter = (
 		Control.MOUSE_FILTER_STOP
-		if occupied
+		if is_occupied
 		else Control.MOUSE_FILTER_IGNORE
 	)
-	_delete_button.visible = occupied and not active
-	_refresh_delete_tooltip()
-	if not occupied or active:
-		set_confirming(false)
-	if was_active != active:
-		_apply_active_visual(active)
+	_delete_button.visible = is_occupied and not is_active
+	_sync_delete_button_visual()
+	if was_active != is_active:
+		_apply_active_visual(is_active)
 
 
 func activate() -> bool:
-	if not _occupied:
+	if _state == SlotState.EMPTY:
 		return false
 	_main_button.pressed.emit()
 	return true
 
 
 func activate_delete() -> bool:
-	if not _occupied or _active:
+	if _state != SlotState.OCCUPIED and _state != SlotState.CONFIRMING_DELETE:
 		return false
 	_delete_button.pressed.emit()
 	return true
 
 
 func is_confirming() -> bool:
-	return _confirming
+	return _state == SlotState.CONFIRMING_DELETE
 
 
 func set_confirming(confirming: bool) -> void:
-	if _confirming == confirming:
-		return
-	_confirming = confirming
-	_delete_button.text = DELETE_CONFIRM_TEXT if confirming else DELETE_TEXT
-	_refresh_delete_tooltip()
-	_update_delete_button_rect()
+	if confirming:
+		if _state != SlotState.OCCUPIED:
+			return
+		_state = SlotState.CONFIRMING_DELETE
+	else:
+		if _state != SlotState.CONFIRMING_DELETE:
+			return
+		_state = SlotState.OCCUPIED
+	_sync_delete_button_visual()
 
 
 func _on_main_pressed() -> void:
@@ -97,14 +110,22 @@ func _on_main_pressed() -> void:
 
 
 func _on_delete_pressed() -> void:
-	if not _occupied or _active:
-		return
-	if not _confirming:
-		set_confirming(true)
-		delete_confirmation_started.emit()
-		return
-	set_confirming(false)
-	delete_requested.emit()
+	match _state:
+		SlotState.OCCUPIED:
+			set_confirming(true)
+			delete_confirmation_started.emit()
+		SlotState.CONFIRMING_DELETE:
+			set_confirming(false)
+			delete_requested.emit()
+		_:
+			return
+
+
+func _sync_delete_button_visual() -> void:
+	var confirming := is_confirming()
+	_delete_button.text = DELETE_CONFIRM_TEXT if confirming else DELETE_TEXT
+	_refresh_delete_tooltip()
+	_update_delete_button_rect()
 
 
 func _apply_active_visual(active: bool) -> void:
@@ -136,13 +157,13 @@ func _make_accent_style(state: StringName) -> StyleBoxFlat:
 func _refresh_delete_tooltip() -> void:
 	_delete_button.tooltip_text = (
 		"再次点击删除存档 %d" % (_slot + 1)
-		if _confirming
+		if is_confirming()
 		else "删除存档 %d" % (_slot + 1)
 	)
 
 
 func _update_delete_button_rect() -> void:
-	var width := DELETE_CONFIRM_WIDTH if _confirming else DELETE_WIDTH
+	var width := DELETE_CONFIRM_WIDTH if is_confirming() else DELETE_WIDTH
 	_delete_button.offset_left = -DELETE_MARGIN - width
 	_delete_button.offset_top = DELETE_MARGIN
 	_delete_button.offset_right = -DELETE_MARGIN

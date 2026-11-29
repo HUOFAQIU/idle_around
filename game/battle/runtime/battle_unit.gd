@@ -6,6 +6,7 @@ signal moved(unit: BattleUnit, from_pos: Vector2, to_pos: Vector2)
 
 enum Team { PLAYER, ENEMY }
 enum AnimState { IDLE, MOVE, LANDING }
+enum LifecycleState { ALIVE, DYING, DEAD, POOLED }
 
 const SUPPRESS_STATE_LOG_TAG : StringName = &"Data.SuppressStateLog"
 const PLAYER_STATS_SCRIPT: GDScript = preload("res://godot_gas/attributes/player_stats_attribute_set.gd")
@@ -57,10 +58,11 @@ var attack_anim_speed: float = 1.95
 var flash_decay: float = 5.0
 var cached_ground_y: float = 0.0
 var ground_y_dirty: bool = true
-var is_dead: bool = false
+var lifecycle: LifecycleState = LifecycleState.ALIVE
+var is_dead: bool:
+	get:
+		return lifecycle == LifecycleState.DEAD or lifecycle == LifecycleState.POOLED
 var is_test_spawn: bool = false
-var _death_queued: bool = false
-var _pooled: bool = false
 var _active_effect_count: int = 0
 var _souls_loaded: bool = false
 var soul_loadout: SoulLoadout
@@ -106,6 +108,7 @@ func setup_from_scene(
 	passive_effects: Array[GameplayEffect] = []
 ) -> void:
 	battle = p_battle
+	lifecycle = LifecycleState.ALIVE
 
 	asc = get_node("AbilitySystemComponent")
 	_init_attributes()
@@ -331,7 +334,7 @@ func is_in_attack_range(other: BattleUnit) -> bool:
 
 
 func is_dying() -> bool:
-	return is_dead or (health_attr != null and health_attr.current_value <= 0.0)
+	return lifecycle != LifecycleState.ALIVE or (health_attr != null and health_attr.current_value <= 0.0)
 
 
 func is_unit_frozen() -> bool:
@@ -369,15 +372,17 @@ func _on_periodic_effect_ticked(active_effect: ActiveGameplayEffect, spec: Gamep
 
 
 func _queue_death() -> void:
-	if _death_queued:
+	if lifecycle != LifecycleState.ALIVE:
 		return
-	_death_queued = true
+	lifecycle = LifecycleState.DYING
 	_die_deferred.call_deferred()
 
 
 func _die_deferred() -> void:
-	_death_queued = false
-	if is_dead or health_attr == null or health_attr.current_value > 0.0:
+	if lifecycle != LifecycleState.DYING:
+		return
+	if health_attr == null or health_attr.current_value > 0.0:
+		lifecycle = LifecycleState.ALIVE
 		return
 	_die()
 
@@ -390,11 +395,9 @@ func cleanup_asc() -> void:
 
 
 func recycle_to_pool() -> void:
-	if _pooled:
+	if lifecycle == LifecycleState.POOLED:
 		return
-	_pooled = true
-	is_dead = true
-	_death_queued = false
+	lifecycle = LifecycleState.POOLED
 	cleanup_asc()
 	if brain != null:
 		brain.abilities.clear()
@@ -424,10 +427,8 @@ func recycle_to_pool() -> void:
 
 
 func activate_from_pool(p_battle: BattleManager) -> void:
-	_pooled = false
 	battle = p_battle
-	is_dead = false
-	_death_queued = false
+	lifecycle = LifecycleState.ALIVE
 	_active_effect_count = 0
 	_souls_loaded = false
 	_reset_status_attributes()
@@ -448,7 +449,7 @@ func _reset_status_attributes() -> void:
 
 
 func _die() -> void:
-	is_dead = true
+	lifecycle = LifecycleState.DEAD
 	asc.add_tag(GameplayTags.State_Dead)
 	if brain != null:
 		brain.set_process(false)

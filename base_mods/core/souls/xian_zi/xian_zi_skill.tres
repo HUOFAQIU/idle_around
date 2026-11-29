@@ -20,4 +20,4 @@ script = ExtResource("4_an4kq")
 id = "XianZi"
 cooldown_seconds = 5.0
 steps = Array[ExtResource("skill_step_base")]([SubResource("Resource_skill_step")])
-metadata/_custom_type_script = "uid://ktr72cmavmyy"
+metadata/_custom_type_script = "uid://bv4stpiicg6w3"

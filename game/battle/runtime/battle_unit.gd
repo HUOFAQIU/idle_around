@@ -31,6 +31,7 @@ var brain: BattleBrain
 var monster_data: MonsterData
 var level: int = 1
 var tier: int = MonsterData.Tier.MOB
+var movement_style: int = MonsterData.MovementStyle.CHASE
 var attack_range: float = 0.0
 var position: Vector2 = Vector2.ZERO
 var move_trigger_anchor: Vector2 = Vector2.ZERO
@@ -216,6 +217,7 @@ func cache_monster_visuals(data: MonsterData) -> void:
 	if data == null:
 		return
 	body_radius = data.body_radius
+	movement_style = data.movement_style
 	visual_scale = data.visual_scale
 	hit_height = data.hit_height
 	debris_color = data.debris_color
@@ -418,6 +420,7 @@ func recycle_to_pool() -> void:
 	is_test_spawn = false
 	level = 1
 	tier = MonsterData.Tier.MOB
+	movement_style = MonsterData.MovementStyle.CHASE
 
 
 func activate_from_pool(p_battle: BattleManager) -> void:

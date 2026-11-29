@@ -3,6 +3,8 @@ class_name PlayerProfile extends Resource
 @export var display_name: String = "小煤灯"
 ## 初始/最大生命值
 @export var max_health: float = 500.0
+## 角色逻辑碰撞半径（与 3D 底座、挤压和贴边射程共用）
+@export_range(2.0, 64.0, 0.5) var body_radius: float = 6.0
 ## 角色 3D 网格（留空时回退默认模型）
 @export var mesh_3d: Mesh
 ## 角色 3D 渲染缩放倍率

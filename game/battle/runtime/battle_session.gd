@@ -223,6 +223,7 @@ func _spawn_player() -> BattleUnit:
 		profile = GameFlow.get_player_profile()
 	unit.unit_name = profile.display_name
 	unit.max_health = profile.max_health
+	unit.body_radius = profile.body_radius
 	units_root.add_child(unit)
 	unit.setup_from_scene(battle, passive_effects)
 	unit.position = Vector2.ZERO

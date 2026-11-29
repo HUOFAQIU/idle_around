@@ -1,4 +1,4 @@
-"""自动扫描 docs/**/*.md 元数据，并校验 docs/INDEX.md 路由表路径有效性。"""
+"""自动扫描 docs/**/*.md 元数据，并校验 docs/INDEX.md 路由表与文档内路径引用有效性。"""
 
 import argparse
 import re
@@ -7,12 +7,30 @@ from datetime import date
 from pathlib import Path
 
 META_RE = re.compile(r"(类型|状态|核对|整理)[：:]\s*([^|\n]+)")
+HEADER_FIELD_RE = re.compile(r"^>\s*(代码|相关)[：:]\s*(.+)$")
 ROUTE_DOC_RE = re.compile(r"`([^`\s]+\.md)`")
 ROUTE_CODE_RE = re.compile(r"`([^`\s]+)`")
 DRIVE_RE = re.compile(r"^[A-Za-z]:")
 HEADER_SCAN_LINES = 15
 DEFAULT_MAX_LINES = 200
 DEFAULT_MAX_BYTES = 12 * 1024
+
+REPO_TOP_DIRS = (
+    "game/",
+    "scripts/",
+    "windows/",
+    "main/",
+    "base_mods/",
+    "mods/",
+    "godot_gas/",
+    "engine_tools/",
+    "tools/",
+    "assets/",
+    "addons/",
+    "docs/",
+)
+PLACEHOLDER_TOKENS = ("*", "<", ">", "{", "}", "...", "$", "foo.", "bar.")
+SKIP_LINE_HINTS = ("已删", "已移", "不要再加", "禁盖", "禁止覆盖", "示例")
 
 
 def looks_like_path(ref: str) -> bool:
@@ -27,6 +45,21 @@ def is_repo_relative(ref: str) -> bool:
     if ref.startswith(("/", "\\")) or DRIVE_RE.match(ref):
         return False
     return ".." not in ref.replace("\\", "/").split("/")
+
+
+def has_placeholder(ref: str) -> bool:
+    """包含通配符或占位符的路径模板不做存在性校验。"""
+    return any(token in ref for token in PLACEHOLDER_TOKENS)
+
+
+def normalize_code_ref(raw: str) -> str:
+    """剥离 res:// 前缀与 ::symbol 后缀，返回仓库相对路径。"""
+    ref = raw.strip()
+    if ref.startswith("res://"):
+        ref = ref[len("res://"):]
+    if "::" in ref:
+        ref = ref.split("::", 1)[0]
+    return ref
 
 
 def iter_docs(doc_root: Path) -> list[Path]:
@@ -48,6 +81,52 @@ def read_header(path: Path) -> dict[str, str]:
         for key, value in META_RE.findall(line):
             values.setdefault(key, value.strip())
     return values
+
+
+def read_header_path_refs(path: Path) -> tuple[list[tuple[int, str]], list[tuple[int, str]]]:
+    """提取文档头前 15 行中的 `> 代码：` 与 `> 相关：` 路径引用。"""
+    code_refs: list[tuple[int, str]] = []
+    related_refs: list[tuple[int, str]] = []
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines()[:HEADER_SCAN_LINES], 1):
+        match = HEADER_FIELD_RE.match(line.strip())
+        if not match:
+            continue
+        field, payload = match.group(1), match.group(2)
+        if field == "代码":
+            for raw in ROUTE_CODE_RE.findall(payload):
+                ref = normalize_code_ref(raw)
+                if not ref or has_placeholder(ref) or not looks_like_path(ref):
+                    continue
+                code_refs.append((line_no, ref))
+        elif field == "相关":
+            for raw in ROUTE_DOC_RE.findall(payload):
+                if has_placeholder(raw):
+                    continue
+                related_refs.append((line_no, raw))
+    return code_refs, related_refs
+
+
+def read_body_repo_refs(path: Path) -> list[tuple[int, str]]:
+    """提取正文内联代码中以仓库顶层目录开头的具体路径（跳过围栏代码块与占位符）。"""
+    refs: list[tuple[int, str]] = []
+    in_fence = False
+    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence or stripped.startswith("> "):
+            continue
+        if any(hint in line for hint in SKIP_LINE_HINTS):
+            continue
+        for raw in ROUTE_CODE_RE.findall(line):
+            ref = normalize_code_ref(raw)
+            if not ref or has_placeholder(ref):
+                continue
+            if not ref.startswith(REPO_TOP_DIRS):
+                continue
+            refs.append((line_no, ref))
+    return refs
 
 
 def read_route_refs(index_path: Path) -> list[tuple[int, str]]:
@@ -95,6 +174,35 @@ def read_route_code_refs(index_path: Path) -> list[tuple[int, str]]:
     return refs
 
 
+def check_doc_paths(root: Path, doc_root: Path, path: Path, rel_label: str) -> list[str]:
+    """校验单篇文档头部的代码/相关引用以及正文的仓库路径引用。"""
+    errors: list[str] = []
+    code_refs, related_refs = read_header_path_refs(path)
+    for line_no, ref in code_refs:
+        if not is_repo_relative(ref):
+            errors.append(f"{rel_label}:{line_no}: 文档头代码路径必须是仓库相对路径：{ref}")
+            continue
+        if not (root / ref).exists():
+            errors.append(f"{rel_label}:{line_no}: 文档头代码路径不存在：{ref}")
+
+    for line_no, ref in related_refs:
+        if not is_repo_relative(ref):
+            errors.append(f"{rel_label}:{line_no}: 文档头相关文档必须是仓库相对路径：{ref}")
+            continue
+        if not (doc_root / ref).is_file() and not (path.parent / ref).is_file() and not (root / ref).is_file():
+            errors.append(f"{rel_label}:{line_no}: 文档头相关文档不存在：{ref}")
+
+    is_historical_adr = rel_label.startswith("docs/adr/")
+    if not is_historical_adr:
+        for line_no, ref in read_body_repo_refs(path):
+            if not is_repo_relative(ref):
+                errors.append(f"{rel_label}:{line_no}: 正文路径必须是仓库相对路径：{ref}")
+                continue
+            if not (root / ref).exists():
+                errors.append(f"{rel_label}:{line_no}: 正文引用路径不存在：{ref}")
+    return errors
+
+
 def check_index(
     root: Path,
     *,
@@ -102,7 +210,7 @@ def check_index(
     max_lines: int = DEFAULT_MAX_LINES,
     max_bytes: int = DEFAULT_MAX_BYTES,
 ) -> list[str]:
-    """校验所有文档头元数据、日期格式以及 INDEX.md 路由路径有效性。"""
+    """校验所有文档头元数据、日期格式、INDEX.md 路由以及文档内路径引用有效性。"""
     doc_root = root / "docs"
     index_path = doc_root / "INDEX.md"
     errors: list[str] = []
@@ -127,6 +235,7 @@ def check_index(
 
     for path in iter_docs(doc_root):
         rel = path.relative_to(doc_root).as_posix()
+        rel_label = f"docs/{rel}"
         header = read_header(path)
         kind = header.get("类型")
         status = header.get("状态")
@@ -137,20 +246,26 @@ def check_index(
             if not value
         ]
         if missing:
-            errors.append(f"docs/{rel}: 文档头缺少 {'、'.join(missing)}")
+            errors.append(f"{rel_label}: 文档头缺少 {'、'.join(missing)}")
             continue
         try:
             date.fromisoformat(checked_date)
         except ValueError:
-            errors.append(f"docs/{rel}: 核对/整理日期格式不是 YYYY-MM-DD：{checked_date}")
+            errors.append(f"{rel_label}: 核对/整理日期格式不是 YYYY-MM-DD：{checked_date}")
+
+        errors.extend(check_doc_paths(root, doc_root, path, rel_label))
 
         if strict_budget:
             raw = path.read_bytes()
             line_count = raw.decode("utf-8").count("\n") + (0 if raw.endswith(b"\n") else 1)
             if line_count > max_lines:
-                errors.append(f"docs/{rel}: 超出行数上限 ({line_count} > {max_lines})")
+                errors.append(f"{rel_label}: 超出行数上限 ({line_count} > {max_lines})")
             if len(raw) > max_bytes:
-                errors.append(f"docs/{rel}: 超出体积上限 ({len(raw)}B > {max_bytes}B)")
+                errors.append(f"{rel_label}: 超出体积上限 ({len(raw)}B > {max_bytes}B)")
+
+    claude_md = root / "CLAUDE.md"
+    if claude_md.is_file():
+        errors.extend(check_doc_paths(root, doc_root, claude_md, "CLAUDE.md"))
 
     return errors
 

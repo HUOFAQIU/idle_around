@@ -26,11 +26,14 @@ class IndexMetaTest(unittest.TestCase):
         status: str = "有效",
         date_str: str = "2026-11-24",
         *,
+        extra_header: str = "",
         body: str = "",
     ) -> None:
         path = self.root / "docs" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         content = f"# 文档\n\n> 类型：{kind} | 状态：{status} | 核对：{date_str}\n"
+        if extra_header:
+            content += extra_header.rstrip("\n") + "\n"
         if body:
             content += "\n" + body
         path.write_text(content, encoding="utf-8")
@@ -113,6 +116,37 @@ class IndexMetaTest(unittest.TestCase):
         self.assertEqual(check_index(self.root), [])
         errors = check_index(self.root, strict_budget=True)
         self.assertTrue(any("超出行数上限" in e for e in errors))
+
+    def test_broken_header_code_and_related_refs_are_reported(self) -> None:
+        self.write_doc(
+            "架构/foo.md",
+            extra_header="> 代码：`game/battle/missing.gd`\n> 相关：`架构/nope.md`",
+        )
+        self.write_index([("测试", "`架构/foo.md`", "—")])
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(any("文档头代码路径不存在" in e for e in errors))
+        self.assertTrue(any("文档头相关文档不存在" in e for e in errors))
+
+    def test_broken_body_repo_path_is_reported_and_exceptions_ignored(self) -> None:
+        (self.root / "windows" / "Battle" / "shaders").mkdir(parents=True)
+        (self.root / "windows" / "Battle" / "shaders" / "lit_unit.gdshader").write_text("", encoding="utf-8")
+        body = "\n".join(
+            [
+                "正常引用：`windows/Battle/shaders/lit_unit.gdshader`",
+                "通配符引用：`game/battle/*.gd`、`base_mods/core/souls/<id>/`",
+                "已删除旧文件：`game/battle/battle_grid.gd`",
+                "```",
+                "`game/battle/in_fence_missing.gd`",
+                "```",
+                "真实断链：`game/battle/actually_missing.gd`",
+            ]
+        )
+        self.write_doc("架构/foo.md", body=body)
+        self.write_index([("测试", "`架构/foo.md`", "—")])
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("actually_missing.gd", errors[0])
 
 
 if __name__ == "__main__":

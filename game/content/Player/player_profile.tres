@@ -6,5 +6,6 @@
 [resource]
 script = ExtResource("1_profile")
 max_health = 100000000.0
+body_radius = 6.0
 mesh_3d = ExtResource("2_mesh")
 visual_scale = 1.75

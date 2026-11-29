@@ -6,6 +6,9 @@ const FRONT_BLOCK_DAMP: float = 0.72
 const MOVE_EVENT_STEP_DIST: float = 16.0
 const MOVE_RESUME_HYSTERESIS: float = 4.0
 const PUSH_APPLY_RATE: float = 12.0
+const ORBIT_SPEED_RATIO: float = 0.65
+const HOLD_RETREAT_RATIO: float = 0.65
+const HOLD_RETREAT_SPEED_RATIO: float = 0.75
 
 var _move_slice: int = 0
 
@@ -98,14 +101,9 @@ func _integrate_enemy_motion(
 		unit.is_moving = false
 		return
 	if distance <= stop_threshold:
-		unit.velocity = Vector2.ZERO
-		unit.is_moving = false
-		if unit.cached_sep.length_squared() > 0.0025:
-			var fallback := -to_player / distance if distance > 0.001 else Vector2.RIGHT
-			unit.position += unit.cached_sep * push_scale
-			_clamp_unit_outside_player(unit, player_pos, unit.body_radius + player_r, fallback)
-			unit.ground_y_dirty = true
-			spatial.update(unit)
+		_integrate_in_range_motion(
+			battle, unit, delta, player_pos, player_r, to_player, distance, engage_dist, push_scale, spatial
+		)
 		return
 
 	if distance <= 0.001:
@@ -128,6 +126,58 @@ func _integrate_enemy_motion(
 	unit.anim_phase += delta * speed * 0.28 * unit.move_phase_scale
 	spatial.update(unit)
 	_emit_move_if_crossed(battle, unit)
+
+
+func _integrate_in_range_motion(
+	battle: BattleManager,
+	unit: BattleUnit,
+	delta: float,
+	player_pos: Vector2,
+	player_r: float,
+	to_player: Vector2,
+	distance: float,
+	engage_dist: float,
+	push_scale: float,
+	spatial: UnitSpatialIndex
+) -> void:
+	var min_player_dist := unit.body_radius + player_r
+	var fallback := -to_player / distance if distance > 0.001 else Vector2.RIGHT
+	var style := unit.movement_style
+	if style == MonsterData.MovementStyle.ORBIT and distance > 0.001:
+		var speed := unit.get_move_speed() * ORBIT_SPEED_RATIO
+		var sign_dir := 1.0 if (unit.get_instance_id() & 1) == 0 else -1.0
+		var tangent := Vector2(-to_player.y, to_player.x) / distance * sign_dir
+		unit.velocity = tangent * speed
+		unit.position += tangent * speed * delta + unit.cached_sep * push_scale
+		_clamp_unit_outside_player(unit, player_pos, min_player_dist, fallback)
+		unit.ground_y_dirty = true
+		unit.is_moving = speed > 0.001
+		unit.anim_phase += delta * speed * 0.28 * unit.move_phase_scale
+		spatial.update(unit)
+		_emit_move_if_crossed(battle, unit)
+		return
+	if (
+		style == MonsterData.MovementStyle.HOLD_RANGE
+		and unit.attack_range > 0.0
+		and distance < engage_dist * HOLD_RETREAT_RATIO
+	):
+		var speed := unit.get_move_speed() * HOLD_RETREAT_SPEED_RATIO
+		unit.velocity = fallback * speed
+		unit.position += fallback * speed * delta + unit.cached_sep * push_scale
+		_clamp_unit_outside_player(unit, player_pos, min_player_dist, fallback)
+		unit.ground_y_dirty = true
+		unit.is_moving = speed > 0.001
+		unit.anim_phase += delta * speed * 0.28 * unit.move_phase_scale
+		spatial.update(unit)
+		_emit_move_if_crossed(battle, unit)
+		return
+	unit.velocity = Vector2.ZERO
+	unit.is_moving = false
+	if unit.cached_sep.length_squared() > 0.0025:
+		unit.position += unit.cached_sep * push_scale
+		_clamp_unit_outside_player(unit, player_pos, min_player_dist, fallback)
+		unit.ground_y_dirty = true
+		spatial.update(unit)
 
 
 func _emit_move_if_crossed(battle: BattleManager, unit: BattleUnit) -> void:

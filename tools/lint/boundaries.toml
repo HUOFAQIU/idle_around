@@ -59,9 +59,47 @@ reads = [
 ]
 
 [[layer]]
+name = "battle-crowd"
+paths = ["game/battle/crowd/"]
+reads = [
+	"game/battle/runtime/",
+	"game/content/",
+	"godot_gas/",
+	"addons/",
+	"scripts/debug/",
+]
+
+[[layer]]
+name = "battle-targeting"
+paths = ["game/battle/targeting/"]
+reads = [
+	"game/battle/runtime/",
+	"game/battle/abilities/",
+	"game/content/",
+	"godot_gas/",
+	"addons/",
+]
+
+[[layer]]
+name = "battle-executions"
+paths = ["game/battle/executions/"]
+reads = [
+	"game/battle/runtime/",
+	"game/battle/abilities/",
+	"game/battle/souls/",
+	"game/content/",
+	"game/inventory/",
+	"godot_gas/",
+	"addons/",
+]
+
+[[layer]]
 name = "domain"
 paths = ["game/"]
 reads = [
+	"game/battle/crowd/",
+	"game/battle/targeting/",
+	"game/battle/executions/",
 	"game/content/",
 	"godot_gas/",
 	"addons/",

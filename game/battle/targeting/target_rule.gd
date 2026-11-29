@@ -94,7 +94,7 @@ func resolve(caster_asc: AbilitySystemComponent, battle: BattleManager) -> Array
 				if not picked.is_empty():
 					groups.append(picked)
 		Mode.LOWEST_HP_PERCENT:
-			var sorted := candidates.duplicate()
+			var sorted := _shuffle(candidates, battle.rng)
 			sorted.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
 				return a.health_percent() < b.health_percent())
 			groups.append(sorted.slice(0, mini(count, sorted.size())))
@@ -133,3 +133,12 @@ static func _pick_random(candidates: Array, n: int, rng: RandomNumberGenerator, 
 		if not with_replacement:
 			pool.remove_at(idx)
 	return picked
+
+static func _shuffle(candidates: Array, rng: RandomNumberGenerator) -> Array:
+	var pool := candidates.duplicate()
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	return pool

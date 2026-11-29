@@ -6,6 +6,12 @@ enum Tier {
 	BOSS,
 }
 
+enum MovementStyle {
+	CHASE,
+	ORBIT,
+	HOLD_RANGE,
+}
+
 ## 运行期稳定 ID：由 ModLoader 从 manifest 写入（core 沿用原 ID）。
 ## 由 ModLoader 写入；不要在资源里手填。
 @export_storage var content_id: StringName = &""
@@ -23,9 +29,8 @@ enum Tier {
 @export_range(0.0, 1000.0, 0.1) var move_speed: float = 11.0
 ## 逻辑碰撞半径（像素，用于单位占位与防穿模）
 @export_range(2.0, 128.0, 0.5) var body_radius: float = 8.0
-## 可用的刷新距离（格）；刷怪时从这些距离环的格子中合并随机选一格。
-## 默认 [3]；ModLoader 要求非空且每个距离 >= 1。
-@export var spawn_distances: Array[int] = [3]
+## 移动策略：直追 / 绕圈游走 / 保持射程
+@export var movement_style: MovementStyle = MovementStyle.CHASE
 ## 携带的魂灵与各自的掉落几率；战斗时按列表顺序生成虚拟魂灵栏
 @export var soul_entries: Array[MonsterSoulEntry] = []
 @export_group("3D 表现")
@@ -59,6 +64,7 @@ func drop_entries() -> Array[DropEntry]:
 		drop.chance = entry.drop_chance
 		result.append(drop)
 	return result
+
 
 func max_health_for_level(level: int) -> float:
 	return health_per_level * float(maxi(level, 1))

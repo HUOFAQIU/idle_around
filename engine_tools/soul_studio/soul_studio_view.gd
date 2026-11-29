@@ -148,9 +148,9 @@ func _build_center_tabs(parent: Control) -> void:
 	tabs.custom_minimum_size = Vector2(460, 0)
 	parent.add_child(tabs)
 
-	_basic_box = _make_scroll_tab(tabs, "基础与标签")
-	_steps_box = _make_scroll_tab(tabs, "技能步骤")
-	_triggers_box = _make_scroll_tab(tabs, "触发器")
+	_basic_box = _make_scroll_tab(tabs, "基础与属性")
+	_steps_box = _make_scroll_tab(tabs, "能力 (ABILITY)")
+	_triggers_box = _make_scroll_tab(tabs, "光环 (AURA)")
 	_emotions_box = _make_scroll_tab(tabs, "情绪区间")
 	_tooltip_box = _make_scroll_tab(tabs, "文案块")
 

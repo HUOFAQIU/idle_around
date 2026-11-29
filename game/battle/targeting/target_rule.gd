@@ -1,7 +1,7 @@
 ## @meta_addon: GodotGAS
 ## @meta_license: MIT
 
-class_name TargetRule extends TargetRuleBase
+class_name TargetRule extends Resource
 
 enum Mode {
 	RANDOM,
@@ -27,9 +27,6 @@ enum Camp {
 ## camp = ALLY 时是否允许选中自己（"治疗最残血的友方（含自己）"）
 @export var include_self: bool = false
 
-
-func domain() -> Domain:
-	return Domain.UNIT
 
 
 func max_range_distance() -> float:

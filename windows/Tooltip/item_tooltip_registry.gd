@@ -92,4 +92,4 @@ static func _soul_preview(soul: SoulData, container_name: String) -> SoulPreview
 	if runtime != null:
 		return SoulPreview.for_runtime(runtime)
 	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
-	return SoulPreview.for_board(soul, vessel, SoulVesselData.combat_souls_in(grid))
+	return SoulPreview.for_vessels(soul, SoulVesselData.combat_vessels_in(grid))

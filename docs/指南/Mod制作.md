@@ -33,7 +33,7 @@
 | 第三方技能 ID | `Mod.<PascalModId>.<PascalName>` | `Mod.ExampleSouls.FireWolf` |
 | core / 第三方 Cue 标签 | `Cue.<Category>.<Name>` / `Cue.Mod.<PascalModId>.<Name>` | `Cue.Status.Burn` / `Cue.Mod.ExampleSouls.Fire` |
 
-- `SkillDefinition.id` 留空时 `ModLoader` 按 `content_id` 自动派生；core 技能 ID 由 `CoreContentValidator` 强制对齐。
+- 魂灵直接通过 `SoulData.base_attributes` / `abilities` / `auras` 声明行为，无需单独创建 `*_skill.tres`；`ModContentValidator` 校验属性键、事件标签与过滤器词汇。
 - Cue 根节点须继承 `GameplayCueNotify`；Cue 标签不要求写入游戏 `tag_registry.tres`，运行时按字符串匹配。
 
 ## 3. Godot 4.7 打包与 Patch 导出

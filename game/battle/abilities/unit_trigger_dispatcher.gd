@@ -210,32 +210,3 @@ static func notify_slow_applied(owner: BattleUnit, parent_trace: CombatTrace = n
 			"source": owner,
 			"trace": trace,
 		})
-
-
-static func apply_trigger_effect(
-	owner: BattleUnit,
-	effect: GameplayEffect,
-	target: BattleUnit,
-	magnitude: float,
-	suppress_state_log: bool = false,
-	trace: CombatTrace = null,
-	display_name: String = "",
-	soul_runtime: SoulRuntime = null,
-	effect_duration: float = 0.0
-) -> void:
-	if effect == null or owner.asc == null or target == null or target.asc == null:
-		return
-	var context := SoulEffectContext.new(owner, owner, trace)
-	context.soul_runtime = soul_runtime
-	context.target_data.append_node(target)
-	var spec := GameplayEffectSpec.new(effect, context, 1.0)
-	if not display_name.is_empty():
-		spec.display_name = display_name
-	spec.set_set_by_caller_magnitude(GameplayTags.Data_TriggerMagnitude, magnitude)
-	if effect_duration > 0.0:
-		spec.duration = effect_duration
-	if suppress_state_log:
-		spec.inject_tag(BattleUnit.SUPPRESS_STATE_LOG_TAG)
-	owner.asc.apply_effect_spec_to_target(spec, target.asc)
-	if effect.granted_tags.has(GameplayTags.State_Frozen):
-		notify_freeze_applied(owner, target, trace)

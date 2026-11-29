@@ -14,14 +14,15 @@ static func execute(
 	ability_name: String,
 	event_target: BattleUnit = null,
 	crit_multiplier: float = 1.0,
-	cast_ability: AutoCastAbility = null
+	cast_ability: AutoCastAbility = null,
+	empty_reasons: Array[String] = []
 ) -> bool:
 	if action == null or owner_unit == null or battle == null or owner_unit.is_dead:
 		return false
 	if action.is_soul_verb():
-		return _execute_soul_verb(action, owner_unit, source_runtime, battle, trace)
+		return _execute_soul_verb(action, owner_unit, source_runtime, battle, trace, empty_reasons)
 	return _execute_unit_verb(
-		action, owner_unit, source_runtime, battle, trace, ability_name, event_target, crit_multiplier, cast_ability
+		action, owner_unit, source_runtime, battle, trace, ability_name, event_target, crit_multiplier, cast_ability, empty_reasons
 	)
 
 
@@ -30,15 +31,18 @@ static func _execute_soul_verb(
 	owner_unit: BattleUnit,
 	source_runtime: SoulRuntime,
 	battle: BattleManager,
-	trace: CombatTrace
+	trace: CombatTrace,
+	empty_reasons: Array[String]
 ) -> bool:
 	var attrs: SoulAttributes = source_runtime.attributes if source_runtime != null else null
 	var amount := action.resolve_amount(attrs)
 	if is_zero_approx(amount):
+		_append_reason(empty_reasons, "动作数值为 0")
 		return false
 
 	var targets := _resolve_soul_targets(action, owner_unit, source_runtime, battle)
 	if targets.is_empty():
+		_append_reason(empty_reasons, "无匹配魂灵目标")
 		return false
 
 	var hit := false
@@ -82,6 +86,8 @@ static func _execute_soul_verb(
 
 	if need_aura_recompute and owner_unit.soul_loadout != null:
 		owner_unit.soul_loadout.recompute_auras()
+	if not hit:
+		_append_reason(empty_reasons, "魂灵目标免疫或不可生效")
 	return hit
 
 
@@ -94,16 +100,19 @@ static func _execute_unit_verb(
 	ability_name: String,
 	event_target: BattleUnit,
 	crit_multiplier: float,
-	cast_ability: AutoCastAbility
+	cast_ability: AutoCastAbility,
+	empty_reasons: Array[String]
 ) -> bool:
 	var attrs: SoulAttributes = source_runtime.attributes if source_runtime != null else null
 	var effect := _effect_for_action(action)
 	if effect == null:
+		_append_reason(empty_reasons, "无可用动作效果")
 		return false
 	var tick_effect := _companion_tick_effect(action.verb)
 
 	var groups := _resolve_unit_groups(action, owner_unit, attrs, battle, event_target)
 	if groups.is_empty():
+		_append_reason(empty_reasons, "无匹配单位目标")
 		return false
 
 	var amount := action.resolve_amount(attrs)
@@ -435,3 +444,8 @@ static func _effect_for_action(action: SoulAction) -> GameplayEffect:
 
 	_effect_cache[action.verb] = effect
 	return effect
+
+
+static func _append_reason(reasons: Array[String], text: String) -> void:
+	if not text.is_empty() and not reasons.has(text):
+		reasons.append(text)

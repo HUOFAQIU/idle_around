@@ -14,7 +14,7 @@ Cue 是「标签 → 场景」映射，挂在目标单位下（`(0, 0)` 即单�
 |---|---|---|
 | 1. 写场景 | 根节点继承 `GameplayCueNotify`，重写 `play_cue()` | 3D 内置特效由 `windows/Battle/view_3d/battle_3d_bridge.gd` 与 `battle_fx_pool.gd` 驱动；第三方 2D/自定义 Cue 放 `content/cues/`。因对象池复用，`play_cue()` 开头必须 `kill()` 旧 `_tween` 并复位属性 |
 | 2. 登记 | 在 `mod.json` 的 `content.cues` 填 `{ "tag", "scene" }` | 官方写 `base_mods/core/mod.json`（全局标签无前缀）；第三方标签须为 `Cue.Mod.<PascalModId>.<Name>`；勿往 `godot_gas/cue_registry.tres` 加官方 Cue |
-| 3. 挂钩 | 挂到 `GameplayEffect` 四类字段或技能 `UnitSkillStep.hit_cue_tag` | 见下表与 §2；内置示例以 `base_mods/core/mod.json` 和 `effects/*.tres` 为准 |
+| 3. 挂钩 | 挂到 `GameplayEffect` 四类字段或动作 `SoulAction.hit_cue_tag` | 见下表与 §2；内置示例以 `base_mods/core/mod.json` 和 `effects/*.tres` 为准 |
 
 | `GameplayEffect` 字段 | 触发时机 | 典型用途 |
 |---|---|---|
@@ -27,7 +27,7 @@ Cue 是「标签 → 场景」映射，挂在目标单位下（`(0, 0)` 即单�
 
 - **手动触发**：`unit.asc.execute_cue(&"Cue.Combat.Hit", payload)`；技能内部用 `execute_cue(tag)`（等价于 `owner_asc.execute_cue`）。
 - **读取 Payload**：基类不向 `play_cue()` 传 payload，需重写 `execute_cue(target, payload)` 先存字段再调 `super.execute_cue(target, payload)`。
-- **技能命中特效**：`UnitSkillStep.hit_cue_tag` 由 `AutoCastAbility` 触发并传 `{"direction": ±1.0}`（按每颗魂灵命中次数交替，打空不计数）；若该击击杀目标导致单位当场 `queue_free()`，改挂到战场单位层并传 `{"position": 世界坐标}`。
+- **技能命中特效**：`SoulAction.hit_cue_tag` 由 `SoulActionExecutor` 经 `AutoCastAbility.play_hit_cue()` 触发并传 `{"direction": ±1.0}`（按每颗魂灵命中次数交替，打空不计数）；若该击击杀目标导致单位当场 `queue_free()`，改挂到战场单位层并传 `{"position": 世界坐标}`。
 - **基类成员**：`finish_cue()` 提前还池（适合连 `AudioStreamPlayer.finished`）；持续型设 `auto_destroy = false`，在 `end_cue()` 做淡出收尾；`destroy_delay`（默认 2.0）是还池超时，不是动画时长；`gameplay_cue_tag` 为本次触发标签。
 - **UI 魂灵例外**：魂灵格子是 `Control` 而非战场节点，冻结走 `SoulRuntime.freeze_seconds` 驱动 `soul_scanline.gdshader` 与 `game/content/kits/bingdong.tscn`，不走 Cue。
 

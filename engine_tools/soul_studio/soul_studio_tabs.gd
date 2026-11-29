@@ -2,6 +2,7 @@
 extends RefCounted
 
 const IO_SCRIPT := preload("res://engine_tools/soul_studio/soul_studio_io.gd")
+const CARDS_UI := preload("res://engine_tools/soul_studio/soul_cards_ui.gd")
 
 const EFFECT_TAGS: Array[StringName] = [
 	&"Soul.tags.Damage",
@@ -15,20 +16,6 @@ const EFFECT_TAGS: Array[StringName] = [
 	&"Soul.tags.Slow",
 	&"Soul.tags.Freeze",
 	&"Soul.tags.Charge",
-]
-
-const SOUL_TYPES: Array[StringName] = [
-	&"Soul.types.Wolf",
-	&"Soul.types.Animal",
-	&"Soul.types.Weapon",
-	&"Soul.types.Tool",
-	&"Soul.types.Slime",
-]
-
-const VERB_LABELS: Array[String] = [
-	"造成伤害", "施加灼烧", "施加剧毒", "获得护盾", "治疗",
-	"施加再生", "冻结单位", "施加迅捷", "施加迟缓",
-	"魂灵加速", "魂灵减速", "魂灵冻结", "魂灵充能", "修改魂灵属性", "自定义效果",
 ]
 
 
@@ -76,7 +63,7 @@ static func populate_basic_tab(container: VBoxContainer, entry: Dictionary, on_c
 	var types_flow := HFlowContainer.new()
 	types_flow.add_theme_constant_override("h_separation", 8)
 	container.add_child(types_flow)
-	for stype in SOUL_TYPES:
+	for stype in CARDS_UI.SOUL_TYPES:
 		var cb := CheckBox.new()
 		cb.text = SoulText.type_name(stype)
 		cb.button_pressed = soul.types.has(stype)
@@ -106,35 +93,69 @@ static func populate_basic_tab(container: VBoxContainer, entry: Dictionary, on_c
 		)
 		tags_flow.add_child(cb)
 
-	_add_section_title(container, "基础属性表（base_attributes）")
-	var attr_bar := HBoxContainer.new()
-	attr_bar.add_theme_constant_override("separation", 8)
-	container.add_child(attr_bar)
+	_build_attribute_table(container, entry, soul, on_changed)
+
+
+static func _build_attribute_table(
+	container: VBoxContainer,
+	entry: Dictionary,
+	soul: SoulData,
+	on_changed: Callable
+) -> void:
+	var card := CARDS_UI.make_card(Color(0.36, 0.72, 0.96, 1.0))
+	container.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	card.add_child(box)
+
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	box.add_child(top)
+	top.add_child(CARDS_UI.make_badge("ATTRIBUTE TABLE（base_attributes）", Color(0.55, 0.85, 1.0)))
+
 	var attr_picker := OptionButton.new()
 	for i in range(SoulAttrKeys.ALL_KEYS.size()):
 		var k := SoulAttrKeys.ALL_KEYS[i]
 		attr_picker.add_item("%s (%s)" % [SoulAttrKeys.display_name(k), String(k)], i)
-	attr_bar.add_child(attr_picker)
-	var add_attr_btn := Button.new()
-	add_attr_btn.text = "+ 添加属性"
-	add_attr_btn.pressed.connect(func() -> void:
+	top.add_child(attr_picker)
+
+	var add_btn := Button.new()
+	add_btn.text = "+ 添加属性"
+	add_btn.pressed.connect(func() -> void:
 		var k := SoulAttrKeys.ALL_KEYS[attr_picker.selected]
 		if not soul.base_attributes.has(k):
 			soul.base_attributes[k] = 0.0
 		populate_basic_tab(container, entry, on_changed)
 		on_changed.call()
 	)
-	attr_bar.add_child(add_attr_btn)
+	top.add_child(add_btn)
+
+	if soul.base_attributes.is_empty():
+		var empty := Label.new()
+		empty.text = "（无基础属性；纯单位被动魂灵或待配置）"
+		empty.modulate = Color(0.65, 0.70, 0.78)
+		box.add_child(empty)
+		return
+
+	var table := GridContainer.new()
+	table.columns = 4
+	table.add_theme_constant_override("h_separation", 10)
+	table.add_theme_constant_override("v_separation", 4)
+	box.add_child(table)
+
+	for hdr in ["属性键", "基础值", "情绪区间", "操作"]:
+		var h := Label.new()
+		h.text = hdr
+		h.modulate = Color(0.72, 0.78, 0.88)
+		table.add_child(h)
 
 	for raw_k in soul.base_attributes.keys():
 		var attr_k := StringName(String(raw_k))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		container.add_child(row)
-		var lbl := Label.new()
-		lbl.text = "%s (%s)" % [SoulAttrKeys.display_name(attr_k), String(attr_k)]
-		lbl.custom_minimum_size = Vector2(180, 0)
-		row.add_child(lbl)
+		var name_lbl := Label.new()
+		name_lbl.text = "%s (%s)" % [SoulAttrKeys.display_name(attr_k), String(attr_k)]
+		name_lbl.custom_minimum_size = Vector2(170, 0)
+		table.add_child(name_lbl)
+
 		var spin := SpinBox.new()
 		spin.min_value = -9999.0
 		spin.max_value = 9999.0
@@ -144,7 +165,13 @@ static func populate_basic_tab(container: VBoxContainer, entry: Dictionary, on_c
 			soul.base_attributes[raw_k] = v
 			on_changed.call()
 		)
-		row.add_child(spin)
+		table.add_child(spin)
+
+		var emo_lbl := Label.new()
+		emo_lbl.text = _emotion_span_hint(soul, attr_k)
+		emo_lbl.modulate = Color(0.62, 0.86, 0.72) if emo_lbl.text != "—" else Color(0.55, 0.58, 0.65)
+		table.add_child(emo_lbl)
+
 		var rm := Button.new()
 		rm.text = "删"
 		rm.pressed.connect(func() -> void:
@@ -152,7 +179,18 @@ static func populate_basic_tab(container: VBoxContainer, entry: Dictionary, on_c
 			populate_basic_tab(container, entry, on_changed)
 			on_changed.call()
 		)
-		row.add_child(rm)
+		table.add_child(rm)
+
+
+static func _emotion_span_hint(soul: SoulData, attr_key: StringName) -> String:
+	for emo_id in SoulEmotion.IDS:
+		if SoulAttrKeys.from_emotion(emo_id) != attr_key:
+			continue
+		var raw: Variant = SoulEmotion.dict_get(soul.emotion_ranges, emo_id, null)
+		if raw is Vector2:
+			var span := raw as Vector2
+			return "%s ~ %s" % [TooltipText.format_number(span.x), TooltipText.format_number(span.y)]
+	return "—"
 
 
 static func populate_steps_tab(container: VBoxContainer, entry: Dictionary, on_changed: Callable) -> void:
@@ -160,111 +198,12 @@ static func populate_steps_tab(container: VBoxContainer, entry: Dictionary, on_c
 	var soul := entry.get("soul") as SoulData
 	if soul == null:
 		return
-
-	var toolbar := HBoxContainer.new()
-	toolbar.add_theme_constant_override("separation", 8)
-	container.add_child(toolbar)
-
-	var add_active := Button.new()
-	add_active.text = "+ 添加主动 Ability"
-	add_active.pressed.connect(func() -> void:
-		var act := SoulAction.new()
-		act.verb = SoulAction.Verb.DEAL_DAMAGE
-		act.amount_attr = SoulAttrKeys.DAMAGE
-		act.unit_target_mode = SoulAction.UnitTargetMode.LOWEST_HP_ENEMY
-		var ab := SoulAbility.new()
-		ab.ability_name = "新主动能力"
-		var trigs: Array[StringName] = [SoulAbility.TRIGGER_ON_USE]
-		ab.triggers = trigs
-		var acts: Array[SoulAction] = [act]
-		ab.actions = acts
-		soul.abilities.append(ab)
-		populate_steps_tab(container, entry, on_changed)
-		on_changed.call()
+	CARDS_UI.build_ability_list_editor(
+		container,
+		soul.abilities,
+		func() -> void: populate_steps_tab(container, entry, on_changed),
+		on_changed
 	)
-	toolbar.add_child(add_active)
-
-	var add_passive := Button.new()
-	add_passive.text = "+ 添加触发 Ability"
-	add_passive.pressed.connect(func() -> void:
-		var act := SoulAction.new()
-		act.verb = SoulAction.Verb.CHARGE_SOUL
-		act.flat_amount = 0.5
-		var ab := SoulAbility.new()
-		ab.ability_name = "新触发能力"
-		var trigs: Array[StringName] = [GameplayTags.Event_Combat_SoulUsed]
-		ab.triggers = trigs
-		var acts: Array[SoulAction] = [act]
-		ab.actions = acts
-		soul.abilities.append(ab)
-		populate_steps_tab(container, entry, on_changed)
-		on_changed.call()
-	)
-	toolbar.add_child(add_passive)
-
-	for i in range(soul.abilities.size()):
-		var ab := soul.abilities[i]
-		if ab == null:
-			continue
-		var card := PanelContainer.new()
-		container.add_child(card)
-		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 6)
-		card.add_child(box)
-
-		var head := HBoxContainer.new()
-		box.add_child(head)
-		var trig_names: PackedStringArray = []
-		for tag in ab.triggers:
-			trig_names.append(SoulAbility.event_label(tag))
-		var title := Label.new()
-		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		title.text = "Ability %d · [%s]" % [i + 1, " / ".join(trig_names)]
-		head.add_child(title)
-		var del_btn := Button.new()
-		del_btn.text = "删除"
-		del_btn.pressed.connect(func() -> void:
-			soul.abilities.remove_at(i)
-			populate_steps_tab(container, entry, on_changed)
-			on_changed.call()
-		)
-		head.add_child(del_btn)
-
-		for a_idx in range(ab.actions.size()):
-			var act := ab.actions[a_idx]
-			if act == null:
-				continue
-			var arow := HBoxContainer.new()
-			arow.add_theme_constant_override("separation", 6)
-			box.add_child(arow)
-			var verb_opt := OptionButton.new()
-			for v_idx in range(VERB_LABELS.size()):
-				verb_opt.add_item(VERB_LABELS[v_idx], v_idx)
-			verb_opt.select(clampi(int(act.verb), 0, VERB_LABELS.size() - 1))
-			verb_opt.item_selected.connect(func(v: int) -> void:
-				act.verb = v as SoulAction.Verb
-				on_changed.call()
-			)
-			arow.add_child(verb_opt)
-			var attr_edit := LineEdit.new()
-			attr_edit.placeholder_text = "amount_attr"
-			attr_edit.text = String(act.amount_attr)
-			attr_edit.custom_minimum_size = Vector2(110, 0)
-			attr_edit.text_changed.connect(func(s: String) -> void:
-				act.amount_attr = StringName(s.strip_edges())
-				on_changed.call()
-			)
-			arow.add_child(attr_edit)
-			var range_spin := SpinBox.new()
-			range_spin.prefix = "射程:"
-			range_spin.min_value = 0.0
-			range_spin.max_value = 2000.0
-			range_spin.value = act.max_range
-			range_spin.value_changed.connect(func(v: float) -> void:
-				act.max_range = v
-				on_changed.call()
-			)
-			arow.add_child(range_spin)
 
 
 static func populate_triggers_tab(container: VBoxContainer, entry: Dictionary, on_changed: Callable) -> void:
@@ -272,74 +211,13 @@ static func populate_triggers_tab(container: VBoxContainer, entry: Dictionary, o
 	var soul := entry.get("soul") as SoulData
 	if soul == null:
 		return
-
-	var add_btn := Button.new()
-	add_btn.text = "+ 添加动态光环 (SoulAura)"
-	add_btn.pressed.connect(func() -> void:
-		var aura := SoulAura.new()
-		aura.target_attr = SoulAttrKeys.DAMAGE
-		aura.op = SoulAura.Op.ADD
-		aura.value = 10.0
-		soul.auras.append(aura)
-		populate_triggers_tab(container, entry, on_changed)
-		on_changed.call()
+	CARDS_UI.build_aura_list_editor(
+		container,
+		soul.auras,
+		func() -> void: populate_triggers_tab(container, entry, on_changed),
+		on_changed,
+		false
 	)
-	container.add_child(add_btn)
-
-	for i in range(soul.auras.size()):
-		var aura := soul.auras[i]
-		if aura == null:
-			continue
-		var card := PanelContainer.new()
-		container.add_child(card)
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		card.add_child(row)
-
-		var attr_opt := OptionButton.new()
-		var sel := 0
-		for idx in range(SoulAttrKeys.ALL_KEYS.size()):
-			var k := SoulAttrKeys.ALL_KEYS[idx]
-			attr_opt.add_item(SoulAttrKeys.display_name(k), idx)
-			if k == aura.target_attr:
-				sel = idx
-		attr_opt.select(sel)
-		attr_opt.item_selected.connect(func(idx: int) -> void:
-			aura.target_attr = SoulAttrKeys.ALL_KEYS[idx]
-			on_changed.call()
-		)
-		row.add_child(attr_opt)
-
-		var op_opt := OptionButton.new()
-		op_opt.add_item("ADD", SoulAura.Op.ADD)
-		op_opt.add_item("MUL", SoulAura.Op.MUL)
-		op_opt.add_item("DERIVED", SoulAura.Op.DERIVED)
-		op_opt.select(clampi(int(aura.op), 0, 2))
-		op_opt.item_selected.connect(func(idx: int) -> void:
-			aura.op = idx as SoulAura.Op
-			on_changed.call()
-		)
-		row.add_child(op_opt)
-
-		var val_spin := SpinBox.new()
-		val_spin.min_value = -9999.0
-		val_spin.max_value = 9999.0
-		val_spin.step = 0.1
-		val_spin.value = aura.value
-		val_spin.value_changed.connect(func(v: float) -> void:
-			aura.value = v
-			on_changed.call()
-		)
-		row.add_child(val_spin)
-
-		var rm := Button.new()
-		rm.text = "删除"
-		rm.pressed.connect(func() -> void:
-			soul.auras.remove_at(i)
-			populate_triggers_tab(container, entry, on_changed)
-			on_changed.call()
-		)
-		row.add_child(rm)
 
 
 static func populate_emotions_tab(container: VBoxContainer, entry: Dictionary, on_changed: Callable) -> void:

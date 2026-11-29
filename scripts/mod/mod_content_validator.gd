@@ -43,6 +43,7 @@ func validate_content_id(mod: ModInfo, spec: Dictionary, raw_id: String) -> bool
 	return true
 
 
+
 func validate_soul_vocabulary(mod: ModInfo, soul: SoulData) -> void:
 	for type in soul.types:
 		if not _is_soul_type(type):

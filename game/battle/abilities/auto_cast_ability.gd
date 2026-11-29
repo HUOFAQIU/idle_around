@@ -20,6 +20,7 @@ var soul_data: SoulData
 var soul_runtime: SoulRuntime
 var unified_abilities: Array[SoulAbility] = []
 var _hit_cue_counts: Dictionary = {}
+var _last_empty_reasons: Array[String] = []
 
 
 func _on_charge_received(seconds: float) -> void:
@@ -114,7 +115,7 @@ func _run_releases(battle: BattleManager, trace: CombatTrace, total: int) -> boo
 				hit_any = true
 
 	if not hit_any and not unified_abilities.is_empty():
-		_log_empty_activation(battle, trace, total)
+		_log_empty_activation(battle, trace, total, _last_empty_reasons)
 	return true
 
 
@@ -136,6 +137,7 @@ func _wait_for_next_release(battle: BattleManager) -> WaitResult:
 
 
 func _release_unified_once(battle: BattleManager, trace: CombatTrace) -> ReleaseResult:
+	_last_empty_reasons.clear()
 	var caster := _caster_unit()
 	if caster == null or caster.is_dead:
 		return ReleaseResult.STOPPED
@@ -147,13 +149,15 @@ func _release_unified_once(battle: BattleManager, trace: CombatTrace) -> Release
 		if not battle.is_running:
 			return ReleaseResult.STOPPED
 		if not ability.prereqs_met(caster.loadout, soul_runtime):
+			if not _last_empty_reasons.has("未满足棋盘前置条件"):
+				_last_empty_reasons.append("未满足棋盘前置条件")
 			continue
 		var label := ability.ability_name if not ability.ability_name.is_empty() else ability_name
 		for action in ability.actions:
 			if action == null:
 				continue
 			if SoulActionExecutor.execute(
-				action, caster, soul_runtime, battle, trace, label, null, crit_mult, self
+				action, caster, soul_runtime, battle, trace, label, null, crit_mult, self, _last_empty_reasons
 			):
 				hit_any = true
 	return ReleaseResult.HIT if hit_any else ReleaseResult.EMPTY
@@ -162,7 +166,8 @@ func _release_unified_once(battle: BattleManager, trace: CombatTrace) -> Release
 func _log_empty_activation(
 	_battle: BattleManager,
 	trace: CombatTrace,
-	release_count: int
+	release_count: int,
+	reasons: Array[String]
 ) -> void:
 	var has_soul_verb := false
 	for ability in unified_abilities:
@@ -172,10 +177,13 @@ func _log_empty_activation(
 			if action != null and action.is_soul_verb():
 				has_soul_verb = true
 				break
+	var detail := "没有目标"
+	if not reasons.is_empty():
+		detail = "；".join(PackedStringArray(reasons))
 	var caster := _caster_unit()
 	var narrate := has_soul_verb or (caster != null and caster.team == BattleUnit.Team.PLAYER)
 	_record_cast("empty", trace, {
-		"detail": "没有目标",
+		"detail": detail,
 		"release_count": release_count,
 		"narrate": narrate,
 	})

@@ -173,7 +173,9 @@ func _trace(payload: Dictionary) -> CombatTrace:
 
 
 func _event_target(payload: Dictionary) -> BattleUnit:
+	if not payload.has("target"):
+		return owner_unit
 	var value: Variant = payload.get("target", null)
-	if value is BattleUnit and is_instance_valid(value):
+	if value is BattleUnit and is_instance_valid(value) and not (value as BattleUnit).is_dead:
 		return value as BattleUnit
-	return owner_unit
+	return null

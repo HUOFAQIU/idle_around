@@ -192,20 +192,6 @@ func notify_slow_applied(parent_trace: CombatTrace = null) -> void:
 	UnitTriggerDispatcher.notify_slow_applied(self, parent_trace)
 
 
-func apply_trigger_effect(
-	effect: GameplayEffect,
-	target: BattleUnit,
-	magnitude: float,
-	suppress_state_log: bool = false,
-	trace: CombatTrace = null,
-	display_name: String = "",
-	soul_runtime: SoulRuntime = null,
-	effect_duration: float = 0.0
-) -> void:
-	UnitTriggerDispatcher.apply_trigger_effect(
-		self, effect, target, magnitude, suppress_state_log, trace, display_name, soul_runtime, effect_duration
-	)
-
 
 func ensure_soul_abilities_loaded() -> void:
 	if _souls_loaded:

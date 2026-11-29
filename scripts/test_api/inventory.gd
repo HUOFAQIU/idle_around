@@ -437,12 +437,11 @@ static func _equipped_soul_context(id : StringName) -> Dictionary:
 	if entry.is_empty():
 		return {}
 	var soul := entry["soul"] as SoulData
-	var vessel := entry["vessel"] as SoulVesselData
 	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
 	return {
 		"soul": soul,
-		"preview": SoulPreview.for_board(
-			soul, vessel, SoulVesselData.combat_souls_in(grid)
+		"preview": SoulPreview.for_vessels(
+			soul, SoulVesselData.combat_vessels_in(grid)
 		),
 	}
 

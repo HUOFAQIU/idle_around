@@ -21,11 +21,8 @@ func resolve_amount(spec: GameplayEffectSpec) -> float:
 	var multiplier := 1.0
 	if spec != null:
 		var skill_amount := spec.get_set_by_caller_magnitude(GameplayTags.Data_SkillMagnitude, -1.0)
-		var trigger_amount := spec.get_set_by_caller_magnitude(GameplayTags.Data_TriggerMagnitude, -1.0)
 		if skill_amount >= 0.0:
 			amount = skill_amount
-		elif trigger_amount >= 0.0:
-			amount = trigger_amount
 		multiplier = CritResolution.multiplier(spec)
 
 	return floorf(amount * multiplier)

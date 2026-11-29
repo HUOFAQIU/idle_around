@@ -2,8 +2,7 @@
 extends Control
 
 const IO_SCRIPT = preload("res://engine_tools/vessel_studio/vessel_studio_io.gd")
-
-const STAT_LABELS: Array[String] = ["DAMAGE_BONUS（容器内魂灵直伤加成）"]
+const CARDS_UI = preload("res://engine_tools/soul_studio/soul_cards_ui.gd")
 
 var _entries: Array[Dictionary] = []
 var _selected_folder: String = ""
@@ -454,71 +453,22 @@ func _rebuild_form() -> void:
 	grid_panel.add_child(_grid_preview_box)
 	_rebuild_grid_visual(vessel)
 
-	_add_section(_form_box, "容器级动态光环（SoulAura）")
-	var add_eff := Button.new()
-	add_eff.text = "+ 添加容器光环"
-	add_eff.pressed.connect(func() -> void:
-		var aura := SoulAura.new()
-		aura.target_attr = SoulAttrKeys.DAMAGE
-		aura.op = SoulAura.Op.ADD
-		aura.value = 10.0
-		vessel.vessel_auras.append(aura)
-		_rebuild_form()
+	CARDS_UI.build_aura_list_editor(
+		_form_box,
+		vessel.vessel_auras,
+		_rebuild_form,
+		_refresh_preview,
+		true,
+		"容器级动态光环（vessel_auras）"
 	)
-	_form_box.add_child(add_eff)
 
-	for idx in range(vessel.vessel_auras.size()):
-		var aura := vessel.vessel_auras[idx]
-		if aura == null:
-			continue
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		_form_box.add_child(row)
-
-		var attr_opt := OptionButton.new()
-		var sel_attr := 0
-		for a_idx in range(SoulAttrKeys.ALL_KEYS.size()):
-			var k := SoulAttrKeys.ALL_KEYS[a_idx]
-			attr_opt.add_item(SoulAttrKeys.display_name(k), a_idx)
-			if k == aura.target_attr:
-				sel_attr = a_idx
-		attr_opt.select(sel_attr)
-		attr_opt.item_selected.connect(func(v: int) -> void:
-			aura.target_attr = SoulAttrKeys.ALL_KEYS[v]
-			_refresh_preview()
-		)
-		row.add_child(attr_opt)
-
-		var op_opt := OptionButton.new()
-		op_opt.add_item("加值 (ADD)", SoulAura.Op.ADD)
-		op_opt.add_item("倍率 (MUL)", SoulAura.Op.MUL)
-		op_opt.add_item("派生 (DERIVED)", SoulAura.Op.DERIVED)
-		op_opt.select(clampi(int(aura.op), 0, 2))
-		op_opt.item_selected.connect(func(v: int) -> void:
-			aura.op = v as SoulAura.Op
-			_refresh_preview()
-		)
-		row.add_child(op_opt)
-
-		var val_spin := SpinBox.new()
-		val_spin.min_value = -9999.0
-		val_spin.max_value = 9999.0
-		val_spin.step = 0.5
-		val_spin.value = aura.value
-		val_spin.prefix = "数值:"
-		val_spin.value_changed.connect(func(v: float) -> void:
-			aura.value = v
-			_refresh_preview()
-		)
-		row.add_child(val_spin)
-
-		var rm := Button.new()
-		rm.text = "删除"
-		rm.pressed.connect(func() -> void:
-			vessel.vessel_auras.remove_at(idx)
-			_rebuild_form()
-		)
-		row.add_child(rm)
+	CARDS_UI.build_ability_list_editor(
+		_form_box,
+		vessel.granted_abilities,
+		_rebuild_form,
+		_refresh_preview,
+		"容器附魔能力（granted_abilities · 赋予容器内每颗魂灵）"
+	)
 
 	_add_section(_form_box, "Tooltip 文案块（多段用单独一行 --- 分隔）")
 	var edit := TextEdit.new()
@@ -570,7 +520,7 @@ func _refresh_preview() -> void:
 	var max_small := int(floor(float(inner_cells) / 2.0)) if vessel.container_rows >= 2 else 0
 	var max_large := int(floor(float(vessel.container_columns) / 3.0)) * int(floor(float(vessel.container_rows) / 2.0))
 	_metrics_label.text = (
-		"外形占格: %dx%d (%d 格)  →  内部容量: %dx%d (%d 格)\n空间倍率: %.2fx\n满装估算: 最多 %d 颗小型 / %d 颗大型魂灵\n容器直伤加成总计: +%.0f"
+		"外形占格: %dx%d (%d 格)  →  内部容量: %dx%d (%d 格)\n空间倍率: %.2fx\n满装估算: 最多 %d 颗小型 / %d 颗大型魂灵\n容器光环: %d 条 · 容器附魔能力: %d 条 · 直伤加成总计: +%.0f"
 		% [
 			vessel.columns,
 			vessel.rows,
@@ -581,6 +531,8 @@ func _refresh_preview() -> void:
 			ratio,
 			max_small,
 			max_large,
+			vessel.vessel_auras.size(),
+			vessel.granted_abilities.size(),
 			total_dmg_bonus,
 		]
 	)

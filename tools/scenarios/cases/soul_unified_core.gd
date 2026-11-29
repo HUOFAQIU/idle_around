@@ -25,6 +25,7 @@ func run(ctx: ScenarioContext) -> void:
 	_test_board_prereqs_and_ability_helpers(ctx)
 	_test_aura_solver_three_stages_and_idempotence(ctx)
 	_test_vessel_aura_scoping(ctx)
+	_test_preview_for_vessels_preserves_containers(ctx)
 
 
 func _test_attributes_three_layers_and_clamps(ctx: ScenarioContext) -> void:
@@ -251,3 +252,53 @@ func _make_entry(
 	if damage > 0.0:
 		entry.attributes.set_base(SoulAttrKeys.DAMAGE, damage)
 	return entry
+
+func _test_preview_for_vessels_preserves_containers(ctx: ScenarioContext) -> void:
+	var v1 := SoulVesselData.new()
+	v1.item_name = "魂器A"
+	v1.container_columns = 4
+	v1.container_rows = 2
+	var v2 := SoulVesselData.new()
+	v2.item_name = "魂器B"
+	v2.container_columns = 4
+	v2.container_rows = 2
+
+	var same_filter := SoulFilter.new()
+	same_filter.position_scope = SoulFilter.PositionScope.SAME_VESSEL
+	var same_aura := SoulAura.new()
+	same_aura.target_attr = SoulAttrKeys.DAMAGE
+	same_aura.op = SoulAura.Op.DERIVED
+	same_aura.derived_source = SoulAura.DerivedSource.BOARD_COUNT
+	same_aura.count_filter = same_filter
+	same_aura.value = 10.0
+
+	var target := SoulData.new()
+	target.item_name = "同器测试魂灵"
+	target.category = "SOUL"
+	target.columns = 1
+	target.rows = 2
+	target.base_attributes = {SoulAttrKeys.DAMAGE: 20.0}
+	var auras: Array[SoulAura] = [same_aura]
+	target.auras = auras
+
+	var mate := SoulData.new()
+	mate.item_name = "同器队友"
+	mate.category = "SOUL"
+	mate.columns = 1
+	mate.rows = 2
+
+	var outsider := SoulData.new()
+	outsider.item_name = "异器魂灵"
+	outsider.category = "SOUL"
+	outsider.columns = 1
+	outsider.rows = 2
+
+	v1.ensure_contents().add_item(target)
+	v1.ensure_contents().add_item(mate)
+	v2.ensure_contents().add_item(outsider)
+
+	var preview := SoulPreview.for_vessels(target, [v1, v2])
+	ctx.check(
+		is_equal_approx(preview.total_damage(), 40.0),
+		"SoulPreview.for_vessels 应正确识别同魂器 2 颗（20+2*10=40），实际=%.1f" % preview.total_damage()
+	)

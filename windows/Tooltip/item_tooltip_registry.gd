@@ -79,7 +79,7 @@ static func _build_quantity_stone(
 	return QuantityStoneTooltip.build(item_data as QuantityStoneData, format)
 
 
-static func _soul_preview(soul: SoulData, container_name: String) -> SoulDamagePreview:
+static func _soul_preview(soul: SoulData, container_name: String) -> SoulPreview:
 	if container_name.is_empty():
 		return null
 	var container := ContainerRepository.instance.get_container(container_name)
@@ -90,6 +90,6 @@ static func _soul_preview(soul: SoulData, container_name: String) -> SoulDamageP
 		return null
 	var runtime := SoulRuntimeDB.get_runtime(soul)
 	if runtime != null:
-		return SoulDamagePreview.for_soul(soul, runtime)
+		return SoulPreview.for_runtime(runtime)
 	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
-	return SoulDamagePreview.preview_for(soul, vessel, SoulVesselData.combat_souls_in(grid))
+	return SoulPreview.for_board(soul, vessel, SoulVesselData.combat_souls_in(grid))

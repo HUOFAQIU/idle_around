@@ -162,12 +162,16 @@ static func notify_soul_used(
 		return
 	var trace := parent_trace if parent_trace != null else CombatTrace.new("event:SoulUsed", null)
 	var used_soul: SoulData = null
+	var used_runtime: SoulRuntime = null
 	if used is AutoCastAbility:
-		used_soul = (used as AutoCastAbility).soul_data
+		var auto := used as AutoCastAbility
+		used_soul = auto.soul_data
+		used_runtime = auto.soul_runtime
 	owner.asc.send_gameplay_event(GameplayTags.Event_Combat_SoulUsed, {
 		"target": owner,
 		"used_ability": used,
 		"used_soul": used_soul,
+		"used_runtime": used_runtime,
 		"trace": trace,
 	})
 

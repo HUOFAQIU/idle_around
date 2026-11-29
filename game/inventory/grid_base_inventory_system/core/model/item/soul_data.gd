@@ -7,18 +7,20 @@ const SIZE_TAGS : Array[StringName] = [
 	&"Soul.tags.Large",
 ]
 
-## 这颗魂灵在战斗中提供的技能：冷却、范围、效果全写在这份数据里。
-## 空着 = 装上去也不提供任何技能
-@export var skill: SkillDefinition
+## 统一属性表模板基础值（键见 SoulAttrKeys，例：cooldown_max / damage / multicast）
+@export var base_attributes: Dictionary = {}
 
-## 魂灵触发规则；主动魂灵和被动魂灵都可以配
-@export var triggers: Array[PassiveTrigger] = []
+## 统一能力列表（主动 Event.Combat.SelfUsed 与被动事件共模型）
+@export var abilities: Array[SoulAbility] = []
 
-## tooltip 正文段落；格式化器用分隔线连接，{cooldown}/{cast_times}/{damage}/{damage_per_soul} 会替换。
+## 动态光环列表（三阶段 ADD → MUL → DERIVED 重算）
+@export var auras: Array[SoulAura] = []
+
+## tooltip 正文段落；格式化器用分隔线连接，{cooldown}/{cast_times}/{damage}/{damage_per_soul}/{effect_duration} 会替换。
 ## 留空 = 不提供正文，tooltip 显示「无」。
 @export var tooltip_blocks: Array[String] = []
 
-## 魂灵类型：语义分类（例：Soul.types.Wolf），供触发规则筛选；显示名见 SoulText
+## 魂灵类型：语义分类（例：Soul.types.Wolf），供过滤器筛选；显示名见 SoulText
 @export var types: Array[StringName] = []
 
 ## 魂灵标签：见闻窗口筛选用（例：Soul.tags.Small、Soul.tags.Burn）
@@ -36,6 +38,18 @@ func make_instance() -> ItemData:
 	var instance := super.make_instance() as SoulData
 	instance.emotions = emotions.duplicate()
 	return instance
+
+
+func max_range() -> float:
+	var best := float(base_attributes.get(SoulAttrKeys.RANGE, base_attributes.get(String(SoulAttrKeys.RANGE), 0.0)))
+	for ab in abilities:
+		if ab == null:
+			continue
+		best = maxf(best, ab.max_range)
+		for act in ab.actions:
+			if act != null:
+				best = maxf(best, act.max_range)
+	return best
 
 
 func size_tag() -> StringName:

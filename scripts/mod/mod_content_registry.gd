@@ -41,7 +41,6 @@ func load_all(sorted_enabled: Array[ModInfo]) -> void:
 			_load_mod_content(mod)
 	if souls_by_id.is_empty() or monsters_by_id.is_empty():
 		_report_warning_fn.call("内容目录为空，检查内置 core mod 是否加载成功")
-	_warn_duplicate_skill_ids()
 
 
 func content_root(mod: ModInfo) -> String:
@@ -135,7 +134,6 @@ func _register_soul(
 	var soul := resource as SoulData
 	soul.content_id = content_id
 	var errors_before := int(_error_count_fn.call())
-	_validator.normalize_skill_id(mod, soul)
 	_validator.validate_soul_vocabulary(mod, soul)
 	_validator.validate_soul_tags(mod, soul)
 	_validator.validate_skill_steps(mod, soul)
@@ -268,22 +266,3 @@ func _resolve_content_path(mod: ModInfo, raw_path: String) -> String:
 	if raw_path.begins_with("res://") or raw_path.begins_with("user://"):
 		return raw_path
 	return root.path_join(raw_path)
-
-
-func _warn_duplicate_skill_ids() -> void:
-	var skill_sources: Dictionary[StringName, String] = {}
-	for soul: SoulData in souls_by_id.values():
-		if soul == null or soul.skill == null or soul.skill.id.is_empty():
-			continue
-		var skill_id := StringName(soul.skill.id)
-		var source: String = soul.skill.resource_path
-		if source.is_empty():
-			source = str(soul.skill.get_instance_id())
-		if skill_sources.has(skill_id) and skill_sources[skill_id] != source:
-			_report_warning_fn.call("技能 ID 重复「%s」（%s / %s）" % [
-				skill_id,
-				skill_sources[skill_id],
-				source,
-			])
-			continue
-		skill_sources[skill_id] = source

@@ -8,14 +8,14 @@ var id: int = 0
 var soul: SoulData
 var slot: SoulSlot
 var ability: ChargedAbility
-var triggers: Array[SoulTriggerAbility] = []
+var ability_runners: Array[SoulAbilityRunner] = []
 var owner_unit: BattleUnit
+var attributes: SoulAttributes = SoulAttributes.new()
 
 var scanline_progress: float = 0.0
 var haste_seconds: float = 0.0
 var slow_seconds: float = 0.0
 var freeze_seconds: float = 0.0
-var vessel_damage_bonus: float = 0.0
 
 var counters: Dictionary = {
 	"activations": 0,
@@ -42,8 +42,7 @@ func _init(
 	slot = p_slot
 	ability = p_ability
 	owner_unit = p_owner
-	if slot != null and slot.vessel != null:
-		vessel_damage_bonus = slot.vessel.soul_damage_bonus()
+	attributes.seed_from_soul(soul, soul.base_attributes if soul != null else {})
 
 
 func display_name() -> String:
@@ -107,25 +106,23 @@ func counter(key: String) -> float:
 
 func to_dict() -> Dictionary:
 	var trigger_rows: Array = []
-	for trigger_ability in triggers:
-		if trigger_ability == null:
+	for runner in ability_runners:
+		if runner == null:
 			continue
-		var definition := trigger_ability.definition
 		trigger_rows.append({
-			"event": String(definition.event_tag) if definition != null else "UNKNOWN",
-			"label": PassiveTrigger.event_label(definition.event_tag) if definition != null else "",
-			"name": definition.trigger_name if definition != null else "",
-			"fired": trigger_ability.fired,
-			"run_count": trigger_ability.run_count,
+			"event": String(runner.trigger_event_tag),
+			"label": SoulAbility.event_label(runner.trigger_event_tag),
+			"name": runner.ability_name,
+			"fired": runner.fired(),
+			"run_count": runner.run_count(),
 		})
 	return {
 		"id": id,
 		"name": display_name(),
 		"vessel": vessel_name(),
-		"vessel_damage_bonus": vessel_damage_bonus,
 		"column": slot.column if slot != null else -1,
 		"width": slot.width if slot != null else 1,
-		"cooldown": ability.cooldown if ability != null else 0.0,
+		"cooldown": ability.effective_cooldown() if ability != null else 0.0,
 		"charge_seconds": ability.charge_seconds() if ability != null else 0.0,
 		"charge_ratio": ability.charge_ratio() if ability != null else 0.0,
 		"haste": ability.haste_seconds() if ability != null else 0.0,
@@ -134,6 +131,7 @@ func to_dict() -> Dictionary:
 		"frozen": ability.is_frozen() if ability != null else false,
 		"active": ability.is_active if ability != null else false,
 		"activation_lock": ability.activation_lock_seconds() if ability != null else 0.0,
+		"attributes": attributes.snapshot(),
 		"counters": counters.duplicate(),
 		"triggers": trigger_rows,
 	}

@@ -6,8 +6,13 @@ class_name HealExecution extends GameplayExecutionCalculation
 
 
 func execute(spec: GameplayEffectSpec, target_asc: AbilitySystemComponent) -> Dictionary:
+	var raw := base_heal
+	if spec != null:
+		var override := spec.get_set_by_caller_magnitude(GameplayTags.Data_SkillMagnitude, -1.0)
+		if override >= 0.0:
+			raw = override
 	var multiplier := CritResolution.multiplier(spec)
-	var heal := floorf(maxf(base_heal * multiplier, 0.0))
+	var heal := floorf(maxf(raw * multiplier, 0.0))
 	if heal <= 0.0:
 		return {}
 

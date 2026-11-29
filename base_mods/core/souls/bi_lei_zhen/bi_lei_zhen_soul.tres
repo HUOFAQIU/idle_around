@@ -4,9 +4,8 @@
 [ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
 [ext_resource type="Script" uid="uid://c81papidngxvg" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="3_30rp1"]
 [ext_resource type="Script" uid="uid://bent64cc4nry0" path="res://game/content/souls/passive_soul_data.gd" id="3_soul"]
-[ext_resource type="Script" uid="uid://cl18qmalpckml" path="res://game/content/souls/passive_trigger.gd" id="4_trigger_script"]
-[ext_resource type="Resource" uid="uid://ch4x0wole4rff" path="res://base_mods/core/souls/bi_lei_zhen/bi_lei_zhen_freeze_trigger.tres" id="5_trigger"]
-[ext_resource type="Resource" uid="uid://di0pkv5un0ani" path="res://base_mods/core/souls/bi_lei_zhen/bi_lei_zhen_slow_trigger.tres" id="6_trigger_slow"]
+[ext_resource type="Script" path="res://game/content/souls/soul_action.gd" id="ext_action"]
+[ext_resource type="Script" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_shader")
@@ -18,9 +17,25 @@ shader_parameter/progress = 0.0
 shader_parameter/freeze = 0.0
 shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 
+[sub_resource type="Resource" id="Sub_Action_1"]
+script = ExtResource("ext_action")
+amount_attr = &"damage"
+unit_target_mode = 0
+max_range = 200.0
+
+[sub_resource type="Resource" id="Sub_Ability_2"]
+script = ExtResource("ext_ability")
+triggers = Array[StringName]([&"Event.Combat.FreezeApplied", &"Event.Combat.SlowApplied"])
+actions = Array[ExtResource("ext_action")]([SubResource("Sub_Action_1")])
+max_range = 200.0
+
 [resource]
 script = ExtResource("3_soul")
-triggers = Array[ExtResource("4_trigger_script")]([ExtResource("5_trigger"), ExtResource("6_trigger_slow")])
+base_attributes = {
+&"damage": 50.0,
+&"range": 200.0
+}
+abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 tooltip_blocks = Array[String](["- 触发冻结或减速时，造成 50 伤害"])
 types = Array[StringName]([&"Soul.types.Weapon"])
 tags = Array[StringName]([&"Soul.tags.Large", &"Soul.tags.Damage"])

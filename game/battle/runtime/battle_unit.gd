@@ -243,7 +243,7 @@ func add_soul_abilities(
 func _refresh_trigger_listeners() -> void:
 	if battle == null:
 		return
-	for event_tag in PassiveTrigger.global_listener_tags():
+	for event_tag in SoulAbility.global_listener_tags():
 		_sync_trigger_listener(event_tag)
 
 
@@ -255,7 +255,7 @@ func _sync_trigger_listener(event_tag: StringName) -> void:
 func _clear_trigger_listeners() -> void:
 	if battle == null:
 		return
-	for event_tag in PassiveTrigger.global_listener_tags():
+	for event_tag in SoulAbility.global_listener_tags():
 		battle.set_trigger_listener(self, event_tag, false)
 
 
@@ -306,17 +306,8 @@ func _on_active_effect_removed(_active_effect: ActiveGameplayEffect) -> void:
 func compute_soul_attack_range() -> float:
 	var max_r := 0.0
 	for soul in souls:
-		if soul == null:
-			continue
-		for trigger in soul.triggers:
-			if trigger != null and trigger.max_range > max_r:
-				max_r = trigger.max_range
-		if soul.skill_definition != null:
-			for step in soul.skill_definition.steps:
-				if step is UnitSkillStep:
-					var unit_step := step as UnitSkillStep
-					if unit_step.target_rule != null:
-						max_r = maxf(max_r, unit_step.target_rule.max_range_distance())
+		if soul != null:
+			max_r = maxf(max_r, soul.max_range())
 	return max_r
 
 

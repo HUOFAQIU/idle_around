@@ -4,13 +4,14 @@ extends RefCounted
 
 static func simulate_values(soul: SoulData, ratio: float) -> Dictionary:
 	var t := clampf(ratio, 0.0, 1.0)
-	var skill := soul.skill if soul != null else null
-	var cooldown := skill.cooldown_seconds if skill != null else 0.0
-	var cast_times := skill.cast_times if skill != null else 1
-	var damage := _first_damage(skill)
-	var damage_per_soul := _first_bonus_per_soul(skill)
-	var shield := _first_shield(skill)
-	var heal := _first_heal(skill)
+	var base: Dictionary = soul.base_attributes if soul != null else {}
+	var cooldown := _base_num(base, SoulAttrKeys.COOLDOWN_MAX, 0.0)
+	var cast_times := maxi(int(round(_base_num(base, SoulAttrKeys.MULTICAST, 1.0))), 1)
+	var damage := _base_num(base, SoulAttrKeys.DAMAGE, 0.0)
+	var damage_per_soul := _first_bonus_per_soul(soul)
+	var shield := _base_num(base, SoulAttrKeys.SHIELD, 0.0)
+	var heal := _base_num(base, SoulAttrKeys.HEAL, 0.0)
+	var crit := _base_num(base, SoulAttrKeys.CRIT_CHANCE, 0.0)
 	var max_range := _max_range(soul)
 
 	var cd_range := _range_of(soul, &"cooldown")
@@ -46,18 +47,20 @@ static func simulate_values(soul: SoulData, ratio: float) -> Dictionary:
 		"damage_per_soul": damage_per_soul,
 		"shield": shield,
 		"heal": heal,
+		"crit": crit,
 		"max_range": max_range,
 		"cells": cells,
 		"dps": dps,
 		"dps_per_cell": dps_per_cell,
 		"shield_per_cell_sec": shield_per_sec / float(cells),
-		"poison": _range_value(soul, &"poison", t, _first_status_mag(skill)),
-		"burn": _range_value(soul, &"burn", t, _first_status_mag(skill)),
-		"regen": _range_value(soul, &"regen", t, _first_status_mag(skill)),
-		"haste": _range_value(soul, &"haste", t, _first_soul_step_field(skill, &"haste_duration")),
-		"slow": _range_value(soul, &"slow", t, _first_soul_step_field(skill, &"slow_duration")),
-		"freeze": _range_value(soul, &"freeze", t, _first_soul_step_field(skill, &"freeze_duration")),
-		"charge": _range_value(soul, &"charge", t, _first_soul_step_field(skill, &"charge_duration")),
+		"poison": _range_value(soul, &"poison", t, _base_num(base, SoulAttrKeys.POISON, 0.0)),
+		"burn": _range_value(soul, &"burn", t, _base_num(base, SoulAttrKeys.BURN, 0.0)),
+		"regen": _range_value(soul, &"regen", t, _base_num(base, SoulAttrKeys.REGEN, 0.0)),
+		"haste": _range_value(soul, &"haste", t, _base_num(base, SoulAttrKeys.HASTE, 0.0)),
+		"slow": _range_value(soul, &"slow", t, _base_num(base, SoulAttrKeys.SLOW, 0.0)),
+		"freeze": _range_value(soul, &"freeze", t, _base_num(base, SoulAttrKeys.FREEZE, 0.0)),
+		"charge": _range_value(soul, &"charge", t, _base_num(base, SoulAttrKeys.CHARGE, 0.0)),
+		"effect_duration": _base_num(base, SoulAttrKeys.SLUGGISH, _base_num(base, SoulAttrKeys.SWIFT, 0.0)),
 	}
 
 
@@ -66,24 +69,34 @@ static func format_preview_tooltip(soul: SoulData, values: Dictionary) -> String
 		return "（暂无 tooltip_blocks 文案）"
 	var text := "\n\n".join(soul.tooltip_blocks)
 	var replacements := {
-		"{cooldown}": "%.1f" % float(values.get("cooldown", 0.0)),
-		"{damage}": "%.0f" % float(values.get("damage", 0.0)),
-		"{damage_per_soul}": "%.0f" % float(values.get("damage_per_soul", 0.0)),
+		"{cooldown}": TooltipText.format_number(float(values.get("cooldown", 0.0))),
+		"{damage}": TooltipText.format_number(float(values.get("damage", 0.0))),
+		"{damage_per_soul}": TooltipText.format_number(float(values.get("damage_per_soul", 0.0))),
 		"{cast_times}": str(int(values.get("cast_times", 1))),
-		"{shield}": "%.0f" % float(values.get("shield", 0.0)),
-		"{heal}": "%.0f" % float(values.get("heal", 0.0)),
-		"{poison}": "%.0f" % float(values.get("poison", 0.0)),
-		"{burn}": "%.0f" % float(values.get("burn", 0.0)),
-		"{regen}": "%.0f" % float(values.get("regen", 0.0)),
-		"{haste}": "%.1f" % float(values.get("haste", 0.0)),
-		"{slow}": "%.1f" % float(values.get("slow", 0.0)),
-		"{freeze}": "%.1f" % float(values.get("freeze", 0.0)),
-		"{charge}": "%.1f" % float(values.get("charge", 0.0)),
-		"{range}": "%.0f" % float(values.get("max_range", 0.0)),
+		"{shield}": TooltipText.format_number(float(values.get("shield", 0.0))),
+		"{heal}": TooltipText.format_number(float(values.get("heal", 0.0))),
+		"{poison}": TooltipText.format_number(float(values.get("poison", 0.0))),
+		"{burn}": TooltipText.format_number(float(values.get("burn", 0.0))),
+		"{regen}": TooltipText.format_number(float(values.get("regen", 0.0))),
+		"{haste}": TooltipText.format_number(float(values.get("haste", 0.0))),
+		"{slow}": TooltipText.format_number(float(values.get("slow", 0.0))),
+		"{freeze}": TooltipText.format_number(float(values.get("freeze", 0.0))),
+		"{charge}": TooltipText.format_number(float(values.get("charge", 0.0))),
+		"{range}": TooltipText.format_number(float(values.get("max_range", 0.0))),
+		"{effect_duration}": TooltipText.format_number(float(values.get("effect_duration", 0.0))),
 	}
 	for key in replacements:
 		text = text.replace(key, String(replacements[key]))
 	return text
+
+
+static func _base_num(base: Dictionary, key: StringName, fallback: float) -> float:
+	if base.has(key):
+		return float(base[key])
+	var text := String(key)
+	if base.has(text):
+		return float(base[text])
+	return fallback
 
 
 static func _range_of(soul: SoulData, emo_id: StringName) -> Vector2:
@@ -100,107 +113,38 @@ static func _range_value(soul: SoulData, emo_id: StringName, t: float, fallback:
 	return lerpf(r.x, r.y, t)
 
 
-static func _first_damage(skill: SkillDefinition) -> float:
-	if skill == null:
+static func _first_bonus_per_soul(soul: SoulData) -> float:
+	if soul == null:
 		return 0.0
-	for step in skill.steps:
-		if step is UnitSkillStep:
-			for eff in (step as UnitSkillStep).effects:
-				if eff == null:
-					continue
-				for exec in eff.executions:
-					if exec is SoulDamageExecution:
-						return (exec as SoulDamageExecution).base_damage
-					if exec is PoisonDamageExecution:
-						return (exec as PoisonDamageExecution).base_damage
-	return 0.0
-
-
-static func _first_bonus_per_soul(skill: SkillDefinition) -> float:
-	if skill == null:
-		return 0.0
-	for step in skill.steps:
-		if step is UnitSkillStep:
-			for eff in (step as UnitSkillStep).effects:
-				if eff == null:
-					continue
-				for exec in eff.executions:
-					if exec is SoulDamageExecution:
-						return (exec as SoulDamageExecution).bonus_per_matching_soul
-	return 0.0
-
-
-static func _first_shield(skill: SkillDefinition) -> float:
-	if skill == null:
-		return 0.0
-	for step in skill.steps:
-		if step is UnitSkillStep:
-			for eff in (step as UnitSkillStep).effects:
-				if eff == null:
-					continue
-				for exec in eff.executions:
-					if exec is ShieldExecution:
-						return (exec as ShieldExecution).base_shield
-	for eff in skill.self_effects:
-		if eff == null:
+	for aura in soul.auras:
+		if aura == null:
 			continue
-		for exec in eff.executions:
-			if exec is ShieldExecution:
-				return (exec as ShieldExecution).base_shield
-	return 0.0
-
-
-static func _first_heal(skill: SkillDefinition) -> float:
-	if skill == null:
-		return 0.0
-	for step in skill.steps:
-		if step is UnitSkillStep:
-			for eff in (step as UnitSkillStep).effects:
-				if eff == null:
-					continue
-				for exec in eff.executions:
-					if exec is HealExecution:
-						return (exec as HealExecution).base_heal
-	return 0.0
-
-
-static func _first_status_mag(skill: SkillDefinition) -> float:
-	if skill == null:
-		return 0.0
-	for step in skill.steps:
-		if step is UnitSkillStep:
-			var mag := (step as UnitSkillStep).status_magnitude
-			if mag > 0.0:
-				return mag
-	return 0.0
-
-
-static func _first_soul_step_field(skill: SkillDefinition, prop: StringName) -> float:
-	if skill == null:
-		return 0.0
-	for step in skill.steps:
-		if step is SoulSkillStep:
-			var val := float(step.get(prop))
-			if val > 0.0:
-				return val
+		if (
+			int(aura.get("op")) == SoulAura.Op.DERIVED
+			and int(aura.get("derived_source")) == SoulAura.DerivedSource.BOARD_COUNT
+			and StringName(aura.get("target_attr")) == SoulAttrKeys.DAMAGE
+		):
+			return float(aura.get("value"))
 	return 0.0
 
 
 static func _max_range(soul: SoulData) -> float:
 	if soul == null:
 		return 0.0
-	var max_r := 0.0
-	for trigger in soul.triggers:
-		if trigger != null:
-			max_r = maxf(max_r, trigger.max_range)
-	if soul.skill != null:
-		for step in soul.skill.steps:
-			if step is UnitSkillStep:
-				var unit_step := step as UnitSkillStep
-				if unit_step.target_rule != null:
-					var raw_range: Variant = unit_step.target_rule.get("max_range")
-					if raw_range is float or raw_range is int:
-						max_r = maxf(max_r, float(raw_range))
+	var max_r := _base_num(soul.base_attributes, SoulAttrKeys.RANGE, 0.0)
+	for ab in soul.abilities:
+		if ab == null:
+			continue
+		var ab_r: Variant = ab.get("max_range")
+		if ab_r is float or ab_r is int:
+			max_r = maxf(max_r, float(ab_r))
+		var actions: Variant = ab.get("actions")
+		if actions is Array:
+			for act in actions:
+				if act is Object:
+					var act_r: Variant = (act as Object).get("max_range")
+					if act_r is float or act_r is int:
+						max_r = maxf(max_r, float(act_r))
 	return max_r
 
 
@@ -222,15 +166,12 @@ static func build_tooltip_bbcode(
 		lines.append("".join(header_parts))
 		lines.append("")
 
-	var crit := soul.skill.crit_chance * 100.0 if soul.skill != null else 0.0
-	lines.append("暴击率，%s %%" % TooltipText.format_number(crit))
+	lines.append("暴击率，%s %%" % TooltipText.format_number(float(values.get("crit", 0.0))))
 	lines.append("攻击距离，%s" % TooltipText.format_number(float(values.get("max_range", 0.0))))
 	lines.append(TooltipText.SEPARATOR)
 
 	var blocks_text := format_preview_tooltip(soul, values)
-	var block_list := blocks_text.split("
-
-")
+	var block_list := blocks_text.split("\n\n")
 	for i in range(block_list.size()):
 		if i > 0:
 			lines.append(TooltipText.SEPARATOR)
@@ -255,7 +196,5 @@ static func build_tooltip_bbcode(
 	lines.append(TooltipText.SEPARATOR)
 
 	var title := TooltipText.escape_bbcode(soul.item_name)
-	var title_bb := "[font_size=24][u]%s[/u][/font_size]
-" % title
-	return title_bb + TooltipText.to_bbcode("
-".join(lines))
+	var title_bb := "[font_size=24][u]%s[/u][/font_size]\n" % title
+	return title_bb + TooltipText.to_bbcode("\n".join(lines))

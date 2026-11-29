@@ -3,8 +3,8 @@
 [ext_resource type="Texture2D" uid="uid://ddp62xsbif0wx" path="res://assets/textures/soul_small.png" id="1_icon"]
 [ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_2ako6"]
 [ext_resource type="Script" uid="uid://bbcxwqb4ef1cg" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd" id="3_hwmqp"]
-[ext_resource type="Resource" uid="uid://chnvje3gcafxo" path="res://base_mods/core/souls/jian_ya/jian_ya_skill.tres" id="4_nieve"]
-[ext_resource type="Script" uid="uid://cl18qmalpckml" path="res://game/content/souls/passive_trigger.gd" id="5_2ako6"]
+[ext_resource type="Script" path="res://game/content/souls/soul_action.gd" id="ext_action"]
+[ext_resource type="Script" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_2ako6")
@@ -16,9 +16,25 @@ shader_parameter/progress = 0.0
 shader_parameter/freeze = 0.0
 shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 
+[sub_resource type="Resource" id="Sub_Action_1"]
+script = ExtResource("ext_action")
+amount_attr = &"damage"
+unit_target_mode = 8
+max_range = 10.0
+
+[sub_resource type="Resource" id="Sub_Ability_2"]
+script = ExtResource("ext_ability")
+triggers = Array[StringName]([&"Event.Combat.SelfUsed"])
+actions = Array[ExtResource("ext_action")]([SubResource("Sub_Action_1")])
+
 [resource]
 script = ExtResource("3_hwmqp")
-skill = ExtResource("4_nieve")
+base_attributes = {
+&"cooldown_max": 3.0,
+&"damage": 10.0,
+&"range": 10.0
+}
+abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 tags = Array[StringName]([&"Soul.tags.Small", &"Soul.tags.Damage"])
 item_name = "尖牙"
 category = "SOUL"

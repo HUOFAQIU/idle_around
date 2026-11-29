@@ -11,14 +11,13 @@ const EFFECT_DURATION_PLACEHOLDER : String = "{effect_duration}"
 static func build(
 	soul: SoulData,
 	format: TooltipText.Format = TooltipText.Format.PLAIN,
-	preview: SoulDamagePreview = null
+	preview: SoulPreview = null
 ) -> String:
 	if soul == null:
 		return TooltipText.EMPTY_TEXT
 
-	var skill := soul.skill
-	var damage := preview if preview != null else SoulDamagePreview.base_for(skill, soul)
-	var blocks := _collect_blocks(soul, skill, damage)
+	var resolved := preview if preview != null else SoulPreview.base_for(soul)
+	var blocks := _collect_blocks(soul, resolved)
 	if blocks.is_empty():
 		blocks.append(TooltipText.EMPTY_TEXT)
 
@@ -27,8 +26,8 @@ static func build(
 	if not header.is_empty():
 		lines.append(header)
 		lines.append("")
-	lines.append("暴击率，%s %%" % TooltipText.format_number(_crit_chance(skill) * 100.0))
-	lines.append("攻击距离，%s" % TooltipText.format_number(_attack_range(soul, skill)))
+	lines.append("暴击率，%s %%" % TooltipText.format_number(resolved.value(SoulAttrKeys.CRIT_CHANCE, 0.0)))
+	lines.append("攻击距离，%s" % TooltipText.format_number(soul.max_range()))
 	lines.append(TooltipText.SEPARATOR)
 	for i in blocks.size():
 		if i > 0:
@@ -43,15 +42,13 @@ static func build(
 	return TooltipText.render(body, format)
 
 
-static func _collect_blocks(
-	soul: SoulData, skill: SkillDefinition, damage: SoulDamagePreview
-) -> PackedStringArray:
+static func _collect_blocks(soul: SoulData, preview: SoulPreview) -> PackedStringArray:
 	var blocks := PackedStringArray()
-	var cooldown := _cooldown_text(soul, skill)
-	var cast_times := _cast_times_text(soul, skill)
-	var damage_text := _damage_text(damage)
-	var per_soul_text := TooltipText.format_number(damage.bonus_per_matching_soul)
-	var effect_duration := _effect_duration_text(skill)
+	var cooldown := TooltipText.format_number(preview.value(SoulAttrKeys.COOLDOWN_MAX, 0.0))
+	var cast_times := str(maxi(preview.attributes.get_int(SoulAttrKeys.MULTICAST, 1), 1))
+	var damage_text := _damage_text(preview)
+	var per_soul_text := TooltipText.format_number(preview.bonus_per_matching_soul(soul))
+	var effect_duration := _effect_duration_text(soul, preview)
 	for block in soul.tooltip_blocks:
 		if block.is_empty():
 			continue
@@ -66,11 +63,11 @@ static func _collect_blocks(
 	return blocks
 
 
-static func _damage_text(damage: SoulDamagePreview) -> String:
-	if damage == null or not damage.has_damage:
+static func _damage_text(preview: SoulPreview) -> String:
+	if preview == null or not preview.has_damage():
 		return "0"
-	var text := TooltipText.format_number(damage.total())
-	return "*%s" % text if damage.is_dynamic else text
+	var text := TooltipText.format_number(preview.total_damage())
+	return "*%s" % text if preview.is_dynamic else text
 
 
 static func _header_line(soul: SoulData) -> String:
@@ -83,52 +80,17 @@ static func _header_line(soul: SoulData) -> String:
 	return "".join(labels)
 
 
-static func _attack_range(soul: SoulData, skill: SkillDefinition) -> float:
-	var max_range := 0.0
-	if skill == null:
-		for trigger in soul.triggers:
-			if trigger != null:
-				max_range = maxf(max_range, trigger.max_range)
-		return max_range
-	for step in skill.steps:
-		if step is UnitSkillStep:
-			var unit_step := step as UnitSkillStep
-			if unit_step.target_rule != null:
-				max_range = maxf(max_range, unit_step.target_rule.max_range_distance())
-	return max_range
-
-
-static func _effect_duration_text(skill: SkillDefinition) -> String:
-	if skill == null:
-		return "0"
-	for step in skill.steps:
-		if not step is UnitSkillStep:
+static func _effect_duration_text(soul: SoulData, preview: SoulPreview) -> String:
+	for ab in soul.abilities:
+		if ab == null:
 			continue
-		var unit_step := step as UnitSkillStep
-		if unit_step.effect_duration > 0.0:
-			return TooltipText.format_number(unit_step.effect_duration)
-		for effect in unit_step.effects:
-			if effect != null and effect.policy == GameplayEffect.DurationPolicy.DURATION:
-				return TooltipText.format_number(effect.duration)
+		for act in ab.actions:
+			if act == null:
+				continue
+			var dur := act.resolve_duration(preview.attributes)
+			if dur > 0.0:
+				return TooltipText.format_number(dur)
 	return "0"
-
-
-static func _crit_chance(skill: SkillDefinition) -> float:
-	return skill.crit_chance if skill != null else 0.0
-
-
-static func _cooldown_text(soul: SoulData, skill: SkillDefinition) -> String:
-	var value := SoulEmotionValues.cooldown_seconds(soul)
-	if value >= 0.0:
-		return TooltipText.format_number(value)
-	return TooltipText.format_number(skill.cooldown_seconds) if skill != null else "0"
-
-
-static func _cast_times_text(soul: SoulData, skill: SkillDefinition) -> String:
-	var value := SoulEmotionValues.cast_times(soul)
-	if value > 0:
-		return str(value)
-	return str(maxi(skill.cast_times, 1)) if skill != null else "1"
 
 
 static func _emotion_lines(soul: SoulData) -> PackedStringArray:

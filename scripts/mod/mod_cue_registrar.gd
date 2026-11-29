@@ -52,19 +52,17 @@ func _validate_cue_references() -> void:
 
 
 func _validate_soul_cue_references(entry: ModContentEntry, soul: SoulData) -> void:
-	var skill := soul.skill
-	if skill != null:
-		for step in skill.steps:
-			var unit_step := step as UnitSkillStep
-			if unit_step != null:
-				_check_cue_tag(entry, unit_step.hit_cue_tag)
-				_check_effect_cues(entry, unit_step.effects)
-		_check_effect_cues(entry, skill.self_effects)
+	for ab in soul.abilities:
+		if ab == null:
+			continue
+		for act in ab.actions:
+			if act == null:
+				continue
+			_check_cue_tag(entry, act.hit_cue_tag)
+			if act.custom_effect != null:
+				_check_effect_cues(entry, [act.custom_effect])
 	if soul is PassiveSoulData:
 		_check_effect_cues(entry, (soul as PassiveSoulData).passive_effects)
-	for trigger in soul.triggers:
-		if trigger != null:
-			_check_effect_cues(entry, trigger.effects)
 
 
 func _check_effect_cues(entry: ModContentEntry, effects: Array[GameplayEffect]) -> void:

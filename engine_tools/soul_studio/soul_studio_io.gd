@@ -101,7 +101,6 @@ static func create_new_soul(folder_name: String, display_name: String, size_tag:
 
 	var dir_path := "%s/%s" % [SOULS_DIR, clean_id]
 	var soul_path := "%s/%s_soul.tres" % [dir_path, clean_id]
-	var skill_path := "%s/%s_skill.tres" % [dir_path, clean_id]
 	if ResourceLoader.exists(soul_path):
 		return {"ok": false, "error": "已存在同名魂灵：%s" % soul_path}
 
@@ -110,16 +109,15 @@ static func create_new_soul(folder_name: String, display_name: String, size_tag:
 	if mk_err != OK:
 		return {"ok": false, "error": "无法创建目录：%s（%d）" % [dir_path, mk_err]}
 
-	var skill := _build_default_skill()
-	var save_skill_err := ResourceSaver.save(skill, skill_path)
-	if save_skill_err != OK:
-		return {"ok": false, "error": "保存技能失败：%s（%d）" % [skill_path, save_skill_err]}
-	var saved_skill := ResourceLoader.load(skill_path) as SkillDefinition
-
 	var soul := SoulData.new()
 	soul.item_name = display_name.strip_edges() if not display_name.strip_edges().is_empty() else clean_id
 	soul.category = "SOUL"
-	soul.skill = saved_skill
+	soul.base_attributes = {
+		SoulAttrKeys.COOLDOWN_MAX: 4.0,
+		SoulAttrKeys.DAMAGE: 25.0,
+		SoulAttrKeys.RANGE: 32.0,
+	}
+	soul.abilities = _build_default_abilities()
 	set_size_tag(soul, size_tag)
 	soul.tags.append(&"Soul.tags.Damage")
 	soul.tooltip_blocks = Array([
@@ -152,10 +150,6 @@ static func save_soul_entry(entry: Dictionary) -> Dictionary:
 	var soul_path := String(entry.get("path", ""))
 	if soul == null or soul_path.is_empty():
 		return {"ok": false, "error": "未选中有效魂灵"}
-	if soul.skill != null and not soul.skill.resource_path.is_empty():
-		var skill_err := ResourceSaver.save(soul.skill, soul.skill.resource_path)
-		if skill_err != OK:
-			return {"ok": false, "error": "保存技能资源失败（%d）" % skill_err}
 	var soul_err := ResourceSaver.save(soul, soul_path)
 	if soul_err != OK:
 		return {"ok": false, "error": "保存魂灵资源失败（%d）" % soul_err}
@@ -218,45 +212,33 @@ static func validate_soul(entry: Dictionary) -> Array[String]:
 		var emo_id := StringName(String(key))
 		if not SoulEmotion.is_valid(emo_id):
 			errors.append("未知情绪键：%s" % String(emo_id))
-	if soul.skill != null:
-		if soul.skill.steps.is_empty() and soul.skill.self_effects.is_empty():
-			errors.append("技能 steps 与 self_effects 不能同时为空")
-		if soul.skill.cooldown_seconds <= 0.0:
-			errors.append("主动魂灵 cooldown_seconds 应大于 0")
+	for ab in soul.abilities:
+		if ab == null:
+			continue
+		if ab.triggers.is_empty():
+			errors.append("存在未配置触发事件的 SoulAbility")
+		if ab.actions.is_empty():
+			errors.append("存在未配置动作的 SoulAbility")
 	if not bool(entry.get("registered", false)):
 		errors.append("尚未登记到 base_mods/core/mod.json（点「同步 mod.json」即可）")
 	return errors
 
 
-static func _build_default_skill() -> SkillDefinition:
-	var query := GameplayTagQuery.new()
-	query.ignore_tags = Array([&"State.Dead"], TYPE_STRING_NAME, &"", null)
-
-	var exec := SoulDamageExecution.new()
-	exec.base_damage = 25.0
-
-	var effect := GameplayEffect.new()
-	effect.application_query = query
-	var execs: Array[GameplayExecutionCalculation] = [exec]
-	effect.executions = execs
-
-	var rule := TargetRule.new()
-	rule.mode = TargetRule.Mode.LOWEST_HP_PERCENT
-	rule.count = 1
-	rule.camp = TargetRule.Camp.ENEMY
-	rule.max_range = 32.0
-
-	var step := UnitSkillStep.new()
-	step.target_rule = rule
-	var effects: Array[GameplayEffect] = [effect]
-	step.effects = effects
-
-	var skill := SkillDefinition.new()
-	skill.cooldown_seconds = 4.0
-	skill.cast_times = 1
-	var steps: Array[SkillStep] = [step]
-	skill.steps = steps
-	return skill
+static func _build_default_abilities() -> Array[SoulAbility]:
+	var act := SoulAction.new()
+	act.verb = SoulAction.Verb.DEAL_DAMAGE
+	act.amount_attr = SoulAttrKeys.DAMAGE
+	act.unit_target_mode = SoulAction.UnitTargetMode.LOWEST_HP_ENEMY
+	act.unit_count = 1
+	act.max_range = 32.0
+	var ab := SoulAbility.new()
+	ab.ability_name = "默认攻击"
+	var triggers: Array[StringName] = [SoulAbility.TRIGGER_ON_USE]
+	ab.triggers = triggers
+	var actions: Array[SoulAction] = [act]
+	ab.actions = actions
+	var list: Array[SoulAbility] = [ab]
+	return list
 
 
 static func _build_scanline_material() -> ShaderMaterial:

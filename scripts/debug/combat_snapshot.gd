@@ -197,27 +197,22 @@ static func triggers(unit: BattleUnit) -> Array:
 	for runtime in unit.loadout:
 		if runtime == null:
 			continue
-		for trigger_ability in runtime.triggers:
-			if trigger_ability == null or trigger_ability.definition == null:
+		for runner in runtime.ability_runners:
+			if runner == null or runner.definition == null:
 				continue
-			var definition := trigger_ability.definition
+			var definition := runner.definition
 			result.append({
 				"source": runtime.display_name(),
-				"source_index": trigger_ability.source_index,
-				"ability_tag": String(trigger_ability.ability_tag),
-				"event": String(definition.event_tag),
-				"event_label": PassiveTrigger.event_label(definition.event_tag),
-				"target_scope": PassiveTrigger.target_scope_name(definition.target_scope),
+				"source_index": runner.source_index,
+				"ability_tag": String(runner.ability_tag),
+				"event": String(runner.trigger_event_tag),
+				"event_label": SoulAbility.event_label(runner.trigger_event_tag),
 				"threshold_ratio": definition.threshold_ratio,
 				"once_per_battle": definition.once_per_battle,
-				"fired": trigger_ability.fired,
-				"run_count": trigger_ability.run_count,
-				"charge_source_seconds": definition.charge_source_seconds,
-				"required_soul_types": _string_array(definition.required_soul_types),
-				"require_adjacent": definition.require_adjacent,
-				"trigger_name": definition.trigger_name,
-				"magnitude": definition.magnitude,
-				"effect_count": definition.effects.size(),
+				"fired": runner.fired(),
+				"run_count": runner.run_count(),
+				"ability_name": definition.ability_name,
+				"action_count": definition.actions.size(),
 			})
 	return result
 

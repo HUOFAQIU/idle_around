@@ -3,8 +3,9 @@
 [ext_resource type="Texture2D" uid="uid://ddp62xsbif0wx" path="res://assets/textures/soul_small.png" id="1_icon"]
 [ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
 [ext_resource type="Script" uid="uid://bbcxwqb4ef1cg" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd" id="3_soul"]
-[ext_resource type="Resource" uid="uid://ns8msuld4ii5" path="res://base_mods/core/souls/chui_jian/chui_jian_skill.tres" id="4_skill"]
-[ext_resource type="Script" uid="uid://cl18qmalpckml" path="res://game/content/souls/passive_trigger.gd" id="5_uv2is"]
+[ext_resource type="Script" path="res://game/content/souls/soul_action.gd" id="ext_action"]
+[ext_resource type="Script" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
+[ext_resource type="Script" path="res://game/content/souls/soul_aura.gd" id="ext_aura"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_shader")
@@ -16,9 +17,44 @@ shader_parameter/progress = 0.0
 shader_parameter/freeze = 0.0
 shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 
+[sub_resource type="Resource" id="Sub_Action_1"]
+script = ExtResource("ext_action")
+amount_attr = &"damage"
+unit_target_mode = 8
+max_range = 360.0
+projectile_speed = 420.0
+
+[sub_resource type="Resource" id="Sub_Action_2"]
+script = ExtResource("ext_action")
+verb = 2
+amount_attr = &"poison"
+unit_target_mode = 8
+max_range = 360.0
+projectile_speed = 420.0
+
+[sub_resource type="Resource" id="Sub_Ability_3"]
+script = ExtResource("ext_ability")
+triggers = Array[StringName]([&"Event.Combat.SelfUsed"])
+actions = Array[ExtResource("ext_action")]([SubResource("Sub_Action_1"), SubResource("Sub_Action_2")])
+
+[sub_resource type="Resource" id="Sub_Aura_4"]
+script = ExtResource("ext_aura")
+target_attr = &"poison"
+op = 2
+value = 1.0
+derived_source = 0
+source_attr = &"damage"
+round_mode = 1
+
 [resource]
 script = ExtResource("3_soul")
-skill = ExtResource("4_skill")
+base_attributes = {
+&"cooldown_max": 3.0,
+&"damage": 10.0,
+&"range": 360.0
+}
+abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_3")])
+auras = Array[ExtResource("ext_aura")]([SubResource("Sub_Aura_4")])
 tags = Array[StringName]([&"Soul.tags.Small", &"Soul.tags.Damage", &"Soul.tags.Poison"])
 item_name = "吹箭"
 category = "SOUL"

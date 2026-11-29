@@ -3,8 +3,9 @@
 [ext_resource type="Texture2D" uid="uid://ddp62xsbif0wx" path="res://assets/textures/soul_small.png" id="1_icon"]
 [ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
 [ext_resource type="Script" uid="uid://bbcxwqb4ef1cg" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd" id="3_soul"]
-[ext_resource type="Resource" uid="uid://cnfrvpx2jr7u1" path="res://base_mods/core/souls/song_shu/song_shu_skill.tres" id="4_skill"]
-[ext_resource type="Script" uid="uid://cl18qmalpckml" path="res://game/content/souls/passive_trigger.gd" id="5_obumf"]
+[ext_resource type="Script" path="res://game/content/souls/soul_filter.gd" id="ext_filter"]
+[ext_resource type="Script" path="res://game/content/souls/soul_action.gd" id="ext_action"]
+[ext_resource type="Script" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_shader")
@@ -16,9 +17,29 @@ shader_parameter/progress = 0.0
 shader_parameter/freeze = 0.0
 shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 
+[sub_resource type="Resource" id="Sub_Filter_1"]
+script = ExtResource("ext_filter")
+position_scope = 5
+require_active_cooldown = true
+
+[sub_resource type="Resource" id="Sub_Action_2"]
+script = ExtResource("ext_action")
+verb = 9
+amount_attr = &"haste"
+soul_filter = SubResource("Sub_Filter_1")
+
+[sub_resource type="Resource" id="Sub_Ability_3"]
+script = ExtResource("ext_ability")
+triggers = Array[StringName]([&"Event.Combat.SelfUsed"])
+actions = Array[ExtResource("ext_action")]([SubResource("Sub_Action_2")])
+
 [resource]
 script = ExtResource("3_soul")
-skill = ExtResource("4_skill")
+base_attributes = {
+&"cooldown_max": 4.0,
+&"haste": 2.0
+}
+abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_3")])
 tags = Array[StringName]([&"Soul.tags.Small", &"Soul.tags.Haste"])
 item_name = "松鼠"
 category = "SOUL"

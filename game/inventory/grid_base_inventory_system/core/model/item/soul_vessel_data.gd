@@ -10,8 +10,10 @@ class_name SoulVesselData
 @export var container_rows: int = 2
 ## tooltip 效果段落；分隔线由格式化器插入
 @export var tooltip_blocks: Array[String] = []
-## 对容器内魂灵生效的效果；当前只实现直接伤害加成
-@export var effects: Array[SoulVesselEffect] = []
+## 容器级动态光环（默认作用于本魂器内全部魂灵，可配 target_filter / prereqs）
+@export var vessel_auras: Array[SoulAura] = []
+## 容器级附魔能力（为本魂器内每颗魂灵动态追加的 SoulAbility）
+@export var granted_abilities: Array[SoulAbility] = []
 
 var contents: ContainerData
 
@@ -38,9 +40,9 @@ func ensure_contents() -> ContainerData:
 
 func soul_damage_bonus() -> float:
 	var bonus := 0.0
-	for effect in effects:
-		if effect != null and effect.stat == SoulVesselEffect.Stat.DAMAGE_BONUS:
-			bonus += effect.value
+	for aura in vessel_auras:
+		if aura != null and aura.op == SoulAura.Op.ADD and aura.target_attr == SoulAttrKeys.DAMAGE:
+			bonus += aura.value
 	return bonus
 
 

@@ -249,12 +249,11 @@ static func get_skill_tags() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for id in ModLoader.get_soul_ids():
 		var soul := ModLoader.get_soul(id)
-		if soul == null or soul.skill == null:
+		if soul == null or soul.abilities.is_empty():
 			continue
 		result.append({
 			"content_id": String(id),
-			"skill_id": soul.skill.id,
-			"ability_tag": "Skill." + soul.skill.id,
+			"ability_tag": "Skill." + String(id),
 		})
 	return result
 
@@ -274,15 +273,12 @@ static func get_soul_card_info(id : StringName) -> Dictionary:
 
 static func get_soul_damage_scaling(id : StringName) -> Dictionary:
 	var soul := ModLoader.get_soul(id)
-	if soul == null or soul.skill == null:
+	if soul == null:
 		return {}
-	var damage := SoulDamagePreview.find_damage_execution(soul.skill)
-	if damage == null:
-		return {}
+	var preview := SoulPreview.base_for(soul)
 	return {
-		"base_damage": damage.base_damage,
-		"bonus_per_matching_soul": damage.bonus_per_matching_soul,
-		"matching_soul_types": damage.matching_soul_types.duplicate(),
+		"base_damage": preview.value(SoulAttrKeys.DAMAGE, 0.0),
+		"bonus_per_matching_soul": preview.bonus_per_matching_soul(soul),
 	}
 
 
@@ -290,60 +286,40 @@ static func get_equipped_soul_damage_preview(id : StringName) -> Dictionary:
 	var context := _equipped_soul_context(id)
 	if context.is_empty():
 		return {}
-	var preview := context["preview"] as SoulDamagePreview
+	var soul := context["soul"] as SoulData
+	var preview := context["preview"] as SoulPreview
 	return {
-		"base_damage": preview.base_damage,
-		"bonus_per_matching_soul": preview.bonus_per_matching_soul,
-		"matching_soul_types": preview.matching_soul_types.duplicate(),
-		"matching_soul_count": preview.matching_soul_count,
-		"player_damage_bonus": preview.player_damage_bonus,
-		"vessel_damage_bonus": preview.vessel_damage_bonus,
+		"base_damage": preview.attributes.get_base(SoulAttrKeys.DAMAGE, 0.0),
+		"bonus_per_matching_soul": preview.bonus_per_matching_soul(soul),
+		"player_damage_bonus": preview.unit_damage_bonus,
 		"is_dynamic": preview.is_dynamic,
-		"has_runtime": preview.has_runtime,
-		"total": preview.total(),
+		"total": preview.total_damage(),
 	}
 
 
 static func get_soul_steps(id : StringName) -> Array[Dictionary]:
 	var soul := ModLoader.get_soul(id)
-	if soul == null or soul.skill == null:
+	if soul == null:
 		return []
 	var result: Array[Dictionary] = []
-	for index in soul.skill.steps.size():
-		var step := soul.skill.steps[index]
-		var info := {"index": index, "type": "unknown", "domain": ""}
-		var rule_path := ""
-		if step is UnitSkillStep:
-			var unit_step := step as UnitSkillStep
-			if unit_step.target_rule != null and unit_step.target_rule.get_script() != null:
-				rule_path = unit_step.target_rule.get_script().resource_path
-			info["type"] = "unit"
-			info["domain"] = "UNIT" if unit_step.target_rule != null else ""
-			info["target_rule"] = rule_path
-			info["effect_count"] = unit_step.effects.size()
-			info["projectile"] = unit_step.uses_projectile
-			info["hit_cue_tag"] = String(unit_step.hit_cue_tag)
-			info["status_magnitude"] = unit_step.status_magnitude
-		elif step is SoulSkillStep:
-			var soul_step := step as SoulSkillStep
-			if soul_step.target_rule != null and soul_step.target_rule.get_script() != null:
-				rule_path = soul_step.target_rule.get_script().resource_path
-			info["type"] = "soul"
-			info["domain"] = "SOUL" if soul_step.target_rule != null else ""
-			info["target_rule"] = rule_path
-			info["haste_duration"] = soul_step.haste_duration
-			info["slow_duration"] = soul_step.slow_duration
-			info["freeze_duration"] = soul_step.freeze_duration
-			info["charge_duration"] = soul_step.charge_duration
-		result.append(info)
+	for index in soul.abilities.size():
+		var ab := soul.abilities[index]
+		if ab == null:
+			continue
+		result.append({
+			"index": index,
+			"name": ab.ability_name,
+			"triggers": ab.triggers.duplicate(),
+			"action_count": ab.actions.size(),
+		})
 	return result
 
 
 static func get_soul_cast_times(id : StringName) -> int:
 	var soul := ModLoader.get_soul(id)
-	if soul == null or soul.skill == null:
+	if soul == null:
 		return 0
-	return maxi(soul.skill.cast_times, 1)
+	return maxi(SoulPreview.base_for(soul).attributes.get_int(SoulAttrKeys.MULTICAST, 1), 1)
 
 
 static func get_soul_tooltip_text(id : StringName) -> String:
@@ -396,7 +372,7 @@ static func _equipped_soul_tooltip(id : StringName, format : TooltipText.Format)
 	if context.is_empty():
 		return _soul_tooltip(id, format)
 	var soul := context["soul"] as SoulData
-	var preview := context["preview"] as SoulDamagePreview
+	var preview := context["preview"] as SoulPreview
 	return _format_tooltip(soul.item_name, SoulTooltip.build(soul, format, preview), format)
 
 
@@ -455,7 +431,7 @@ static func _equipped_soul_context(id : StringName) -> Dictionary:
 	if runtime != null and runtime.soul != null:
 		return {
 			"soul": runtime.soul,
-			"preview": SoulDamagePreview.for_soul(runtime.soul, runtime),
+			"preview": SoulPreview.for_runtime(runtime),
 		}
 	var entry := _equipped_soul_entry(id)
 	if entry.is_empty():
@@ -465,7 +441,7 @@ static func _equipped_soul_context(id : StringName) -> Dictionary:
 	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
 	return {
 		"soul": soul,
-		"preview": SoulDamagePreview.preview_for(
+		"preview": SoulPreview.for_board(
 			soul, vessel, SoulVesselData.combat_souls_in(grid)
 		),
 	}

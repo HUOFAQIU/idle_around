@@ -12,6 +12,7 @@ const STATUS_SLOW : String = "减速"
 
 ## 冷却总时长（秒，数据仍用秒）
 @export var cooldown: float = 0.0
+var linked_attributes: SoulAttributes
 var charge_units: int = 0
 var activation_lock_units: int = 0
 
@@ -23,6 +24,12 @@ var soul_container: String = ""
 var soul_column: int = -1
 var soul_width: int = 1
 var unit_soul_abilities: Array[ChargedAbility] = []
+
+
+func effective_cooldown() -> float:
+	if linked_attributes != null and linked_attributes.has_key(SoulAttrKeys.COOLDOWN_MAX):
+		return linked_attributes.get_value(SoulAttrKeys.COOLDOWN_MAX)
+	return cooldown
 
 
 func reset_charge() -> void:
@@ -60,7 +67,8 @@ func _on_charge_received(_seconds: float) -> void:
 
 
 func add_charge_units(units: int) -> void:
-	if cooldown <= 0.0:
+	var cd := effective_cooldown()
+	if cd <= 0.0:
 		charge_units = 0
 		return
 	if units <= 0:
@@ -72,13 +80,13 @@ func add_charge_units(units: int) -> void:
 
 
 func advance_charge(base_units: int) -> void:
-	if cooldown <= 0.0 or base_units <= 0:
+	if effective_cooldown() <= 0.0 or base_units <= 0:
 		return
 	add_charge_units(_charged_units_for_tick(base_units))
 
 
 func apply_haste(seconds: float, trace: CombatTrace = null) -> bool:
-	if cooldown <= 0.0 or seconds <= 0.0:
+	if effective_cooldown() <= 0.0 or seconds <= 0.0:
 		return false
 	haste_units += _seconds_to_units(seconds)
 	status_applied.emit("加速", seconds, trace)
@@ -86,18 +94,26 @@ func apply_haste(seconds: float, trace: CombatTrace = null) -> bool:
 
 
 func apply_slow(seconds: float, trace: CombatTrace = null) -> bool:
-	if cooldown <= 0.0 or seconds <= 0.0:
+	if effective_cooldown() <= 0.0 or seconds <= 0.0:
 		return false
-	slow_units += _seconds_to_units(seconds)
-	status_applied.emit(STATUS_SLOW, seconds, trace)
+	var resist := _resist_ratio(SoulAttrKeys.SLOW_RESIST)
+	var effective := seconds * (1.0 - resist)
+	if effective <= 0.0:
+		return false
+	slow_units += _seconds_to_units(effective)
+	status_applied.emit(STATUS_SLOW, effective, trace)
 	return true
 
 
 func apply_freeze(seconds: float, trace: CombatTrace = null) -> bool:
-	if cooldown <= 0.0 or seconds <= 0.0:
+	if effective_cooldown() <= 0.0 or seconds <= 0.0:
 		return false
-	freeze_units += _seconds_to_units(seconds)
-	status_applied.emit("冻结", seconds, trace)
+	var resist := _resist_ratio(SoulAttrKeys.FREEZE_RESIST)
+	var effective := seconds * (1.0 - resist)
+	if effective <= 0.0:
+		return false
+	freeze_units += _seconds_to_units(effective)
+	status_applied.emit("冻结", effective, trace)
 	return true
 
 
@@ -127,7 +143,7 @@ func has_slow() -> bool:
 
 
 func is_ready() -> bool:
-	return cooldown <= 0.0 or charge_units >= _cooldown_units()
+	return effective_cooldown() <= 0.0 or charge_units >= _cooldown_units()
 
 
 func is_frozen() -> bool:
@@ -137,7 +153,7 @@ func is_frozen() -> bool:
 
 
 func units_until_work() -> int:
-	if is_active or cooldown <= 0.0:
+	if is_active or effective_cooldown() <= 0.0:
 		return 0
 	if owner_asc != null and owner_asc.has_tag(FROZEN_TAG):
 		return 0
@@ -164,7 +180,7 @@ func units_until_work() -> int:
 
 
 func charge_ratio() -> float:
-	if cooldown <= 0.0:
+	if effective_cooldown() <= 0.0:
 		return 1.0
 	var total := _cooldown_units()
 	if total <= 0:
@@ -192,6 +208,12 @@ func activation_lock_seconds() -> float:
 	return float(activation_lock_units) / float(UNITS_PER_SECOND)
 
 
+func _resist_ratio(key: StringName) -> float:
+	if linked_attributes == null or not linked_attributes.has_key(key):
+		return 0.0
+	return clampf(linked_attributes.get_value(key) / 100.0, 0.0, 1.0)
+
+
 func _charged_units_for_tick(base_units: int) -> int:
 	if has_haste() and has_slow():
 		return base_units
@@ -203,9 +225,10 @@ func _charged_units_for_tick(base_units: int) -> int:
 
 
 func _cooldown_units() -> int:
-	if cooldown <= 0.0:
+	var cd := effective_cooldown()
+	if cd <= 0.0:
 		return 0
-	return maxi(int(round(cooldown * float(UNITS_PER_SECOND))), 1)
+	return maxi(int(round(cd * float(UNITS_PER_SECOND))), 1)
 
 
 func _seconds_to_units(seconds: float) -> int:

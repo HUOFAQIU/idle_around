@@ -454,44 +454,60 @@ func _rebuild_form() -> void:
 	grid_panel.add_child(_grid_preview_box)
 	_rebuild_grid_visual(vessel)
 
-	_add_section(_form_box, "容器内魂灵加成效果（SoulVesselEffect）")
+	_add_section(_form_box, "容器级动态光环（SoulAura）")
 	var add_eff := Button.new()
-	add_eff.text = "+ 添加效果"
+	add_eff.text = "+ 添加容器光环"
 	add_eff.pressed.connect(func() -> void:
-		var eff := SoulVesselEffect.new()
-		eff.stat = SoulVesselEffect.Stat.DAMAGE_BONUS
-		eff.value = 10.0
-		vessel.effects.append(eff)
+		var aura := SoulAura.new()
+		aura.target_attr = SoulAttrKeys.DAMAGE
+		aura.op = SoulAura.Op.ADD
+		aura.value = 10.0
+		vessel.vessel_auras.append(aura)
 		_rebuild_form()
 	)
 	_form_box.add_child(add_eff)
 
-	for idx in range(vessel.effects.size()):
-		var eff := vessel.effects[idx]
-		if eff == null:
+	for idx in range(vessel.vessel_auras.size()):
+		var aura := vessel.vessel_auras[idx]
+		if aura == null:
 			continue
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
 		_form_box.add_child(row)
 
-		var stat_opt := OptionButton.new()
-		for s_idx in range(STAT_LABELS.size()):
-			stat_opt.add_item(STAT_LABELS[s_idx], s_idx)
-		stat_opt.select(clampi(eff.stat, 0, STAT_LABELS.size() - 1))
-		stat_opt.item_selected.connect(func(v: int) -> void:
-			eff.stat = v as SoulVesselEffect.Stat
+		var attr_opt := OptionButton.new()
+		var sel_attr := 0
+		for a_idx in range(SoulAttrKeys.ALL_KEYS.size()):
+			var k := SoulAttrKeys.ALL_KEYS[a_idx]
+			attr_opt.add_item(SoulAttrKeys.display_name(k), a_idx)
+			if k == aura.target_attr:
+				sel_attr = a_idx
+		attr_opt.select(sel_attr)
+		attr_opt.item_selected.connect(func(v: int) -> void:
+			aura.target_attr = SoulAttrKeys.ALL_KEYS[v]
 			_refresh_preview()
 		)
-		row.add_child(stat_opt)
+		row.add_child(attr_opt)
+
+		var op_opt := OptionButton.new()
+		op_opt.add_item("加值 (ADD)", SoulAura.Op.ADD)
+		op_opt.add_item("倍率 (MUL)", SoulAura.Op.MUL)
+		op_opt.add_item("派生 (DERIVED)", SoulAura.Op.DERIVED)
+		op_opt.select(clampi(int(aura.op), 0, 2))
+		op_opt.item_selected.connect(func(v: int) -> void:
+			aura.op = v as SoulAura.Op
+			_refresh_preview()
+		)
+		row.add_child(op_opt)
 
 		var val_spin := SpinBox.new()
 		val_spin.min_value = -9999.0
 		val_spin.max_value = 9999.0
-		val_spin.step = 1.0
-		val_spin.value = eff.value
+		val_spin.step = 0.5
+		val_spin.value = aura.value
 		val_spin.prefix = "数值:"
 		val_spin.value_changed.connect(func(v: float) -> void:
-			eff.value = v
+			aura.value = v
 			_refresh_preview()
 		)
 		row.add_child(val_spin)
@@ -499,7 +515,7 @@ func _rebuild_form() -> void:
 		var rm := Button.new()
 		rm.text = "删除"
 		rm.pressed.connect(func() -> void:
-			vessel.effects.remove_at(idx)
+			vessel.vessel_auras.remove_at(idx)
 			_rebuild_form()
 		)
 		row.add_child(rm)
@@ -548,9 +564,9 @@ func _refresh_preview() -> void:
 	var inner_cells := maxi(vessel.container_columns * vessel.container_rows, 0)
 	var ratio := float(inner_cells) / float(outer_cells)
 	var total_dmg_bonus := 0.0
-	for eff in vessel.effects:
-		if eff != null and eff.stat == SoulVesselEffect.Stat.DAMAGE_BONUS:
-			total_dmg_bonus += eff.value
+	for aura in vessel.vessel_auras:
+		if aura != null and aura.op == SoulAura.Op.ADD and aura.target_attr == SoulAttrKeys.DAMAGE:
+			total_dmg_bonus += aura.value
 	var max_small := int(floor(float(inner_cells) / 2.0)) if vessel.container_rows >= 2 else 0
 	var max_large := int(floor(float(vessel.container_columns) / 3.0)) * int(floor(float(vessel.container_rows) / 2.0))
 	_metrics_label.text = (

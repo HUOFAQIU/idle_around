@@ -4,8 +4,8 @@
 [ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
 [ext_resource type="Script" uid="uid://c81papidngxvg" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="3_43g3x"]
 [ext_resource type="Script" uid="uid://bent64cc4nry0" path="res://game/content/souls/passive_soul_data.gd" id="3_soul"]
-[ext_resource type="Script" uid="uid://cl18qmalpckml" path="res://game/content/souls/passive_trigger.gd" id="4_trigger_script"]
-[ext_resource type="Resource" uid="uid://nsr8s2gw8dca" path="res://base_mods/core/souls/dao_huo_shu/dao_huo_shu_trigger.tres" id="5_trigger"]
+[ext_resource type="Script" path="res://game/content/souls/soul_action.gd" id="ext_action"]
+[ext_resource type="Script" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_shader")
@@ -17,9 +17,23 @@ shader_parameter/progress = 0.0
 shader_parameter/freeze = 0.0
 shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 
+[sub_resource type="Resource" id="Sub_Action_1"]
+script = ExtResource("ext_action")
+verb = 1
+amount_attr = &"burn"
+unit_target_mode = 0
+
+[sub_resource type="Resource" id="Sub_Ability_2"]
+script = ExtResource("ext_ability")
+triggers = Array[StringName]([&"Event.Movement.UnitMoved"])
+actions = Array[ExtResource("ext_action")]([SubResource("Sub_Action_1")])
+
 [resource]
 script = ExtResource("3_soul")
-triggers = Array[ExtResource("4_trigger_script")]([ExtResource("5_trigger")])
+base_attributes = {
+&"burn": 8.0
+}
+abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 tags = Array[StringName]([&"Soul.tags.Large", &"Soul.tags.Damage", &"Soul.tags.Burn"])
 item_name = "蹈火术"
 category = "SOUL"

@@ -12,6 +12,7 @@ const QUERY_SCRIPT = preload("res://scripts/debug/combat_telemetry_query.gd")
 
 var enabled: bool = true
 var show_colliders: bool = false
+var show_damage_numbers: bool = true
 var record_detail_globally: bool = false
 var record_to_file: bool = false
 var max_events: int = MAX_EVENTS_DEFAULT

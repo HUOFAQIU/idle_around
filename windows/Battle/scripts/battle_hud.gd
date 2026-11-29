@@ -61,6 +61,7 @@ func init_ui(main_ref: BattleArena, game_ref: BattleSim, view_ref: BattleView3D)
 	_ic_sound = load("res://windows/Battle/assets/icons/sound.png")
 	_ic_mute = load("res://windows/Battle/assets/icons/mute.png")
 
+	overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	overlay.draw.connect(_on_overlay_draw)
 	pause_btn.pressed.connect(func(): _main.toggle_pause())
 	mute_btn.pressed.connect(func(): _main.toggle_mute())
@@ -185,3 +186,6 @@ func _on_overlay_draw() -> void:
 		var frac := clampf(hp / maxf(mhp, 1.0), 0.0, 1.0)
 		overlay.draw_rect(Rect2(bx - s * 0.5, by - s * 0.5, bw + s, bh + s), MOB_HP_FRAME)
 		overlay.draw_rect(Rect2(bx, by, bw * frac, bh), MOB_HP_FILL)
+
+	if CombatTelemetry.show_damage_numbers and _game.damage_numbers != null:
+		_game.damage_numbers.draw(overlay, _view_3d.world_to_screen, s)

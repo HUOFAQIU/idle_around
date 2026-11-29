@@ -152,25 +152,36 @@ func _draw_span(
 			advance = cell_size.x * (2.0 if wide else 1.0)
 		var glyph_cols := maxi(ceili(advance / cell_size.x), 1)
 		if code != TerminalBuffer.SPACE:
-			var x := block_x + cursor_col * cell_size.x
-			x += (glyph_cols * cell_size.x - advance) * 0.5
-			var line_height := draw_font.get_height(scaled_size)
-			var top := block_y + maxf((block_height - line_height) * 0.5, 0.0)
-			var origin := Vector2(x, top + draw_font.get_ascent(scaled_size))
-			draw_font.draw_char(canvas_item, origin, code, scaled_size, color)
-			if span.style != null and span.style.underline:
-				canvas.draw_rect(
-					Rect2(
-						Vector2(
-							block_x + cursor_col * cell_size.x,
-							block_y + block_height - 1.0
-						),
-						Vector2(glyph_cols * cell_size.x, 1.0)
-					),
-					color,
-					true
-				)
+			var cell_x := block_x + cursor_col * cell_size.x
+			var underline := span.style != null and span.style.underline
+			_draw_span_glyph(
+				canvas, canvas_item, draw_font, code, scaled_size,
+				cell_x, block_y, block_height, glyph_cols * cell_size.x, advance, color, underline
+			)
 		cursor_col += glyph_cols
+
+
+func _draw_span_glyph(
+	canvas: CanvasItem,
+	canvas_item: RID,
+	draw_font: Font,
+	code: int,
+	scaled_size: int,
+	cell_x: float,
+	block_y: float,
+	block_height: float,
+	glyph_width: float,
+	advance: float,
+	color: Color,
+	underline: bool
+) -> void:
+	var x := cell_x + (glyph_width - advance) * 0.5
+	var line_height := draw_font.get_height(scaled_size)
+	var top := block_y + maxf((block_height - line_height) * 0.5, 0.0)
+	draw_font.draw_char(canvas_item, Vector2(x, top + draw_font.get_ascent(scaled_size)), code, scaled_size, color)
+	if underline:
+		var rect := Rect2(Vector2(cell_x, block_y + block_height - 1.0), Vector2(glyph_width, 1.0))
+		canvas.draw_rect(rect, color, true)
 
 
 func _normalize_text(text: String) -> String:

@@ -8,6 +8,12 @@ const BASE_VIEW_H := 25.0
 const MAX_IH := 620
 const MAX_PIX := 690000.0
 const MISSING_LAYER_FILL := Color(0.5, 0.5, 0.5, 1.0)
+const LAMP_LIGHT_COLOR := Color(1.0, 0.72, 0.30, 1.0)
+const LAMP_HALO_COLOR := Vector3(1.0, 0.68, 0.24)
+const LAMP_SCATTER_COLOR := Vector3(1.55, 0.92, 0.34)
+const LAMP_LIGHT_BASE_ENERGY: float = 3.2
+const LAMP_LIGHT_RANGE: float = 8.5
+const LAMP_HALO_SIZE: float = 1.65
 
 @export_group("Weather Presets")
 ## 可循环切换的天气预设列表（拖入 WeatherPreset .tres 资源即可扩展）
@@ -62,6 +68,14 @@ var _dither_ofs := Vector2.ZERO
 var _screen_fade: float = 0.0
 var _shake_offset := Vector2.ZERO
 var _initialized: bool = false
+var _lamp_light: OmniLight3D
+var _lamp_halo: MeshInstance3D
+var _lamp_halo_mat: ShaderMaterial
+var _lamp_active: bool = false
+var _lamp_world_pos: Vector3 = Vector3.ZERO
+var _lamp_time: float = 0.0
+var _lamp_pos_arr := PackedVector3Array([Vector3.ZERO])
+var _lamp_col_arr := PackedVector3Array([LAMP_SCATTER_COLOR])
 
 
 func initialize() -> void:
@@ -73,6 +87,7 @@ func initialize() -> void:
 	_setup_viewport_and_post()
 	_grass_sys.setup(world, height_at, grass_spacing, grass_blade_size, dirt_clearing_radius)
 	_init_weather_controller()
+	_init_player_lamp_light()
 	_on_view_resized()
 	resized.connect(_on_view_resized)
 	sync_active(is_visible_in_tree())
@@ -92,6 +107,7 @@ func step_visuals(rdt: float, paused: bool) -> void:
 	_post_mat.set_shader_parameter("u_sub", _sub_texel)
 	_post_mat.set_shader_parameter("u_dither_ofs", _dither_ofs)
 	_weather_ctrl.update(rdt, paused, _screen_fade)
+	_update_player_lamp_light(rdt, paused)
 
 	if _ao_mat != null:
 		var px_w := cam.size / maxf(float(sub_vp.size.y), 1.0)
@@ -133,6 +149,11 @@ func set_trample_targets(targets: Array[Vector4]) -> void:
 
 func set_camera_shake(offset: Vector2) -> void:
 	_shake_offset = offset
+
+
+func set_player_lamp_light(world_pos: Vector3, active: bool) -> void:
+	_lamp_world_pos = world_pos
+	_lamp_active = active
 
 
 func set_weather_preset(preset: WeatherPreset) -> void:
@@ -325,3 +346,58 @@ func _update_camera() -> void:
 	target += c_right * (su - u) + c_up * (sv - v)
 	cam.size = vh
 	cam.look_at_from_position(target + c_dir * CAM_DIST, target, Vector3.UP)
+
+func _init_player_lamp_light() -> void:
+	_lamp_light = OmniLight3D.new()
+	_lamp_light.name = "PlayerCoalLampLight"
+	_lamp_light.light_color = LAMP_LIGHT_COLOR
+	_lamp_light.light_energy = LAMP_LIGHT_BASE_ENERGY
+	_lamp_light.omni_range = LAMP_LIGHT_RANGE
+	_lamp_light.omni_attenuation = 1.35
+	_lamp_light.shadow_enabled = false
+	_lamp_light.visible = false
+	world.add_child(_lamp_light)
+
+	var flame_sh := load("res://windows/Battle/shaders/flame.gdshader") as Shader
+	if flame_sh == null:
+		return
+	var qm := QuadMesh.new()
+	qm.size = Vector2(LAMP_HALO_SIZE, LAMP_HALO_SIZE)
+	_lamp_halo_mat = ShaderMaterial.new()
+	_lamp_halo_mat.shader = flame_sh
+	_lamp_halo_mat.set_shader_parameter("u_is_halo", 1.0)
+	_lamp_halo_mat.set_shader_parameter("u_col", LAMP_HALO_COLOR)
+	_lamp_halo_mat.set_shader_parameter("u_intensity", 0.68)
+	_lamp_halo = MeshInstance3D.new()
+	_lamp_halo.name = "PlayerCoalLampHalo"
+	_lamp_halo.mesh = qm
+	_lamp_halo.material_override = _lamp_halo_mat
+	_lamp_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lamp_halo.visible = false
+	world.add_child(_lamp_halo)
+
+
+func _update_player_lamp_light(rdt: float, paused: bool) -> void:
+	if not paused:
+		_lamp_time += rdt
+	var flick := 1.0 + 0.08 * sin(_lamp_time * 7.3) + 0.05 * sin(_lamp_time * 13.7)
+	if _lamp_light != null:
+		_lamp_light.visible = _lamp_active
+		if _lamp_active:
+			_lamp_light.position = _lamp_world_pos
+			_lamp_light.light_energy = LAMP_LIGHT_BASE_ENERGY * flick
+	if _lamp_halo != null:
+		_lamp_halo.visible = _lamp_active
+		if _lamp_active:
+			_lamp_halo.position = _lamp_world_pos
+			if _lamp_halo_mat != null:
+				_lamp_halo_mat.set_shader_parameter("u_intensity", 0.68 * flick)
+	var cnt := 1 if _lamp_active else 0
+	if _lamp_active:
+		_lamp_pos_arr[0] = _lamp_world_pos
+		_lamp_col_arr[0] = LAMP_SCATTER_COLOR * flick
+	if _mist_mat != null:
+		_mist_mat.set_shader_parameter("u_light_pos", _lamp_pos_arr)
+		_mist_mat.set_shader_parameter("u_light_col", _lamp_col_arr)
+		_mist_mat.set_shader_parameter("u_light_count", cnt)
+	_weather_ctrl.set_point_lights(_lamp_pos_arr, _lamp_col_arr, cnt)

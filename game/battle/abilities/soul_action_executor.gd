@@ -50,39 +50,10 @@ static func _execute_soul_verb(
 	for target in targets:
 		if target == null:
 			continue
-		match action.verb:
-			SoulAction.Verb.HASTE_SOUL:
-				if target.ability != null and target.ability.apply_haste(amount, trace):
-					hit = true
-					UnitTriggerDispatcher.dispatch_self_event(
-						owner_unit,
-						GameplayTags.Event_Combat_HasteApplied,
-						owner_unit,
-						trace,
-						{"amount": amount}
-					)
-			SoulAction.Verb.SLOW_SOUL:
-				if target.ability != null and target.ability.apply_slow(amount, trace):
-					hit = true
-			SoulAction.Verb.FREEZE_SOUL:
-				if target.ability != null and target.ability.apply_freeze(amount, trace):
-					hit = true
-			SoulAction.Verb.CHARGE_SOUL:
-				if target.ability != null and target.ability.effective_cooldown() > 0.0:
-					target.ability.add_charge(amount, trace)
-					if source_runtime != null:
-						source_runtime.add_counter("charges_given", amount)
-					if target.owner_unit != null and target.owner_unit.brain != null:
-						target.owner_unit.brain.request_activation(target.ability, trace)
-					hit = true
-			SoulAction.Verb.MODIFY_SOUL_ATTR:
-				if action.target_attr_key != &"" and target.attributes != null:
-					if action.modify_op == SoulAction.ModifyOp.MUL:
-						target.attributes.add_mod_mul(action.target_attr_key, amount)
-					else:
-						target.attributes.add_mod(action.target_attr_key, amount)
-					hit = true
-					need_aura_recompute = true
+		if _apply_soul_verb_to_target(action, owner_unit, source_runtime, target, amount, trace):
+			hit = true
+			if action.verb == SoulAction.Verb.MODIFY_SOUL_ATTR:
+				need_aura_recompute = true
 
 	if need_aura_recompute and owner_unit.soul_loadout != null:
 		owner_unit.soul_loadout.recompute_auras()
@@ -120,33 +91,10 @@ static func _execute_unit_verb(
 	var magnitude := amount if _uses_magnitude(action.verb) else -1.0
 
 	if action.projectile_speed > 0.0 and cast_ability != null:
-		var flat_targets: Array[BattleUnit] = []
-		for group in groups:
-			for unit in group:
-				if unit is BattleUnit and not (unit as BattleUnit).is_dead:
-					flat_targets.append(unit as BattleUnit)
-		if flat_targets.is_empty():
-			return false
-		var task := AbilityTask_Projectile.new()
-		owner_unit.add_child(task)
-		task.projectile_landed.connect(
-			_on_action_projectile_landed.bind(
-				owner_unit,
-				source_runtime,
-				battle,
-				trace,
-				ability_name,
-				effect,
-				tick_effect,
-				magnitude,
-				duration,
-				crit_multiplier,
-				action.hit_cue_tag,
-				cast_ability
-			)
+		return _launch_action_projectiles(
+			action, groups, owner_unit, source_runtime, battle, trace,
+			ability_name, effect, tick_effect, magnitude, duration, crit_multiplier, cast_ability
 		)
-		task.execute(owner_unit, flat_targets, action.projectile_speed)
-		return true
 
 	var hit := false
 	for group in groups:
@@ -157,35 +105,114 @@ static func _execute_unit_verb(
 			var group_crit := crit_multiplier
 			if action.unit_target_mode == SoulAction.UnitTargetMode.REPEAT_ENEMY and cast_ability != null:
 				group_crit = cast_ability.roll_crit(battle)
-			AbilityEffectApplier.apply_one(
-				owner_unit.asc,
-				ability_name,
-				1.0,
-				source_runtime,
-				effect,
-				target,
-				group_crit,
-				trace,
-				magnitude,
-				duration
+			_apply_unit_effect_pair(
+				owner_unit, source_runtime, target, ability_name, effect, tick_effect,
+				magnitude, duration, group_crit, trace, action.hit_cue_tag, cast_ability, action.get_instance_id()
 			)
-			if tick_effect != null and not target.is_dead:
-				AbilityEffectApplier.apply_one(
-					owner_unit.asc,
-					ability_name,
-					1.0,
-					source_runtime,
-					tick_effect,
-					target,
-					1.0,
-					trace,
-					-1.0,
-					0.0
-				)
-			if action.hit_cue_tag != &"" and cast_ability != null:
-				cast_ability.play_hit_cue(action.hit_cue_tag, target, action.get_instance_id())
 			hit = true
 	return hit
+
+
+
+
+static func _apply_soul_verb_to_target(
+	action: SoulAction,
+	owner_unit: BattleUnit,
+	source_runtime: SoulRuntime,
+	target: SoulRuntime,
+	amount: float,
+	trace: CombatTrace
+) -> bool:
+	match action.verb:
+		SoulAction.Verb.HASTE_SOUL:
+			if target.ability == null or not target.ability.apply_haste(amount, trace):
+				return false
+			UnitTriggerDispatcher.dispatch_self_event(
+				owner_unit, GameplayTags.Event_Combat_HasteApplied, owner_unit, trace, {"amount": amount}
+			)
+			return true
+		SoulAction.Verb.SLOW_SOUL:
+			return target.ability != null and target.ability.apply_slow(amount, trace)
+		SoulAction.Verb.FREEZE_SOUL:
+			return target.ability != null and target.ability.apply_freeze(amount, trace)
+		SoulAction.Verb.CHARGE_SOUL:
+			if target.ability == null or target.ability.effective_cooldown() <= 0.0:
+				return false
+			target.ability.add_charge(amount, trace)
+			if source_runtime != null:
+				source_runtime.add_counter("charges_given", amount)
+			if target.owner_unit != null and target.owner_unit.brain != null:
+				target.owner_unit.brain.request_activation(target.ability, trace)
+			return true
+		SoulAction.Verb.MODIFY_SOUL_ATTR:
+			if action.target_attr_key == &"" or target.attributes == null:
+				return false
+			if action.modify_op == SoulAction.ModifyOp.MUL:
+				target.attributes.add_mod_mul(action.target_attr_key, amount)
+			else:
+				target.attributes.add_mod(action.target_attr_key, amount)
+			return true
+	return false
+
+
+static func _launch_action_projectiles(
+	action: SoulAction,
+	groups: Array,
+	owner_unit: BattleUnit,
+	source_runtime: SoulRuntime,
+	battle: BattleManager,
+	trace: CombatTrace,
+	ability_name: String,
+	effect: GameplayEffect,
+	tick_effect: GameplayEffect,
+	magnitude: float,
+	duration: float,
+	crit_multiplier: float,
+	cast_ability: AutoCastAbility
+) -> bool:
+	var flat_targets: Array[BattleUnit] = []
+	for group in groups:
+		for unit in group:
+			if unit is BattleUnit and not (unit as BattleUnit).is_dead:
+				flat_targets.append(unit as BattleUnit)
+	if flat_targets.is_empty():
+		return false
+	var task := AbilityTask_Projectile.new()
+	owner_unit.add_child(task)
+	task.projectile_landed.connect(
+		_on_action_projectile_landed.bind(
+			owner_unit, source_runtime, battle, trace, ability_name,
+			effect, tick_effect, magnitude, duration, crit_multiplier, action.hit_cue_tag, cast_ability
+		)
+	)
+	task.execute(owner_unit, flat_targets, action.projectile_speed)
+	return true
+
+
+static func _apply_unit_effect_pair(
+	owner_unit: BattleUnit,
+	source_runtime: SoulRuntime,
+	target: BattleUnit,
+	ability_name: String,
+	effect: GameplayEffect,
+	tick_effect: GameplayEffect,
+	magnitude: float,
+	duration: float,
+	crit_multiplier: float,
+	trace: CombatTrace,
+	hit_cue_tag: StringName,
+	cast_ability: AutoCastAbility,
+	cue_key: int
+) -> void:
+	AbilityEffectApplier.apply_one(
+		owner_unit.asc, ability_name, 1.0, source_runtime, effect, target, crit_multiplier, trace, magnitude, duration
+	)
+	if tick_effect != null and not target.is_dead:
+		AbilityEffectApplier.apply_one(
+			owner_unit.asc, ability_name, 1.0, source_runtime, tick_effect, target, 1.0, trace, -1.0, 0.0
+		)
+	if hit_cue_tag != &"" and cast_ability != null:
+		cast_ability.play_hit_cue(hit_cue_tag, target, cue_key)
 
 
 static func _on_action_projectile_landed(

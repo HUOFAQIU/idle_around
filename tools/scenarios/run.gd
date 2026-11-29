@@ -11,6 +11,7 @@ const CASES: Array[GDScript] = [
 	preload("res://tools/scenarios/cases/battle_targeting_and_range.gd"),
 	preload("res://tools/scenarios/cases/battle_event_ports.gd"),
 	preload("res://tools/scenarios/cases/battle_unified_runtime.gd"),
+	preload("res://tools/scenarios/cases/battle_damage_numbers.gd"),
 ]
 
 var _total: int = 0

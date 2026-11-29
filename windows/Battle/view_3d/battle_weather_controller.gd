@@ -146,6 +146,14 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 		_post_mat.set_shader_parameter("u_lift", p.shadow_lift)
 
 
+func set_point_lights(positions: PackedVector3Array, colors: PackedVector3Array, count: int) -> void:
+	if _wx_mat == null:
+		return
+	_wx_mat.set_shader_parameter("u_light_pos", positions)
+	_wx_mat.set_shader_parameter("u_light_col", colors)
+	_wx_mat.set_shader_parameter("u_light_count", count)
+
+
 func _setup_particle_multimesh(world: Node3D) -> void:
 	var wx_sh := load("res://windows/Battle/shaders/weather.gdshader") as Shader
 	if wx_sh == null:

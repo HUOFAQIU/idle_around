@@ -8,6 +8,7 @@ const USAGE_SPAWN := "battle.spawn <monster_id> [count]"
 const MAX_SPAWN_COUNT := 2000
 const USAGE_DAMAGE := "battle.damage <target> <amount>"
 const USAGE_HITBOX := "battle.hitbox [on|off]"
+const USAGE_DMGNUM := "battle.dmgnum [on|off]"
 
 
 static func start(args: PackedStringArray) -> Dictionary:
@@ -77,3 +78,17 @@ static func hitbox(args: PackedStringArray) -> Dictionary:
 		else:
 			return CommandResult.fail("参数无效\nusage: %s" % USAGE_HITBOX)
 	return CommandResult.ok({"show_colliders": CombatTelemetry.show_colliders})
+
+
+static func dmgnum(args: PackedStringArray) -> Dictionary:
+	if args.is_empty():
+		CombatTelemetry.show_damage_numbers = not CombatTelemetry.show_damage_numbers
+	else:
+		var raw := args[0].to_lower()
+		if raw in ["on", "1", "true"]:
+			CombatTelemetry.show_damage_numbers = true
+		elif raw in ["off", "0", "false"]:
+			CombatTelemetry.show_damage_numbers = false
+		else:
+			return CommandResult.fail("参数无效\nusage: %s" % USAGE_DMGNUM)
+	return CommandResult.ok({"show_damage_numbers": CombatTelemetry.show_damage_numbers})

@@ -456,115 +456,137 @@ static func _build_single_action(
 		or act.verb == SoulAction.Verb.CHARGE_SOUL
 		or act.verb == SoulAction.Verb.MODIFY_SOUL_ATTR
 	)
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 6)
-	box.add_child(row2)
-
 	if is_soul:
-		var cnt_spin := SpinBox.new()
-		cnt_spin.prefix = "魂灵数(0=全部):"
-		cnt_spin.min_value = 0
-		cnt_spin.max_value = 12
-		cnt_spin.value = act.soul_count
-		cnt_spin.value_changed.connect(func(v: float) -> void:
-			act.soul_count = int(v)
-			on_changed.call()
-		)
-		row2.add_child(cnt_spin)
-
-		if act.verb == SoulAction.Verb.MODIFY_SOUL_ATTR:
-			row2.add_child(_attr_key_option(act.target_attr_key, "目标属性", func(k: StringName) -> void:
-				act.target_attr_key = k
-				on_changed.call()
-			))
-			var op_opt := OptionButton.new()
-			op_opt.add_item("加值 (ADD)", SoulAction.ModifyOp.ADD)
-			op_opt.add_item("倍率 (MUL)", SoulAction.ModifyOp.MUL)
-			op_opt.select(clampi(int(act.modify_op), 0, 1))
-			op_opt.item_selected.connect(func(v: int) -> void:
-				act.modify_op = v as SoulAction.ModifyOp
-				on_changed.call()
-			)
-			row2.add_child(op_opt)
-
-		build_filter_editor(
-			box,
-			"目标魂灵过滤 (soul_filter)",
-			act.soul_filter,
-			func(f: SoulFilter) -> void:
-				act.soul_filter = f
-				on_rebuild.call()
-				on_changed.call(),
-			on_changed
-		)
+		_build_soul_action_fields(box, act, on_rebuild, on_changed)
 	else:
-		var tgt_opt := OptionButton.new()
-		for idx in range(UNIT_TARGET_LABELS.size()):
-			tgt_opt.add_item(UNIT_TARGET_LABELS[idx], idx)
-		tgt_opt.select(clampi(int(act.unit_target_mode), 0, UNIT_TARGET_LABELS.size() - 1))
-		tgt_opt.item_selected.connect(func(v: int) -> void:
-			act.unit_target_mode = v as SoulAction.UnitTargetMode
-			on_changed.call()
-		)
-		row2.add_child(tgt_opt)
-
-		var u_cnt := SpinBox.new()
-		u_cnt.prefix = "目标数:"
-		u_cnt.min_value = 1
-		u_cnt.max_value = 20
-		u_cnt.value = act.unit_count
-		u_cnt.value_changed.connect(func(v: float) -> void:
-			act.unit_count = int(v)
-			on_changed.call()
-		)
-		row2.add_child(u_cnt)
-
-		var rng := SpinBox.new()
-		rng.prefix = "射程:"
-		rng.min_value = 0.0
-		rng.max_value = 2000.0
-		rng.step = 2.0
-		rng.value = act.max_range
-		rng.value_changed.connect(func(v: float) -> void:
-			act.max_range = v
-			on_changed.call()
-		)
-		row2.add_child(rng)
-
-		var proj := SpinBox.new()
-		proj.prefix = "弹速:"
-		proj.min_value = 0.0
-		proj.max_value = 2000.0
-		proj.step = 20.0
-		proj.value = act.projectile_speed
-		proj.value_changed.connect(func(v: float) -> void:
-			act.projectile_speed = v
-			on_changed.call()
-		)
-		row2.add_child(proj)
-
-		if (
-			act.verb == SoulAction.Verb.FREEZE_UNIT
-			or act.verb == SoulAction.Verb.APPLY_SWIFT
-			or act.verb == SoulAction.Verb.APPLY_SLUGGISH
-		):
-			row2.add_child(_attr_key_option(act.duration_attr, "时长键", func(k: StringName) -> void:
-				act.duration_attr = k
-				on_changed.call()
-			))
-			var dur_spin := SpinBox.new()
-			dur_spin.prefix = "固定秒:"
-			dur_spin.min_value = 0.0
-			dur_spin.max_value = 60.0
-			dur_spin.step = 0.1
-			dur_spin.value = act.flat_duration
-			dur_spin.value_changed.connect(func(v: float) -> void:
-				act.flat_duration = v
-				on_changed.call()
-			)
-			row2.add_child(dur_spin)
-
+		_build_unit_action_fields(box, act, on_changed)
 	parent.add_child(HSeparator.new())
+
+
+static func _build_soul_action_fields(
+	box: VBoxContainer,
+	act: SoulAction,
+	on_rebuild: Callable,
+	on_changed: Callable
+) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	box.add_child(row)
+
+	var cnt_spin := SpinBox.new()
+	cnt_spin.prefix = "魂灵数(0=全部):"
+	cnt_spin.min_value = 0
+	cnt_spin.max_value = 12
+	cnt_spin.value = act.soul_count
+	cnt_spin.value_changed.connect(func(v: float) -> void:
+		act.soul_count = int(v)
+		on_changed.call()
+	)
+	row.add_child(cnt_spin)
+
+	if act.verb == SoulAction.Verb.MODIFY_SOUL_ATTR:
+		row.add_child(_attr_key_option(act.target_attr_key, "目标属性", func(k: StringName) -> void:
+			act.target_attr_key = k
+			on_changed.call()
+		))
+		var op_opt := OptionButton.new()
+		op_opt.add_item("加值 (ADD)", SoulAction.ModifyOp.ADD)
+		op_opt.add_item("倍率 (MUL)", SoulAction.ModifyOp.MUL)
+		op_opt.select(clampi(int(act.modify_op), 0, 1))
+		op_opt.item_selected.connect(func(v: int) -> void:
+			act.modify_op = v as SoulAction.ModifyOp
+			on_changed.call()
+		)
+		row.add_child(op_opt)
+
+	build_filter_editor(
+		box,
+		"目标魂灵过滤 (soul_filter)",
+		act.soul_filter,
+		func(f: SoulFilter) -> void:
+			act.soul_filter = f
+			on_rebuild.call()
+			on_changed.call(),
+		on_changed
+	)
+
+
+static func _build_unit_action_fields(
+	box: VBoxContainer,
+	act: SoulAction,
+	on_changed: Callable
+) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	box.add_child(row)
+
+	var tgt_opt := OptionButton.new()
+	for idx in range(UNIT_TARGET_LABELS.size()):
+		tgt_opt.add_item(UNIT_TARGET_LABELS[idx], idx)
+	tgt_opt.select(clampi(int(act.unit_target_mode), 0, UNIT_TARGET_LABELS.size() - 1))
+	tgt_opt.item_selected.connect(func(v: int) -> void:
+		act.unit_target_mode = v as SoulAction.UnitTargetMode
+		on_changed.call()
+	)
+	row.add_child(tgt_opt)
+
+	var u_cnt := SpinBox.new()
+	u_cnt.prefix = "目标数:"
+	u_cnt.min_value = 1
+	u_cnt.max_value = 20
+	u_cnt.value = act.unit_count
+	u_cnt.value_changed.connect(func(v: float) -> void:
+		act.unit_count = int(v)
+		on_changed.call()
+	)
+	row.add_child(u_cnt)
+
+	var rng := SpinBox.new()
+	rng.prefix = "射程:"
+	rng.min_value = 0.0
+	rng.max_value = 2000.0
+	rng.step = 2.0
+	rng.value = act.max_range
+	rng.value_changed.connect(func(v: float) -> void:
+		act.max_range = v
+		on_changed.call()
+	)
+	row.add_child(rng)
+
+	var proj := SpinBox.new()
+	proj.prefix = "弹速:"
+	proj.min_value = 0.0
+	proj.max_value = 2000.0
+	proj.step = 20.0
+	proj.value = act.projectile_speed
+	proj.value_changed.connect(func(v: float) -> void:
+		act.projectile_speed = v
+		on_changed.call()
+	)
+	row.add_child(proj)
+
+	var needs_dur := (
+		act.verb == SoulAction.Verb.FREEZE_UNIT
+		or act.verb == SoulAction.Verb.APPLY_SWIFT
+		or act.verb == SoulAction.Verb.APPLY_SLUGGISH
+	)
+	if not needs_dur:
+		return
+	row.add_child(_attr_key_option(act.duration_attr, "时长键", func(k: StringName) -> void:
+		act.duration_attr = k
+		on_changed.call()
+	))
+	var dur_spin := SpinBox.new()
+	dur_spin.prefix = "固定秒:"
+	dur_spin.min_value = 0.0
+	dur_spin.max_value = 60.0
+	dur_spin.step = 0.1
+	dur_spin.value = act.flat_duration
+	dur_spin.value_changed.connect(func(v: float) -> void:
+		act.flat_duration = v
+		on_changed.call()
+	)
+	row.add_child(dur_spin)
 
 
 static func build_aura_list_editor(
@@ -680,48 +702,7 @@ static func _build_aura_card(
 	row.add_child(val_spin)
 
 	if aura.op == SoulAura.Op.DERIVED:
-		var d_row := HBoxContainer.new()
-		d_row.add_theme_constant_override("separation", 6)
-		box.add_child(d_row)
-
-		var src_opt := OptionButton.new()
-		for idx in range(DERIVED_SOURCE_LABELS.size()):
-			src_opt.add_item(DERIVED_SOURCE_LABELS[idx], idx)
-		src_opt.select(clampi(int(aura.derived_source), 0, DERIVED_SOURCE_LABELS.size() - 1))
-		src_opt.item_selected.connect(func(v: int) -> void:
-			aura.derived_source = v as SoulAura.DerivedSource
-			on_rebuild.call()
-			on_changed.call()
-		)
-		d_row.add_child(src_opt)
-
-		if aura.derived_source != SoulAura.DerivedSource.BOARD_COUNT:
-			d_row.add_child(_attr_key_option(aura.source_attr, "源属性键", func(k: StringName) -> void:
-				aura.source_attr = k
-				on_changed.call()
-			))
-
-		var rnd_opt := OptionButton.new()
-		for idx in range(ROUND_LABELS.size()):
-			rnd_opt.add_item(ROUND_LABELS[idx], idx)
-		rnd_opt.select(clampi(int(aura.round_mode), 0, ROUND_LABELS.size() - 1))
-		rnd_opt.item_selected.connect(func(v: int) -> void:
-			aura.round_mode = v as SoulAura.RoundMode
-			on_changed.call()
-		)
-		d_row.add_child(rnd_opt)
-
-		if aura.derived_source == SoulAura.DerivedSource.BOARD_COUNT:
-			build_filter_editor(
-				box,
-				"计数目标过滤 (count_filter)",
-				aura.count_filter,
-				func(f: SoulFilter) -> void:
-					aura.count_filter = f
-					on_rebuild.call()
-					on_changed.call(),
-				on_changed
-			)
+		_build_derived_aura_fields(box, aura, on_rebuild, on_changed)
 
 	var scope_hint := "目标魂灵过滤（留空 = 容器内全部魂灵）" if is_vessel else "目标魂灵过滤（留空 = 仅自身）"
 	build_filter_editor(
@@ -735,6 +716,58 @@ static func _build_aura_card(
 		on_changed
 	)
 	build_prereqs_editor(box, aura.prereqs, on_rebuild, on_changed)
+
+
+
+
+static func _build_derived_aura_fields(
+	box: VBoxContainer,
+	aura: SoulAura,
+	on_rebuild: Callable,
+	on_changed: Callable
+) -> void:
+	var d_row := HBoxContainer.new()
+	d_row.add_theme_constant_override("separation", 6)
+	box.add_child(d_row)
+
+	var src_opt := OptionButton.new()
+	for idx in range(DERIVED_SOURCE_LABELS.size()):
+		src_opt.add_item(DERIVED_SOURCE_LABELS[idx], idx)
+	src_opt.select(clampi(int(aura.derived_source), 0, DERIVED_SOURCE_LABELS.size() - 1))
+	src_opt.item_selected.connect(func(v: int) -> void:
+		aura.derived_source = v as SoulAura.DerivedSource
+		on_rebuild.call()
+		on_changed.call()
+	)
+	d_row.add_child(src_opt)
+
+	if aura.derived_source != SoulAura.DerivedSource.BOARD_COUNT:
+		d_row.add_child(_attr_key_option(aura.source_attr, "源属性键", func(k: StringName) -> void:
+			aura.source_attr = k
+			on_changed.call()
+		))
+
+	var rnd_opt := OptionButton.new()
+	for idx in range(ROUND_LABELS.size()):
+		rnd_opt.add_item(ROUND_LABELS[idx], idx)
+	rnd_opt.select(clampi(int(aura.round_mode), 0, ROUND_LABELS.size() - 1))
+	rnd_opt.item_selected.connect(func(v: int) -> void:
+		aura.round_mode = v as SoulAura.RoundMode
+		on_changed.call()
+	)
+	d_row.add_child(rnd_opt)
+
+	if aura.derived_source == SoulAura.DerivedSource.BOARD_COUNT:
+		build_filter_editor(
+			box,
+			"计数目标过滤 (count_filter)",
+			aura.count_filter,
+			func(f: SoulFilter) -> void:
+				aura.count_filter = f
+				on_rebuild.call()
+				on_changed.call(),
+			on_changed
+		)
 
 
 static func build_prereqs_editor(

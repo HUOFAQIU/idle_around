@@ -3,19 +3,11 @@
 [ext_resource type="Texture2D" uid="uid://dk3ov6ys4muul" path="res://assets/textures/soul_medium.png" id="1_icon"]
 [ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
 [ext_resource type="Script" uid="uid://bbcxwqb4ef1cg" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd" id="3_soul"]
-[ext_resource type="Script" path="res://game/content/souls/soul_filter.gd" id="ext_filter"]
-[ext_resource type="Script" path="res://game/content/souls/soul_action.gd" id="ext_action"]
-[ext_resource type="Script" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
-shader = ExtResource("2_shader")
-shader_parameter/line_color = Color(0.54902, 0.85098, 1, 1)
-shader_parameter/band_width = 0.16
-shader_parameter/intensity = 1.0
-shader_parameter/enable = 0.0
-shader_parameter/progress = 0.0
-shader_parameter/freeze = 0.0
-shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
+[ext_resource type="Script" uid="uid://bpg5imd4m1eft" path="res://game/content/souls/board_prereq.gd" id="4_niciw"]
+[ext_resource type="Script" uid="uid://ngfv43k2x2vl" path="res://game/content/souls/soul_aura.gd" id="5_ctpt4"]
+[ext_resource type="Script" uid="uid://du2cqnjcn1war" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
+[ext_resource type="Script" uid="uid://bx8ngp0ky5w3k" path="res://game/content/souls/soul_action.gd" id="ext_action"]
+[ext_resource type="Script" uid="uid://dftlrchyw7rtj" path="res://game/content/souls/soul_filter.gd" id="ext_filter"]
 
 [sub_resource type="Resource" id="Sub_Filter_1"]
 script = ExtResource("ext_filter")
@@ -32,6 +24,16 @@ soul_filter = SubResource("Sub_Filter_1")
 script = ExtResource("ext_ability")
 triggers = Array[StringName]([&"Event.Combat.SelfUsed"])
 actions = Array[ExtResource("ext_action")]([SubResource("Sub_Action_2")])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
+shader = ExtResource("2_shader")
+shader_parameter/line_color = Color(0.54902, 0.85098, 1, 1)
+shader_parameter/band_width = 0.16
+shader_parameter/intensity = 1.0
+shader_parameter/enable = 0.0
+shader_parameter/progress = 0.0
+shader_parameter/freeze = 0.0
+shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 
 [resource]
 script = ExtResource("3_soul")

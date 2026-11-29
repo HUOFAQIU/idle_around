@@ -30,6 +30,8 @@ func _process(delta: float) -> void:
 
 	view_3d.set_trample_targets(game.collect_trample_targets())
 	view_3d.set_camera_shake(game.shake_offset)
+	var lamp := game.get_player_lamp_light_state()
+	view_3d.set_player_lamp_light(lamp["pos"] as Vector3, bool(lamp["active"]))
 	view_3d.step_visuals(rdt, paused)
 
 	ui.update_ui(rdt)

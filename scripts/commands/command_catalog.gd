@@ -80,6 +80,11 @@ static func _build_entries() -> Dictionary:
 			"summary": "开关战斗碰撞体显示（也可按 F3）",
 			"handler": Callable(BATTLE, "hitbox"),
 		},
+		"battle.dmgnum": {
+			"usage": "battle.dmgnum [on|off]",
+			"summary": "开关战斗伤害数字显示",
+			"handler": Callable(BATTLE, "dmgnum"),
+		},
 		"soul.list": {
 			"usage": "soul.list",
 			"summary": "列出所有魂灵 content_id",

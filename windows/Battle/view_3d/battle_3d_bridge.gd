@@ -29,6 +29,7 @@ const CUE_STYLES := {
 var _battle: BattleManager
 var _fx: BattleFxPool
 var _sfx: BattleSfxPool
+var _dmg_nums: BattleDamageNumbers
 var _to_3d: Callable
 var _add_shake: Callable
 var _on_enemy_killed: Callable
@@ -46,7 +47,8 @@ func _init(
 	sfx: BattleSfxPool,
 	to_3d: Callable,
 	add_shake: Callable,
-	on_enemy_killed: Callable
+	on_enemy_killed: Callable,
+	dmg_nums: BattleDamageNumbers = null
 ) -> void:
 	_battle = battle
 	_fx = fx
@@ -54,6 +56,7 @@ func _init(
 	_to_3d = to_3d
 	_add_shake = add_shake
 	_on_enemy_killed = on_enemy_killed
+	_dmg_nums = dmg_nums
 	if _battle == null:
 		return
 	_battle.events.unit_asc_ready.connect(_on_unit_asc_ready)
@@ -76,7 +79,7 @@ func _on_event(event: BattleEvent) -> void:
 		_on_hit_cue(event)
 	elif event.category == BattleEvent.CATEGORY_CAST and event.type == "release":
 		var actor := event.fields.get("actor_unit") as BattleUnit
-		if actor != null and is_instance_valid(actor):
+		if actor != null and is_instance_valid(actor) and actor.team != BattleUnit.Team.PLAYER:
 			actor.swing = 1.0
 
 
@@ -89,7 +92,8 @@ func _on_hit_cue(event: BattleEvent) -> void:
 		var delta := target.position - actor.position
 		if delta.length_squared() > 0.001:
 			actor.yaw = atan2(delta.x, delta.y)
-		actor.swing = 1.0
+		if actor.team != BattleUnit.Team.PLAYER:
+			actor.swing = 1.0
 
 	var tag := String(event.fields.get("cue_tag", ""))
 	var pos3: Vector3 = _to_3d.call(target.position)
@@ -133,30 +137,37 @@ func _on_effect_received(_source_asc: AbilitySystemComponent, spec: GameplayEffe
 	_reset_frame_fx_budget()
 	var shield_delta := float(spec.calculated_deltas.get("shield", 0.0))
 	var health_delta := float(spec.calculated_deltas.get("health", 0.0))
+	var pos3: Vector3 = _to_3d.call(unit.position)
+	var hh := unit.monster_data.hit_height if unit.monster_data != null else 0.95
 	if shield_delta > 0.0:
-		var pos_s: Vector3 = _to_3d.call(unit.position)
-		_play_cue_style(pos_s, pos_s + Vector3(0.0, 0.7, 0.0), 1.0, CUE_STYLES["Cue.Status.Shield"])
+		if _dmg_nums != null and CombatTelemetry.show_damage_numbers:
+			_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.35, 0.0), shield_delta, BattleDamageNumbers.Kind.SHIELD, unit.get_instance_id())
+		_play_cue_style(pos3, pos3 + Vector3(0.0, 0.7, 0.0), 1.0, CUE_STYLES["Cue.Status.Shield"])
 		return
 	if health_delta > 0.0:
-		var pos_h: Vector3 = _to_3d.call(unit.position)
-		_play_cue_style(pos_h, pos_h + Vector3(0.0, 0.6, 0.0), 1.0, CUE_STYLES["Cue.Status.Heal"])
+		if _dmg_nums != null and CombatTelemetry.show_damage_numbers:
+			_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.35, 0.0), health_delta, BattleDamageNumbers.Kind.HEAL, unit.get_instance_id())
+		_play_cue_style(pos3, pos3 + Vector3(0.0, 0.6, 0.0), 1.0, CUE_STYLES["Cue.Status.Heal"])
 		return
 	if health_delta >= 0.0 and shield_delta >= 0.0:
 		return
+	var dmg_total := maxf(-health_delta, 0.0) + maxf(-shield_delta, 0.0)
 	if unit.team == BattleUnit.Team.ENEMY:
 		unit.flash = 0.85
+		if _dmg_nums != null and CombatTelemetry.show_damage_numbers and dmg_total > 0.0:
+			var kind := BattleDamageNumbers.Kind.CRIT if spec.has_tag(GameplayTags.Event_Combat_Critical) else BattleDamageNumbers.Kind.NORMAL
+			_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.25, 0.0), dmg_total, kind, unit.get_instance_id())
 		if _enemy_hit_fx_count >= MAX_ENEMY_HIT_FX_PER_FRAME:
 			return
 		_enemy_hit_fx_count += 1
-		var pos3: Vector3 = _to_3d.call(unit.position)
-		var hh := unit.monster_data.hit_height if unit.monster_data != null else 0.6
 		_fx.spawn_sparks(pos3 + Vector3(0.0, hh, 0.0), 3, SPARK_GOLD, 3.4)
 	else:
 		unit.flash = 0.50
+		if _dmg_nums != null and CombatTelemetry.show_damage_numbers and dmg_total > 0.0:
+			_dmg_nums.spawn(pos3 + Vector3(0.0, 1.35, 0.0), dmg_total, BattleDamageNumbers.Kind.PLAYER_HURT, unit.get_instance_id())
 		if _player_hit_fx_count >= MAX_PLAYER_HIT_FX_PER_FRAME:
 			return
 		_player_hit_fx_count += 1
-		var pos3: Vector3 = _to_3d.call(unit.position)
 		_fx.spawn_sparks(pos3 + Vector3(0.0, 0.9, 0.0), 3, SPARK_BLOOD, 3.0)
 		_sfx.play("clash", 0.30)
 
@@ -182,11 +193,12 @@ func _on_active_effect_added(active_effect: ActiveGameplayEffect, unit: BattleUn
 func _on_periodic_effect_ticked(_active_effect: ActiveGameplayEffect, spec: GameplayEffectSpec, unit: BattleUnit) -> void:
 	if spec == null or unit == null or not is_instance_valid(unit) or unit.is_dead:
 		return
-	_reset_frame_fx_budget()
-	if _status_fx_count >= MAX_STATUS_FX_PER_FRAME:
-		return
 	var def := spec.effect_def
 	if def == null:
+		return
+	_spawn_periodic_number(def, spec, unit)
+	_reset_frame_fx_budget()
+	if _status_fx_count >= MAX_STATUS_FX_PER_FRAME:
 		return
 	var col := Color(0, 0, 0, 0)
 	for tag in def.periodic_cue_tags:
@@ -231,3 +243,24 @@ func _on_unit_died(unit: BattleUnit) -> void:
 		_sfx.play("kill", 0.65)
 		if _add_shake.is_valid():
 			_add_shake.call(0.55, 0.55)
+
+
+func _spawn_periodic_number(def: GameplayEffect, spec: GameplayEffectSpec, unit: BattleUnit) -> void:
+	if _dmg_nums == null or not CombatTelemetry.show_damage_numbers:
+		return
+	var health_delta := float(spec.calculated_deltas.get("health", 0.0))
+	var shield_delta := float(spec.calculated_deltas.get("shield", 0.0))
+	var pos3: Vector3 = _to_3d.call(unit.position)
+	var hh := unit.monster_data.hit_height if unit.monster_data != null else 0.95
+	if health_delta > 0.0:
+		_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.3, 0.0), health_delta, BattleDamageNumbers.Kind.HEAL, unit.get_instance_id())
+		return
+	var dmg := maxf(-health_delta, 0.0) + maxf(-shield_delta, 0.0)
+	if dmg <= 0.0:
+		return
+	var kind := BattleDamageNumbers.Kind.BURN
+	if def.granted_tags.has(GameplayTags.State_Poisoned):
+		kind = BattleDamageNumbers.Kind.POISON
+	elif unit.team == BattleUnit.Team.PLAYER:
+		kind = BattleDamageNumbers.Kind.PLAYER_HURT
+	_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.25, 0.0), dmg, kind, unit.get_instance_id())

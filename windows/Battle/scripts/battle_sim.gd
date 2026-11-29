@@ -32,6 +32,7 @@ var muted: bool:
 
 var perf_sim_ms: float = 0.0
 var perf_batch_ms: float = 0.0
+var damage_numbers: BattleDamageNumbers = BattleDamageNumbers.new()
 
 var _session: BattleSession
 var _units_root: Node
@@ -46,6 +47,8 @@ var _renderer := BattleUnitBatchRenderer.new()
 var _height_fn: Callable = Callable()
 var _player_batch_key: String = "player_default"
 var _player_visual_scale: float = 1.22
+const LAMP_LOCAL_OFFSET := Vector3(0.172, 0.590, 0.288)
+
 var _player_mesh_top: float = 1.35
 
 
@@ -233,10 +236,12 @@ func step_sim(dt: float) -> void:
 	var projs: Array = _session.battle.projectiles if _is_session_mode() and _session.battle != null else []
 	_fx.sync_projectiles(projs, _logic_to_3d)
 	_fx.step(dt, height_at)
+	damage_numbers.step(dt)
 	perf_batch_ms = float(Time.get_ticks_usec() - ts) * 0.001
 
 
 func _attach_session_observers(battle: BattleManager) -> void:
+	damage_numbers.clear()
 	_observers.clear()
 	_observers.append(CombatTelemetryAdapter.new(battle.events))
 	_observers.append(CombatNarrator.new(battle))
@@ -247,7 +252,8 @@ func _attach_session_observers(battle: BattleManager) -> void:
 		_sfx,
 		_logic_to_3d,
 		_add_camera_shake,
-		_on_session_enemy_killed
+		_on_session_enemy_killed,
+		damage_numbers
 	))
 
 
@@ -305,7 +311,7 @@ func _step_session_visuals(dt: float) -> void:
 	if p != null and not p.is_dead:
 		if not _paused:
 			p.flash = maxf(0.0, p.flash - dt * 5.0)
-			p.swing = maxf(0.0, p.swing - dt * 2.15)
+			p.swing = 0.0
 			p.anim_phase = fposmod(p.anim_phase + dt * 2.8, TAU)
 		soldier_yaw = p.yaw
 		soldier_swing = p.swing
@@ -328,7 +334,7 @@ func _render_session_units() -> void:
 		var p := _session.battle.player
 		if p != null and not p.is_dead:
 			_sync_player_batch()
-			_renderer.push_unit(_player_batch_key, _logic_to_3d(p.position), p.yaw, _player_visual_scale, p.anim_phase, p.swing, p.flash, 0.0)
+			_renderer.push_unit(_player_batch_key, _logic_to_3d(p.position), p.yaw, _player_visual_scale, p.anim_phase, 0.0, p.flash, 0.0)
 		for u in _session.battle.enemies:
 			if u == null or u.is_dead:
 				continue
@@ -404,3 +410,20 @@ func _sync_player_batch() -> void:
 
 func get_player_hp_bar_height() -> float:
 	return _player_mesh_top * _player_visual_scale + 0.42
+
+
+func get_player_lamp_light_state() -> Dictionary:
+	if not _is_session_mode() or _session.battle == null:
+		return {"active": false, "pos": Vector3.ZERO}
+	var p := _session.battle.player
+	if p == null or p.is_dead:
+		return {"active": false, "pos": Vector3.ZERO}
+	var base_pos := _logic_to_3d(p.position)
+	var cy := cos(p.yaw)
+	var sy := sin(p.yaw)
+	var off := Vector3(
+		LAMP_LOCAL_OFFSET.x * cy + LAMP_LOCAL_OFFSET.z * sy,
+		LAMP_LOCAL_OFFSET.y,
+		-LAMP_LOCAL_OFFSET.x * sy + LAMP_LOCAL_OFFSET.z * cy
+	) * _player_visual_scale
+	return {"active": true, "pos": base_pos + off}

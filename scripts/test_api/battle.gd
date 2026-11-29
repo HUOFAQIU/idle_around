@@ -127,7 +127,7 @@ static func move_unit_to_cell(target : String, cell : Vector2i) -> bool:
 	var unit: BattleUnit = COMMON.find_unit(target)
 	if unit == null or unit.battle == null:
 		return false
-	unit.set_cell(cell)
+	unit.position = Vector2(cell) * 32.0
 	return true
 
 

@@ -19,8 +19,6 @@ enum Tier {
 @export var tier: Tier = Tier.MOB
 ## 每级最大生命值（实际血量 = health_per_level * 等级）
 @export var health_per_level: float = 100.0
-## 攻击范围（像素，圆心到圆心）
-@export_range(0.0, 1000.0, 0.1) var attack_range: float = 30.0
 ## 移动速度（像素/秒）
 @export_range(0.0, 1000.0, 0.1) var move_speed: float = 11.0
 ## 逻辑碰撞半径（像素，用于单位占位与防穿模）

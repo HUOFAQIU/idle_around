@@ -2,6 +2,8 @@ class_name BattleManager extends Node
 
 const MOVE_BUDGET_PER_FRAME : int = 200
 const TICK_END_PHYSICS_PRIORITY : int = 128
+const FRONT_BLOCK_DAMP: float = 0.72
+const MOVE_EVENT_STEP_DIST: float = 16.0
 const MOVE_RESUME_HYSTERESIS : float = 4.0
 
 var spawn_enemy: Callable = Callable()
@@ -19,7 +21,6 @@ var rng := RandomNumberGenerator.new()
 
 var registry: UnitRegistry = UnitRegistry.new()
 var spatial: UnitSpatialIndex = UnitSpatialIndex.new()
-var grid: BattleGrid
 
 var units: Array[BattleUnit]:
 	get:
@@ -30,9 +31,6 @@ var players: Array[BattleUnit]:
 var enemies: Array[BattleUnit]:
 	get:
 		return registry.enemies
-var cell_size_px: float:
-	get:
-		return grid.cell_size_px if grid != null else 32.0
 
 var _loot: LootRoller
 var _tick_count: int = 0
@@ -50,16 +48,16 @@ func setup() -> void:
 	clock = BattleClock.new()
 	clock.name = "BattleClock"
 	add_child(clock)
-	grid = BattleGrid.new()
 	_loot = LootRoller.new(events, loot_sink)
 
 
 func add_unit(unit: BattleUnit) -> void:
 	registry.add(unit)
+	unit.move_trigger_anchor = unit.position
 	spatial.register(unit)
 	events.emit_event(BattleEvent.CATEGORY_BATTLE, "unit_added", {
 		"actor_unit": unit,
-		"cell": [unit.cell.x, unit.cell.y],
+		"pos": [unit.position.x, unit.position.y],
 		"souls": unit.loadout.map(func(runtime): return runtime.display_name() if runtime != null else ""),
 	}, BattleEvent.IMPORTANCE_DETAIL)
 
@@ -188,9 +186,12 @@ func _update_enemy_steering(unit: BattleUnit, player_pos: Vector2) -> void:
 	if unit.brain == null:
 		return
 	var distance := player_pos.distance_to(unit.position)
-	var in_range := distance <= unit.attack_range
+	var engage_dist := unit.engage_distance_to(player)
+	var in_range := distance <= engage_dist
+	var max_sep := maxf(unit.get_move_speed() * (2.6 if in_range else 2.8), 52.0)
+	var raw_sep := spatial.compute_separation(unit, 16, 48, max_sep, player_pos, true)
+	unit.cached_sep = unit.cached_sep.lerp(raw_sep, 0.55)
 	if in_range:
-		unit.cached_sep = Vector2.ZERO
 		if not unit.brain.is_physics_processing():
 			unit.ensure_soul_abilities_loaded()
 			unit.brain.set_physics_process(true)
@@ -201,9 +202,6 @@ func _update_enemy_steering(unit: BattleUnit, player_pos: Vector2) -> void:
 					"distance": distance,
 				}, BattleEvent.IMPORTANCE_DETAIL)
 	else:
-		var max_sep := maxf(unit.get_move_speed() * 0.85, 8.0)
-		var raw_sep := spatial.compute_separation(unit, 10, 32, max_sep)
-		unit.cached_sep = unit.cached_sep.lerp(raw_sep, 0.4)
 		if unit.brain.is_physics_processing():
 			unit.brain.set_physics_process(false)
 			unit.sync_asc_processing()
@@ -214,18 +212,17 @@ func _update_enemy_steering(unit: BattleUnit, player_pos: Vector2) -> void:
 				}, BattleEvent.IMPORTANCE_DETAIL)
 
 	spatial.update(unit)
-	var new_cell := grid.world_to_cell(unit.position)
-	if new_cell != unit.cell:
-		var from_cell := unit.cell
-		unit.cell = new_cell
+	if unit.position.distance_squared_to(unit.move_trigger_anchor) >= MOVE_EVENT_STEP_DIST * MOVE_EVENT_STEP_DIST:
+		var from_pos := unit.move_trigger_anchor
+		unit.move_trigger_anchor = unit.position
 		var listeners: Array = _trigger_listeners.get(GameplayTags.Event_Movement_UnitMoved, [])
 		if not listeners.is_empty():
-			unit.moved.emit(unit, from_cell, new_cell)
+			unit.moved.emit(unit, from_pos, unit.position)
 		if CombatTelemetry.record_detail_globally or CombatTelemetry.watch_unit_id == unit.get_instance_id():
 			events.emit_event(BattleEvent.CATEGORY_BATTLE, "moved", {
 				"actor_unit": unit,
-				"from": [from_cell.x, from_cell.y],
-				"to": [new_cell.x, new_cell.y],
+				"from": [from_pos.x, from_pos.y],
+				"to": [unit.position.x, unit.position.y],
 			}, BattleEvent.IMPORTANCE_DETAIL)
 
 
@@ -242,10 +239,20 @@ func _integrate_enemy_motion(
 	var distance := sqrt(d2) if d2 > 0.0001 else 0.0
 	if distance > 0.001:
 		unit.yaw = atan2(to_player.x, to_player.y)
-	var stop_threshold := unit.attack_range if unit.is_moving else unit.attack_range + MOVE_RESUME_HYSTERESIS
-	if unit.is_unit_frozen() or distance <= stop_threshold:
+	var engage_dist := unit.body_radius + player_r + (unit.attack_range if unit.attack_range > 0.0 else 1.5)
+	var stop_threshold := engage_dist if unit.is_moving else engage_dist + MOVE_RESUME_HYSTERESIS
+	if unit.is_unit_frozen():
 		unit.velocity = Vector2.ZERO
 		unit.is_moving = false
+		return
+	if distance <= stop_threshold:
+		unit.velocity = Vector2.ZERO
+		unit.is_moving = false
+		if unit.cached_sep.length_squared() > 0.25:
+			var fallback := -to_player / distance if distance > 0.001 else Vector2.RIGHT
+			unit.position += unit.cached_sep * delta
+			_clamp_unit_outside_player(unit, player_pos, unit.body_radius + player_r, fallback)
+			unit.ground_y_dirty = true
 		return
 
 	if distance <= 0.001:
@@ -253,11 +260,12 @@ func _integrate_enemy_motion(
 	var speed := unit.get_move_speed()
 	var dir := to_player / distance
 	var min_player_dist := unit.body_radius + player_r
-	var stop_dist := maxf(min_player_dist, unit.attack_range * 0.9)
+	var stop_dist := maxf(min_player_dist, engage_dist - 1.5)
 	var eff_speed := speed
 	if unit.hop_move_sync:
 		eff_speed = speed * (0.15 + 1.35 * absf(sin(unit.anim_phase * 0.5)))
-	var step_dist := minf(eff_speed * delta, maxf(distance - stop_dist, 0.0))
+	var front_block := clampf(-unit.cached_sep.dot(dir) / maxf(speed, 1.0), 0.0, 1.0)
+	var step_dist := minf(eff_speed * delta * (1.0 - front_block * FRONT_BLOCK_DAMP), maxf(distance - stop_dist, 0.0))
 	unit.velocity = dir * speed
 	unit.position += dir * step_dist + unit.cached_sep * delta
 	_clamp_unit_outside_player(unit, player_pos, min_player_dist, -dir)
@@ -277,16 +285,6 @@ func _clamp_unit_outside_player(
 	if after_d2 < min_dist * min_dist:
 		var push_dir := after / sqrt(after_d2) if after_d2 > 0.0001 else fallback_dir
 		unit.position = player_pos + push_dir * min_dist
-
-
-func cell_to_world(cell: Vector2i) -> Vector2:
-	return grid.cell_to_world(cell)
-
-
-func player_cell() -> Vector2i:
-	if player == null:
-		return Vector2i.ZERO
-	return grid.world_to_cell(player.position)
 
 
 func units_of_team(team: BattleUnit.Team) -> Array[BattleUnit]:

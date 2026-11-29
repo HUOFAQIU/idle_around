@@ -7,6 +7,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 // INSTANCE_CUSTOM = vec4(phase, swing, flash, mv)
 
 uniform sampler2DArray u_tex_a : filter_linear_mipmap, repeat_enable;
+uniform sampler2D u_albedo_tex : source_color, filter_nearest, repeat_disable;
+uniform bool u_use_albedo_tex = false;
 uniform vec3 u_anim_move = vec3(1.0, 1.0, 1.0);
 uniform vec3 u_anim_atk = vec3(0.40, 0.65, 1.0);
 uniform vec4 u_flash_style = vec4(1.0, 0.8, 0.55, 0.55);
@@ -207,13 +209,19 @@ void vertex() {
 }
 
 void fragment() {
-	vec4 tex_a = texture(u_tex_a, vec3(UV, 0.0));
 	vec3 vcol_lin = pow(max(COLOR.rgb, vec3(0.0)), vec3(2.2));
-	vec3 base_col = vcol_lin * tex_a.rgb * 2.0;
-	ALBEDO = base_col;
-	ROUGHNESS = clamp(0.84 * (1.15 - 0.3 * tex_a.a), 0.1, 1.0);
+	if (u_use_albedo_tex) {
+		vec3 tex_col = texture(u_albedo_tex, UV).rgb * vcol_lin;
+		ALBEDO = tex_col;
+		EMISSION = tex_col * 0.22;
+		ROUGHNESS = 0.80;
+	} else {
+		vec4 tex_a = texture(u_tex_a, vec3(UV, 0.0));
+		ALBEDO = vcol_lin * tex_a.rgb * 2.0;
+		ROUGHNESS = clamp(0.84 * (1.15 - 0.3 * tex_a.a), 0.1, 1.0);
+	}
 	METALLIC = 0.0;
 	if (v_flash > 0.01) {
-		EMISSION = u_flash_style.rgb * v_flash * u_flash_style.a;
+		EMISSION += u_flash_style.rgb * v_flash * u_flash_style.a;
 	}
 }

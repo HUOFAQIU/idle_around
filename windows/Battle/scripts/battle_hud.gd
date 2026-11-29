@@ -127,7 +127,7 @@ func _on_overlay_draw() -> void:
 	var s := float(ui_s)
 
 	if not _game.soldier_dead:
-		var sp := _view_3d.world_to_screen(_game.soldier_pos + Vector3(0.0, 2.05, 0.0))
+		var sp := _view_3d.world_to_screen(_game.soldier_pos + Vector3(0.0, _game.get_player_hp_bar_height(), 0.0))
 		var bw := 16.0 * s
 		var bh := 2.0 * s
 		var bx := roundf(sp.x - bw * 0.5)

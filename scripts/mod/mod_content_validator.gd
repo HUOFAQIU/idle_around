@@ -97,8 +97,8 @@ func validate_soul_vocabulary(mod: ModInfo, soul: SoulData) -> void:
 	for trigger in soul.triggers:
 		if trigger == null:
 			continue
-		if trigger.max_range < 0:
-			_report_error.call(mod, "魂灵 %s 的触发器 max_range 不能为负：%d" % [soul.content_id, trigger.max_range])
+		if trigger.max_range < 0.0:
+			_report_error.call(mod, "魂灵 %s 的触发器 max_range 不能为负：%.1f" % [soul.content_id, trigger.max_range])
 		for type in trigger.required_soul_types:
 			if not _is_soul_type(type):
 				_report_error.call(mod, "魂灵 %s 的触发条件类型应为 Soul.types.<PascalName>：%s" % [soul.content_id, type])
@@ -109,8 +109,6 @@ func validate_monster_config(mod: ModInfo, monster: MonsterData) -> void:
 		_report_error.call(mod, "怪物 %s 缺少 display_name" % monster.content_id)
 	if monster.health_per_level <= 0.0:
 		_report_error.call(mod, "怪物 %s 的 health_per_level 必须大于 0：%s" % [monster.content_id, monster.health_per_level])
-	if monster.attack_range < 0.0:
-		_report_error.call(mod, "怪物 %s 的 attack_range 不能为负：%s" % [monster.content_id, monster.attack_range])
 	if monster.move_speed < 0.0:
 		_report_error.call(mod, "怪物 %s 的 move_speed 不能为负：%s" % [monster.content_id, monster.move_speed])
 	if monster.spawn_distances.is_empty():
@@ -194,8 +192,8 @@ func validate_skill_steps(mod: ModInfo, soul: SoulData) -> void:
 				_report_error.call(mod, "魂灵 %s 的第 %d 步 target_rule 必须是 TargetRule（UNIT）" % [soul.content_id, step_no])
 			elif unit_step.target_rule is TargetRule:
 				var unit_rule := unit_step.target_rule as TargetRule
-				if unit_rule.max_range < 0:
-					_report_error.call(mod, "魂灵 %s 的第 %d 步 max_range 不能为负：%d" % [soul.content_id, step_no, unit_rule.max_range])
+				if unit_rule.max_range < 0.0:
+					_report_error.call(mod, "魂灵 %s 的第 %d 步 max_range 不能为负：%.1f" % [soul.content_id, step_no, unit_rule.max_range])
 				if unit_rule.count < 0:
 					_report_error.call(mod, "魂灵 %s 的第 %d 步 count 不能为负：%d" % [soul.content_id, step_no, unit_rule.count])
 			if unit_step.effects.is_empty() and not unit_step.uses_projectile:

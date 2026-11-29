@@ -8,5 +8,5 @@ func domain() -> Domain:
 	return Domain.UNIT
 
 
-func max_range_cells() -> int:
-	return 0
+func max_range_distance() -> float:
+	return 0.0

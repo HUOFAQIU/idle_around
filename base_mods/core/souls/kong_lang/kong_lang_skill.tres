@@ -28,7 +28,7 @@ executions = Array[ExtResource("1_exec_base")]([SubResource("Resource_execution_
 [sub_resource type="Resource" id="Resource_target_rule"]
 script = ExtResource("6_target")
 mode = 3
-max_range = 2
+max_range = 32.0
 
 [sub_resource type="Resource" id="Resource_skill_step"]
 script = ExtResource("skill_step_unit")

@@ -32,9 +32,15 @@ func register_batch(key: String, mesh: Mesh, capacity: int, anim_config: UnitAni
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Batch_" + key
 	mmi.multimesh = mm
-	if anim_config != null and _material != null:
+	var surface_mat := mesh.surface_get_material(0) as StandardMaterial3D if mesh.get_surface_count() > 0 else null
+	var albedo_tex: Texture2D = surface_mat.albedo_texture if surface_mat != null else null
+	if _material != null and (anim_config != null or albedo_tex != null):
 		var batch_mat := _material.duplicate() as ShaderMaterial
-		anim_config.apply_to_material(batch_mat)
+		if anim_config != null:
+			anim_config.apply_to_material(batch_mat)
+		if albedo_tex != null:
+			batch_mat.set_shader_parameter("u_albedo_tex", albedo_tex)
+			batch_mat.set_shader_parameter("u_use_albedo_tex", true)
 		mmi.material_override = batch_mat
 	else:
 		mmi.material_override = _material

@@ -235,7 +235,7 @@ func _spawn_player() -> BattleUnit:
 	unit.max_health = profile.max_health
 	units_root.add_child(unit)
 	unit.setup_from_scene(battle, passive_effects)
-	unit.set_cell(Vector2i.ZERO)
+	unit.position = Vector2.ZERO
 	unit.died.connect(_on_player_died)
 	battle.add_unit(unit)
 
@@ -269,10 +269,10 @@ func _spawn_enemy() -> void:
 	unit.tier = monster.tier
 	unit.unit_name = monster.display_name
 	unit.max_health = monster.max_health_for_level(spawn_level)
-	unit.attack_range = monster.attack_range
 	unit.move_speed = monster.move_speed
 	unit.drops = monster.drop_entries()
 	unit.souls = monster.soul_list()
+	unit.attack_range = unit.compute_soul_attack_range()
 	unit.anim_phase = battle.rng.randf() * TAU
 	unit.is_test_spawn = is_test
 	if is_pooled:
@@ -313,12 +313,11 @@ func _place_spawned_enemy(unit: BattleUnit, monster: MonsterData) -> void:
 	else:
 		var wanted: Array[int] = monster.spawn_distances
 		var dist_cells: int = wanted[battle.rng.randi() % wanted.size()] if not wanted.is_empty() else 3
-		radius = maxf(float(dist_cells), 1.0) * battle.cell_size_px * battle.rng.randf_range(0.92, 1.12)
+		radius = maxf(float(dist_cells), 1.0) * 32.0 * battle.rng.randf_range(0.92, 1.12)
 	var ang: float = battle.rng.randf() * TAU
 	var origin: Vector2 = battle.player.position if battle.player != null else Vector2.ZERO
 	unit.position = origin + Vector2.from_angle(ang) * radius
 	unit.ground_y_dirty = true
-	unit.cell = battle.grid.world_to_cell(unit.position)
 
 
 func _take_next_monster() -> MonsterData:
@@ -424,7 +423,6 @@ func _unit_state(unit: BattleUnit) -> Dictionary:
 		"frozen": unit.asc.has_tag(GameplayTags.State_Frozen) if unit.asc != null else false,
 		"swift": unit.asc.has_tag(GameplayTags.State_Swift) if unit.asc != null else false,
 		"sluggish": unit.asc.has_tag(GameplayTags.State_Sluggish) if unit.asc != null else false,
-		"cell": [unit.cell.x, unit.cell.y],
 		"position": [unit.position.x, unit.position.y],
 		"distance_to_player": distance_to_player,
 		"in_attack_range": in_attack_range,

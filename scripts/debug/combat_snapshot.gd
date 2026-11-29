@@ -52,7 +52,6 @@ static func unit_summary(unit: BattleUnit, battle: BattleManager = null) -> Dict
 		"tags_count": unit.asc._active_tags.size() if unit.asc != null else 0,
 		"effects_count": unit.asc._active_effects.size() if unit.asc != null else 0,
 		"abilities_count": unit.asc._active_abilities.size() if unit.asc != null else 0,
-		"cell": [unit.cell.x, unit.cell.y],
 		"position": [unit.position.x, unit.position.y],
 		"souls": _soul_names(unit),
 	}

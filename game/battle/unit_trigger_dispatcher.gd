@@ -5,8 +5,8 @@ extends RefCounted
 static func on_enemy_moved(
 	owner: BattleUnit,
 	moving_unit: BattleUnit,
-	from_cell: Vector2i,
-	to_cell: Vector2i
+	from_pos: Vector2,
+	to_pos: Vector2
 ) -> void:
 	if owner.is_dead or owner.battle == null or not owner.battle.is_running or owner.asc == null:
 		return
@@ -17,8 +17,8 @@ static func on_enemy_moved(
 	var trace := CombatTrace.new("event:UnitMoved", null)
 	owner.asc.send_gameplay_event(GameplayTags.Event_Movement_UnitMoved, {
 		"target": moving_unit,
-		"from_cell": from_cell,
-		"to_cell": to_cell,
+		"from_pos": from_pos,
+		"to_pos": to_pos,
 		"trace": trace,
 	})
 

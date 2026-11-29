@@ -199,6 +199,6 @@ func _targets(event_target: BattleUnit) -> Array[BattleUnit]:
 
 
 func _within_range(target: BattleUnit) -> bool:
-	if definition.max_range <= 0 or owner_unit.battle == null:
+	if definition.max_range <= 0.0 or owner_unit.battle == null:
 		return true
-	return owner_unit.distance_to_unit(target) <= float(definition.max_range) * owner_unit.battle.cell_size_px
+	return owner_unit.distance_to_unit(target) <= definition.max_range + owner_unit.body_radius + target.body_radius

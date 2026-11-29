@@ -44,6 +44,9 @@ var _sfx := BattleSfxPool.new()
 var _fx := BattleFxPool.new()
 var _renderer := BattleUnitBatchRenderer.new()
 var _height_fn: Callable = Callable()
+var _player_batch_key: String = "player_default"
+var _player_visual_scale: float = 1.22
+var _player_mesh_top: float = 1.35
 
 
 func init_game(mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> void:
@@ -52,8 +55,7 @@ func init_game(mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> vo
 	_fx.init(self)
 
 	_renderer.init(self, mat_unit)
-	var soldier_mesh := load("res://windows/Battle/assets/models/footman_s.res") as Mesh
-	_renderer.register_batch("soldier", soldier_mesh, 2)
+	_sync_player_batch()
 
 	_units_root = Node.new()
 	_units_root.name = "BattleUnitsRoot"
@@ -303,7 +305,8 @@ func _render_session_units() -> void:
 	if _is_session_mode() and _session.battle != null:
 		var p := _session.battle.player
 		if p != null and not p.is_dead:
-			_renderer.push_unit("soldier", _logic_to_3d(p.position), p.yaw, 1.18, p.anim_phase, p.swing, p.flash, 0.0)
+			_sync_player_batch()
+			_renderer.push_unit(_player_batch_key, _logic_to_3d(p.position), p.yaw, _player_visual_scale, p.anim_phase, p.swing, p.flash, 0.0)
 		for u in _session.battle.enemies:
 			if u == null or u.is_dead:
 				continue
@@ -361,3 +364,21 @@ func _step_unit_locomotion_anim(u: BattleUnit, dt: float) -> void:
 			u.anim_phase = fposmod(u.anim_phase + dt * 3.0, TAU)
 	else:
 		u.anim_phase = fposmod(u.anim_phase + dt * 3.0, TAU)
+
+
+func _sync_player_batch() -> void:
+	var profile := GameFlow.get_player_profile()
+	var mesh: Mesh = profile.mesh_3d if profile != null else null
+	_player_visual_scale = profile.visual_scale if profile != null else 1.18
+	if mesh == null:
+		mesh = load("res://windows/Battle/assets/models/footman_s.res") as Mesh
+		_player_visual_scale = 1.18
+	_player_mesh_top = maxf(mesh.get_aabb().end.y, 1.0) if mesh != null else 1.35
+	var key := "player:%s" % (mesh.resource_path if mesh != null and not mesh.resource_path.is_empty() else "default")
+	_player_batch_key = key
+	if mesh != null and not _renderer.has_batch(key):
+		_renderer.register_batch(key, mesh, 2)
+
+
+func get_player_hp_bar_height() -> float:
+	return _player_mesh_top * _player_visual_scale + 0.42

@@ -27,7 +27,7 @@ executions = Array[ExtResource("1_a4tug")]([SubResource("Resource_execution_dama
 script = ExtResource("7_wqsw1")
 mode = 3
 count = 3
-max_range = 20
+max_range = 360.0
 
 [sub_resource type="Resource" id="Resource_skill_step"]
 script = ExtResource("skill_step_unit")

@@ -2,7 +2,7 @@ class_name BattleUnit extends Node
 
 signal died(unit: BattleUnit)
 @warning_ignore("unused_signal")
-signal moved(unit: BattleUnit, from_cell: Vector2i, to_cell: Vector2i)
+signal moved(unit: BattleUnit, from_pos: Vector2, to_pos: Vector2)
 
 enum Team { PLAYER, ENEMY }
 enum AnimState { IDLE, MOVE, LANDING }
@@ -20,10 +20,7 @@ const MONSTER_STATS_SCRIPT: GDScript = preload("res://godot_gas/attributes/monst
 ## 场景配置的魂灵（怪物用；玩家场景留空，运行时从装备读取）
 @export var souls: Array[SoulData] = []
 
-## 攻击范围（像素，圆心到圆心）。怪物只有在这个距离内才会开始给魂灵充能。
-## 约等于一格（地图格宽 32px），和 TargetRule 的 max_range 口径保持一致。
-@export var attack_range: float = 30.0
-## 移动速度（像素/秒）。默认约等于 3 秒走一格。
+## 移动速度（逻辑距离/秒）。
 @export var move_speed: float = 11.0
 ## 逻辑碰撞半径（像素，用于单位占位与防穿模）。
 @export var body_radius: float = 8.0
@@ -34,7 +31,9 @@ var brain: BattleBrain
 var monster_data: MonsterData
 var level: int = 1
 var tier: int = MonsterData.Tier.MOB
+var attack_range: float = 0.0
 var position: Vector2 = Vector2.ZERO
+var move_trigger_anchor: Vector2 = Vector2.ZERO
 var global_position: Vector2:
 	get:
 		return position
@@ -71,7 +70,6 @@ var loadout: Array[SoulRuntime]:
 			return []
 		return soul_loadout.runtimes
 
-var cell: Vector2i = Vector2i.ZERO
 
 var health_attr: AttributeData
 var max_health_attr: AttributeData
@@ -86,7 +84,7 @@ static func opposing_team(team_id: Team) -> Team:
 static func create_headless(p_team: Team) -> BattleUnit:
 	var unit := BattleUnit.new()
 	unit.team = p_team
-	unit.body_radius = 10.0 if p_team == Team.PLAYER else 8.0
+	unit.body_radius = 6.0 if p_team == Team.PLAYER else 8.0
 	var asc_node := AbilitySystemComponent.new()
 	asc_node.name = "AbilitySystemComponent"
 	var stats_set: AttributeSet = (
@@ -297,9 +295,21 @@ func _on_active_effect_removed(_active_effect: ActiveGameplayEffect) -> void:
 	sync_asc_processing()
 
 
-func set_cell(p_cell: Vector2i) -> void:
-	cell = p_cell
-	position = battle.cell_to_world(p_cell)
+func compute_soul_attack_range() -> float:
+	var max_r := 0.0
+	for soul in souls:
+		if soul == null:
+			continue
+		for trigger in soul.triggers:
+			if trigger != null and trigger.max_range > max_r:
+				max_r = trigger.max_range
+		if soul.skill_definition != null:
+			for step in soul.skill_definition.steps:
+				if step is UnitSkillStep:
+					var unit_step := step as UnitSkillStep
+					if unit_step.target_rule != null:
+						max_r = maxf(max_r, unit_step.target_rule.max_range_distance())
+	return max_r
 
 
 func distance_to_unit(other: BattleUnit) -> float:
@@ -308,8 +318,14 @@ func distance_to_unit(other: BattleUnit) -> float:
 	return position.distance_to(other.position)
 
 
+func engage_distance_to(other: BattleUnit) -> float:
+	if other == null:
+		return 0.0
+	return body_radius + other.body_radius + (attack_range if attack_range > 0.0 else 1.5)
+
+
 func is_in_attack_range(other: BattleUnit) -> bool:
-	return other != null and distance_to_unit(other) <= attack_range
+	return other != null and distance_to_unit(other) <= engage_distance_to(other)
 
 
 func is_dying() -> bool:

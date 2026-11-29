@@ -21,10 +21,8 @@ enum Camp {
 @export var count: int = 1
 @export var camp: Camp = Camp.ENEMY
 
-## 选取范围：只挑离自己 max_range 格以内的目标。0 = 不限。
-## 实时制下距离按像素算，格数用 BattleManager.cell_size_px 换算。
-## （效果本身可能打空、投射物可能飞歪，那是后面的事 —— 这里只决定"瞄谁"）
-@export var max_range: int = 0
+## 选取范围：双方碰撞边缘之间不超过 max_range（逻辑距离）。0 = 不限。
+@export_range(0.0, 2000.0, 1.0) var max_range: float = 0.0
 
 ## camp = ALLY 时是否允许选中自己（"治疗最残血的友方（含自己）"）
 @export var include_self: bool = false
@@ -34,7 +32,7 @@ func domain() -> Domain:
 	return Domain.UNIT
 
 
-func max_range_cells() -> int:
+func max_range_distance() -> float:
 	return max_range
 
 
@@ -58,23 +56,27 @@ func resolve(caster_asc: AbilitySystemComponent, battle: BattleManager) -> Array
 
 	var candidates: Array = []
 	var team_units := battle.units_of_team(wanted_team)
-	if max_range <= 0 or team_units.size() <= 32:
-		var max_r := float(max_range) * battle.cell_size_px if max_range > 0 else 0.0
-		var max_r2 := max_r * max_r
+	if max_range <= 0.0 or team_units.size() <= 32:
 		for unit in team_units:
 			if unit.is_dead:
 				continue
 			if unit == caster and not include_self:
 				continue
-			if max_range > 0 and caster.position.distance_squared_to(unit.position) > max_r2:
-				continue
+			if max_range > 0.0:
+				var reach := max_range + caster.body_radius + unit.body_radius
+				if caster.position.distance_squared_to(unit.position) > reach * reach:
+					continue
 			candidates.append(unit)
 	else:
-		var source := battle.units_near(caster.position, float(max_range) * battle.cell_size_px)
+		var query_r := max_range + caster.body_radius + battle.spatial.max_radius()
+		var source := battle.units_near(caster.position, query_r)
 		for unit in source:
 			if unit.is_dead or unit.team != wanted_team:
 				continue
 			if unit == caster and not include_self:
+				continue
+			var reach := max_range + caster.body_radius + unit.body_radius
+			if caster.position.distance_squared_to(unit.position) > reach * reach:
 				continue
 			candidates.append(unit)
 

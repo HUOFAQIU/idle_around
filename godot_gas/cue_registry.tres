@@ -5,4 +5,3 @@
 
 [resource]
 script = ExtResource("2_registry")
-entries = Array[ExtResource("1_entry")]([])

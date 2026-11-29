@@ -1,6 +1,5 @@
-[gd_resource type="SystemFont" format=3]
+[gd_resource type="SystemFont" format=3 uid="uid://65v5ar5s74nb"]
 
 [resource]
 font_names = PackedStringArray("Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "sans-serif")
-font_weight = 400
-allow_system_fallback = true
+subpixel_positioning = 0

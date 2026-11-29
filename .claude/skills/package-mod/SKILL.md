@@ -45,7 +45,7 @@ godot --headless --path "U:/Godot_Project/idle_around" --script res://engine_too
 ```
 
 - `validate_core_manifest.gd`：`base_mods/core/mod.json` 与实际文件是否一一对应、ID/路径重复、技能 ID 派生是否一致。退出码 `0` 通过。
-- `validate_container_ids.gd`：场景里的 `container_name` 与 `scripts/container_ids.gd` 是否一致。
+- `validate_container_ids.gd`：场景里的 `container_name` 与 `scripts/state/container_ids.gd` 是否一致。
 - 运行时等价接口：`TestAPI.validate_core_manifest()`、`TestAPI.validate_container_ids()`。
 
 ## 4. 发布

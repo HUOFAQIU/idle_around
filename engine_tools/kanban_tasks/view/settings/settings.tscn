@@ -27,20 +27,26 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_type_variation = &"TabContainerOdd"
 current_tab = 0
+tab_0/title = "常规"
+tab_1/title = "分类"
+tab_2/title = "阶段"
 
 [node name="General" parent="Settings" unique_id=2109241999 instance=ExtResource("1_dk7pg")]
 unique_name_in_owner = true
 layout_mode = 2
 metadata/_tab_index = 0
+metadata/_tab_name = "常规"
 
 [node name="Categories" parent="Settings" unique_id=1569239372 instance=ExtResource("3_iycb0")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 metadata/_tab_index = 1
+metadata/_tab_name = "分类"
 
 [node name="Stages" parent="Settings" unique_id=152864210 instance=ExtResource("4_okolg")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 metadata/_tab_index = 2
+metadata/_tab_name = "阶段"

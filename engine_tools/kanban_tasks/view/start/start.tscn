@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://bemcl1rqpeqty"]
+[gd_scene format=3 uid="uid://bemcl1rqpeqty"]
 
 [ext_resource type="Script" uid="uid://b671wepab3eng" path="res://engine_tools/kanban_tasks/view/start/start.gd" id="1_fkeby"]
 
@@ -9,7 +9,7 @@ font_size = 22
 font_size = 20
 font_color = Color(1, 1, 1, 0.384314)
 
-[node name="Start" type="Control"]
+[node name="Start" type="Control" unique_id=1401136556]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,7 +18,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_fkeby")
 
-[node name="CenterContainer" type="CenterContainer" parent="."]
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=451714402]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -26,74 +26,74 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="HBoxContainer" type="HBoxContainer" parent="CenterContainer"]
+[node name="HBoxContainer" type="HBoxContainer" parent="CenterContainer" unique_id=1146651248]
 layout_mode = 2
 theme_override_constants/separation = 40
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/HBoxContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/HBoxContainer" unique_id=956142005]
 layout_mode = 2
 theme_override_constants/separation = 11
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/HBoxContainer/VBoxContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/HBoxContainer/VBoxContainer" unique_id=297978470]
 layout_mode = 2
 theme_override_constants/separation = -10
 
-[node name="Label" type="Label" parent="CenterContainer/HBoxContainer/VBoxContainer/VBoxContainer"]
+[node name="Label" type="Label" parent="CenterContainer/HBoxContainer/VBoxContainer/VBoxContainer" unique_id=1808569827]
 layout_mode = 2
 text = "Kanban Tasks"
 label_settings = SubResource("LabelSettings_0i4nn")
 
-[node name="Label2" type="Label" parent="CenterContainer/HBoxContainer/VBoxContainer/VBoxContainer"]
+[node name="Label2" type="Label" parent="CenterContainer/HBoxContainer/VBoxContainer/VBoxContainer" unique_id=929493143]
 layout_mode = 2
 text = "Todo Manager"
 label_settings = SubResource("LabelSettings_5febo")
 
-[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/HBoxContainer/VBoxContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/HBoxContainer/VBoxContainer" unique_id=1410455881]
 layout_mode = 2
 theme_override_constants/margin_left = 5
 theme_override_constants/margin_top = 0
 theme_override_constants/margin_right = 0
 theme_override_constants/margin_bottom = 0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/HBoxContainer/VBoxContainer/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/HBoxContainer/VBoxContainer/MarginContainer" unique_id=1856347657]
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="CreateBoard" type="LinkButton" parent="CenterContainer/HBoxContainer/VBoxContainer/MarginContainer/VBoxContainer"]
+[node name="CreateBoard" type="LinkButton" parent="CenterContainer/HBoxContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=184207918]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Create Board"
 underline = 2
 
-[node name="OpenBoard" type="LinkButton" parent="CenterContainer/HBoxContainer/VBoxContainer/MarginContainer/VBoxContainer"]
+[node name="OpenBoard" type="LinkButton" parent="CenterContainer/HBoxContainer/VBoxContainer/MarginContainer/VBoxContainer" unique_id=699752733]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Open Board"
 underline = 2
 
-[node name="VSeparator" type="VSeparator" parent="CenterContainer/HBoxContainer"]
+[node name="VSeparator" type="VSeparator" parent="CenterContainer/HBoxContainer" unique_id=1645729368]
 layout_mode = 2
 
-[node name="VBoxContainer2" type="VBoxContainer" parent="CenterContainer/HBoxContainer"]
+[node name="VBoxContainer2" type="VBoxContainer" parent="CenterContainer/HBoxContainer" unique_id=392893264]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="CenterContainer/HBoxContainer/VBoxContainer2"]
+[node name="Label" type="Label" parent="CenterContainer/HBoxContainer/VBoxContainer2" unique_id=2031310111]
 layout_mode = 2
 text = "Recent Boards"
 
-[node name="MarginContainer2" type="MarginContainer" parent="CenterContainer/HBoxContainer/VBoxContainer2"]
+[node name="MarginContainer2" type="MarginContainer" parent="CenterContainer/HBoxContainer/VBoxContainer2" unique_id=2127036442]
 layout_mode = 2
 theme_override_constants/margin_left = 5
 theme_override_constants/margin_top = 0
 theme_override_constants/margin_right = 0
 theme_override_constants/margin_bottom = 0
 
-[node name="RecentBoardHolder" type="VBoxContainer" parent="CenterContainer/HBoxContainer/VBoxContainer2/MarginContainer2"]
+[node name="RecentBoardHolder" type="VBoxContainer" parent="CenterContainer/HBoxContainer/VBoxContainer2/MarginContainer2" unique_id=1763075194]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 0
 
-[node name="DeleteFromRecent" type="ConfirmationDialog" parent="."]
+[node name="DeleteFromRecent" type="ConfirmationDialog" parent="." unique_id=446219594]
 unique_name_in_owner = true
 title = "Board not found"
 size = Vector2i(388, 106)

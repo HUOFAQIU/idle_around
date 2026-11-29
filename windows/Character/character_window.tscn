@@ -4,9 +4,8 @@
 [ext_resource type="Script" uid="uid://b3x4mwtjmm4tp" path="res://game/inventory/grid_base_inventory_system/core/view/container/inventory/inventory_view.gd" id="2_view"]
 
 [node name="CharacterWindow" type="Control" unique_id=1910727813]
-layout_mode = 1
+layout_mode = 3
 anchors_preset = 0
-offset_left = 0.0
 offset_top = 36.0
 offset_right = 360.0
 offset_bottom = 276.0
@@ -14,7 +13,7 @@ script = ExtResource("1_vc8vg")
 open_position = Vector2i(20, 20)
 
 [node name="VBox" type="VBoxContainer" parent="." unique_id=369359917]
-anchors_preset = 15
+layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2

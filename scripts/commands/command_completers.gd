@@ -3,8 +3,8 @@ extends RefCounted
 const INVENTORY: GDScript = preload("res://scripts/test_api/inventory.gd")
 const MAP: GDScript = preload("res://scripts/test_api/map.gd")
 const CHARACTER_CATALOG: GDScript = preload(
-		"res://game/content/Characters/character_catalog.gd")
-const MAP_BOARD: GDScript = preload("res://scripts/map_board.gd")
+		"res://game/content/characters/character_catalog.gd")
+const MAP_BOARD: GDScript = preload("res://scripts/state/map_board.gd")
 const SAVE_STORAGE: GDScript = preload("res://scripts/save/save_storage.gd")
 
 

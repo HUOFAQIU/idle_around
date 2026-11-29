@@ -7,8 +7,8 @@ extends VBoxContainer
 ## 也可在任意编辑器场景里直接使用。
 ## 色值来自 GameColorCatalog，本文件不保存任何颜色。
 
-const CATALOG : GDScript = preload("res://scripts/game_color_catalog.gd")
-const GAME_COLORS : GDScript = preload("res://scripts/game_colors.gd")
+const CATALOG : GDScript = preload("res://scripts/config/game_color_catalog.gd")
+const GAME_COLORS : GDScript = preload("res://scripts/config/game_colors.gd")
 
 const SWATCH_SIZE : Vector2 = Vector2(22, 22)
 const CARD_MIN_WIDTH : float = 160.0
@@ -18,8 +18,8 @@ const HINT_TEXT : String = "点击色卡复制引用；GameColors 卡片复制�
 
 ## 参与自动刷新的脚本；保存后色板会重建
 const WATCHED_PATHS : Array[String] = [
-	"res://scripts/game_colors.gd",
-	"res://scripts/game_color_catalog.gd",
+	"res://scripts/config/game_colors.gd",
+	"res://scripts/config/game_color_catalog.gd",
 	"res://scripts/terminal/terminal_palette.gd",
 ]
 

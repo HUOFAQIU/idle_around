@@ -8,10 +8,6 @@
 
 config_version=5
 
-[animation]
-
-compatibility/default_parent_skeleton_in_mesh_instance_3d=true
-
 [application]
 
 config/name="idle_around"
@@ -27,11 +23,11 @@ ModLoader="*res://scripts/mod/mod_loader.gd"
 GBIS="*res://game/inventory/grid_base_inventory_system/core/grid_base_inventory_system.gd"
 GameplayCueManager="*res://addons/GodotGAS/managers/gameplay_cue_manager.gd"
 ModCueRegistrar="*res://scripts/mod/mod_cue_registrar.gd"
-CollectionDB="*res://scripts/collection_db.gd"
+CollectionDB="*res://scripts/state/collection_db.gd"
 CombatTelemetry="*res://scripts/debug/combat_telemetry.gd"
-SoulRuntimeDB="*res://game/battle/soul_runtime_db.gd"
-Warehouse="*res://scripts/warehouse.gd"
-MapBoard="*res://scripts/map_board.gd"
+SoulRuntimeDB="*res://game/battle/souls/soul_runtime_db.gd"
+Warehouse="*res://scripts/state/warehouse.gd"
+MapBoard="*res://scripts/state/map_board.gd"
 SaveManager="*res://scripts/save/save_manager.gd"
 GameFlow="*res://game/flow/game_flow.gd"
 

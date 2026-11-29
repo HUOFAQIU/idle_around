@@ -1,7 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene format=3 uid="uid://bjctm6ugtiprw"]
 
-[ext_resource type="Script" path="res://main/Cube/Scripts/face_ui.gd" id="1_face_ui"]
-[ext_resource type="Shader" path="res://main/Cube/Resources/UI/face_backdrop.gdshader" id="2_backdrop"]
+[ext_resource type="Script" uid="uid://5g0l3q4hjby2" path="res://main/Cube/Scripts/core/face_ui.gd" id="1_face_ui"]
+[ext_resource type="Shader" uid="uid://bvxubgohicrvn" path="res://main/Cube/Resources/UI/face_backdrop.gdshader" id="2_backdrop"]
 [ext_resource type="Theme" path="res://main/Cube/Resources/UI/cube_theme.tres" id="4_theme"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_backdrop"]
@@ -9,7 +9,7 @@ shader = ExtResource("2_backdrop")
 shader_parameter/accent_color = Color(0.31, 0.72, 1, 1)
 shader_parameter/base_color = Color(0.031, 0.043, 0.063, 1)
 
-[node name="FaceUI" type="Control"]
+[node name="FaceUI" type="Control" unique_id=828360385]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,7 +21,7 @@ theme = ExtResource("4_theme")
 script = ExtResource("1_face_ui")
 backdrop_path = NodePath("Backdrop")
 
-[node name="Backdrop" type="ColorRect" parent="."]
+[node name="Backdrop" type="ColorRect" parent="." unique_id=381967649]
 material = SubResource("ShaderMaterial_backdrop")
 layout_mode = 1
 anchors_preset = 15
@@ -32,7 +32,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.031, 0.043, 0.063, 1)
 
-[node name="Frame" type="Panel" parent="."]
+[node name="Frame" type="Panel" parent="." unique_id=509367134]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -45,7 +45,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ContentMargin" type="MarginContainer" parent="."]
+[node name="ContentMargin" type="MarginContainer" parent="." unique_id=1540483719]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -58,40 +58,40 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Layout" type="VBoxContainer" parent="ContentMargin"]
+[node name="Layout" type="VBoxContainer" parent="ContentMargin" unique_id=935045244]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 14
 
-[node name="Header" type="HBoxContainer" parent="ContentMargin/Layout"]
+[node name="Header" type="HBoxContainer" parent="ContentMargin/Layout" unique_id=594652700]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="HeaderSpacer" type="Control" parent="ContentMargin/Layout/Header"]
+[node name="HeaderSpacer" type="Control" parent="ContentMargin/Layout/Header" unique_id=1006273683]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="StateLabel" type="Label" parent="ContentMargin/Layout/Header"]
+[node name="StateLabel" type="Label" parent="ContentMargin/Layout/Header" unique_id=1475827054]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.63, 0.73, 1)
 theme_override_font_sizes/font_size = 14
 text = "可交互"
 vertical_alignment = 1
 
-[node name="HeaderRule" type="ColorRect" parent="ContentMargin/Layout"]
+[node name="HeaderRule" type="ColorRect" parent="ContentMargin/Layout" unique_id=1825943544]
 custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
 mouse_filter = 2
 color = Color(0.31, 0.72, 1, 0.22)
 
-[node name="TopSpacer" type="Control" parent="ContentMargin/Layout"]
+[node name="TopSpacer" type="Control" parent="ContentMargin/Layout" unique_id=1696213872]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="FaceButton" type="Button" parent="ContentMargin/Layout"]
+[node name="FaceButton" type="Button" parent="ContentMargin/Layout" unique_id=1392073332]
 custom_minimum_size = Vector2(0, 156)
 layout_mode = 2
 focus_mode = 0
@@ -99,31 +99,31 @@ mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 54
 text = "正面"
 
-[node name="HintLabel" type="Label" parent="ContentMargin/Layout"]
+[node name="HintLabel" type="Label" parent="ContentMargin/Layout" unique_id=1337685023]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.63, 0.73, 1)
 theme_override_font_sizes/font_size = 16
 text = "点击按钮，识别当前面"
 horizontal_alignment = 1
 
-[node name="BottomSpacer" type="Control" parent="ContentMargin/Layout"]
+[node name="BottomSpacer" type="Control" parent="ContentMargin/Layout" unique_id=745443910]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="Footer" type="HBoxContainer" parent="ContentMargin/Layout"]
+[node name="Footer" type="HBoxContainer" parent="ContentMargin/Layout" unique_id=449443636]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="AccentLine" type="ColorRect" parent="ContentMargin/Layout/Footer"]
+[node name="AccentLine" type="ColorRect" parent="ContentMargin/Layout/Footer" unique_id=44064258]
 custom_minimum_size = Vector2(24, 2)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 color = Color(0.31, 0.72, 1, 0.72)
 
-[node name="FooterLabel" type="Label" parent="ContentMargin/Layout/Footer"]
+[node name="FooterLabel" type="Label" parent="ContentMargin/Layout/Footer" unique_id=1260508128]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.63, 0.73, 1)
 theme_override_font_sizes/font_size = 13

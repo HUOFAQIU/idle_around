@@ -257,7 +257,7 @@ class DependencyBoundaryRuleTest(unittest.TestCase):
 [[layer]]
 name = "domain"
 paths = ["game/"]
-reads = ["scripts/game_colors.gd"]
+reads = ["scripts/config/game_colors.gd"]
 
 [[layer]]
 name = "content-def"
@@ -270,7 +270,7 @@ paths = ["scripts/"]
 reads = []
 
 [autoload]
-Warehouse = "scripts/warehouse.gd"
+Warehouse = "scripts/state/warehouse.gd"
 """
 
     def setUp(self) -> None:
@@ -278,14 +278,14 @@ Warehouse = "scripts/warehouse.gd"
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
         (self.root / "project.godot").write_text(
-            '[autoload]\n\nWarehouse="*res://scripts/warehouse.gd"\n',
+            '[autoload]\n\nWarehouse="*res://scripts/state/warehouse.gd"\n',
             encoding="utf-8",
         )
         self.config = self.root / "boundaries.toml"
         self.config.write_text(self.CONFIG, encoding="utf-8")
-        self.write("scripts/warehouse.gd", "")
+        self.write("scripts/state/warehouse.gd", "")
         self.write("scripts/soul.gd", "class_name SoulData\n")
-        self.write("scripts/game_colors.gd", "")
+        self.write("scripts/config/game_colors.gd", "")
         self.rule = DependencyBoundaryRule(self.root, self.config)
 
     def write(self, relative: str, source: str) -> Path:
@@ -301,10 +301,10 @@ Warehouse = "scripts/warehouse.gd"
     def test_flags_res_literal_across_layers(self) -> None:
         findings = self.check(
             "game/battle/a.gd",
-            'const W := preload("res://scripts/warehouse.gd")\n',
+            'const W := preload("res://scripts/state/warehouse.gd")\n',
         )
         self.assertEqual(len(findings), 1)
-        self.assertIn("scripts/warehouse.gd", findings[0].message)
+        self.assertIn("scripts/state/warehouse.gd", findings[0].message)
 
     def test_flags_class_reference_across_layers(self) -> None:
         findings = self.check("game/battle/a.gd", "var soul: SoulData\n")
@@ -316,7 +316,7 @@ Warehouse = "scripts/warehouse.gd"
             "game/battle/a.gd", "Warehouse.add_item(null)\n"
         )
         self.assertEqual(len(findings), 1)
-        self.assertIn("scripts/warehouse.gd", findings[0].message)
+        self.assertIn("scripts/state/warehouse.gd", findings[0].message)
 
     def test_allows_same_layer(self) -> None:
         findings = self.check(
@@ -328,7 +328,7 @@ Warehouse = "scripts/warehouse.gd"
     def test_allows_declared_target(self) -> None:
         findings = self.check(
             "game/battle/a.gd",
-            'const C := preload("res://scripts/game_colors.gd")\n',
+            'const C := preload("res://scripts/config/game_colors.gd")\n',
         )
         self.assertEqual(findings, [])
 
@@ -369,9 +369,9 @@ Warehouse = "scripts/warehouse.gd"
     def test_autoload_drift(self) -> None:
         self.config.write_text(
             self.CONFIG.replace(
-                'Warehouse = "scripts/warehouse.gd"',
-                'Warehouse = "scripts/warehouse.gd"\n'
-                'MapBoard = "scripts/map_board.gd"',
+                'Warehouse = "scripts/state/warehouse.gd"',
+                'Warehouse = "scripts/state/warehouse.gd"\n'
+                'MapBoard = "scripts/state/map_board.gd"',
             ),
             encoding="utf-8",
         )

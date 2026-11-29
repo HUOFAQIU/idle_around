@@ -2,7 +2,7 @@ extends RefCounted
 
 const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
 
-const CONTAINER_IDS: GDScript = preload("res://scripts/container_ids.gd")
+const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
 
 static func add_soul(id : StringName, container : String = "") -> bool:
 	var soul := ModLoader.get_soul(id)

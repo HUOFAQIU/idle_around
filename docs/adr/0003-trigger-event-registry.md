@@ -3,7 +3,7 @@
 > 类型：记录 | 状态：有效 | 核对：2026-11-22
 > 何时读：新增触发器事件、改冻结/减速派发，或排查触发器不触发
 > 关键词：ADR 触发器 GameplayEvent SoulTriggerAbility 监听者注册表 冻结 减速 max_range
-> 代码：`game/content/passive_trigger.gd`、`game/battle/soul_loadout.gd`、`game/battle/battle_unit.gd`、`game/battle/battle_manager.gd`
+> 代码：`game/content/souls/passive_trigger.gd`、`game/battle/souls/soul_loadout.gd`、`game/battle/runtime/battle_unit.gd`、`game/battle/runtime/battle_manager.gd`
 > 相关：`架构/战斗数据与魂灵.md` §魂灵触发器、`架构/GAS.md`、`adr/0002-pointer-docs.md`
 
 **决策状态**：已接受 · 2026-11-21

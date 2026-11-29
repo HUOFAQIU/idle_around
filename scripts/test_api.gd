@@ -1,7 +1,7 @@
 class_name TestAPI
 extends RefCounted
 
-const CONTAINER_IDS: GDScript = preload("res://scripts/container_ids.gd")
+const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
 const BURN_APPLY : GameplayEffect = preload("res://base_mods/core/effects/burn_apply.tres")
 const BURN_TICK : GameplayEffect = preload("res://base_mods/core/effects/burn_tick.tres")
 const POISON_APPLY : GameplayEffect = preload("res://base_mods/core/effects/poison_apply.tres")
@@ -9,8 +9,8 @@ const POISON_TICK : GameplayEffect = preload("res://base_mods/core/effects/poiso
 const REGEN_APPLY : GameplayEffect = preload("res://base_mods/core/effects/regen_apply.tres")
 const REGEN_TICK : GameplayEffect = preload("res://base_mods/core/effects/regen_tick.tres")
 const FREEZE_UNIT : GameplayEffect = preload("res://base_mods/core/effects/freeze_unit.tres")
-const GAME_COLORS_SCRIPT : GDScript = preload("res://scripts/game_colors.gd")
-const GAME_COLOR_CATALOG : GDScript = preload("res://scripts/game_color_catalog.gd")
+const GAME_COLORS_SCRIPT : GDScript = preload("res://scripts/config/game_colors.gd")
+const GAME_COLOR_CATALOG : GDScript = preload("res://scripts/config/game_color_catalog.gd")
 
 const INVENTORY: GDScript = preload("res://scripts/test_api/inventory.gd")
 const SOUL: GDScript = preload("res://scripts/test_api/soul.gd")

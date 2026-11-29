@@ -1,26 +1,29 @@
-[gd_resource type="Resource" script_class="PassiveSoulData" format=3]
+[gd_resource type="Resource" script_class="PassiveSoulData" format=3 uid="uid://bldgh0mfoshtq"]
 
-[ext_resource type="Texture2D" path="res://assets/soul_large.png" id="1_icon"]
-[ext_resource type="Shader" path="res://assets/Shader/soul_scanline.gdshader" id="2_shader"]
-[ext_resource type="Script" path="res://game/content/passive_soul_data.gd" id="3_soul"]
-[ext_resource type="Script" path="res://game/content/passive_trigger.gd" id="4_trigger_script"]
-[ext_resource type="Resource" path="res://base_mods/core/souls/bi_lei_zhen/bi_lei_zhen_freeze_trigger.tres" id="5_trigger"]
-[ext_resource type="Resource" path="res://base_mods/core/souls/bi_lei_zhen/bi_lei_zhen_slow_trigger.tres" id="6_trigger_slow"]
+[ext_resource type="Texture2D" uid="uid://b2jwyjfc2bhge" path="res://assets/textures/soul_large.png" id="1_icon"]
+[ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
+[ext_resource type="Script" uid="uid://c81papidngxvg" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="3_30rp1"]
+[ext_resource type="Script" uid="uid://bent64cc4nry0" path="res://game/content/souls/passive_soul_data.gd" id="3_soul"]
+[ext_resource type="Script" uid="uid://cl18qmalpckml" path="res://game/content/souls/passive_trigger.gd" id="4_trigger_script"]
+[ext_resource type="Resource" uid="uid://ch4x0wole4rff" path="res://base_mods/core/souls/bi_lei_zhen/bi_lei_zhen_freeze_trigger.tres" id="5_trigger"]
+[ext_resource type="Resource" uid="uid://di0pkv5un0ani" path="res://base_mods/core/souls/bi_lei_zhen/bi_lei_zhen_slow_trigger.tres" id="6_trigger_slow"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_shader")
+shader_parameter/line_color = Color(0.54902, 0.85098, 1, 1)
 shader_parameter/band_width = 0.16
 shader_parameter/intensity = 1.0
 shader_parameter/enable = 0.0
 shader_parameter/progress = 0.0
 shader_parameter/freeze = 0.0
+shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 
 [resource]
 script = ExtResource("3_soul")
 triggers = Array[ExtResource("4_trigger_script")]([ExtResource("5_trigger"), ExtResource("6_trigger_slow")])
+tooltip_blocks = Array[String](["- 触发冻结或减速时，造成 50 伤害"])
 types = Array[StringName]([&"Soul.types.Weapon"])
 tags = Array[StringName]([&"Soul.tags.Large", &"Soul.tags.Damage"])
-tooltip_blocks = Array[String](["- 触发冻结或减速时，造成 50 伤害"])
 item_name = "避雷针"
 category = "SOUL"
 icon = ExtResource("1_icon")

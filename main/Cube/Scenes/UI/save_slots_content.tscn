@@ -1,6 +1,6 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene format=3 uid="uid://bynmwyrccxulr"]
 
-[ext_resource type="Script" path="res://main/Cube/Scripts/save_slots_content.gd" id="1_content"]
+[ext_resource type="Script" uid="uid://bhky7wd0qi5uy" path="res://main/Cube/Scripts/faces/save_slots_content.gd" id="1_content"]
 [ext_resource type="Theme" path="res://main/Cube/Resources/UI/cube_theme.tres" id="2_theme"]
 [ext_resource type="SystemFont" path="res://main/Cube/Resources/UI/font_cjk_bold.tres" id="3_bold"]
 [ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/save_slot_entry.tscn" id="4_entry"]
@@ -17,7 +17,7 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[node name="SaveSlotsContent" type="Control"]
+[node name="SaveSlotsContent" type="Control" unique_id=708926542]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,7 +28,7 @@ mouse_filter = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_content")
 
-[node name="Background" type="Panel" parent="."]
+[node name="Background" type="Panel" parent="." unique_id=349244547]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -38,7 +38,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Grid" type="GridContainer" parent="."]
+[node name="Grid" type="GridContainer" parent="." unique_id=833769339]
 custom_minimum_size = Vector2(0, 50)
 layout_mode = 1
 anchors_preset = 8
@@ -55,7 +55,7 @@ grow_vertical = 2
 mouse_filter = 2
 columns = 3
 
-[node name="QuitButton" type="Button" parent="Grid"]
+[node name="QuitButton" type="Button" parent="Grid" unique_id=1842921180]
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 focus_mode = 0
@@ -64,7 +64,7 @@ theme_override_fonts/font = ExtResource("3_bold")
 theme_override_font_sizes/font_size = 18
 text = "退出"
 
-[node name="NewGameButton" type="Button" parent="Grid"]
+[node name="NewGameButton" type="Button" parent="Grid" unique_id=855432758]
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 focus_mode = 0
@@ -73,25 +73,25 @@ theme_override_fonts/font = ExtResource("3_bold")
 theme_override_font_sizes/font_size = 18
 text = "新游戏"
 
-[node name="AfterNewGame" type="Control" parent="Grid"]
+[node name="AfterNewGame" type="Control" parent="Grid" unique_id=1336614701]
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Slot1" parent="Grid" instance=ExtResource("4_entry")]
+[node name="Slot1" parent="Grid" unique_id=601638786 instance=ExtResource("4_entry")]
 layout_mode = 2
 
-[node name="Slot2" parent="Grid" instance=ExtResource("4_entry")]
+[node name="Slot2" parent="Grid" unique_id=226898884 instance=ExtResource("4_entry")]
 layout_mode = 2
 
-[node name="Slot3" parent="Grid" instance=ExtResource("4_entry")]
+[node name="Slot3" parent="Grid" unique_id=775646605 instance=ExtResource("4_entry")]
 layout_mode = 2
 
-[node name="Slot4" parent="Grid" instance=ExtResource("4_entry")]
+[node name="Slot4" parent="Grid" unique_id=1859857308 instance=ExtResource("4_entry")]
 layout_mode = 2
 
-[node name="Slot5" parent="Grid" instance=ExtResource("4_entry")]
+[node name="Slot5" parent="Grid" unique_id=1029975249 instance=ExtResource("4_entry")]
 layout_mode = 2
 
-[node name="Slot6" parent="Grid" instance=ExtResource("4_entry")]
+[node name="Slot6" parent="Grid" unique_id=306566062 instance=ExtResource("4_entry")]
 layout_mode = 2

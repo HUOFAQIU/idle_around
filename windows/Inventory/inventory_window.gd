@@ -1,7 +1,7 @@
 class_name InventoryWindow
 extends BaseWindow
 
-const WAREHOUSE_SCRIPT: GDScript = preload("res://scripts/warehouse.gd")
+const WAREHOUSE_SCRIPT: GDScript = preload("res://scripts/state/warehouse.gd")
 const PAGE_BUTTON_SIZE: Vector2 = Vector2(30, 26)
 
 @onready var inventory_view: InventoryView = $InventoryView

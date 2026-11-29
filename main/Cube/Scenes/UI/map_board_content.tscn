@@ -1,6 +1,6 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene format=3 uid="uid://ce8ywis6qwfh"]
 
-[ext_resource type="Script" path="res://main/Cube/Scripts/map_board_content.gd" id="1_content"]
+[ext_resource type="Script" uid="uid://ym8axndxnn7l" path="res://main/Cube/Scripts/faces/map_board_content.gd" id="1_content"]
 [ext_resource type="Theme" path="res://main/Cube/Resources/UI/cube_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/map_slot_entry.tscn" id="3_slot"]
 [ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/map_drop_slot.tscn" id="4_drop"]
@@ -17,7 +17,7 @@ corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
-[node name="MapBoardContent" type="Control"]
+[node name="MapBoardContent" type="Control" unique_id=1193234539]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,7 +28,7 @@ mouse_filter = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_content")
 
-[node name="Background" type="Panel" parent="."]
+[node name="Background" type="Panel" parent="." unique_id=1118704343]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -38,7 +38,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="Grid" type="GridContainer" parent="."]
+[node name="Grid" type="GridContainer" parent="." unique_id=966183655]
 custom_minimum_size = Vector2(248, 248)
 layout_mode = 1
 anchors_preset = 8
@@ -57,29 +57,29 @@ theme_override_constants/h_separation = 4
 theme_override_constants/v_separation = 4
 columns = 3
 
-[node name="Cell0" parent="Grid" instance=ExtResource("3_slot")]
+[node name="Cell0" parent="Grid" unique_id=1483497560 instance=ExtResource("3_slot")]
 layout_mode = 2
 
-[node name="Cell1" parent="Grid" instance=ExtResource("3_slot")]
+[node name="Cell1" parent="Grid" unique_id=482570225 instance=ExtResource("3_slot")]
 layout_mode = 2
 
-[node name="Cell2" parent="Grid" instance=ExtResource("3_slot")]
+[node name="Cell2" parent="Grid" unique_id=855780741 instance=ExtResource("3_slot")]
 layout_mode = 2
 
-[node name="Cell3" parent="Grid" instance=ExtResource("3_slot")]
+[node name="Cell3" parent="Grid" unique_id=1721976358 instance=ExtResource("3_slot")]
 layout_mode = 2
 
-[node name="Cell4" parent="Grid" instance=ExtResource("4_drop")]
+[node name="Cell4" parent="Grid" unique_id=501639984 instance=ExtResource("4_drop")]
 layout_mode = 2
 
-[node name="Cell5" parent="Grid" instance=ExtResource("3_slot")]
+[node name="Cell5" parent="Grid" unique_id=1261233534 instance=ExtResource("3_slot")]
 layout_mode = 2
 
-[node name="Cell6" parent="Grid" instance=ExtResource("3_slot")]
+[node name="Cell6" parent="Grid" unique_id=1538862447 instance=ExtResource("3_slot")]
 layout_mode = 2
 
-[node name="Cell7" parent="Grid" instance=ExtResource("3_slot")]
+[node name="Cell7" parent="Grid" unique_id=1656838921 instance=ExtResource("3_slot")]
 layout_mode = 2
 
-[node name="Cell8" parent="Grid" instance=ExtResource("3_slot")]
+[node name="Cell8" parent="Grid" unique_id=561768799 instance=ExtResource("3_slot")]
 layout_mode = 2

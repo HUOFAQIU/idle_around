@@ -1,12 +1,12 @@
 [gd_scene format=3 uid="uid://dvyqxdompdguj"]
 
-[ext_resource type="Script" uid="uid://c78xkpybmndv" path="res://main/Cube/Scripts/main.gd" id="1_main"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/cube.tscn" id="2_cube"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/hud.tscn" id="3_hud"]
-[ext_resource type="Script" uid="uid://dkdrngulsjgdk" path="res://main/Cube/Scripts/window_passthrough.gd" id="4_passthrough"]
+[ext_resource type="Script" uid="uid://ba6r2g0dgtylb" path="res://main/Cube/Scripts/core/main.gd" id="1_main"]
+[ext_resource type="PackedScene" uid="uid://b6hdqk42wnw1n" path="res://main/Cube/Scenes/cube.tscn" id="2_cube"]
+[ext_resource type="PackedScene" uid="uid://bqc36d6o6qtqe" path="res://main/Cube/Scenes/UI/hud.tscn" id="3_hud"]
+[ext_resource type="Script" uid="uid://7bqjrui88gxv" path="res://main/Cube/Scripts/core/window_passthrough.gd" id="4_passthrough"]
 [ext_resource type="PackedScene" uid="uid://cf2t8qpdn820p" path="res://main/control.tscn" id="5_game_ui"]
-[ext_resource type="Script" uid="uid://cuooyiiiickcx" path="res://main/Cube/Scripts/cube_placement.gd" id="6_placement"]
-[ext_resource type="Script" uid="uid://bgrdmh7ervlf" path="res://main/Cube/Scripts/cube_input_surface.gd" id="7_input_surface"]
+[ext_resource type="Script" uid="uid://c5am4gd72t8cr" path="res://main/Cube/Scripts/core/cube_placement.gd" id="6_placement"]
+[ext_resource type="Script" uid="uid://cgu0qygpnsnt" path="res://main/Cube/Scripts/core/cube_input_surface.gd" id="7_input_surface"]
 
 [sub_resource type="Environment" id="Environment_main"]
 ambient_light_source = 2

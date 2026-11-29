@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="PlayerProfile" format=3 uid="uid://c1cdmq1pe1lo"]
 
-[ext_resource type="Script" uid="uid://sabo57a547ng" path="res://game/content/Player/player_profile.gd" id="1_profile"]
-[ext_resource type="ArrayMesh" path="res://game/content/Player/small_coal_lamp.res" id="2_mesh"]
+[ext_resource type="Script" uid="uid://sabo57a547ng" path="res://game/content/player/player_profile.gd" id="1_profile"]
+[ext_resource type="ArrayMesh" path="res://game/content/player/small_coal_lamp.res" id="2_mesh"]
 
 [resource]
 script = ExtResource("1_profile")

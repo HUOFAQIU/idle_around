@@ -3,7 +3,7 @@
 > 类型：实现 | 状态：有效 | 核对：2026-11-27
 > 何时读：改背包/仓库/魂器容器/魂器网格、拖拽、商店容器或 GBIS 接入边界
 > 关键词：GBIS Warehouse ContainerData MovingItemService RefreshableView vessel_cells 仓库 拖拽 商店
-> 代码：`game/inventory/grid_base_inventory_system/`、`scripts/warehouse.gd`、`scripts/container_ids.gd`
+> 代码：`game/inventory/grid_base_inventory_system/`、`scripts/state/warehouse.gd`、`scripts/state/container_ids.gd`
 > 相关：`架构/窗口与场景.md`、`架构/存档.md`、`架构/见闻窗口.md`、`设计/魂器.md`
 > 不覆盖：单窗口浮层 `ItemWindow` / `TooltipWindow` 细节（见 `架构/窗口与场景.md` §3）
 
@@ -11,15 +11,15 @@
 
 | 文件 | 核心入口 | 职责 |
 |---|---|---|
-| `scripts/warehouse.gd` | `page_name` / `add_item` / `add_item_to_page` | 预注册 10 页仓库与跨页入库 |
-| `scripts/container_ids.gd` | `warehouse_page` / 常量表 | 全项目容器 ID 单一真相 |
+| `scripts/state/warehouse.gd` | `page_name` / `add_item` / `add_item_to_page` | 预注册 10 页仓库与跨页入库 |
+| `scripts/state/container_ids.gd` | `warehouse_page` / 常量表 | 全项目容器 ID 单一真相 |
 | `game/inventory/grid_base_inventory_system/core/grid_base_inventory_system.gd` | `GBIS` autoload / `add_item` / `sig_inv_*` | 背包网格服务与刷新信号 |
 | `windows/Inventory/inventory_window.gd` / `windows/Vessel/vessel_window.gd` | 面板视图 | 仓库分页与魂器内部网格展示 |
 
 ## 1. 接入方式与分层
 
 - `game/inventory/grid_base_inventory_system/` 属项目领域层（已按需改造 `SoulData`/`ItemView`），autoload `GBIS` 按 UID 引用，启动时统一 `new` 出 5 个 Service（外部禁止再 `new`，取场景树根走 `GBIS.get_root()`）；`ContainerRepository` / `EquipmentSlotRepository` 为 `Resource` 单例。
-- **`Warehouse` autoload**（`scripts/warehouse.gd`）启动预注册 `inventory_0..inventory_9` 十页仓库（每页独立数组），提供跨页 `add_item()`；容器名常量集中在 `scripts/container_ids.gd`，场景字面量漂移由 `engine_tools/modkit/validate_container_ids.gd` 与 `TestAPI.validate_container_ids()` 校验。
+- **`Warehouse` autoload**（`scripts/state/warehouse.gd`）启动预注册 `inventory_0..inventory_9` 十页仓库（每页独立数组），提供跨页 `add_item()`；容器名常量集中在 `scripts/state/container_ids.gd`，场景字面量漂移由 `engine_tools/modkit/validate_container_ids.gd` 与 `TestAPI.validate_container_ids()` 校验。
 - `SoulData.triggers` 在基类上（主动/被动通用），`PassiveSoulData` 仅额外加 `passive_effects`；`ItemView` 对魂灵/魂器/地图/数量石自动叠 `ItemNameLabel`。
 - 视图层只监听 `GBIS` 信号刷新：`InventoryView` 增量监听 `sig_inv_item_added/removed/updated`，`sig_inv_refresh` 置脏；`TooltipWindow` 监听 `sig_item_focused/focus_lost` 分派各 `*Tooltip.build()`。
 

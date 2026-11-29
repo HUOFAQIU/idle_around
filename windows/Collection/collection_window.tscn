@@ -3,16 +3,15 @@
 [ext_resource type="Script" uid="uid://ccnlh3othlrsn" path="res://windows/Collection/collection_window.gd" id="1_okmvx"]
 
 [node name="CollectionWindow" type="Control" unique_id=1627520982]
-layout_mode = 1
+layout_mode = 3
 anchors_preset = 0
-offset_left = 0.0
 offset_top = 36.0
 offset_right = 600.0
 offset_bottom = 636.0
 script = ExtResource("1_okmvx")
 
 [node name="Root" type="MarginContainer" parent="." unique_id=1628027167]
-anchors_preset = 15
+layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
@@ -57,12 +56,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 columns = 3
 
-[node name="FilterPanel" type="VBoxContainer" parent="Root/VBox/Body"]
+[node name="FilterPanel" type="VBoxContainer" parent="Root/VBox/Body" unique_id=535123723]
 custom_minimum_size = Vector2(240, 0)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="HintLabel" type="Label" parent="Root/VBox"]
+[node name="HintLabel" type="Label" parent="Root/VBox" unique_id=1766529523]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "怪物：首次刷出即解锁"

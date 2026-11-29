@@ -1,25 +1,25 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://1fwkiki4udvg"]
 
-[ext_resource type="Script" path="res://windows/Vessel/vessel_window.gd" id="1_window"]
+[ext_resource type="Script" uid="uid://clbw63tqecdrx" path="res://windows/Vessel/vessel_window.gd" id="1_window"]
 [ext_resource type="Script" uid="uid://b3x4mwtjmm4tp" path="res://game/inventory/grid_base_inventory_system/core/view/container/inventory/inventory_view.gd" id="2_view"]
 
-[node name="VesselWindow" type="Control"]
-layout_mode = 1
+[node name="VesselWindow" type="Control" unique_id=1506164693]
+layout_mode = 3
 anchors_preset = 0
 offset_right = 224.0
 offset_bottom = 112.0
 script = ExtResource("1_window")
 open_position = Vector2i(20, 320)
 
-[node name="VBox" type="VBoxContainer" parent="."]
-layout_mode = 3
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1093046281]
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Contents" type="Control" parent="VBox"]
+[node name="Contents" type="Control" parent="VBox" unique_id=398844618]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -28,4 +28,9 @@ avilable_types = Array[String](["SOUL"])
 auto_register = false
 container_name = "vessel_view"
 container_columns = 6
-container_rows = 2
+grid_border_color = Color(0.5019608, 0.5019608, 0.5019608, 1)
+gird_background_color_empty = Color(0.18431373, 0.30980393, 0.30980393, 1)
+gird_background_color_taken = Color(0.46666667, 0.53333336, 0.6, 1)
+gird_background_color_conflict = Color(0.8039216, 0.36078432, 0.36078432, 1)
+grid_background_color_avilable = Color(0.27450982, 0.50980395, 0.7058824, 1)
+stack_num_color = Color(1, 1, 1, 1)

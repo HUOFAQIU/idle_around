@@ -1,9 +1,10 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://d2jwclxprbp18"]
 
-[ext_resource type="Texture2D" uid="uid://deaj7ddfwbqwh" path="res://assets/tokens.png" id="1_icon"]
-[ext_resource type="Script" uid="uid://c2igyvamknn3f" path="res://game/content/monster_data.gd" id="2_data"]
-[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/spiked_slime/spiked_slime.res" id="3_mesh3d"]
-[ext_resource type="Resource" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_anim.tres" id="4_anim"]
+[ext_resource type="Texture2D" uid="uid://cjg4o5q8q45iw" path="res://assets/textures/tokens.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
+[ext_resource type="ArrayMesh" uid="uid://bxsd45auvpgcm" path="res://base_mods/core/monsters/spiked_slime/spiked_slime.res" id="3_mesh3d"]
+[ext_resource type="Resource" uid="uid://baqppeyng046c" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_anim.tres" id="4_anim"]
+[ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_gu4ck"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_spiked_slime"]
 atlas = ExtResource("1_icon")

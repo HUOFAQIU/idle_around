@@ -1,16 +1,18 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene format=3 uid="uid://b6hdqk42wnw1n"]
 
-[ext_resource type="Script" path="res://main/Cube/Scripts/floating_motion.gd" id="1_floating"]
-[ext_resource type="Script" path="res://main/Cube/Scripts/cube_rig.gd" id="2_rig"]
-[ext_resource type="Script" path="res://main/Cube/Scripts/cube_orientation.gd" id="3_orientation"]
+[ext_resource type="Script" uid="uid://br6l5umgdqd0e" path="res://main/Cube/Scripts/core/floating_motion.gd" id="1_floating"]
+[ext_resource type="Script" uid="uid://m6jvprpwcn5p" path="res://main/Cube/Scripts/core/cube_rig.gd" id="2_rig"]
+[ext_resource type="Script" uid="uid://dn5yo1o7oim48" path="res://main/Cube/Scripts/core/cube_orientation.gd" id="3_orientation"]
 [ext_resource type="PackedScene" path="res://main/Cube/Scenes/face_3d.tscn" id="4_face"]
-[ext_resource type="Shader" path="res://main/Cube/Resources/UI/edge_bar.gdshader" id="5_edge_bar"]
-[ext_resource type="Script" path="res://main/Cube/Scripts/drag_handle.gd" id="6_drag_handle"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/face_ui.tscn" id="7_face_ui"]
+[ext_resource type="Shader" uid="uid://c6foivftktce1" path="res://main/Cube/Resources/UI/edge_bar.gdshader" id="5_edge_bar"]
+[ext_resource type="Script" uid="uid://soy27v4v2oj6" path="res://main/Cube/Scripts/core/drag_handle.gd" id="6_drag_handle"]
 [ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/save_slots_content.tscn" id="8_save_slots"]
 [ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/pet_panel_content.tscn" id="9_pet_panel"]
 [ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/character_select_content.tscn" id="10_character_select"]
 [ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/map_board_content.tscn" id="11_map_board"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_body"]
+size = Vector3(2, 2, 2)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_body"]
 albedo_color = Color(0.045, 0.06, 0.083, 1)
@@ -22,11 +24,14 @@ rim_enabled = true
 rim = 0.45
 rim_tint = 0.7
 
-[sub_resource type="BoxMesh" id="BoxMesh_body"]
-size = Vector3(2, 2, 2)
-
 [sub_resource type="BoxMesh" id="BoxMesh_edge_x"]
 size = Vector3(2, 0.012, 0.012)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_edge_bar"]
+render_priority = 0
+shader = ExtResource("5_edge_bar")
+shader_parameter/edge_color = Color(0.32, 0.78, 1, 1)
+shader_parameter/energy = 1.3
 
 [sub_resource type="BoxMesh" id="BoxMesh_edge_y"]
 size = Vector3(0.012, 2, 0.012)
@@ -34,155 +39,140 @@ size = Vector3(0.012, 2, 0.012)
 [sub_resource type="BoxMesh" id="BoxMesh_edge_z"]
 size = Vector3(0.012, 0.012, 2)
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_edge_bar"]
-shader = ExtResource("5_edge_bar")
-shader_parameter/edge_color = Color(0.32, 0.78, 1, 1)
-shader_parameter/energy = 1.3
-
-[node name="Cube" type="Node3D"]
+[node name="Cube" type="Node3D" unique_id=35537482]
 script = ExtResource("1_floating")
 bob_height = 0.005
 sway_width = 0.0015
 
-[node name="CubeRig" type="Node3D" parent="."]
+[node name="CubeRig" type="Node3D" parent="." unique_id=168295990]
 script = ExtResource("2_rig")
 
-[node name="OrientationPivot" type="Node3D" parent="CubeRig"]
+[node name="OrientationPivot" type="Node3D" parent="CubeRig" unique_id=50987906]
 script = ExtResource("3_orientation")
 
-[node name="Body" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="Body" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1928146242]
 mesh = SubResource("BoxMesh_body")
 surface_material_override/0 = SubResource("StandardMaterial3D_body")
 
-[node name="EdgeX_TopBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeX_TopBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=124204193]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_x")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(0, 1, -1)
 
-[node name="EdgeX_TopFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeX_TopFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1530299172]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_x")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(0, 1, 1)
 
-[node name="EdgeX_BottomBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeX_BottomBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1310511773]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_x")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(0, -1, -1)
 
-[node name="EdgeX_BottomFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeX_BottomFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1673925863]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_x")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(0, -1, 1)
 
-[node name="EdgeY_LeftBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeY_LeftBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1782151106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_y")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(-1, 0, -1)
 
-[node name="EdgeY_LeftFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeY_LeftFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1419432023]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_y")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(-1, 0, 1)
 
-[node name="EdgeY_RightBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeY_RightBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1001619611]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_y")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(1, 0, -1)
 
-[node name="EdgeY_RightFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeY_RightFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=803727447]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_y")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(1, 0, 1)
 
-[node name="EdgeZ_TopLeft" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeZ_TopLeft" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1362907997]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1, 0)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_z")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(-1, 1, 0)
 
-[node name="EdgeZ_TopRight" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeZ_TopRight" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=15066142]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_z")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(1, 1, 0)
 
-[node name="EdgeZ_BottomLeft" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeZ_BottomLeft" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1295340277]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -1, 0)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_z")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(-1, -1, 0)
 
-[node name="EdgeZ_BottomRight" type="MeshInstance3D" parent="CubeRig/OrientationPivot"]
+[node name="EdgeZ_BottomRight" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=17109740]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -1, 0)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_z")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
-position = Vector3(1, -1, 0)
 
-[node name="Front" parent="CubeRig/OrientationPivot" instance=ExtResource("4_face")]
-position = Vector3(0, 0, 1.005)
-content_scene = ExtResource("8_save_slots")
-face_index = 0
-face_name = "正面"
+[node name="Front" parent="CubeRig/OrientationPivot" unique_id=278804755 instance=ExtResource("4_face")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1.005)
 accent_color = Color(0.31, 0.72, 1, 1)
 ui_capture = true
+content_scene = ExtResource("8_save_slots")
 viewport_size = Vector2i(300, 300)
 
-[node name="Back" parent="CubeRig/OrientationPivot" instance=ExtResource("4_face")]
-position = Vector3(0, 0, -1.005)
-rotation_degrees = Vector3(0, 180, 0)
-content_scene = ExtResource("9_pet_panel")
+[node name="Back" parent="CubeRig/OrientationPivot" unique_id=518716418 instance=ExtResource("4_face")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, -1.005)
 face_index = 1
 face_name = "背面"
 accent_color = Color(1, 0.48, 0.61, 1)
 ui_capture = true
+content_scene = ExtResource("9_pet_panel")
 viewport_size = Vector2i(300, 300)
 
-[node name="Left" parent="CubeRig/OrientationPivot" instance=ExtResource("4_face")]
-position = Vector3(-1.005, 0, 0)
-rotation_degrees = Vector3(0, -90, 0)
-content_scene = ExtResource("7_face_ui")
+[node name="Left" parent="CubeRig/OrientationPivot" unique_id=234401910 instance=ExtResource("4_face")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -1.005, 0, 0)
 face_index = 2
 face_name = "左面"
 accent_color = Color(0.49, 0.88, 0.64, 1)
 
-[node name="Right" parent="CubeRig/OrientationPivot" instance=ExtResource("4_face")]
-position = Vector3(1.005, 0, 0)
-rotation_degrees = Vector3(0, 90, 0)
-content_scene = ExtResource("10_character_select")
+[node name="Right" parent="CubeRig/OrientationPivot" unique_id=38887320 instance=ExtResource("4_face")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.005, 0, 0)
 face_index = 3
 face_name = "右面"
 accent_color = Color(1, 0.71, 0.36, 1)
 ui_capture = true
+content_scene = ExtResource("10_character_select")
 viewport_size = Vector2i(300, 300)
 
-[node name="Top" parent="CubeRig/OrientationPivot" instance=ExtResource("4_face")]
-position = Vector3(0, 1.005, 0)
-rotation_degrees = Vector3(-90, 0, 0)
-content_scene = ExtResource("11_map_board")
+[node name="Top" parent="CubeRig/OrientationPivot" unique_id=169848691 instance=ExtResource("4_face")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, 1, 0, -1, -4.371139e-08, 0, 1.005, 0)
 face_index = 4
 face_name = "上面"
 accent_color = Color(0.72, 0.58, 1, 1)
 ui_capture = true
+content_scene = ExtResource("11_map_board")
 viewport_size = Vector2i(300, 300)
 
-[node name="Bottom" parent="CubeRig/OrientationPivot" instance=ExtResource("4_face")]
-position = Vector3(0, -1.005, 0)
-rotation_degrees = Vector3(90, 0, 0)
-content_scene = ExtResource("7_face_ui")
+[node name="Bottom" parent="CubeRig/OrientationPivot" unique_id=1313582301 instance=ExtResource("4_face")]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, -1.005, 0)
 face_index = 5
 face_name = "下面"
 accent_color = Color(1, 0.56, 0.42, 1)
 
-[node name="DragHandle" type="CanvasLayer" parent="."]
+[node name="DragHandle" type="CanvasLayer" parent="." unique_id=155990496]
 
-[node name="Dot" type="Node2D" parent="DragHandle"]
+[node name="Dot" type="Node2D" parent="DragHandle" unique_id=165271316]
 script = ExtResource("6_drag_handle")
-anchor_path = NodePath("../..")

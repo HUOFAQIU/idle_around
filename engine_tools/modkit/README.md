@@ -60,7 +60,7 @@ TestAPI.add_soul(&"example_souls:fire_wolf_soul")
   --script res://engine_tools/modkit/validate_container_ids.gd
 ```
 
-对比角色（魂器网格）/仓库/商店场景的 `container_name` 与 `scripts/container_ids.gd`。运行时可用 `TestAPI.validate_container_ids()` 检查容器是否都注册成功。
+对比角色（魂器网格）/仓库/商店场景的 `container_name` 与 `scripts/state/container_ids.gd`。运行时可用 `TestAPI.validate_container_ids()` 检查容器是否都注册成功。
 
 ## 发布 mod
 

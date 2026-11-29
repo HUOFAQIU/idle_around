@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://b2ftc4kdi0tas"]
 
-[ext_resource type="Script" path="res://main/Cube/Scripts/save_slot_entry.gd" id="1_entry"]
+[ext_resource type="Script" uid="uid://bst8pu3wshq6o" path="res://main/Cube/Scripts/faces/save_slot_entry.gd" id="1_entry"]
 
-[node name="SaveSlotEntry" type="Control"]
+[node name="SaveSlotEntry" type="Control" unique_id=785844516]
 custom_minimum_size = Vector2(80, 80)
 layout_mode = 3
 anchors_preset = 0
@@ -11,7 +11,7 @@ offset_bottom = 80.0
 mouse_filter = 2
 script = ExtResource("1_entry")
 
-[node name="MainButton" type="Button" parent="."]
+[node name="MainButton" type="Button" parent="." unique_id=1022030029]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,7 +22,7 @@ focus_mode = 0
 mouse_filter = 2
 mouse_default_cursor_shape = 2
 
-[node name="Layout" type="VBoxContainer" parent="MainButton"]
+[node name="Layout" type="VBoxContainer" parent="MainButton" unique_id=191391244]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -34,22 +34,20 @@ mouse_filter = 2
 theme_override_constants/separation = 0
 alignment = 1
 
-[node name="SlotName" type="Label" parent="MainButton/Layout"]
+[node name="SlotName" type="Label" parent="MainButton/Layout" unique_id=1061374127]
 layout_mode = 2
-mouse_filter = 2
 theme_override_font_sizes/font_size = 15
 text = "空"
 horizontal_alignment = 1
 
-[node name="CharacterName" type="Label" parent="MainButton/Layout"]
+[node name="CharacterName" type="Label" parent="MainButton/Layout" unique_id=348586384]
 visible = false
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.55, 0.63, 0.73, 1)
 theme_override_font_sizes/font_size = 13
 horizontal_alignment = 1
 
-[node name="DeleteButton" type="Button" parent="."]
+[node name="DeleteButton" type="Button" parent="." unique_id=182085403]
 visible = false
 custom_minimum_size = Vector2(20, 20)
 layout_mode = 1
@@ -61,7 +59,6 @@ offset_top = 3.0
 offset_right = -3.0
 offset_bottom = 23.0
 grow_horizontal = 0
-grow_vertical = 1
 focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "×"

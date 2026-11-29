@@ -2,7 +2,7 @@ class_name CharacterCatalog
 extends RefCounted
 
 const SMALL_COAL_LAMP: CharacterDefinition = preload(
-		"res://game/content/Characters/characters/small_coal_lamp.tres")
+		"res://game/content/characters/characters/small_coal_lamp.tres")
 
 
 static func all() -> Array[CharacterDefinition]:

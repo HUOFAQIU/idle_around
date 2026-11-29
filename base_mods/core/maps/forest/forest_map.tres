@@ -1,8 +1,8 @@
 [gd_resource type="Resource" script_class="MapData" format=3 uid="uid://dp0u5s2h45mvf"]
 
-[ext_resource type="Script" uid="uid://cuwcav40al724" path="res://game/content/map_data.gd" id="1_map"]
-[ext_resource type="Script" uid="uid://dlupbqf0b5y36" path="res://game/content/map_spawn_pool_entry.gd" id="2_pool"]
-[ext_resource type="Texture2D" uid="uid://cqeab360k7nle" path="res://assets/map_22.png" id="3_icon"]
+[ext_resource type="Script" uid="uid://b8jeg2c5y5350" path="res://game/content/maps/map_data.gd" id="1_map"]
+[ext_resource type="Script" uid="uid://c8f0iqtj4nxhm" path="res://game/content/maps/map_spawn_pool_entry.gd" id="2_pool"]
+[ext_resource type="Texture2D" uid="uid://d0rrlm67lnakt" path="res://assets/textures/map_22.png" id="3_icon"]
 
 [sub_resource type="Resource" id="Resource_boss_king"]
 script = ExtResource("2_pool")

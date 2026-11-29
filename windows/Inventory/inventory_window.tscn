@@ -4,16 +4,15 @@
 [ext_resource type="Script" uid="uid://b3x4mwtjmm4tp" path="res://game/inventory/grid_base_inventory_system/core/view/container/inventory/inventory_view.gd" id="2_5mbsx"]
 
 [node name="InventoryWindow" type="Control" unique_id=111619256]
-layout_mode = 1
+layout_mode = 3
 anchors_preset = 0
-offset_left = 0.0
 offset_top = 36.0
 offset_right = 850.0
 offset_bottom = 886.0
 script = ExtResource("1_window")
 
 [node name="InventoryView" type="Control" parent="." unique_id=1654115602]
-layout_mode = 3
+layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -38,13 +37,11 @@ grid_background_color_avilable = Color(0.27450982, 0.50980395, 0.7058824, 1)
 stack_num_color = Color(1, 1, 1, 1)
 metadata/_custom_type_script = "uid://b3x4mwtjmm4tp"
 
-[node name="PageBar" type="HBoxContainer" parent="."]
-layout_mode = 3
+[node name="PageBar" type="HBoxContainer" parent="." unique_id=1121159910]
+layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
-anchor_top = 0.0
 anchor_right = 0.5
-anchor_bottom = 0.0
 offset_left = -180.0
 offset_top = 8.0
 offset_right = 180.0

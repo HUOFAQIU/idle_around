@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://blha57fnn5psj"]
 
 [ext_resource type="Script" uid="uid://cda1yiaqd21ua" path="res://engine_tools/unit_preview/unit_preview.gd" id="1_script"]
-[ext_resource type="Resource" uid="uid://cmpgq28xaybob" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_monster.tres" id="2_k0274"]
+[ext_resource type="Resource" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_monster.tres" id="2_k0274"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_top_color = Color(0.54, 0.72, 0.92, 1)

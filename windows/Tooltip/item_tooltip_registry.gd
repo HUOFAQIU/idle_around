@@ -1,7 +1,7 @@
 class_name ItemTooltipRegistry
 extends RefCounted
 
-const CONTAINER_IDS: GDScript = preload("res://scripts/container_ids.gd")
+const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
 
 static var _entries: Array[Dictionary] = []
 static var _defaults_loaded: bool = false

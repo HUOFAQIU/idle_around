@@ -1,6 +1,6 @@
 extends SceneTree
 
-const CONTAINER_IDS: GDScript = preload("res://scripts/container_ids.gd")
+const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
 
 
 func _init() -> void:

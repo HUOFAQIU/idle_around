@@ -1,19 +1,20 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bevx63f3wiqrj"]
 
-[ext_resource type="Script" path="res://windows/Battle/scripts/battle_arena.gd" id="1_m6844"]
-[ext_resource type="Script" path="res://windows/Battle/view_3d/battle_view_3d.gd" id="22_v3d"]
-[ext_resource type="PackedScene" path="res://windows/Battle/scenes/meadow_map.tscn" id="2_2bqx6"]
-[ext_resource type="Script" path="res://windows/Battle/scripts/battle_sim.gd" id="3_x5m21"]
-[ext_resource type="Script" path="res://windows/Battle/scripts/battle_hud.gd" id="4_70sgx"]
-[ext_resource type="Theme" path="res://windows/Battle/assets/themes/pixel_theme.tres" id="5_blj52"]
-[ext_resource type="Texture2D" path="res://windows/Battle/assets/icons/banner.png" id="6_53d0w"]
-[ext_resource type="Texture2D" path="res://windows/Battle/assets/icons/flame.png" id="7_fn4jk"]
-[ext_resource type="Texture2D" path="res://windows/Battle/assets/icons/skull.png" id="8_vwtpn"]
-[ext_resource type="Texture2D" path="res://windows/Battle/assets/icons/helm.png" id="9_k76y7"]
-[ext_resource type="Texture2D" path="res://windows/Battle/assets/icons/pause.png" id="10_ipuer"]
-[ext_resource type="Texture2D" path="res://windows/Battle/assets/icons/sound.png" id="11_fn4jk"]
-[ext_resource type="Resource" path="res://windows/Battle/assets/weather/weather_sunny_morning.tres" id="12_wsun"]
+[ext_resource type="Script" uid="uid://dhnswfm0ajxt1" path="res://windows/Battle/scripts/battle_arena.gd" id="1_m6844"]
+[ext_resource type="PackedScene" uid="uid://dkaopo32clpf1" path="res://windows/Battle/scenes/meadow_map.tscn" id="2_2bqx6"]
+[ext_resource type="Script" uid="uid://bbh6crmx1q1uq" path="res://game/content/maps/weather_preset.gd" id="3_ihpkn"]
+[ext_resource type="Script" uid="uid://cn6cq5g15wgys" path="res://windows/Battle/scripts/battle_sim.gd" id="3_x5m21"]
+[ext_resource type="Script" uid="uid://cfyo2l0rmf6pe" path="res://windows/Battle/scripts/battle_hud.gd" id="4_70sgx"]
+[ext_resource type="Theme" uid="uid://uqcx1582ea50" path="res://windows/Battle/assets/themes/pixel_theme.tres" id="5_blj52"]
+[ext_resource type="Texture2D" uid="uid://bt2njqs2xehgo" path="res://windows/Battle/assets/icons/banner.png" id="6_53d0w"]
+[ext_resource type="Texture2D" uid="uid://bo7tv2dhky2g4" path="res://windows/Battle/assets/icons/flame.png" id="7_fn4jk"]
+[ext_resource type="Texture2D" uid="uid://23sk88nyppxq" path="res://windows/Battle/assets/icons/skull.png" id="8_vwtpn"]
+[ext_resource type="Texture2D" uid="uid://cdvihvs2gqf2j" path="res://windows/Battle/assets/icons/helm.png" id="9_k76y7"]
+[ext_resource type="Texture2D" uid="uid://dgunpmfbwnjar" path="res://windows/Battle/assets/icons/pause.png" id="10_ipuer"]
+[ext_resource type="Texture2D" uid="uid://bjqinqpjoda5i" path="res://windows/Battle/assets/icons/sound.png" id="11_fn4jk"]
+[ext_resource type="Resource" uid="uid://bxfnk4x3xo0ji" path="res://windows/Battle/assets/weather/weather_sunny_morning.tres" id="12_wsun"]
 [ext_resource type="Resource" path="res://windows/Battle/assets/weather/weather_storm_rain.tres" id="13_wrain"]
+[ext_resource type="Script" uid="uid://bgsuanscecsyw" path="res://windows/Battle/view_3d/battle_view_3d.gd" id="22_v3d"]
 
 [sub_resource type="Environment" id="Environment_53d0w"]
 background_mode = 1
@@ -27,13 +28,13 @@ glow_strength = 0.65
 glow_hdr_threshold = 1.45
 
 [node name="BattleArena" type="Control" unique_id=1667079122]
+clip_contents = true
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-clip_contents = true
 mouse_filter = 2
 script = ExtResource("1_m6844")
 
@@ -47,7 +48,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("22_v3d")
-weather_presets = Array[Resource]([ExtResource("12_wsun"), ExtResource("13_wrain")])
+weather_presets = Array[ExtResource("3_ihpkn")]([ExtResource("12_wsun"), ExtResource("13_wrain")])
 
 [node name="SubViewport" type="SubViewport" parent="BattleView3D" unique_id=2113089904]
 unique_name_in_owner = true
@@ -86,7 +87,7 @@ size = 25.0
 near = 1.0
 far = 210.0
 
-[node name="MeadowMap" type="Node3D" parent="BattleView3D/SubViewport/World" unique_id=1538544234 instance=ExtResource("2_2bqx6")]
+[node name="MeadowMap" parent="BattleView3D/SubViewport/World" unique_id=1538544234 instance=ExtResource("2_2bqx6")]
 unique_name_in_owner = true
 
 [node name="BattleSim" type="Node3D" parent="BattleView3D/SubViewport/World" unique_id=1281625064]
@@ -95,11 +96,13 @@ script = ExtResource("3_x5m21")
 
 [node name="PostProcessRect" type="TextureRect" parent="BattleView3D" unique_id=1775917440]
 unique_name_in_owner = true
-layout_mode = 1
 texture_filter = 2
+layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
 [node name="BattleHud" type="Control" parent="." unique_id=304176932]
@@ -303,4 +306,3 @@ offset_top = 24.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(0.98, 0.82, 0.42, 1)
 horizontal_alignment = 1
-

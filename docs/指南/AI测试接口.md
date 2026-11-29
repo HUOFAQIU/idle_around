@@ -53,7 +53,7 @@ TestAPI.stop_battle()
 - 启动不自动读档：先 `new_game()` 或 `load_save_slot()` 才有活动槽，否则 `save_now()` 返回 false。
 - `check_save_pipeline()` 用内存 storage + fake participant 跑完整管线，不碰真实存档，启动后可直接调用。
 - `delete_save_slot()` 是绕过 UI 的后端直删；游戏内删除走 `click_cube_delete_save_slot()`（两次确认，活动槽不可删）。
-- `get_battle_state()` 是战斗快照的唯一生产者（直读 `game/battle/battle_session.gd::get_state()`）；`get_perf_snapshot()` 只出性能数字。
+- `get_battle_state()` 是战斗快照的唯一生产者（直读 `game/battle/runtime/battle_session.gd::get_state()`）；`get_perf_snapshot()` 只出性能数字。
 - 战斗窗口不能空开，`start_battle()` 必须带地图；游戏没有倍速，确定性验证长流程用 `pause_battle()` + `step_battle()`（GAS 持续效果也一起走）。
 - `player.souls` 是场景配置（通常为空）；实际装备看 `player_souls`。`player_souls[].freeze` 是魂灵级冻结剩余秒数，`frozen` 是 `is_frozen()`。
 - `*_text` / `*_bbcode` / `*_ansi` 是同一份 tooltip 内容的三种格式；`get_equipped_soul_damage_preview()` 战斗中优先运行期值，未开战时按当前魂器网格静态预览。

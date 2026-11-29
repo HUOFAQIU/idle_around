@@ -1,6 +1,6 @@
 class_name ContainerSaveParticipant extends SaveParticipant
 
-const WAREHOUSE_SCRIPT: GDScript = preload("res://scripts/warehouse.gd")
+const WAREHOUSE_SCRIPT: GDScript = preload("res://scripts/state/warehouse.gd")
 
 var _restore_count: int = 0
 var _orphaned_records: Array[Dictionary] = []

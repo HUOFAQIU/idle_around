@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="WeatherPreset" format=3 uid="uid://bxfnk4x3xo0ji"]
 
-[ext_resource type="Script" path="res://game/content/weather_preset.gd" id="1_wp"]
+[ext_resource type="Script" uid="uid://bbh6crmx1q1uq" path="res://game/content/maps/weather_preset.gd" id="1_wp"]
 
 [resource]
 script = ExtResource("1_wp")

@@ -1,10 +1,10 @@
 [gd_resource type="Resource" script_class="SoulData" format=3 uid="uid://bm5wocg6a6yv0"]
 
-[ext_resource type="Texture2D" uid="uid://dfrg010asso1y" path="res://assets/soul_large.png" id="1_icon"]
-[ext_resource type="Shader" uid="uid://c7gxmyf484kcn" path="res://assets/Shader/soul_scanline.gdshader" id="2_shader"]
+[ext_resource type="Texture2D" uid="uid://b2jwyjfc2bhge" path="res://assets/textures/soul_large.png" id="1_icon"]
+[ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
 [ext_resource type="Script" uid="uid://bbcxwqb4ef1cg" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd" id="3_soul"]
 [ext_resource type="Resource" uid="uid://dgadyrmn6ur71" path="res://base_mods/core/souls/kong_lang/kong_lang_skill.tres" id="4_skill"]
-[ext_resource type="Script" uid="uid://bgbp4lpfyqub" path="res://game/content/passive_trigger.gd" id="5_rye1a"]
+[ext_resource type="Script" uid="uid://cl18qmalpckml" path="res://game/content/souls/passive_trigger.gd" id="5_rye1a"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_shader")

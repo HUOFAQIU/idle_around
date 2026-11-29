@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cy5e8nxphuoap"]
 
-[ext_resource type="Script" path="res://tools/compile_check/check_scene.gd" id="1"]
+[ext_resource type="Script" uid="uid://chefqxx243nvk" path="res://tools/compile_check/check_scene.gd" id="1"]
 
-[node name="LintCheck" type="Node"]
+[node name="LintCheck" type="Node" unique_id=413651817]
 script = ExtResource("1")

@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="UnitAnimConfig" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="UnitAnimConfig" format=3 uid="uid://dby7q3osgx5qe"]
 
-[ext_resource type="Script" path="res://game/content/unit_anim_config.gd" id="1_cfg"]
+[ext_resource type="Script" uid="uid://dd7ov6uaakemf" path="res://game/content/monsters/unit_anim_config.gd" id="1_cfg"]
 
 [resource]
 script = ExtResource("1_cfg")
 move_phase_scale = 4.6
 attack_speed = 2.35
-attack_impact_u = 0.50
+attack_impact_u = 0.5
 flash_decay = 5.5
 move_amp = 1.35
 move_freq = 1.25

@@ -1,9 +1,9 @@
 extends Control
 class_name ItemView
 
-const HASTE_BADGE_SCENE := preload("res://game/content/Kits/jiasu.tscn")
-const SLOW_BADGE_SCENE := preload("res://game/content/Kits/jiansu.tscn")
-const FREEZE_BADGE_SCENE := preload("res://game/content/Kits/bingdong.tscn")
+const HASTE_BADGE_SCENE := preload("res://game/content/kits/jiasu.tscn")
+const SLOW_BADGE_SCENE := preload("res://game/content/kits/jiansu.tscn")
+const FREEZE_BADGE_SCENE := preload("res://game/content/kits/bingdong.tscn")
 const STATUS_BADGE_SIZE := Vector2(16.0, 10.0)
 const BADGE_TOP : int = 0
 const BADGE_CENTER : int = 1

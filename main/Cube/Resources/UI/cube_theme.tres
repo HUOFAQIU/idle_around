@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=3 format=3]
+[gd_resource type="Theme" format=3 uid="uid://dwqb8opvj0ik2"]
 
 [ext_resource type="SystemFont" path="res://main/Cube/Resources/UI/font_cjk.tres" id="1_regular"]
 [ext_resource type="SystemFont" path="res://main/Cube/Resources/UI/font_cjk_bold.tres" id="2_bold"]
@@ -6,8 +6,8 @@
 [resource]
 default_font = ExtResource("1_regular")
 default_font_size = 20
-Label/colors/font_color = Color(0.88, 0.92, 0.97, 1)
 Button/colors/font_color = Color(0.94, 0.97, 1, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
 Button/colors/font_pressed_color = Color(1, 1, 1, 1)
 Button/fonts/font = ExtResource("2_bold")
+Label/colors/font_color = Color(0.88, 0.92, 0.97, 1)

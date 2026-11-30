@@ -131,11 +131,6 @@
 				"path": "maps/forest/forest_map.tres"
 			}
 		],
-		"items": [
-			{
-				"id": "quantity_stone",
-				"path": "items/quantity_stone/quantity_stone.tres"
-			}
-		]
+		"items": []
 	}
 }

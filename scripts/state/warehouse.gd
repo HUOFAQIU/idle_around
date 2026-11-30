@@ -3,7 +3,7 @@ extends Node
 const PAGE_COUNT: int = 10
 const PAGE_COLUMNS: int = 26
 const PAGE_ROWS: int = 24
-const PAGE_TYPES: Array[String] = ["SOUL", "VESSEL", "MAP", "STONE"]
+const PAGE_TYPES: Array[String] = ["SOUL", "VESSEL", "MAP"]
 const VESSEL_COLUMNS: int = 9
 const VESSEL_ROWS: int = 3
 const VESSEL_TYPES: Array[String] = ["VESSEL"]

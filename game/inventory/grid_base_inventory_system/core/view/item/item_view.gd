@@ -152,7 +152,6 @@ func _shows_name_label() -> bool:
 		data is SoulData
 		or data is SoulVesselData
 		or data is MapItemData
-		or data is QuantityStoneData
 	)
 
 

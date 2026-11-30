@@ -279,10 +279,6 @@ static func add_map_to_warehouse(map_id : StringName = MapCatalog.FOREST_MAP_ID)
 	return MAP.add_map_to_warehouse(map_id)
 
 
-static func add_quantity_stone_to_warehouse() -> bool:
-	return MAP.add_quantity_stone_to_warehouse()
-
-
 static func get_map_board_state() -> Dictionary:
 	return MAP.get_map_board_state()
 

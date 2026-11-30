@@ -1,6 +1,6 @@
 class_name LootEntry extends Resource
 
-## 掉落物品模板（SoulData、MapItemData、SoulVesselData、QuantityStoneData 等）
+## 掉落物品模板（SoulData、MapItemData、SoulVesselData 等）
 @export var item: ItemData
 ## 独立掷骰模式下的基础掉落概率（0~1）
 @export_range(0.0, 1.0, 0.005) var chance: float = 0.2

@@ -42,7 +42,6 @@ static func _ensure_defaults() -> void:
 		{"script": SoulData, "builder": _build_soul},
 		{"script": SoulVesselData, "builder": _build_vessel},
 		{"script": MapItemData, "builder": _build_map},
-		{"script": QuantityStoneData, "builder": _build_quantity_stone},
 	]
 
 
@@ -69,14 +68,6 @@ static func _build_map(
 	format: TooltipText.Format
 ) -> String:
 	return MapTooltip.build(item_data as MapItemData, format)
-
-
-static func _build_quantity_stone(
-	item_data: ItemData,
-	_container_name: String,
-	format: TooltipText.Format
-) -> String:
-	return QuantityStoneTooltip.build(item_data as QuantityStoneData, format)
 
 
 static func _soul_preview(soul: SoulData, container_name: String) -> SoulPreview:

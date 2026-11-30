@@ -10,11 +10,11 @@ func needs_main_scene() -> bool:
 
 
 func run(ctx: ScenarioContext) -> void:
-	var stone := load("res://base_mods/core/items/quantity_stone/quantity_stone.tres") as ItemData
+	var vessel := load("res://base_mods/core/vessels/mei_you_deng/mei_you_deng_vessel.tres") as ItemData
 	var kong_lang := load("res://base_mods/core/souls/kong_lang/kong_lang_soul.tres") as SoulData
 	var forest := load("res://base_mods/core/maps/forest/forest_map.tres") as MapData
-	ctx.check(stone != null and kong_lang != null and forest != null, "基础掉落测试资源应加载成功")
-	if stone == null or kong_lang == null or forest == null:
+	ctx.check(vessel != null and kong_lang != null and forest != null, "基础掉落测试资源应加载成功")
+	if vessel == null or kong_lang == null or forest == null:
 		return
 
 	var problems := forest.collect_problems()
@@ -48,12 +48,22 @@ func run(ctx: ScenarioContext) -> void:
 		roller.roll_with_context(unit, rng, loot_ctx, boss_table)
 		ctx.check(delivered.size() > before, "Boss 保底权重池（nothing_weight=0）每次必掉至少 1 件")
 
-	var stone_instances: Array[ItemData] = []
-	for item in delivered:
-		if item is QuantityStoneData:
-			stone_instances.append(item)
-	if stone_instances.size() >= 2:
-		ctx.check(stone_instances[0] != stone and stone_instances[0] != stone_instances[1], "非魂灵物品应独立克隆实例，不共享模板")
+	var vessel_entry := LootEntry.new()
+	vessel_entry.item = vessel
+	vessel_entry.chance = 1.0
+	var vessel_pool := LootPool.new()
+	vessel_pool.mode = LootPool.Mode.INDEPENDENT
+	vessel_pool.entries = [vessel_entry]
+	var vessel_table := LootTable.new()
+	vessel_table.pools = [vessel_pool]
+	var before_v := delivered.size()
+	roller.roll_with_context(unit, rng, loot_ctx, vessel_table)
+	roller.roll_with_context(unit, rng, loot_ctx, vessel_table)
+	ctx.check(delivered.size() == before_v + 2, "非魂灵 100% 掉落池两次应产出 2 件")
+	if delivered.size() >= before_v + 2:
+		var v1 := delivered[before_v]
+		var v2 := delivered[before_v + 1]
+		ctx.check(v1 != vessel and v1 != v2, "非魂灵物品应独立克隆实例，不共享模板")
 
 	var kl_entry := LootEntry.new()
 	kl_entry.item = kong_lang

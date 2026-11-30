@@ -18,14 +18,6 @@ static func add_map_to_warehouse(map_id : StringName = MapCatalog.FOREST_MAP_ID)
 	return Warehouse.add_item(item)
 
 
-static func add_quantity_stone_to_warehouse() -> bool:
-	var stone := MapCatalog.make_quantity_stone()
-	if stone == null:
-		push_warning("TestAPI：数量石资源缺失")
-		return false
-	return Warehouse.add_item(stone)
-
-
 static func get_map_board_state() -> Dictionary:
 	var slots : Array = []
 	for index in MapBoard.SLOT_COUNT:

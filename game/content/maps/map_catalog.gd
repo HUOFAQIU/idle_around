@@ -2,7 +2,6 @@ class_name MapCatalog
 extends RefCounted
 
 const FOREST_MAP_ID: StringName = &"forest_map"
-const QUANTITY_STONE_ID: StringName = &"quantity_stone"
 
 
 static func get_map(id: StringName) -> MapData:
@@ -28,22 +27,6 @@ static func make_map_item(id: StringName) -> MapItemData:
 	return item
 
 
-static func make_quantity_stone() -> QuantityStoneData:
-	var template := _quantity_stone_template()
-	if template == null:
-		return null
-	var instance := template.make_instance()
-	return instance as QuantityStoneData
-
-
-static func get_quantity_stone_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
-	for entry in ModLoader.get_item_entries():
-		if entry.resource is QuantityStoneData:
-			ids.append(entry.content_id)
-	return ids
-
-
 static func collect_problems() -> Array[String]:
 	var problems: Array[String] = []
 	for id in get_map_ids():
@@ -57,8 +40,6 @@ static func collect_problems() -> Array[String]:
 		if map_data.boss_entry != null and not map_data.boss_entry.monster_id.is_empty():
 			if ModLoader.get_monster(map_data.boss_entry.monster_id) == null:
 				problems.append("%s：首领怪物不存在 %s" % [id, map_data.boss_entry.monster_id])
-	if _quantity_stone_template() == null:
-		problems.append("数量石资源未注册：%s" % QUANTITY_STONE_ID)
 	return problems
 
 
@@ -73,7 +54,3 @@ static func _check_pool_monsters(
 			continue
 		if ModLoader.get_monster(entry.monster_id) == null:
 			problems.append("%s：%s怪物不存在 %s" % [map_id, label, entry.monster_id])
-
-
-static func _quantity_stone_template() -> QuantityStoneData:
-	return ModLoader.get_item(QUANTITY_STONE_ID) as QuantityStoneData

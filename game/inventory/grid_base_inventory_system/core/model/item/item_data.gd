@@ -11,7 +11,7 @@ signal sig_refresh
 ## 物品显示名；只用于 UI/日志，不参与 ID、存档查找或唯一性约束
 @export var item_name: String = "Item Name"
 ## 物品大类，值为“ANY”表示所有大类
-@export_enum("ANY", "SOUL", "VESSEL", "MAP", "STONE") var category: String = "ANY"
+@export_enum("ANY", "SOUL", "VESSEL", "MAP") var category: String = "ANY"
 @export_group("Display Settings")
 ## 物品图标
 @export var icon: Texture2D

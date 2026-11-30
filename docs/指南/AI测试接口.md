@@ -35,7 +35,7 @@ TestAPI.stop_battle()
 |---|---|---|
 | 背包/魂器/见闻 | `scripts/test_api/inventory.gd` | 容器、拖拽、魂器网格、见闻解锁、tooltip 文本 |
 | 魂灵情绪 | `soul.gd` | 情绪表、范围、有效情绪、按稀有度 roll、指定构成、tooltip、存档往返 |
-| 地图 | `map.gd` | 地图板入槽/排队/退回、数量石 |
+| 地图 | `map.gd` | 地图板入槽/排队/退回 |
 | 存档 | `save.gd` | 新游戏、读档、删档、槽位、管线自检 |
 | Mod | `mod.gd` | 列表、加载顺序、内容 ID、Cue、管理窗口 |
 | 窗口 | `window.gd` | 主窗口置顶、面板矩形、穿透开关 |

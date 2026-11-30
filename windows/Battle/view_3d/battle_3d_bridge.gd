@@ -300,7 +300,7 @@ func _on_drop(event: BattleEvent) -> void:
 	if tier >= int(MonsterData.Tier.BOSS) or category == "VESSEL" or category == "MAP":
 		importance = 2
 		col = LOOT_BOSS
-	elif tier >= int(MonsterData.Tier.ELITE) or category == "STONE" or rarity >= 3:
+	elif tier >= int(MonsterData.Tier.ELITE) or rarity >= 3:
 		importance = 1
 		col = LOOT_GOLD
 	_fx.spawn_loot_drop(pos3, target3, col, importance)

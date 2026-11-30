@@ -28,7 +28,7 @@
 | 魂器、角色魂器网格与情绪抽签系统 | `设计/魂器.md`、`设计/情绪系统.md` | `game/inventory/grid_base_inventory_system/core/model/item/soul_vessel_data.gd`、`game/content/soul_emotion*.gd`、`windows/Vessel/`、`windows/Character/`、`game/battle/runtime/loot_roller.gd` |
 | 构筑机制参考（大巴扎 Attribute / Ability / Aura / 过滤 / 附魔与 ICD） | `设计/构筑机制参考_大巴扎.md` | — |
 | 怪物设计、刷新距离、掉落与玩家/怪物属性池 | `设计/单位与属性.md` | `base_mods/core/monsters/`、`game/content/monsters/monster_data.gd`、`godot_gas/attributes/` |
-| 地图物品、05 面地图板、刷怪配额、数量石与战斗设计 | `设计/地图与战斗.md` | `game/content/map_*.gd`、`scripts/state/map_board.gd`、`main/Cube/Scripts/faces/map_board_content.gd`、`game/battle/runtime/map_run.gd` |
+| 地图物品、05 面地图板、刷怪配额与战斗设计 | `设计/地图与战斗.md` | `game/content/map_*.gd`、`scripts/state/map_board.gd`、`main/Cube/Scripts/faces/map_board_content.gd`、`game/battle/runtime/map_run.gd` |
 | 掉落系统（三层掉落表、权重保底、满仓保护与 3D 出货表现） | `设计/掉落系统.md` | `game/battle/runtime/loot_roller.gd`、`game/content/items/drop_entry.gd`、`game/content/monsters/monster_data.gd`、`game/content/maps/map_data.gd` |
 | 颜色规范与色板插件 | `架构/颜色与主题.md` | `scripts/config/game_colors.gd`、`scripts/config/game_color_catalog.gd`、`engine_tools/color_catalog/` |
 | 遥测事件、快照接口与启动耗时打点 | `架构/调试与遥测.md` | `scripts/debug/`、`game/battle/runtime/battle_event_bus.gd` |

@@ -41,11 +41,14 @@ static func encode_item(item: ItemData) -> Dictionary:
 		if map_id.is_empty():
 			push_warning("存档：地图没有 content_id「%s」" % map_item.item_name)
 			return {}
-		return {
+		var record := {
 			"kind": KIND_MAP,
 			"id": String(map_id),
 			"name": map_item.item_name,
 		}
+		if map_item.rarity >= 1:
+			record["rarity"] = map_item.effective_rarity()
+		return record
 	push_warning("存档：未知物品类型「%s」" % item.item_name)
 	return {}
 
@@ -70,7 +73,8 @@ static func decode_item(record: Dictionary, orphans: Array = []) -> ItemData:
 		_decode_contents(instance, record.get("contents", []), orphans)
 		return instance
 	if kind == KIND_MAP:
-		var map_item := MapCatalog.make_map_item(id)
+		var map_rarity := int(record.get("rarity", 0))
+		var map_item := MapCatalog.make_map_item(id, map_rarity)
 		if map_item == null:
 			push_warning("存档：找不到地图「%s」" % id)
 			return null

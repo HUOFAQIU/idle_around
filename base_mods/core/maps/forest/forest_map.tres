@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_mob_loot.tres" id="4_mob_loot"]
 [ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_elite_loot.tres" id="5_elite_loot"]
 [ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_boss_loot.tres" id="6_boss_loot"]
+[ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_stage.tres" id="7_stage"]
 
 [sub_resource type="Resource" id="Resource_boss_king"]
 script = ExtResource("2_pool")
@@ -42,6 +43,7 @@ script = ExtResource("1_map")
 content_id = &"forest_map"
 display_name = "边缘森林"
 icon = ExtResource("3_icon")
+stage_preset = ExtResource("7_stage")
 mob_pool = Array[ExtResource("2_pool")]([SubResource("Resource_mob_green"), SubResource("Resource_mob_blue"), SubResource("Resource_mob_mud")])
 mob_total = 200
 elite_pool = Array[ExtResource("2_pool")]([SubResource("Resource_elite_purple"), SubResource("Resource_elite_spiked")])

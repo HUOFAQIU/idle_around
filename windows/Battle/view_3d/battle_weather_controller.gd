@@ -5,6 +5,7 @@ const MAX_PARTICLES := 650
 
 var presets: Array[WeatherPreset] = []
 var active_index: int = 0
+var _default_index: int = 0
 var lightning_enabled: bool = true
 
 var _wx_mat: ShaderMaterial
@@ -50,7 +51,8 @@ func init(
 	if presets.is_empty():
 		presets.append(WeatherPreset.new())
 
-	active_index = clampi(start_index, 0, presets.size() - 1)
+	_default_index = clampi(start_index, 0, presets.size() - 1)
+	active_index = _default_index
 	_setup_particle_multimesh(world)
 	apply_active_preset()
 
@@ -63,8 +65,19 @@ func get_button_label() -> String:
 	return get_active_preset().button_label
 
 
+func reset_to_default() -> void:
+	if presets.is_empty():
+		return
+	active_index = clampi(_default_index, 0, presets.size() - 1)
+	var p := get_active_preset()
+	_lightning_flash = 0.0
+	_lightning_timer = randf_range(1.5, minf(4.5, p.lightning_interval_min))
+	apply_active_preset()
+
+
 func set_preset(preset: WeatherPreset) -> void:
 	if preset == null:
+		reset_to_default()
 		return
 	var idx := presets.find(preset)
 	if idx < 0:

@@ -6,6 +6,12 @@ const BAKED_GRASS_PATH := "res://windows/Battle/assets/models/meadow_grass.res"
 
 var grass_mat: ShaderMaterial
 var _chars: Array[Vector4] = []
+var _mmi: MultiMeshInstance3D
+var _world: Node3D
+var _height_fn: Callable
+var _spacing: float = 0.135
+var _blade_size: Vector2 = Vector2(0.48, 0.36)
+var _dirt_radius: float = 2.0
 
 
 func setup(
@@ -36,17 +42,53 @@ func setup(
 	grass_mat.set_shader_parameter("albedo3_noise", _make_seamless_noise(202, 0.015, 128))
 	grass_mat.set_shader_parameter("wind_noise", _make_seamless_noise(303, 0.024, 128))
 
+	_world = world
+	_height_fn = height_fn
+	_spacing = spacing
+	_blade_size = blade_size
+	_dirt_radius = dirt_radius
+
 	var mm := _load_baked_multimesh(spacing, blade_size, dirt_radius)
 	if mm == null:
 		mm = _build_procedural_multimesh(height_fn, spacing, blade_size, dirt_radius)
 
-	var mmi := MultiMeshInstance3D.new()
-	mmi.name = "ForestGrassCarpet"
-	mmi.multimesh = mm
-	mmi.material_override = grass_mat
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mmi.extra_cull_margin = 16384.0
-	world.add_child(mmi)
+	_mmi = MultiMeshInstance3D.new()
+	_mmi.name = "ForestGrassCarpet"
+	_mmi.multimesh = mm
+	_mmi.material_override = grass_mat
+	_mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_mmi.extra_cull_margin = 16384.0
+	world.add_child(_mmi)
+
+
+func configure(
+	enabled: bool,
+	spacing: float,
+	blade_size: Vector2,
+	dirt_radius: float,
+	height_fn: Callable
+) -> void:
+	if _mmi == null:
+		return
+	_mmi.visible = enabled
+	if not enabled:
+		return
+	var same_params := (
+		is_equal_approx(_spacing, spacing)
+		and _blade_size.is_equal_approx(blade_size)
+		and is_equal_approx(_dirt_radius, dirt_radius)
+		and _height_fn == height_fn
+	)
+	if same_params:
+		return
+	_spacing = spacing
+	_blade_size = blade_size
+	_dirt_radius = dirt_radius
+	_height_fn = height_fn
+	var mm := _load_baked_multimesh(spacing, blade_size, dirt_radius)
+	if mm == null:
+		mm = _build_procedural_multimesh(height_fn, spacing, blade_size, dirt_radius)
+	_mmi.multimesh = mm
 
 
 func _load_baked_multimesh(

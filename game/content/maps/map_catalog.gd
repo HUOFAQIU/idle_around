@@ -12,7 +12,7 @@ static func get_map_ids() -> Array[StringName]:
 	return ModLoader.get_map_ids()
 
 
-static func make_map_item(id: StringName) -> MapItemData:
+static func make_map_item(id: StringName, p_rarity: int = 0) -> MapItemData:
 	var map_data := get_map(id)
 	if map_data == null:
 		return null
@@ -24,6 +24,7 @@ static func make_map_item(id: StringName) -> MapItemData:
 	item.columns = 2
 	item.rows = 2
 	item.category = "MAP"
+	item.rarity = clampi(p_rarity, 1, 5) if p_rarity >= 1 else 0
 	return item
 
 

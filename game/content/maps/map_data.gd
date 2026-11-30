@@ -11,7 +11,9 @@ class_name MapData
 @export var level_range: Vector2i = Vector2i(1, 5)
 ## 地图稀有度 1~5；决定掉落魂灵的有效情绪总量区间
 @export_range(1, 5) var rarity: int = 1
-## 地图默认天气预设（留空时由战斗视图使用默认晴天）
+## 地图 3D 舞台预设（留空时使用默认森林草坪舞台）
+@export var stage_preset: MapStagePreset
+## 地图天气覆写（留空时回退到 stage_preset.default_weather 或默认晴天）
 @export var weather_preset: WeatherPreset
 
 @export_group("阶位刷怪池")
@@ -35,6 +37,14 @@ class_name MapData
 @export var elite_loot: LootTable
 ## 首领共享掉落表
 @export var boss_loot: LootTable
+
+
+func effective_weather_preset() -> WeatherPreset:
+	if weather_preset != null:
+		return weather_preset
+	if stage_preset != null:
+		return stage_preset.default_weather
+	return null
 
 
 func loot_table_for_tier(tier: MonsterData.Tier) -> LootTable:
@@ -75,6 +85,8 @@ func collect_problems() -> Array[String]:
 			problems.append("%s：精英池存在空项" % content_id)
 			continue
 		entry.collect_problems(problems, level_range, "%s 精英池" % content_id)
+	if stage_preset != null:
+		stage_preset.collect_problems(problems, "%s 舞台" % content_id)
 	if boss_entry != null:
 		boss_entry.collect_problems(problems, level_range, "%s 首领" % content_id)
 	if mob_loot != null:

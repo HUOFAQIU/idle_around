@@ -12,7 +12,7 @@ static func build(
 	var lines := PackedStringArray()
 	if data.level_range.y > 0:
 		lines.append("等级：Lv %d - %d" % [data.level_range.x, data.level_range.y])
-	lines.append("稀有度：%s" % SoulEmotion.rarity_name(data.rarity))
+	lines.append("稀有度：%s" % SoulEmotion.rarity_name(map_item.effective_rarity()))
 	lines.append("小怪：共 %d 只（%s）" % [data.mob_total, _pool_names(data.mob_pool)])
 	if data.elite_every_mob_kills > 0 and not data.elite_pool.is_empty():
 		lines.append("精英：每击杀 %d 只小怪刷新（%s）" % [

@@ -26,6 +26,7 @@ var spawn_radius_max_logic: float = 0.0
 
 var run_id: int = 0
 var player_profile: PlayerProfile
+var run_modifiers: MapRunModifiers = MapRunModifiers.new()
 var battle: BattleManager
 var slots: Array[SoulSlot] = []
 var souls: Array[SoulData] = []
@@ -46,7 +47,7 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 	run_id += 1
 	slots = p_slots
 	_map_item = map_item
-	_map_run = MapRun.new(map_item.map_data) if map_item != null else null
+	_map_run = MapRun.new(map_item.map_data, run_modifiers) if map_item != null else null
 	souls.clear()
 	for slot in slots:
 		if slot != null:
@@ -59,12 +60,15 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 	battle.loot_sink = loot_sink
 	battle.setup()
 	battle.map_data = _map_item.map_data if _map_item != null else null
-	battle.loot_rarity = (
-		battle.map_data.rarity
-		if battle.map_data != null
+	var base_rarity := (
+		_map_item.effective_rarity()
+		if _map_item != null
 		else SoulEmotion.DEFAULT_RARITY
 	)
-	battle.loot_context = LootContext.from_rarity(battle.loot_rarity)
+	battle.loot_context = LootContext.from_rarity(base_rarity)
+	if run_modifiers != null:
+		run_modifiers.apply_to_loot_context(battle.loot_context)
+	battle.loot_rarity = battle.loot_context.rarity
 	battle.clock.manual = _manual_time
 	if attach_observers.is_valid():
 		attach_observers.call(battle)
@@ -279,8 +283,10 @@ func _spawn_enemy(req: Dictionary) -> bool:
 	unit.level = spawn_level
 	unit.tier = monster.tier
 	unit.unit_name = monster.display_name
-	unit.max_health = monster.max_health_for_level(spawn_level)
-	unit.move_speed = monster.move_speed
+	var hp_mult := run_modifiers.enemy_hp_mult if run_modifiers != null else 1.0
+	var spd_mult := run_modifiers.enemy_speed_mult if run_modifiers != null else 1.0
+	unit.max_health = maxf(1.0, monster.max_health_for_level(spawn_level) * maxf(hp_mult, 0.05))
+	unit.move_speed = maxf(0.0, monster.move_speed * maxf(spd_mult, 0.05))
 	unit.drops = monster.drop_entries()
 	unit.souls = monster.soul_list()
 	unit.attack_range = unit.compute_soul_attack_range()
@@ -339,7 +345,20 @@ func _on_enemy_died(unit: BattleUnit) -> void:
 		return
 	var monster_id: StringName = monster.content_id
 	_map_kills[monster_id] = int(_map_kills.get(monster_id, 0)) + 1
-	_enqueue_spawns(_map_run.on_monster_killed(monster_id, monster.tier, battle.rng))
+	var next_spawns := _map_run.on_monster_killed(monster_id, monster.tier, battle.rng)
+	for req in next_spawns:
+		if bool(req.get("is_boss", false)):
+			var boss_id := StringName(req.get("monster_id", &""))
+			var boss_data := ModLoader.get_monster(boss_id)
+			var boss_name := boss_data.display_name if boss_data != null and not boss_data.display_name.is_empty() else String(boss_id)
+			var boss_level := maxi(int(req.get("level", 1)), 1)
+			battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], "yellow")
+			battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_spawned", {
+				"monster_id": String(boss_id),
+				"display_name": boss_name,
+				"level": boss_level,
+			}, BattleEvent.IMPORTANCE_IMPORTANT)
+	_enqueue_spawns(next_spawns)
 
 
 func _check_map_finished() -> void:

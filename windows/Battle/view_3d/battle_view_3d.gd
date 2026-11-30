@@ -70,6 +70,9 @@ var _dither_ofs := Vector2.ZERO
 var _screen_fade: float = 0.0
 var _shake_offset := Vector2.ZERO
 var _initialized: bool = false
+var _stage_root: Node3D
+var _stage_scene_path: String = "res://windows/Battle/scenes/meadow_map.tscn"
+var _is_default_meadow: bool = true
 var _lamp_light: OmniLight3D
 var _lamp_halo: MeshInstance3D
 var _lamp_halo_mat: ShaderMaterial
@@ -88,7 +91,8 @@ func initialize() -> void:
 		return
 	_initialized = true
 	_init_shared_materials()
-	_apply_world_material(meadow_map)
+	_stage_root = meadow_map
+	_apply_world_material(_stage_root)
 	_setup_viewport_and_post()
 	_grass_sys.setup(world, height_at, grass_spacing, grass_blade_size, dirt_clearing_radius)
 	_init_weather_controller()
@@ -141,11 +145,42 @@ func get_viewport_size() -> Vector2i:
 
 
 func height_at(x: float, z: float) -> float:
+	if _stage_root != null and is_instance_valid(_stage_root) and _stage_root.has_method("height_at"):
+		return float(_stage_root.call("height_at", x, z))
+	if not _is_default_meadow:
+		return 0.0
 	var r := sqrt(x * x + z * z)
 	var center_flat := clampf((r - 3.2) / 4.2, 0.0, 1.0)
 	var roll := (sin(x * 0.16) * cos(z * 0.14) * 0.34 + sin((x + z) * 0.085) * 0.22) * center_flat
 	var rim_rise := clampf((r - 17.0) / 14.0, 0.0, 1.0) * 0.55
 	return 0.08 * (1.0 - center_flat) + roll + rim_rise
+
+
+func load_stage(preset: MapStagePreset) -> void:
+	var target_scene: PackedScene = preset.stage_scene if preset != null else null
+	var target_path := target_scene.resource_path if target_scene != null else "res://windows/Battle/scenes/meadow_map.tscn"
+	if target_path != _stage_scene_path:
+		var next_scene := target_scene if target_scene != null else (load(target_path) as PackedScene)
+		if next_scene != null:
+			if _stage_root != null and is_instance_valid(_stage_root):
+				world.remove_child(_stage_root)
+				_stage_root.queue_free()
+			_stage_root = next_scene.instantiate() as Node3D
+			_stage_scene_path = target_path
+			_is_default_meadow = target_path == "res://windows/Battle/scenes/meadow_map.tscn"
+			if _stage_root != null:
+				world.add_child(_stage_root)
+				_apply_world_material(_stage_root)
+	if _mat_world != null:
+		var cov := preset.world_cover if preset != null else MapStagePreset.DEFAULT_COVER
+		var col := preset.world_cover_color if preset != null else MapStagePreset.DEFAULT_COVER_COLOR
+		_mat_world.set_shader_parameter("u_cover", cov)
+		_mat_world.set_shader_parameter("u_cover_col", Vector3(col.r, col.g, col.b))
+	var g_enabled := preset.grass_enabled if preset != null else true
+	var g_spacing := preset.grass_spacing if preset != null else grass_spacing
+	var g_blade := preset.grass_blade_size if preset != null else grass_blade_size
+	var g_dirt := preset.dirt_clearing_radius if preset != null else dirt_clearing_radius
+	_grass_sys.configure(g_enabled, g_spacing, g_blade, g_dirt, height_at)
 
 
 func set_trample_targets(targets: Array[Vector4]) -> void:

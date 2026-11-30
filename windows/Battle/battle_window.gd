@@ -44,8 +44,7 @@ func start_battle(map_item: MapItemData, slot_index: int = -1) -> void:
 	var equipped_slots := _collect_equipped_soul_slots()
 	var arena := _ensure_arena()
 	if arena != null:
-		if map_item.map_data.weather_preset != null:
-			arena.set_weather_preset(map_item.map_data.weather_preset)
+		arena.apply_map_visuals(map_item.map_data)
 		arena.start_run(map_item, equipped_slots)
 
 

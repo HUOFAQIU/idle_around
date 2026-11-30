@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MapStagePreset" format=3]
+
+[ext_resource type="Script" path="res://game/content/maps/map_stage_preset.gd" id="1_stage"]
+[ext_resource type="PackedScene" uid="uid://dkaopo32clpf1" path="res://windows/Battle/scenes/meadow_map.tscn" id="2_meadow"]
+[ext_resource type="Resource" uid="uid://bxfnk4x3xo0ji" path="res://windows/Battle/assets/weather/weather_sunny_morning.tres" id="3_sun"]
+
+[resource]
+script = ExtResource("1_stage")
+stage_scene = ExtResource("2_meadow")
+default_weather = ExtResource("3_sun")
+grass_enabled = true
+grass_spacing = 0.135
+grass_blade_size = Vector2(0.48, 0.36)
+dirt_clearing_radius = 2.0
+world_cover = Vector4(0.42, 0.66, 0.88, 0.6)
+world_cover_color = Color(0.24, 0.42, 0.16, 1)

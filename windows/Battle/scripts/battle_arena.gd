@@ -99,6 +99,13 @@ func set_weather_preset(preset: WeatherPreset) -> void:
 	view_3d.set_weather_preset(preset)
 
 
+func apply_map_visuals(map_data: MapData) -> void:
+	var stage := map_data.stage_preset if map_data != null else null
+	view_3d.load_stage(stage)
+	var weather := map_data.effective_weather_preset() if map_data != null else null
+	view_3d.set_weather_preset(weather)
+
+
 func reset_run() -> void:
 	game.reset_run()
 	game.play_ui_click()

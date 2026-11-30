@@ -116,7 +116,8 @@ static func build_ability_list_editor(
 	abilities: Array[SoulAbility],
 	on_rebuild: Callable,
 	on_changed: Callable,
-	header_text: String = ""
+	header_text: String = "",
+	on_assign: Callable = Callable()
 ) -> void:
 	if not header_text.is_empty():
 		var h := Label.new()
@@ -141,7 +142,14 @@ static func build_ability_list_editor(
 		ab.triggers = trigs
 		var acts: Array[SoulAction] = [act]
 		ab.actions = acts
-		abilities.append(ab)
+		var empty_pr: Array[BoardPrereq] = []
+		ab.prereqs = empty_pr
+		if on_assign.is_valid():
+			var next: Array[SoulAbility] = abilities.duplicate()
+			next.append(ab)
+			on_assign.call(next)
+		else:
+			abilities.append(ab)
 		on_rebuild.call()
 		on_changed.call()
 	)
@@ -159,7 +167,14 @@ static func build_ability_list_editor(
 		ab.triggers = trigs
 		var acts: Array[SoulAction] = [act]
 		ab.actions = acts
-		abilities.append(ab)
+		var empty_pr: Array[BoardPrereq] = []
+		ab.prereqs = empty_pr
+		if on_assign.is_valid():
+			var next: Array[SoulAbility] = abilities.duplicate()
+			next.append(ab)
+			on_assign.call(next)
+		else:
+			abilities.append(ab)
 		on_rebuild.call()
 		on_changed.call()
 	)
@@ -176,7 +191,7 @@ static func build_ability_list_editor(
 		var ab := abilities[i]
 		if ab == null:
 			continue
-		_build_ability_card(parent, abilities, i, ab, on_rebuild, on_changed)
+		_build_ability_card(parent, abilities, i, ab, on_rebuild, on_changed, on_assign)
 
 
 static func _build_ability_card(
@@ -185,7 +200,8 @@ static func _build_ability_card(
 	index: int,
 	ab: SoulAbility,
 	on_rebuild: Callable,
-	on_changed: Callable
+	on_changed: Callable,
+	on_assign: Callable = Callable()
 ) -> void:
 	var card := make_card(Color(0.88, 0.68, 0.28, 1.0))
 	parent.add_child(card)
@@ -229,15 +245,21 @@ static func _build_ability_card(
 
 	var del_btn := Button.new()
 	del_btn.text = "删除"
+	style_delete_button(del_btn)
 	del_btn.pressed.connect(func() -> void:
-		abilities.remove_at(index)
+		if on_assign.is_valid():
+			var next: Array[SoulAbility] = abilities.duplicate()
+			next.remove_at(index)
+			on_assign.call(next)
+		else:
+			abilities.remove_at(index)
 		on_rebuild.call()
 		on_changed.call()
 	)
 	head.add_child(del_btn)
 
 	_build_trigger_section(box, ab, on_rebuild, on_changed)
-	build_prereqs_editor(box, ab.prereqs, on_rebuild, on_changed)
+	build_prereqs_editor(box, ab.prereqs, on_rebuild, on_changed, func(next: Array[BoardPrereq]) -> void: ab.prereqs = next)
 	_build_actions_section(box, ab, on_rebuild, on_changed)
 
 
@@ -268,7 +290,9 @@ static func _build_trigger_section(
 	add_ev.pressed.connect(func() -> void:
 		var chosen := all_events[ev_picker.selected]
 		if not ab.triggers.has(chosen):
-			ab.triggers.append(chosen)
+			var next_tr: Array[StringName] = ab.triggers.duplicate()
+			next_tr.append(chosen)
+			ab.triggers = next_tr
 			on_rebuild.call()
 			on_changed.call()
 	)
@@ -282,7 +306,9 @@ static func _build_trigger_section(
 		var chip := Button.new()
 		chip.text = "%s ×" % SoulAbility.event_label(tag)
 		chip.pressed.connect(func() -> void:
-			ab.triggers.remove_at(t_idx)
+			var next_tr: Array[StringName] = ab.triggers.duplicate()
+			next_tr.remove_at(t_idx)
+			ab.triggers = next_tr
 			on_rebuild.call()
 			on_changed.call()
 		)
@@ -294,6 +320,7 @@ static func _build_trigger_section(
 
 	var range_spin := SpinBox.new()
 	range_spin.prefix = "射程:"
+	range_spin.custom_minimum_size = Vector2(124, 0)
 	range_spin.min_value = 0.0
 	range_spin.max_value = 2000.0
 	range_spin.step = 2.0
@@ -307,6 +334,7 @@ static func _build_trigger_section(
 	if ab.triggers.has(GameplayTags.Event_Health_BelowPercent):
 		var thr_spin := SpinBox.new()
 		thr_spin.prefix = "血量阈值:"
+		thr_spin.custom_minimum_size = Vector2(158, 0)
 		thr_spin.min_value = 0.01
 		thr_spin.max_value = 1.0
 		thr_spin.step = 0.05
@@ -371,7 +399,9 @@ static func _build_actions_section(
 		act.verb = SoulAction.Verb.DEAL_DAMAGE
 		act.amount_attr = SoulAttrKeys.DAMAGE
 		act.unit_target_mode = SoulAction.UnitTargetMode.LOWEST_HP_ENEMY
-		ab.actions.append(act)
+		var next_acts: Array[SoulAction] = ab.actions.duplicate()
+		next_acts.append(act)
+		ab.actions = next_acts
 		on_rebuild.call()
 		on_changed.call()
 	)
@@ -381,12 +411,12 @@ static func _build_actions_section(
 		var act := ab.actions[a_idx]
 		if act == null:
 			continue
-		_build_single_action(v, ab.actions, a_idx, act, on_rebuild, on_changed)
+		_build_single_action(v, ab, a_idx, act, on_rebuild, on_changed)
 
 
 static func _build_single_action(
 	parent: VBoxContainer,
-	actions: Array[SoulAction],
+	ab: SoulAbility,
 	a_idx: int,
 	act: SoulAction,
 	on_rebuild: Callable,
@@ -418,6 +448,7 @@ static func _build_single_action(
 
 	var flat_spin := SpinBox.new()
 	flat_spin.prefix = "固定:"
+	flat_spin.custom_minimum_size = Vector2(126, 0)
 	flat_spin.min_value = -9999.0
 	flat_spin.max_value = 9999.0
 	flat_spin.step = 0.5
@@ -430,6 +461,7 @@ static func _build_single_action(
 
 	var scale_spin := SpinBox.new()
 	scale_spin.prefix = "倍率:"
+	scale_spin.custom_minimum_size = Vector2(126, 0)
 	scale_spin.min_value = 0.0
 	scale_spin.max_value = 20.0
 	scale_spin.step = 0.1
@@ -442,8 +474,11 @@ static func _build_single_action(
 
 	var rm := Button.new()
 	rm.text = "删"
+	style_delete_button(rm)
 	rm.pressed.connect(func() -> void:
-		actions.remove_at(a_idx)
+		var next_acts: Array[SoulAction] = ab.actions.duplicate()
+		next_acts.remove_at(a_idx)
+		ab.actions = next_acts
 		on_rebuild.call()
 		on_changed.call()
 	)
@@ -475,6 +510,7 @@ static func _build_soul_action_fields(
 
 	var cnt_spin := SpinBox.new()
 	cnt_spin.prefix = "魂灵数(0=全部):"
+	cnt_spin.custom_minimum_size = Vector2(196, 0)
 	cnt_spin.min_value = 0
 	cnt_spin.max_value = 12
 	cnt_spin.value = act.soul_count
@@ -532,6 +568,7 @@ static func _build_unit_action_fields(
 
 	var u_cnt := SpinBox.new()
 	u_cnt.prefix = "目标数:"
+	u_cnt.custom_minimum_size = Vector2(138, 0)
 	u_cnt.min_value = 1
 	u_cnt.max_value = 20
 	u_cnt.value = act.unit_count
@@ -543,6 +580,7 @@ static func _build_unit_action_fields(
 
 	var rng := SpinBox.new()
 	rng.prefix = "射程:"
+	rng.custom_minimum_size = Vector2(124, 0)
 	rng.min_value = 0.0
 	rng.max_value = 2000.0
 	rng.step = 2.0
@@ -555,6 +593,7 @@ static func _build_unit_action_fields(
 
 	var proj := SpinBox.new()
 	proj.prefix = "弹速:"
+	proj.custom_minimum_size = Vector2(124, 0)
 	proj.min_value = 0.0
 	proj.max_value = 2000.0
 	proj.step = 20.0
@@ -578,6 +617,7 @@ static func _build_unit_action_fields(
 	))
 	var dur_spin := SpinBox.new()
 	dur_spin.prefix = "固定秒:"
+	dur_spin.custom_minimum_size = Vector2(142, 0)
 	dur_spin.min_value = 0.0
 	dur_spin.max_value = 60.0
 	dur_spin.step = 0.1
@@ -595,7 +635,8 @@ static func build_aura_list_editor(
 	on_rebuild: Callable,
 	on_changed: Callable,
 	is_vessel: bool = false,
-	header_text: String = ""
+	header_text: String = "",
+	on_assign: Callable = Callable()
 ) -> void:
 	if not header_text.is_empty():
 		var h := Label.new()
@@ -610,7 +651,14 @@ static func build_aura_list_editor(
 		aura.target_attr = SoulAttrKeys.DAMAGE
 		aura.op = SoulAura.Op.ADD
 		aura.value = 10.0
-		auras.append(aura)
+		var empty_pr: Array[BoardPrereq] = []
+		aura.prereqs = empty_pr
+		if on_assign.is_valid():
+			var next: Array[SoulAura] = auras.duplicate()
+			next.append(aura)
+			on_assign.call(next)
+		else:
+			auras.append(aura)
 		on_rebuild.call()
 		on_changed.call()
 	)
@@ -627,7 +675,7 @@ static func build_aura_list_editor(
 		var aura := auras[i]
 		if aura == null:
 			continue
-		_build_aura_card(parent, auras, i, aura, on_rebuild, on_changed, is_vessel)
+		_build_aura_card(parent, auras, i, aura, on_rebuild, on_changed, is_vessel, on_assign)
 
 
 static func _build_aura_card(
@@ -637,7 +685,8 @@ static func _build_aura_card(
 	aura: SoulAura,
 	on_rebuild: Callable,
 	on_changed: Callable,
-	is_vessel: bool
+	is_vessel: bool,
+	on_assign: Callable = Callable()
 ) -> void:
 	var card := make_card(Color(0.52, 0.56, 0.96, 1.0))
 	parent.add_child(card)
@@ -662,8 +711,14 @@ static func _build_aura_card(
 
 	var rm := Button.new()
 	rm.text = "删除"
+	style_delete_button(rm)
 	rm.pressed.connect(func() -> void:
-		auras.remove_at(index)
+		if on_assign.is_valid():
+			var next: Array[SoulAura] = auras.duplicate()
+			next.remove_at(index)
+			on_assign.call(next)
+		else:
+			auras.remove_at(index)
 		on_rebuild.call()
 		on_changed.call()
 	)
@@ -691,6 +746,7 @@ static func _build_aura_card(
 
 	var val_spin := SpinBox.new()
 	val_spin.prefix = "系数/值:"
+	val_spin.custom_minimum_size = Vector2(146, 0)
 	val_spin.min_value = -9999.0
 	val_spin.max_value = 9999.0
 	val_spin.step = 0.05
@@ -715,7 +771,7 @@ static func _build_aura_card(
 			on_changed.call(),
 		on_changed
 	)
-	build_prereqs_editor(box, aura.prereqs, on_rebuild, on_changed)
+	build_prereqs_editor(box, aura.prereqs, on_rebuild, on_changed, func(next: Array[BoardPrereq]) -> void: aura.prereqs = next)
 
 
 
@@ -774,7 +830,8 @@ static func build_prereqs_editor(
 	parent: VBoxContainer,
 	prereqs: Array[BoardPrereq],
 	on_rebuild: Callable,
-	on_changed: Callable
+	on_changed: Callable,
+	on_assign: Callable = Callable()
 ) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -786,7 +843,12 @@ static func build_prereqs_editor(
 		var pr := BoardPrereq.new()
 		pr.compare = BoardPrereq.Compare.AT_LEAST
 		pr.count = 1
-		prereqs.append(pr)
+		if on_assign.is_valid():
+			var next: Array[BoardPrereq] = prereqs.duplicate()
+			next.append(pr)
+			on_assign.call(next)
+		else:
+			prereqs.append(pr)
 		on_rebuild.call()
 		on_changed.call()
 	)
@@ -817,6 +879,7 @@ static func build_prereqs_editor(
 
 		var cnt := SpinBox.new()
 		cnt.prefix = "数量:"
+		cnt.custom_minimum_size = Vector2(124, 0)
 		cnt.min_value = 0
 		cnt.max_value = 24
 		cnt.value = pr.count
@@ -837,8 +900,14 @@ static func build_prereqs_editor(
 
 		var rm := Button.new()
 		rm.text = "删"
+		style_delete_button(rm)
 		rm.pressed.connect(func() -> void:
-			prereqs.remove_at(p_idx)
+			if on_assign.is_valid():
+				var next: Array[BoardPrereq] = prereqs.duplicate()
+				next.remove_at(p_idx)
+				on_assign.call(next)
+			else:
+				prereqs.remove_at(p_idx)
 			on_rebuild.call()
 			on_changed.call()
 		)
@@ -872,7 +941,15 @@ static func build_filter_editor(
 		var add_btn := Button.new()
 		add_btn.text = "+ 配置过滤"
 		add_btn.pressed.connect(func() -> void:
-			on_set_filter.call(SoulFilter.new())
+			var flt := SoulFilter.new()
+			var empty_sn: Array[StringName] = []
+			flt.required_types = empty_sn.duplicate()
+			flt.any_types = empty_sn.duplicate()
+			flt.required_tags = empty_sn.duplicate()
+			flt.excluded_tags = empty_sn.duplicate()
+			var empty_ch: Array[SoulFilter] = []
+			flt.children = empty_ch
+			on_set_filter.call(flt)
 		)
 		head.add_child(add_btn)
 		return
@@ -924,10 +1001,12 @@ static func build_filter_editor(
 		cb.text = SoulText.type_name(stype)
 		cb.button_pressed = current.required_types.has(stype)
 		cb.toggled.connect(func(on: bool) -> void:
-			if on and not current.required_types.has(stype):
-				current.required_types.append(stype)
+			var next_types: Array[StringName] = current.required_types.duplicate()
+			if on and not next_types.has(stype):
+				next_types.append(stype)
 			elif not on:
-				current.required_types.erase(stype)
+				next_types.erase(stype)
+			current.required_types = next_types
 			on_changed.call()
 		)
 		types_flow.add_child(cb)
@@ -954,3 +1033,10 @@ static func _attr_key_option(
 			on_selected.call(SoulAttrKeys.ALL_KEYS[v - 1])
 	)
 	return opt
+
+
+static func style_delete_button(btn: Button) -> void:
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_color_override("font_color", Color(0.95, 0.36, 0.36, 1.0))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.55, 0.55, 1.0))
+	btn.add_theme_color_override("font_pressed_color", Color(0.82, 0.24, 0.24, 1.0))

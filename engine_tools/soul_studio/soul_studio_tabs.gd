@@ -24,13 +24,21 @@ static func populate_basic_tab(container: VBoxContainer, entry: Dictionary, on_c
 	var soul := entry.get("soul") as SoulData
 	if soul == null:
 		return
+	IO_SCRIPT.ensure_writable_soul(soul)
 
-	_add_section_title(container, "基础身份")
+	var id_card := CARDS_UI.make_card(Color(0.45, 0.78, 0.98, 1.0))
+	container.add_child(id_card)
+	var id_box := VBoxContainer.new()
+	id_box.add_theme_constant_override("separation", 8)
+	id_card.add_child(id_box)
+	var id_head := HBoxContainer.new()
+	id_box.add_child(id_head)
+	id_head.add_child(CARDS_UI.make_badge("基础身份", Color(0.45, 0.78, 0.98, 1.0)))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 6)
-	container.add_child(grid)
+	grid.add_theme_constant_override("v_separation", 8)
+	id_box.add_child(grid)
 
 	_add_label(grid, "中文名")
 	var name_edit := LineEdit.new()
@@ -59,39 +67,26 @@ static func populate_basic_tab(container: VBoxContainer, entry: Dictionary, on_c
 	)
 	grid.add_child(size_opt)
 
-	_add_section_title(container, "语义类型（Soul.types.*）")
-	var types_flow := HFlowContainer.new()
-	types_flow.add_theme_constant_override("h_separation", 8)
-	container.add_child(types_flow)
-	for stype in CARDS_UI.SOUL_TYPES:
-		var cb := CheckBox.new()
-		cb.text = SoulText.type_name(stype)
-		cb.button_pressed = soul.types.has(stype)
-		cb.toggled.connect(func(on: bool) -> void:
-			if on and not soul.types.has(stype):
-				soul.types.append(stype)
-			elif not on:
-				soul.types.erase(stype)
-			on_changed.call()
-		)
-		types_flow.add_child(cb)
-
-	_add_section_title(container, "效果标签（Soul.tags.*）")
-	var tags_flow := HFlowContainer.new()
-	tags_flow.add_theme_constant_override("h_separation", 8)
-	container.add_child(tags_flow)
-	for eff_tag in EFFECT_TAGS:
-		var cb := CheckBox.new()
-		cb.text = String(eff_tag).trim_prefix("Soul.tags.")
-		cb.button_pressed = soul.tags.has(eff_tag)
-		cb.toggled.connect(func(on: bool) -> void:
-			if on and not soul.tags.has(eff_tag):
-				soul.tags.append(eff_tag)
-			elif not on:
-				soul.tags.erase(eff_tag)
-			on_changed.call()
-		)
-		tags_flow.add_child(cb)
+	_build_tag_editor(
+		container,
+		"语义类型（Soul.types.*）",
+		"Soul.types.",
+		CARDS_UI.SOUL_TYPES,
+		soul.types,
+		func(next: Array[StringName]) -> void: soul.types = next,
+		PackedStringArray(),
+		on_changed
+	)
+	_build_tag_editor(
+		container,
+		"效果标签（Soul.tags.*）",
+		"Soul.tags.",
+		EFFECT_TAGS,
+		soul.tags,
+		func(next: Array[StringName]) -> void: soul.tags = next,
+		PackedStringArray(["Soul.tags.Small", "Soul.tags.Medium", "Soul.tags.Large"]),
+		on_changed
+	)
 
 	_build_attribute_table(container, entry, soul, on_changed)
 
@@ -174,6 +169,9 @@ static func _build_attribute_table(
 
 		var rm := Button.new()
 		rm.text = "删"
+		rm.add_theme_color_override("font_color", Color(0.95, 0.36, 0.36, 1.0))
+		rm.add_theme_color_override("font_hover_color", Color(1.0, 0.55, 0.55, 1.0))
+		rm.add_theme_color_override("font_pressed_color", Color(0.82, 0.24, 0.24, 1.0))
 		rm.pressed.connect(func() -> void:
 			soul.base_attributes.erase(raw_k)
 			populate_basic_tab(container, entry, on_changed)
@@ -198,11 +196,14 @@ static func populate_steps_tab(container: VBoxContainer, entry: Dictionary, on_c
 	var soul := entry.get("soul") as SoulData
 	if soul == null:
 		return
+	IO_SCRIPT.ensure_writable_soul(soul)
 	CARDS_UI.build_ability_list_editor(
 		container,
 		soul.abilities,
 		func() -> void: populate_steps_tab(container, entry, on_changed),
-		on_changed
+		on_changed,
+		"",
+		func(next: Array[SoulAbility]) -> void: soul.abilities = next
 	)
 
 
@@ -211,12 +212,15 @@ static func populate_triggers_tab(container: VBoxContainer, entry: Dictionary, o
 	var soul := entry.get("soul") as SoulData
 	if soul == null:
 		return
+	IO_SCRIPT.ensure_writable_soul(soul)
 	CARDS_UI.build_aura_list_editor(
 		container,
 		soul.auras,
 		func() -> void: populate_triggers_tab(container, entry, on_changed),
 		on_changed,
-		false
+		false,
+		"",
+		func(next: Array[SoulAura]) -> void: soul.auras = next
 	)
 
 
@@ -225,11 +229,19 @@ static func populate_emotions_tab(container: VBoxContainer, entry: Dictionary, o
 	var soul := entry.get("soul") as SoulData
 	if soul == null:
 		return
-	_add_section_title(container, "情绪区间（emotion_ranges）")
+	IO_SCRIPT.ensure_writable_soul(soul)
+	var emo_card := CARDS_UI.make_card(Color(0.75, 0.58, 0.96, 1.0))
+	container.add_child(emo_card)
+	var emo_box := VBoxContainer.new()
+	emo_box.add_theme_constant_override("separation", 10)
+	emo_card.add_child(emo_box)
+	var emo_head := HBoxContainer.new()
+	emo_box.add_child(emo_head)
+	emo_head.add_child(CARDS_UI.make_badge("情绪区间（emotion_ranges）", Color(0.75, 0.58, 0.96, 1.0)))
 
 	var add_row := HBoxContainer.new()
 	add_row.add_theme_constant_override("separation", 8)
-	container.add_child(add_row)
+	emo_box.add_child(add_row)
 	var picker := OptionButton.new()
 	for i in range(SoulEmotion.IDS.size()):
 		var eid := SoulEmotion.IDS[i]
@@ -254,7 +266,7 @@ static func populate_emotions_tab(container: VBoxContainer, entry: Dictionary, o
 		var span := val as Vector2
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		container.add_child(row)
+		emo_box.add_child(row)
 		var lbl := Label.new()
 		lbl.text = "%s (%s)" % [SoulEmotion.display_name(eid), String(eid)]
 		lbl.custom_minimum_size = Vector2(150, 0)
@@ -265,6 +277,7 @@ static func populate_emotions_tab(container: VBoxContainer, entry: Dictionary, o
 		min_spin.max_value = 9999.0
 		min_spin.step = 0.1
 		min_spin.prefix = "0%:"
+		min_spin.custom_minimum_size = Vector2(138, 0)
 		min_spin.value = span.x
 		min_spin.value_changed.connect(func(v: float) -> void:
 			var cur := soul.emotion_ranges[raw_key] as Vector2
@@ -278,6 +291,7 @@ static func populate_emotions_tab(container: VBoxContainer, entry: Dictionary, o
 		max_spin.max_value = 9999.0
 		max_spin.step = 0.1
 		max_spin.prefix = "100%:"
+		max_spin.custom_minimum_size = Vector2(146, 0)
 		max_spin.value = span.y
 		max_spin.value_changed.connect(func(v: float) -> void:
 			var cur := soul.emotion_ranges[raw_key] as Vector2
@@ -288,6 +302,9 @@ static func populate_emotions_tab(container: VBoxContainer, entry: Dictionary, o
 
 		var rm := Button.new()
 		rm.text = "删"
+		rm.add_theme_color_override("font_color", Color(0.95, 0.36, 0.36, 1.0))
+		rm.add_theme_color_override("font_hover_color", Color(1.0, 0.55, 0.55, 1.0))
+		rm.add_theme_color_override("font_pressed_color", Color(0.82, 0.24, 0.24, 1.0))
 		rm.pressed.connect(func() -> void:
 			soul.emotion_ranges.erase(raw_key)
 			populate_emotions_tab(container, entry, on_changed)
@@ -301,14 +318,23 @@ static func populate_tooltip_tab(container: VBoxContainer, entry: Dictionary, on
 	var soul := entry.get("soul") as SoulData
 	if soul == null:
 		return
-	_add_section_title(container, "Tooltip 文案块（多段用单独一行 --- 分隔）")
+	IO_SCRIPT.ensure_writable_soul(soul)
+	var tip_card := CARDS_UI.make_card(Color(0.42, 0.85, 0.65, 1.0))
+	container.add_child(tip_card)
+	var tip_box := VBoxContainer.new()
+	tip_box.add_theme_constant_override("separation", 8)
+	tip_card.add_child(tip_box)
+	var tip_head := HBoxContainer.new()
+	tip_box.add_child(tip_head)
+	tip_head.add_child(CARDS_UI.make_badge("Tooltip 文案块（多段用单独一行 --- 分隔）", Color(0.42, 0.85, 0.65, 1.0)))
 	var hint := Label.new()
 	hint.text = "可用占位符：{cooldown} {damage} {damage_per_soul} {cast_times} {effect_duration} {shield} {heal} {poison} {burn} {regen}"
+	hint.modulate = Color(0.72, 0.78, 0.86)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	container.add_child(hint)
+	tip_box.add_child(hint)
 
 	var edit := TextEdit.new()
-	edit.custom_minimum_size = Vector2(0, 180)
+	edit.custom_minimum_size = Vector2(0, 220)
 	edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	edit.text = "\n---\n".join(soul.tooltip_blocks)
 	edit.text_changed.connect(func() -> void:
@@ -319,7 +345,7 @@ static func populate_tooltip_tab(container: VBoxContainer, entry: Dictionary, on
 		soul.tooltip_blocks = next
 		on_changed.call()
 	)
-	container.add_child(edit)
+	tip_box.add_child(edit)
 
 
 static func _clear(node: Node) -> void:
@@ -339,3 +365,166 @@ static func _add_label(parent: Control, text: String) -> void:
 	var lbl := Label.new()
 	lbl.text = text
 	parent.add_child(lbl)
+
+
+static func _make_tag_pill_style(active: bool, accent: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(accent.r, accent.g, accent.b, 0.22) if active else Color(0.14, 0.16, 0.20, 0.90)
+	sb.border_color = Color(accent.r, accent.g, accent.b, 0.85) if active else Color(0.30, 0.34, 0.42, 0.80)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(5)
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 6.0
+	sb.content_margin_top = 3.0
+	sb.content_margin_bottom = 3.0
+	return sb
+
+
+static func _build_tag_editor(
+	container: VBoxContainer,
+	title: String,
+	prefix: String,
+	preset_tags: Array[StringName],
+	initial_arr: Array[StringName],
+	apply_arr: Callable,
+	skip_tags: PackedStringArray,
+	on_changed: Callable
+) -> void:
+	var is_types := prefix == "Soul.types."
+	var accent := Color(0.45, 0.78, 0.98, 1.0) if is_types else Color(0.95, 0.68, 0.36, 1.0)
+	var card := CARDS_UI.make_card(accent)
+	container.add_child(card)
+
+	var card_box := VBoxContainer.new()
+	card_box.add_theme_constant_override("separation", 8)
+	card.add_child(card_box)
+
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	card_box.add_child(header)
+	header.add_child(CARDS_UI.make_badge(title, accent))
+
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 6)
+	card_box.add_child(flow)
+
+	var init_copy: Array[StringName] = []
+	for item in initial_arr:
+		if not init_copy.has(item):
+			init_copy.append(item)
+	var state := {"arr": init_copy}
+
+	var listed: Dictionary = {}
+	var add_cb := func(tag_id: StringName, removable: bool = true) -> void:
+		if listed.has(tag_id):
+			return
+		var pill := PanelContainer.new()
+		var checked := (state["arr"] as Array[StringName]).has(tag_id)
+		pill.add_theme_stylebox_override("panel", _make_tag_pill_style(checked, accent))
+
+		var item_box := HBoxContainer.new()
+		item_box.add_theme_constant_override("separation", 4)
+		pill.add_child(item_box)
+
+		var cb := CheckBox.new()
+		cb.text = String(tag_id).trim_prefix(prefix)
+		cb.button_pressed = checked
+		cb.focus_mode = Control.FOCUS_NONE
+		cb.toggled.connect(func(on: bool) -> void:
+			var next: Array[StringName] = (state["arr"] as Array[StringName]).duplicate()
+			if on and not next.has(tag_id):
+				next.append(tag_id)
+			elif not on:
+				next.erase(tag_id)
+			state["arr"] = next
+			pill.add_theme_stylebox_override("panel", _make_tag_pill_style(on, accent))
+			apply_arr.call(next)
+			on_changed.call()
+		)
+		item_box.add_child(cb)
+		if removable:
+			var rm := Button.new()
+			rm.text = "×"
+			rm.flat = true
+			rm.focus_mode = Control.FOCUS_NONE
+			rm.custom_minimum_size = Vector2(20, 20)
+			rm.tooltip_text = "删除此项"
+			rm.add_theme_color_override("font_color", Color(0.95, 0.36, 0.36, 1.0))
+			rm.add_theme_color_override("font_hover_color", Color(1.0, 0.55, 0.55, 1.0))
+			rm.add_theme_color_override("font_pressed_color", Color(0.82, 0.24, 0.24, 1.0))
+			rm.pressed.connect(func() -> void:
+				var next: Array[StringName] = (state["arr"] as Array[StringName]).duplicate()
+				next.erase(tag_id)
+				state["arr"] = next
+				apply_arr.call(next)
+				listed.erase(tag_id)
+				flow.remove_child(pill)
+				pill.queue_free()
+				on_changed.call()
+			)
+			item_box.add_child(rm)
+		listed[tag_id] = {"cb": cb, "pill": pill}
+		flow.add_child(pill)
+
+	for preset_tag in preset_tags:
+		add_cb.call(preset_tag)
+	for existing_tag in (state["arr"] as Array[StringName]):
+		var s := String(existing_tag)
+		if skip_tags.has(s):
+			continue
+		add_cb.call(existing_tag, true)
+
+	var add_row := HBoxContainer.new()
+	add_row.add_theme_constant_override("separation", 6)
+	card_box.add_child(add_row)
+
+	var input := LineEdit.new()
+	input.placeholder_text = "输入英文 PascalCase（如 Beast）"
+	input.custom_minimum_size = Vector2(260, 0)
+	add_row.add_child(input)
+
+	var add_btn := Button.new()
+	add_btn.text = "+ 添加"
+	add_row.add_child(add_btn)
+
+	var err_lbl := Label.new()
+	err_lbl.visible = false
+	err_lbl.add_theme_color_override("font_color", Color(0.95, 0.45, 0.45, 1.0))
+	add_row.add_child(err_lbl)
+
+	var submit := func(_raw: String = "") -> void:
+		var raw := input.text.strip_edges()
+		if raw.is_empty():
+			return
+		var suffix := raw.trim_prefix(prefix)
+		if not ContentNaming.is_valid_tag(suffix):
+			err_lbl.text = "仅支持英文 PascalCase（例：Beast）"
+			err_lbl.visible = true
+			return
+		var full_tag := StringName(prefix + suffix)
+		if skip_tags.has(String(full_tag)):
+			err_lbl.text = "尺寸标签请在上方下拉框选择"
+			err_lbl.visible = true
+			return
+		err_lbl.visible = false
+		input.text = ""
+		var next: Array[StringName] = (state["arr"] as Array[StringName]).duplicate()
+		if not next.has(full_tag):
+			next.append(full_tag)
+		state["arr"] = next
+		apply_arr.call(next)
+		if listed.has(full_tag):
+			var entry_ui: Dictionary = listed[full_tag]
+			var existing_cb := entry_ui.get("cb") as CheckBox
+			var existing_pill := entry_ui.get("pill") as PanelContainer
+			if existing_cb != null:
+				existing_cb.set_pressed_no_signal(true)
+			if existing_pill != null:
+				existing_pill.add_theme_stylebox_override("panel", _make_tag_pill_style(true, accent))
+		else:
+			add_cb.call(full_tag, true)
+		on_changed.call()
+
+	add_btn.pressed.connect(submit)
+	input.text_submitted.connect(submit)

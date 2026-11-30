@@ -53,6 +53,7 @@ static func scan_souls() -> Array[Dictionary]:
 			if ResourceLoader.exists(soul_path):
 				var res := ResourceLoader.load(soul_path) as SoulData
 				if res != null:
+					ensure_writable_soul(res)
 					var soul_id := "%s_soul" % folder
 					results.append({
 						"id": soul_id,
@@ -345,3 +346,50 @@ static func _remove_dir_recursive(abs_dir: String) -> Error:
 		if sub_err != OK:
 			return sub_err
 	return DirAccess.remove_absolute(abs_dir)
+
+
+static func ensure_writable_soul(soul: SoulData) -> void:
+	if soul == null:
+		return
+	soul.base_attributes = soul.base_attributes.duplicate()
+	soul.emotion_ranges = soul.emotion_ranges.duplicate()
+	soul.emotions = soul.emotions.duplicate()
+	soul.types = soul.types.duplicate()
+	soul.tags = soul.tags.duplicate()
+	soul.tooltip_blocks = soul.tooltip_blocks.duplicate()
+	soul.abilities = soul.abilities.duplicate()
+	soul.auras = soul.auras.duplicate()
+	for ab in soul.abilities:
+		if ab == null:
+			continue
+		ab.triggers = ab.triggers.duplicate()
+		ab.actions = ab.actions.duplicate()
+		ab.prereqs = ab.prereqs.duplicate()
+		_ensure_writable_filter(ab.trigger_filter)
+		for pr in ab.prereqs:
+			if pr != null:
+				_ensure_writable_filter(pr.filter)
+		for act in ab.actions:
+			if act != null:
+				_ensure_writable_filter(act.soul_filter)
+	for aura in soul.auras:
+		if aura == null:
+			continue
+		aura.prereqs = aura.prereqs.duplicate()
+		for pr in aura.prereqs:
+			if pr != null:
+				_ensure_writable_filter(pr.filter)
+		_ensure_writable_filter(aura.target_filter)
+		_ensure_writable_filter(aura.count_filter)
+
+
+static func _ensure_writable_filter(flt: SoulFilter) -> void:
+	if flt == null:
+		return
+	flt.required_types = flt.required_types.duplicate()
+	flt.any_types = flt.any_types.duplicate()
+	flt.required_tags = flt.required_tags.duplicate()
+	flt.excluded_tags = flt.excluded_tags.duplicate()
+	flt.children = flt.children.duplicate()
+	for child in flt.children:
+		_ensure_writable_filter(child)

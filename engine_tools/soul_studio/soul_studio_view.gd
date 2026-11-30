@@ -4,6 +4,7 @@ extends Control
 const IO_SCRIPT = preload("res://engine_tools/soul_studio/soul_studio_io.gd")
 const METRICS_SCRIPT = preload("res://engine_tools/soul_studio/soul_studio_metrics.gd")
 const TABS_SCRIPT = preload("res://engine_tools/soul_studio/soul_studio_tabs.gd")
+const RADAR_SCRIPT = preload("res://engine_tools/soul_studio/soul_range_radar.gd")
 
 var _entries: Array[Dictionary] = []
 var _selected_folder: String = ""
@@ -23,6 +24,7 @@ var _preview_icon: TextureRect
 var _preview_rich: RichTextLabel
 var _emotion_label: Label
 var _metrics_label: Label
+var _range_radar: Control
 var _validation_label: Label
 var _status_label: Label
 var _create_dialog: ConfirmationDialog
@@ -83,9 +85,16 @@ func _build_left_sidebar(parent: Control) -> void:
 	panel.custom_minimum_size = Vector2(250, 0)
 	parent.add_child(panel)
 
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 8)
+	pad.add_theme_constant_override("margin_right", 8)
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	panel.add_child(pad)
+
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	panel.add_child(v)
+	v.add_theme_constant_override("separation", 8)
+	pad.add_child(v)
 
 	var head := HBoxContainer.new()
 	v.add_child(head)
@@ -114,6 +123,8 @@ func _build_left_sidebar(parent: Control) -> void:
 	var filter_row := HBoxContainer.new()
 	filter_row.add_theme_constant_override("separation", 4)
 	v.add_child(filter_row)
+	var filter_group := ButtonGroup.new()
+	filter_group.allow_unpress = false
 	for item in [
 		{"label": "全部", "tag": &""},
 		{"label": "Small", "tag": &"Soul.tags.Small"},
@@ -122,8 +133,12 @@ func _build_left_sidebar(parent: Control) -> void:
 	]:
 		var btn := Button.new()
 		btn.text = String(item["label"])
+		btn.toggle_mode = true
+		btn.button_group = filter_group
+		btn.focus_mode = Control.FOCUS_NONE
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var tag: StringName = item["tag"]
+		btn.button_pressed = tag == _size_filter
 		btn.pressed.connect(func() -> void:
 			_size_filter = tag
 			_rebuild_list()
@@ -145,7 +160,7 @@ func _build_center_tabs(parent: Control) -> void:
 	var tabs := TabContainer.new()
 	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tabs.custom_minimum_size = Vector2(460, 0)
+	tabs.custom_minimum_size = Vector2(560, 0)
 	parent.add_child(tabs)
 
 	_basic_box = _make_scroll_tab(tabs, "基础与属性")
@@ -178,12 +193,19 @@ func _make_scroll_tab(tabs: TabContainer, tab_name: String) -> VBoxContainer:
 
 func _build_right_preview(parent: Control) -> void:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(410, 0)
+	panel.custom_minimum_size = Vector2(390, 0)
 	parent.add_child(panel)
+
+	var pad := MarginContainer.new()
+	pad.add_theme_constant_override("margin_left", 10)
+	pad.add_theme_constant_override("margin_right", 10)
+	pad.add_theme_constant_override("margin_top", 8)
+	pad.add_theme_constant_override("margin_bottom", 8)
+	panel.add_child(pad)
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
-	panel.add_child(v)
+	pad.add_child(v)
 
 	var head := Label.new()
 	head.text = "实时预览"
@@ -246,6 +268,9 @@ func _build_right_preview(parent: Control) -> void:
 	_metrics_label = Label.new()
 	_metrics_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_metrics_label)
+
+	_range_radar = RADAR_SCRIPT.new()
+	v.add_child(_range_radar)
 
 	_validation_label = Label.new()
 	_validation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -351,11 +376,13 @@ func _rebuild_list() -> void:
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		btn.toggle_mode = true
 		btn.button_pressed = folder == _selected_folder
+		btn.focus_mode = Control.FOCUS_NONE
 		var reg_mark := "" if bool(entry["registered"]) else " [未登记]"
 		btn.text = "%s  [%s]%s" % [soul.item_name, SoulText.size_name(size_tag), reg_mark]
 		btn.icon = soul.icon
 		btn.expand_icon = true
 		btn.custom_minimum_size = Vector2(0, 36)
+		_apply_list_button_style(btn)
 		btn.pressed.connect(func() -> void:
 			_selected_folder = folder
 			_rebuild_list()
@@ -406,6 +433,9 @@ func _refresh_preview() -> void:
 			float(vals["max_range"]),
 		]
 	)
+
+	if _range_radar != null:
+		_range_radar.call("set_range_value", float(vals["max_range"]))
 
 	var errs: Array[String] = IO_SCRIPT.validate_soul(entry)
 	if errs.is_empty():
@@ -512,3 +542,31 @@ func _on_delete_confirmed() -> void:
 	_reload_souls()
 	_notify_editor_fs()
 	_status_label.text = "已删除魂灵「%s」并同步 mod.json（剩余 %d 颗）" % [soul_name, int(res.get("count", 0))]
+
+
+func _apply_list_button_style(btn: Button) -> void:
+	for color_key in ["icon_normal_color", "icon_pressed_color", "icon_hover_color", "icon_hover_pressed_color", "icon_focus_color"]:
+		btn.add_theme_color_override(color_key, Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+	btn.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
+
+	var normal_sb := StyleBoxFlat.new()
+	normal_sb.bg_color = Color(0.18, 0.20, 0.23, 0.90)
+	normal_sb.set_corner_radius_all(4)
+	normal_sb.set_content_margin_all(6)
+	btn.add_theme_stylebox_override("normal", normal_sb)
+
+	var hover_sb := StyleBoxFlat.new()
+	hover_sb.bg_color = Color(0.24, 0.27, 0.32, 0.95)
+	hover_sb.set_corner_radius_all(4)
+	hover_sb.set_content_margin_all(6)
+	btn.add_theme_stylebox_override("hover", hover_sb)
+
+	var pressed_sb := StyleBoxFlat.new()
+	pressed_sb.bg_color = Color(0.18, 0.34, 0.54, 1.0)
+	pressed_sb.border_color = Color(0.42, 0.74, 1.0, 1.0)
+	pressed_sb.set_border_width_all(1)
+	pressed_sb.set_corner_radius_all(4)
+	pressed_sb.set_content_margin_all(6)
+	btn.add_theme_stylebox_override("pressed", pressed_sb)
+	btn.add_theme_stylebox_override("hover_pressed", pressed_sb)

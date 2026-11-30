@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PlayerProfile" format=3 uid="uid://b27yja4v8itk3"]
+
+[ext_resource type="Script" uid="uid://sabo57a547ng" path="res://game/content/player/player_profile.gd" id="1_profile"]
+[ext_resource type="ArrayMesh" path="res://game/content/player/love_chan.res" id="2_mesh"]
+
+[resource]
+script = ExtResource("1_profile")
+display_name = "Love-chan"
+max_health = 100000000.0
+mesh_3d = ExtResource("2_mesh")
+visual_scale = 1.3

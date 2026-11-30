@@ -9,3 +9,5 @@ class_name PlayerProfile extends Resource
 @export var mesh_3d: Mesh
 ## 角色 3D 渲染缩放倍率
 @export_range(0.2, 4.0, 0.01) var visual_scale: float = 1.22
+## 是否启用手持小煤灯动态点光源与火焰
+@export var has_coal_lamp_light: bool = false

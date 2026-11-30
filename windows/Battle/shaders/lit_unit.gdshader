@@ -7,7 +7,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 // INSTANCE_CUSTOM = vec4(phase, swing, flash, mv)
 
 uniform sampler2DArray u_tex_a : filter_linear_mipmap, repeat_enable;
-uniform sampler2D u_albedo_tex : source_color, filter_nearest, repeat_disable;
+uniform sampler2D u_albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform bool u_use_albedo_tex = false;
 uniform vec3 u_anim_move = vec3(1.0, 1.0, 1.0);
 uniform vec3 u_anim_atk = vec3(0.40, 0.65, 1.0);
@@ -129,6 +129,19 @@ void vertex() {
 		}
 		float breath = sin(phase) * 0.025 * idle_w;
 		v.y += bob + (pid >= 2.5 ? breath : 0.0);
+	} else if (pid > 6.5 && pid < 7.5) {
+		// Humanoid ahoge springy sway anchored at crown root pivot
+		vec3 ap = v - piv;
+		float tip_w = clamp((v.y - piv.y) / 0.16, 0.0, 1.0);
+		float sway_x = (sin(phase * 1.35) * 0.28 + sin(phase * 2.7 + 0.8) * 0.09) * tip_w;
+		float sway_z = cos(phase * 1.15) * 0.07 * tip_w;
+		ap = rot_z(ap, sway_z);
+		ap = rot_x(ap, sway_x);
+		n = rot_z(n, sway_z);
+		n = rot_x(n, sway_x);
+		float bob = abs(sin(phase)) * 0.075 * mv;
+		float breath = sin(phase) * 0.025 * idle_w;
+		v = ap + piv + vec3(0.0, bob + breath, 0.0);
 	} else if (pid > 5.5 && pid < 6.5) {
 		// Wraith float & sway
 		float tw = phase * 0.65;
@@ -221,6 +234,10 @@ void fragment() {
 		ROUGHNESS = clamp(0.84 * (1.15 - 0.3 * tex_a.a), 0.1, 1.0);
 	}
 	METALLIC = 0.0;
+	float emissive_w = clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
+	if (emissive_w > 0.01) {
+		EMISSION += vcol_lin * emissive_w * 1.85;
+	}
 	if (v_flash > 0.01) {
 		EMISSION += u_flash_style.rgb * v_flash * u_flash_style.a;
 	}

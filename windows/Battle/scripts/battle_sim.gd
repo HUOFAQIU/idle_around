@@ -47,7 +47,7 @@ var _renderer := BattleUnitBatchRenderer.new()
 var _height_fn: Callable = Callable()
 var _player_batch_key: String = "player_default"
 var _player_visual_scale: float = 1.22
-const LAMP_LOCAL_OFFSET := Vector3(0.172, 0.590, 0.288)
+const LAMP_LOCAL_OFFSET := Vector3(0.377, 0.624, 0.281)
 
 var _player_mesh_top: float = 1.35
 
@@ -413,6 +413,9 @@ func get_player_hp_bar_height() -> float:
 
 
 func get_player_lamp_light_state() -> Dictionary:
+	var profile := GameFlow.get_player_profile()
+	if profile == null or not profile.has_coal_lamp_light:
+		return {"active": false, "pos": Vector3.ZERO}
 	if not _is_session_mode() or _session.battle == null:
 		return {"active": false, "pos": Vector3.ZERO}
 	var p := _session.battle.player

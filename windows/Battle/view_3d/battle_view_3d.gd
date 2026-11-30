@@ -10,10 +10,12 @@ const MAX_PIX := 690000.0
 const MISSING_LAYER_FILL := Color(0.5, 0.5, 0.5, 1.0)
 const LAMP_LIGHT_COLOR := Color(1.0, 0.72, 0.30, 1.0)
 const LAMP_HALO_COLOR := Vector3(1.0, 0.68, 0.24)
-const LAMP_SCATTER_COLOR := Vector3(1.55, 0.92, 0.34)
-const LAMP_LIGHT_BASE_ENERGY: float = 3.2
-const LAMP_LIGHT_RANGE: float = 8.5
-const LAMP_HALO_SIZE: float = 1.65
+const LAMP_SCATTER_COLOR := Vector3(1.6, 0.90, 0.32)
+const LAMP_LIGHT_BASE_ENERGY: float = 2.2
+const LAMP_LIGHT_RANGE: float = 7.5
+const LAMP_HALO_SIZE: float = 1.45
+const LAMP_FLAME_SIZE := Vector2(0.58, 0.76)
+const LAMP_FLAME_COLOR := Vector3(1.0, 0.62, 0.24)
 
 @export_group("Weather Presets")
 ## 可循环切换的天气预设列表（拖入 WeatherPreset .tres 资源即可扩展）
@@ -71,6 +73,8 @@ var _initialized: bool = false
 var _lamp_light: OmniLight3D
 var _lamp_halo: MeshInstance3D
 var _lamp_halo_mat: ShaderMaterial
+var _lamp_flame: MeshInstance3D
+var _lamp_flame_mat: ShaderMaterial
 var _lamp_active: bool = false
 var _lamp_world_pos: Vector3 = Vector3.ZERO
 var _lamp_time: float = 0.0
@@ -367,7 +371,7 @@ func _init_player_lamp_light() -> void:
 	_lamp_halo_mat.shader = flame_sh
 	_lamp_halo_mat.set_shader_parameter("u_is_halo", 1.0)
 	_lamp_halo_mat.set_shader_parameter("u_col", LAMP_HALO_COLOR)
-	_lamp_halo_mat.set_shader_parameter("u_intensity", 0.68)
+	_lamp_halo_mat.set_shader_parameter("u_intensity", 0.55)
 	_lamp_halo = MeshInstance3D.new()
 	_lamp_halo.name = "PlayerCoalLampHalo"
 	_lamp_halo.mesh = qm
@@ -375,6 +379,22 @@ func _init_player_lamp_light() -> void:
 	_lamp_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_lamp_halo.visible = false
 	world.add_child(_lamp_halo)
+
+	var fm := QuadMesh.new()
+	fm.size = LAMP_FLAME_SIZE
+	_lamp_flame_mat = ShaderMaterial.new()
+	_lamp_flame_mat.shader = flame_sh
+	_lamp_flame_mat.set_shader_parameter("u_is_halo", 0.0)
+	_lamp_flame_mat.set_shader_parameter("u_seed", 1.7)
+	_lamp_flame_mat.set_shader_parameter("u_col", LAMP_FLAME_COLOR)
+	_lamp_flame_mat.set_shader_parameter("u_intensity", 0.92)
+	_lamp_flame = MeshInstance3D.new()
+	_lamp_flame.name = "PlayerCoalLampFlame"
+	_lamp_flame.mesh = fm
+	_lamp_flame.material_override = _lamp_flame_mat
+	_lamp_flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lamp_flame.visible = false
+	world.add_child(_lamp_flame)
 
 
 func _update_player_lamp_light(rdt: float, paused: bool) -> void:
@@ -386,12 +406,19 @@ func _update_player_lamp_light(rdt: float, paused: bool) -> void:
 		if _lamp_active:
 			_lamp_light.position = _lamp_world_pos
 			_lamp_light.light_energy = LAMP_LIGHT_BASE_ENERGY * flick
+	var toward_cam := Vector3(sin(CAM_YAW) * cos(CAM_ELEV), sin(CAM_ELEV), cos(CAM_YAW) * cos(CAM_ELEV))
 	if _lamp_halo != null:
 		_lamp_halo.visible = _lamp_active
 		if _lamp_active:
-			_lamp_halo.position = _lamp_world_pos
+			_lamp_halo.position = _lamp_world_pos + toward_cam * 0.38
 			if _lamp_halo_mat != null:
-				_lamp_halo_mat.set_shader_parameter("u_intensity", 0.68 * flick)
+				_lamp_halo_mat.set_shader_parameter("u_intensity", 0.55 * flick)
+	if _lamp_flame != null:
+		_lamp_flame.visible = _lamp_active
+		if _lamp_active:
+			_lamp_flame.position = _lamp_world_pos + Vector3(0.0, 0.06, 0.0) + toward_cam * 0.36
+			if _lamp_flame_mat != null:
+				_lamp_flame_mat.set_shader_parameter("u_intensity", 0.92 * flick)
 	var cnt := 1 if _lamp_active else 0
 	if _lamp_active:
 		_lamp_pos_arr[0] = _lamp_world_pos

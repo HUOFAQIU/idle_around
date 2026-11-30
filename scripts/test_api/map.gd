@@ -6,6 +6,11 @@ static func get_map_ids() -> Array[StringName]:
 	return MapCatalog.get_map_ids()
 
 
+static func unlock_all_stones() -> Array[StringName]:
+	MapBoard.unlock_all_stones()
+	return MapBoard.get_unlocked_stone_ids()
+
+
 static func validate_maps() -> Array[String]:
 	return MapCatalog.collect_problems()
 

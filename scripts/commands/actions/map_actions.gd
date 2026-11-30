@@ -31,6 +31,10 @@ static func state(_args: PackedStringArray) -> Dictionary:
 	return CommandResult.ok(MAP.get_map_board_state())
 
 
+static func unlock_stones(_args: PackedStringArray) -> Dictionary:
+	return CommandResult.ok(MAP.unlock_all_stones())
+
+
 static func start(args: PackedStringArray) -> Dictionary:
 	var check: Dictionary = ARGS.require(args, 1, USAGE_START)
 	if not check.ok:

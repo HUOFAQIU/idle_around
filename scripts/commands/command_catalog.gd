@@ -150,6 +150,11 @@ static func _build_entries() -> Dictionary:
 			"handler": Callable(MAP, "start"),
 			"complete": [Callable(COMPLETERS, "map_slots")],
 		},
+		"map.unlock_stones": {
+			"usage": "map.unlock_stones",
+			"summary": "解锁全部地图修饰石",
+			"handler": Callable(MAP, "unlock_stones"),
+		},
 		"save.new": {
 			"usage": "save.new [character_id]",
 			"summary": "新游戏并占第一个空槽；默认小煤灯",

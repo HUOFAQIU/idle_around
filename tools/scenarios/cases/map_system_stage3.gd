@@ -11,6 +11,10 @@ func needs_main_scene() -> bool:
 
 func run(ctx: ScenarioContext) -> void:
 	MapBoard.clear()
+	var cmd_res := CommandRegistry.run("map.unlock_stones")
+	ctx.check(bool(cmd_res.get("ok", false)), "终端命令 map.unlock_stones 应执行成功")
+	ctx.equal(MapBoard.get_unlocked_stone_ids().size(), 3, "map.unlock_stones 应解锁全部 3 颗修饰石")
+	MapBoard.clear()
 
 	var all_stones := MapStoneCatalog.get_all()
 	ctx.equal(all_stones.size(), 3, "核心修饰石目录应包含 3 颗修饰石")

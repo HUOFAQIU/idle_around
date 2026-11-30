@@ -271,6 +271,10 @@ static func get_map_ids() -> Array[StringName]:
 	return MAP.get_map_ids()
 
 
+static func unlock_all_map_stones() -> Array[StringName]:
+	return MAP.unlock_all_stones()
+
+
 static func validate_maps() -> Array[String]:
 	return MAP.validate_maps()
 

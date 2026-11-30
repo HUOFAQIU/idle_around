@@ -28,6 +28,24 @@ class_name MapData
 ## 首领条目：击杀全部小怪后刷出，击败首领通关
 @export var boss_entry: MapSpawnPoolEntry
 
+@export_group("阶位掉落表")
+## 小怪共享掉落表（留空则只走怪物自身掉落）
+@export var mob_loot: LootTable
+## 精英共享掉落表
+@export var elite_loot: LootTable
+## 首领共享掉落表
+@export var boss_loot: LootTable
+
+
+func loot_table_for_tier(tier: MonsterData.Tier) -> LootTable:
+	match tier:
+		MonsterData.Tier.BOSS:
+			return boss_loot
+		MonsterData.Tier.ELITE:
+			return elite_loot
+		_:
+			return mob_loot
+
 
 func collect_problems() -> Array[String]:
 	var problems: Array[String] = []
@@ -59,4 +77,10 @@ func collect_problems() -> Array[String]:
 		entry.collect_problems(problems, level_range, "%s 精英池" % content_id)
 	if boss_entry != null:
 		boss_entry.collect_problems(problems, level_range, "%s 首领" % content_id)
+	if mob_loot != null:
+		mob_loot.collect_problems(problems, "%s 小怪掉落" % content_id)
+	if elite_loot != null:
+		elite_loot.collect_problems(problems, "%s 精英掉落" % content_id)
+	if boss_loot != null:
+		boss_loot.collect_problems(problems, "%s 首领掉落" % content_id)
 	return problems

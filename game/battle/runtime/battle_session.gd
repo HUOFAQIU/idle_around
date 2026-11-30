@@ -58,11 +58,13 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 	battle.recycle_enemy = _recycle_enemy
 	battle.loot_sink = loot_sink
 	battle.setup()
+	battle.map_data = _map_item.map_data if _map_item != null else null
 	battle.loot_rarity = (
-		_map_item.map_data.rarity
-		if _map_item != null and _map_item.map_data != null
+		battle.map_data.rarity
+		if battle.map_data != null
 		else SoulEmotion.DEFAULT_RARITY
 	)
+	battle.loot_context = LootContext.from_rarity(battle.loot_rarity)
 	battle.clock.manual = _manual_time
 	if attach_observers.is_valid():
 		attach_observers.call(battle)

@@ -9,6 +9,9 @@ const FX_POISON := Color(0.55, 2.1, 0.45, 0.95)
 const FX_FREEZE := Color(0.55, 1.85, 2.5, 0.95)
 const FX_SHIELD := Color(0.65, 2.0, 2.4, 0.90)
 const FX_HEAL := Color(0.45, 2.2, 0.85, 0.90)
+const LOOT_SOUL := Color(0.55, 2.15, 1.95, 0.92)
+const LOOT_GOLD := Color(2.55, 1.85, 0.45, 0.95)
+const LOOT_BOSS := Color(2.20, 0.95, 2.60, 0.96)
 
 const CLAW_SLASH_TAG := "Cue.Combat.ClawSlash"
 const MAX_PLAYER_HIT_FX_PER_FRAME: int = 2
@@ -16,6 +19,7 @@ const MAX_ENEMY_HIT_FX_PER_FRAME: int = 8
 const MAX_STATUS_FX_PER_FRAME: int = 10
 const MAX_KILL_FX_PER_FRAME: int = 8
 const MAX_KILL_SFX_PER_FRAME: int = 3
+const MAX_LOOT_FX_PER_FRAME: int = 6
 
 const CUE_STYLES := {
 	"Cue.Status.Burn": {"color": FX_BURN, "radius": 1.15, "dur": 0.36, "rise": 0.35, "sparks": 4},
@@ -39,6 +43,7 @@ var _enemy_hit_fx_count: int = 0
 var _status_fx_count: int = 0
 var _kill_fx_count: int = 0
 var _kill_sfx_count: int = 0
+var _loot_fx_count: int = 0
 
 
 func _init(
@@ -77,6 +82,8 @@ func _on_event(event: BattleEvent) -> void:
 		return
 	if event.category == BattleEvent.CATEGORY_CUE and event.type == "hit_cue":
 		_on_hit_cue(event)
+	elif event.category == BattleEvent.CATEGORY_BATTLE and event.type == "drop":
+		_on_drop(event)
 	elif event.category == BattleEvent.CATEGORY_CAST and event.type == "release":
 		var actor := event.fields.get("actor_unit") as BattleUnit
 		if actor != null and is_instance_valid(actor) and actor.team != BattleUnit.Team.PLAYER:
@@ -129,6 +136,7 @@ func _reset_frame_fx_budget() -> void:
 		_status_fx_count = 0
 		_kill_fx_count = 0
 		_kill_sfx_count = 0
+		_loot_fx_count = 0
 
 
 func _on_effect_received(_source_asc: AbilitySystemComponent, spec: GameplayEffectSpec, unit: BattleUnit) -> void:
@@ -264,3 +272,37 @@ func _spawn_periodic_number(def: GameplayEffect, spec: GameplayEffectSpec, unit:
 	elif unit.team == BattleUnit.Team.PLAYER:
 		kind = BattleDamageNumbers.Kind.PLAYER_HURT
 	_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.25, 0.0), dmg, kind, unit.get_instance_id())
+
+
+func _on_drop(event: BattleEvent) -> void:
+	if not bool(event.fields.get("success", false)):
+		return
+	_reset_frame_fx_budget()
+	if _loot_fx_count >= MAX_LOOT_FX_PER_FRAME:
+		return
+	_loot_fx_count += 1
+	var pos2 := Vector2.ZERO
+	var raw_pos: Variant = event.fields.get("world_pos", null)
+	if raw_pos is Array and (raw_pos as Array).size() >= 2:
+		var arr := raw_pos as Array
+		pos2 = Vector2(float(arr[0]), float(arr[1]))
+	else:
+		var actor := event.fields.get("actor_unit") as BattleUnit
+		if actor != null and is_instance_valid(actor):
+			pos2 = actor.position
+	var pos3: Vector3 = _to_3d.call(pos2)
+	var target3: Vector3 = _to_3d.call(_battle.player.position) if _battle != null and _battle.player != null else Vector3.ZERO
+	var category := String(event.fields.get("category", ""))
+	var rarity := int(event.fields.get("rarity", 1))
+	var tier := int(event.fields.get("tier", 0))
+	var importance := 0
+	var col := LOOT_SOUL
+	if tier >= int(MonsterData.Tier.BOSS) or category == "VESSEL" or category == "MAP":
+		importance = 2
+		col = LOOT_BOSS
+	elif tier >= int(MonsterData.Tier.ELITE) or category == "STONE" or rarity >= 3:
+		importance = 1
+		col = LOOT_GOLD
+	_fx.spawn_loot_drop(pos3, target3, col, importance)
+	var vol := 0.62 if importance >= 2 else (0.48 if importance == 1 else 0.30)
+	_sfx.play("loot", vol)

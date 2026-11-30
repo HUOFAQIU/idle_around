@@ -1,19 +1,15 @@
 [gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://dra6gad8ttia0"]
 
-[ext_resource type="Texture2D" uid="uid://cjg4o5q8q45iw" path="res://assets/textures/tokens.png" id="2_icon"]
+[ext_resource type="Texture2D" path="res://base_mods/core/monsters/fu/fu_icon.png" id="2_icon"]
 [ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="3_data"]
 [ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="4_mqurn"]
 [ext_resource type="ArrayMesh" uid="uid://hen4d1171bmm" path="res://base_mods/core/monsters/fu/fu.res" id="5_mesh3d"]
 [ext_resource type="Resource" uid="uid://rhgbksvotsoy" path="res://base_mods/core/monsters/fu/fu_anim.tres" id="6_anim"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_fu"]
-atlas = ExtResource("2_icon")
-region = Rect2(96, 0, 48, 48)
-
 [resource]
 script = ExtResource("3_data")
 display_name = "蝮"
-icon = SubResource("AtlasTexture_fu")
+icon = ExtResource("2_icon")
 tier = 1
 health_per_level = 1000.0
 move_speed = 8.0

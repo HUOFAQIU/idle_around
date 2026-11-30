@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://game/content/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://game/content/items/loot_pool.gd" id="2_pool"]
+[ext_resource type="Script" path="res://game/content/items/loot_entry.gd" id="3_entry"]
+[ext_resource type="Resource" path="res://base_mods/core/items/quantity_stone/quantity_stone.tres" id="4_stone"]
+[ext_resource type="Resource" path="res://base_mods/core/souls/ka_fei/ka_fei_soul.tres" id="5_kafei"]
+[ext_resource type="Resource" path="res://base_mods/core/souls/jian_shen_fang/jian_shen_fang_soul.tres" id="6_jsf"]
+[ext_resource type="Resource" path="res://base_mods/core/vessels/mei_you_deng/mei_you_deng_vessel.tres" id="7_vessel"]
+
+[sub_resource type="Resource" id="Resource_e_stone"]
+script = ExtResource("3_entry")
+item = ExtResource("4_stone")
+weight = 2.0
+
+[sub_resource type="Resource" id="Resource_e_kafei"]
+script = ExtResource("3_entry")
+item = ExtResource("5_kafei")
+weight = 1.5
+rarity_bonus = 1
+
+[sub_resource type="Resource" id="Resource_e_jsf"]
+script = ExtResource("3_entry")
+item = ExtResource("6_jsf")
+weight = 1.5
+rarity_bonus = 1
+
+[sub_resource type="Resource" id="Resource_e_vessel"]
+script = ExtResource("3_entry")
+item = ExtResource("7_vessel")
+weight = 0.5
+
+[sub_resource type="Resource" id="Resource_pool_boss"]
+script = ExtResource("2_pool")
+mode = 1
+rolls = Vector2i(1, 2)
+nothing_weight = 0.0
+entries = Array[ExtResource("3_entry")]([SubResource("Resource_e_stone"), SubResource("Resource_e_kafei"), SubResource("Resource_e_jsf"), SubResource("Resource_e_vessel")])
+
+[resource]
+script = ExtResource("1_table")
+pools = Array[ExtResource("2_pool")]([SubResource("Resource_pool_boss")])

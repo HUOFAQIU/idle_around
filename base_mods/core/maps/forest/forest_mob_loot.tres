@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="LootTable" format=3]
+
+[ext_resource type="Script" path="res://game/content/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" path="res://game/content/items/loot_pool.gd" id="2_pool"]
+[ext_resource type="Script" path="res://game/content/items/loot_entry.gd" id="3_entry"]
+[ext_resource type="Resource" path="res://base_mods/core/items/quantity_stone/quantity_stone.tres" id="4_stone"]
+[ext_resource type="Resource" path="res://base_mods/core/souls/mian_bao/mian_bao_soul.tres" id="5_mianbao"]
+[ext_resource type="Resource" path="res://base_mods/core/souls/xiao_lu/xiao_lu_soul.tres" id="6_xiaolu"]
+[ext_resource type="Resource" path="res://base_mods/core/souls/wa/wa_soul.tres" id="7_wa"]
+
+[sub_resource type="Resource" id="Resource_e_stone"]
+script = ExtResource("3_entry")
+item = ExtResource("4_stone")
+chance = 0.015
+
+[sub_resource type="Resource" id="Resource_e_mianbao"]
+script = ExtResource("3_entry")
+item = ExtResource("5_mianbao")
+chance = 0.01
+
+[sub_resource type="Resource" id="Resource_e_xiaolu"]
+script = ExtResource("3_entry")
+item = ExtResource("6_xiaolu")
+chance = 0.01
+
+[sub_resource type="Resource" id="Resource_e_wa"]
+script = ExtResource("3_entry")
+item = ExtResource("7_wa")
+chance = 0.01
+
+[sub_resource type="Resource" id="Resource_pool_mob"]
+script = ExtResource("2_pool")
+mode = 0
+entries = Array[ExtResource("3_entry")]([SubResource("Resource_e_stone"), SubResource("Resource_e_mianbao"), SubResource("Resource_e_xiaolu"), SubResource("Resource_e_wa")])
+
+[resource]
+script = ExtResource("1_table")
+pools = Array[ExtResource("2_pool")]([SubResource("Resource_pool_mob")])

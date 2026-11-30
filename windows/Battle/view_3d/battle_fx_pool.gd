@@ -6,6 +6,8 @@ const MAX_SPARKS := 260
 const MAX_SLASHES := 32
 const MAX_RINGS := 48
 const MAX_PROJECTILES := 96
+const MAX_LOOT_BEAMS := 24
+const MAX_LOOT_ORBS := 32
 const SLASH_DURATION := 0.24
 const CLAW_SLASH_SHADER: Shader = preload("res://windows/Battle/shaders/claw_slash_3d.gdshader")
 const RING_SHADER: Shader = preload("res://windows/Battle/shaders/fx_ring_3d.gdshader")
@@ -28,6 +30,11 @@ var _rings: Array[Dictionary] = []
 
 var _proj_mm: MultiMesh
 var _proj_buf := PackedFloat32Array()
+
+var _beams_mm: MultiMesh
+var _beams_buf := PackedFloat32Array()
+var _beams: Array[Dictionary] = []
+var _orbs: Array[Dictionary] = []
 
 
 func init(owner: Node3D) -> void:
@@ -131,12 +138,38 @@ func init(owner: Node3D) -> void:
 	pmmi.extra_cull_margin = 16384.0
 	owner.add_child(pmmi)
 
+	var beam_box := BoxMesh.new()
+	beam_box.size = Vector3(0.16, 1.0, 0.16)
+	_beams_mm = MultiMesh.new()
+	_beams_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_beams_mm.use_colors = true
+	_beams_mm.mesh = beam_box
+	_beams_mm.instance_count = MAX_LOOT_BEAMS
+	_beams_mm.visible_instance_count = 0
+	_beams_buf.resize(MAX_LOOT_BEAMS * 16)
+	var bmmi := MultiMeshInstance3D.new()
+	bmmi.multimesh = _beams_mm
+	var bmat := StandardMaterial3D.new()
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	bmat.vertex_color_use_as_albedo = true
+	bmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	bmmi.material_override = bmat
+	bmmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bmmi.extra_cull_margin = 16384.0
+	owner.add_child(bmmi)
+
 
 func clear() -> void:
 	_debris.clear()
 	_sparks.clear()
 	_slashes.clear()
 	_rings.clear()
+	_beams.clear()
+	_orbs.clear()
+	if _beams_mm != null:
+		_beams_mm.visible_instance_count = 0
 	if _debris_mm != null:
 		_debris_mm.visible_instance_count = 0
 	if _sparks_mm != null:
@@ -262,6 +295,40 @@ func spawn_shatter(pos: Vector3, sc: float, col: Color, dir: Vector3) -> void:
 		})
 
 
+func spawn_loot_drop(pos: Vector3, target_pos: Vector3, col: Color, importance: int = 0) -> void:
+	var beam_h := 4.6 if importance >= 2 else (3.4 if importance == 1 else 2.2)
+	var beam_dur := 1.05 if importance >= 2 else (0.82 if importance == 1 else 0.60)
+	var beam_w := 1.45 if importance >= 2 else (1.15 if importance == 1 else 0.85)
+	if _beams.size() >= MAX_LOOT_BEAMS:
+		_beams.remove_at(0)
+	_beams.append({
+		"p": pos,
+		"h": beam_h,
+		"w": beam_w,
+		"col": col,
+		"t": 0.0,
+		"dur": beam_dur,
+	})
+	var ring_r := 1.75 if importance >= 2 else (1.30 if importance == 1 else 0.95)
+	spawn_ring(pos, col, ring_r, beam_dur * 0.55, 0.14, 0.08)
+	var orb_count := 2 if importance >= 2 else 1
+	for k in orb_count:
+		if _orbs.size() >= MAX_LOOT_ORBS:
+			_orbs.remove_at(0)
+		var spread := Vector3(randf_range(-0.45, 0.45), 0.35 + float(k) * 0.20, randf_range(-0.45, 0.45))
+		_orbs.append({
+			"start": pos + spread,
+			"peak": pos + spread + Vector3(0.0, 1.15 + float(importance) * 0.25, 0.0),
+			"target": target_pos + Vector3(0.0, 1.15, 0.0),
+			"col": col,
+			"sz": 2.35 if importance >= 2 else (1.90 if importance == 1 else 1.50),
+			"t": 0.0,
+			"dur": 0.62 + float(k) * 0.12,
+		})
+	if importance >= 1:
+		spawn_status_particles(pos + Vector3(0.0, 0.5, 0.0), 4 + importance * 2, col, 2.4)
+
+
 func step(dt: float, height_fn: Callable) -> void:
 	var dc := 0
 	for i in range(_debris.size() - 1, -1, -1):
@@ -315,9 +382,11 @@ func step(dt: float, height_fn: Callable) -> void:
 		var col: Color = sp["col"]
 		_sparks_buf[off + 12] = col.r; _sparks_buf[off + 13] = col.g; _sparks_buf[off + 14] = col.b; _sparks_buf[off + 15] = fade
 		sc += 1
+	sc = _step_loot_orbs(dt, sc)
 	_sparks_mm.visible_instance_count = sc
 	if sc > 0:
 		_sparks_mm.buffer = _sparks_buf
+	_step_loot_beams(dt)
 
 	var clc := 0
 	for i in range(_slashes.size() - 1, -1, -1):
@@ -359,3 +428,64 @@ func step(dt: float, height_fn: Callable) -> void:
 	_rings_mm.visible_instance_count = rc
 	if rc > 0:
 		_rings_mm.buffer = _rings_buf
+
+
+func _step_loot_orbs(dt: float, sc: int) -> int:
+	for i in range(_orbs.size() - 1, -1, -1):
+		var orb := _orbs[i]
+		orb["t"] = float(orb["t"]) + dt
+		var dur := float(orb["dur"])
+		if float(orb["t"]) >= dur:
+			_orbs.remove_at(i)
+			continue
+		if sc >= MAX_SPARKS:
+			continue
+		var u := clampf(float(orb["t"]) / dur, 0.0, 1.0)
+		var p0: Vector3 = orb["start"]
+		var p1: Vector3 = orb["peak"]
+		var p2: Vector3 = orb["target"]
+		var p: Vector3
+		if u < 0.35:
+			var a := 1.0 - pow(1.0 - (u / 0.35), 2.0)
+			p = p0.lerp(p1, a)
+		else:
+			var b := pow((u - 0.35) / 0.65, 2.2)
+			p = p1.lerp(p2, b)
+		var pulse := 1.0 - 0.45 * maxf(u - 0.72, 0.0) / 0.28
+		var s := float(orb["sz"]) * pulse
+		var off := sc * 16
+		_sparks_buf[off] = s; _sparks_buf[off + 1] = 0.0; _sparks_buf[off + 2] = 0.0; _sparks_buf[off + 3] = p.x
+		_sparks_buf[off + 4] = 0.0; _sparks_buf[off + 5] = s; _sparks_buf[off + 6] = 0.0; _sparks_buf[off + 7] = p.y
+		_sparks_buf[off + 8] = 0.0; _sparks_buf[off + 9] = 0.0; _sparks_buf[off + 10] = s; _sparks_buf[off + 11] = p.z
+		var col: Color = orb["col"]
+		_sparks_buf[off + 12] = col.r; _sparks_buf[off + 13] = col.g; _sparks_buf[off + 14] = col.b; _sparks_buf[off + 15] = pulse
+		sc += 1
+	return sc
+
+
+func _step_loot_beams(dt: float) -> void:
+	if _beams_mm == null:
+		return
+	var bc := 0
+	for i in range(_beams.size() - 1, -1, -1):
+		var bm := _beams[i]
+		bm["t"] = float(bm["t"]) + dt
+		var dur := float(bm["dur"])
+		if float(bm["t"]) >= dur:
+			_beams.remove_at(i)
+			continue
+		var u := clampf(float(bm["t"]) / dur, 0.0, 1.0)
+		var fade := clampf(u / 0.12, 0.0, 1.0) * (1.0 - u)
+		var h := float(bm["h"]) * (0.45 + 0.55 * clampf(u / 0.18, 0.0, 1.0))
+		var w := float(bm["w"]) * (0.35 + 0.65 * (1.0 - u))
+		var p: Vector3 = bm["p"]
+		var off := bc * 16
+		_beams_buf[off] = w; _beams_buf[off + 1] = 0.0; _beams_buf[off + 2] = 0.0; _beams_buf[off + 3] = p.x
+		_beams_buf[off + 4] = 0.0; _beams_buf[off + 5] = h; _beams_buf[off + 6] = 0.0; _beams_buf[off + 7] = p.y + h * 0.5
+		_beams_buf[off + 8] = 0.0; _beams_buf[off + 9] = 0.0; _beams_buf[off + 10] = w; _beams_buf[off + 11] = p.z
+		var col: Color = bm["col"]
+		_beams_buf[off + 12] = col.r * fade; _beams_buf[off + 13] = col.g * fade; _beams_buf[off + 14] = col.b * fade; _beams_buf[off + 15] = fade * 0.82
+		bc += 1
+	_beams_mm.visible_instance_count = bc
+	if bc > 0:
+		_beams_mm.buffer = _beams_buf

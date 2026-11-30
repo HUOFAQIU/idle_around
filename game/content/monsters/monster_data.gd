@@ -33,6 +33,8 @@ enum MovementStyle {
 @export var movement_style: MovementStyle = MovementStyle.CHASE
 ## 携带的魂灵与各自的掉落几率；战斗时按列表顺序生成虚拟魂灵栏
 @export var soul_entries: Array[MonsterSoulEntry] = []
+## 除魂灵栏之外的专属掉落表（如 Boss 专属掉落或材料）
+@export var extra_loot: LootTable
 @export_group("3D 表现")
 ## 3D 战斗网格模型（支持官方与第三方 Mod 自包含）
 @export var mesh_3d: Mesh

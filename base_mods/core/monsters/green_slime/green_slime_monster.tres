@@ -1,19 +1,15 @@
 [gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://buvr55weqsvgl"]
 
-[ext_resource type="Texture2D" uid="uid://cjg4o5q8q45iw" path="res://assets/textures/tokens.png" id="1_icon"]
+[ext_resource type="Texture2D" path="res://base_mods/core/monsters/green_slime/green_slime_icon.png" id="1_icon"]
 [ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
 [ext_resource type="ArrayMesh" uid="uid://b3mvppes4wbgb" path="res://base_mods/core/monsters/green_slime/green_slime.res" id="3_mesh3d"]
 [ext_resource type="Resource" uid="uid://bybbvl1ayybou" path="res://base_mods/core/monsters/green_slime/green_slime_anim.tres" id="4_anim"]
 [ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_i1mo0"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_green_slime"]
-atlas = ExtResource("1_icon")
-region = Rect2(64, 0, 32, 32)
-
 [resource]
 script = ExtResource("2_data")
 display_name = "绿史莱姆"
-icon = SubResource("AtlasTexture_green_slime")
+icon = ExtResource("1_icon")
 health_per_level = 50.0
 move_speed = 11.5
 body_radius = 4.5

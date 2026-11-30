@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PlayerProfile" load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://sabo57a547ng" path="res://game/content/player/player_profile.gd" id="1_profile"]
+[ext_resource type="ArrayMesh" path="res://game/content/player/little_nun.res" id="2_mesh"]
+
+[resource]
+script = ExtResource("1_profile")
+display_name = "小修女"
+max_health = 500.0
+mesh_3d = ExtResource("2_mesh")
+visual_scale = 1.68
+has_coal_lamp_flame = false
+has_coal_lamp_light = false

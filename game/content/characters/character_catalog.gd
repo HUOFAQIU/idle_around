@@ -3,10 +3,12 @@ extends RefCounted
 
 const SMALL_COAL_LAMP: CharacterDefinition = preload(
 		"res://game/content/characters/characters/small_coal_lamp.tres")
+const LITTLE_NUN: CharacterDefinition = preload(
+		"res://game/content/characters/characters/little_nun.tres")
 
 
 static func all() -> Array[CharacterDefinition]:
-	var result: Array[CharacterDefinition] = [SMALL_COAL_LAMP]
+	var result: Array[CharacterDefinition] = [SMALL_COAL_LAMP, LITTLE_NUN]
 	return result
 
 

@@ -67,3 +67,7 @@ static func vessel_equip(args: PackedStringArray) -> Dictionary:
 	if not INVENTORY.equip_vessel(StringName(args[0])):
 		return CommandResult.fail("装备失败：魂器不存在或魂器网格放不下")
 	return CommandResult.ok(true)
+
+
+static func collection_unlock(_args: PackedStringArray) -> Dictionary:
+	return CommandResult.ok(INVENTORY.unlock_all_collection())

@@ -10,13 +10,11 @@ const LOCKED_NAME: String = "？？？"
 @onready var hint_label: Label = $Root/VBox/HintLabel
 
 var _kind: int = ContentKind.Kind.MONSTER
-var _unlock_all_button: Button
 
 
 func _ready() -> void:
 	super()
 	title = "见闻"
-	_build_unlock_all_button()
 	monster_button.pressed.connect(_select_kind.bind(ContentKind.Kind.MONSTER))
 	soul_button.pressed.connect(_select_kind.bind(ContentKind.Kind.SOUL))
 	vessel_button.pressed.connect(_select_kind.bind(ContentKind.Kind.VESSEL))
@@ -44,21 +42,6 @@ func _update_hint() -> void:
 			hint_label.text = "魂灵：首次进入背包即解锁"
 		ContentKind.Kind.VESSEL:
 			hint_label.text = "魂器：首次进入任意容器即解锁"
-
-
-func _build_unlock_all_button() -> void:
-	_unlock_all_button = Button.new()
-	_unlock_all_button.name = "UnlockAllButton"
-	_unlock_all_button.text = "全解锁"
-	_unlock_all_button.tooltip_text = "永久解锁全部见闻并保存"
-	_unlock_all_button.custom_minimum_size = Vector2i(0, TITLE_BUTTON_SIZE.y)
-	_unlock_all_button.pressed.connect(_on_unlock_all_pressed)
-	add_title_bar_button(_unlock_all_button)
-
-
-func _on_unlock_all_pressed() -> void:
-	if CollectionDB.unlock_all():
-		_refresh()
 
 
 func _refresh() -> void:

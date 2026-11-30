@@ -150,6 +150,11 @@ static func _build_entries() -> Dictionary:
 			"handler": Callable(MAP, "start"),
 			"complete": [Callable(COMPLETERS, "map_slots")],
 		},
+		"collection.unlock": {
+			"usage": "collection.unlock",
+			"summary": "永久解锁全部见闻（怪物/魂灵/魂器）",
+			"handler": Callable(INVENTORY, "collection_unlock"),
+		},
 		"map.unlock_stones": {
 			"usage": "map.unlock_stones",
 			"summary": "解锁全部地图修饰石",

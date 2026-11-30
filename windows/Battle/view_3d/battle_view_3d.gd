@@ -75,7 +75,8 @@ var _lamp_halo: MeshInstance3D
 var _lamp_halo_mat: ShaderMaterial
 var _lamp_flame: MeshInstance3D
 var _lamp_flame_mat: ShaderMaterial
-var _lamp_active: bool = false
+var _lamp_flame_active: bool = false
+var _lamp_light_active: bool = false
 var _lamp_world_pos: Vector3 = Vector3.ZERO
 var _lamp_time: float = 0.0
 var _lamp_pos_arr := PackedVector3Array([Vector3.ZERO])
@@ -155,9 +156,10 @@ func set_camera_shake(offset: Vector2) -> void:
 	_shake_offset = offset
 
 
-func set_player_lamp_light(world_pos: Vector3, active: bool) -> void:
+func set_player_lamp_state(world_pos: Vector3, flame_active: bool, light_active: bool) -> void:
 	_lamp_world_pos = world_pos
-	_lamp_active = active
+	_lamp_flame_active = flame_active
+	_lamp_light_active = light_active
 
 
 func set_weather_preset(preset: WeatherPreset) -> void:
@@ -398,29 +400,32 @@ func _init_player_lamp_light() -> void:
 
 
 func _update_player_lamp_light(rdt: float, paused: bool) -> void:
-	if not paused:
+	if not paused and (_lamp_flame_active or _lamp_light_active):
 		_lamp_time += rdt
 	var flick := 1.0 + 0.08 * sin(_lamp_time * 7.3) + 0.05 * sin(_lamp_time * 13.7)
-	if _lamp_light != null:
-		_lamp_light.visible = _lamp_active
-		if _lamp_active:
-			_lamp_light.position = _lamp_world_pos
-			_lamp_light.light_energy = LAMP_LIGHT_BASE_ENERGY * flick
 	var toward_cam := Vector3(sin(CAM_YAW) * cos(CAM_ELEV), sin(CAM_ELEV), cos(CAM_YAW) * cos(CAM_ELEV))
-	if _lamp_halo != null:
-		_lamp_halo.visible = _lamp_active
-		if _lamp_active:
-			_lamp_halo.position = _lamp_world_pos + toward_cam * 0.38
-			if _lamp_halo_mat != null:
-				_lamp_halo_mat.set_shader_parameter("u_intensity", 0.55 * flick)
+
 	if _lamp_flame != null:
-		_lamp_flame.visible = _lamp_active
-		if _lamp_active:
+		_lamp_flame.visible = _lamp_flame_active
+		if _lamp_flame_active:
 			_lamp_flame.position = _lamp_world_pos + Vector3(0.0, 0.06, 0.0) + toward_cam * 0.36
 			if _lamp_flame_mat != null:
 				_lamp_flame_mat.set_shader_parameter("u_intensity", 0.92 * flick)
-	var cnt := 1 if _lamp_active else 0
-	if _lamp_active:
+
+	if _lamp_light != null:
+		_lamp_light.visible = _lamp_light_active
+		if _lamp_light_active:
+			_lamp_light.position = _lamp_world_pos
+			_lamp_light.light_energy = LAMP_LIGHT_BASE_ENERGY * flick
+	if _lamp_halo != null:
+		_lamp_halo.visible = _lamp_light_active
+		if _lamp_light_active:
+			_lamp_halo.position = _lamp_world_pos + toward_cam * 0.38
+			if _lamp_halo_mat != null:
+				_lamp_halo_mat.set_shader_parameter("u_intensity", 0.55 * flick)
+
+	var cnt := 1 if _lamp_light_active else 0
+	if _lamp_light_active:
 		_lamp_pos_arr[0] = _lamp_world_pos
 		_lamp_col_arr[0] = LAMP_SCATTER_COLOR * flick
 	if _mist_mat != null:

@@ -414,13 +414,13 @@ func get_player_hp_bar_height() -> float:
 
 func get_player_lamp_light_state() -> Dictionary:
 	var profile := GameFlow.get_player_profile()
-	if profile == null or not profile.has_coal_lamp_light:
-		return {"active": false, "pos": Vector3.ZERO}
+	if profile == null or (not profile.has_coal_lamp_flame and not profile.has_coal_lamp_light):
+		return {"flame": false, "light": false, "pos": Vector3.ZERO}
 	if not _is_session_mode() or _session.battle == null:
-		return {"active": false, "pos": Vector3.ZERO}
+		return {"flame": false, "light": false, "pos": Vector3.ZERO}
 	var p := _session.battle.player
 	if p == null or p.is_dead:
-		return {"active": false, "pos": Vector3.ZERO}
+		return {"flame": false, "light": false, "pos": Vector3.ZERO}
 	var base_pos := _logic_to_3d(p.position)
 	var cy := cos(p.yaw)
 	var sy := sin(p.yaw)
@@ -429,4 +429,4 @@ func get_player_lamp_light_state() -> Dictionary:
 		LAMP_LOCAL_OFFSET.y,
 		-LAMP_LOCAL_OFFSET.x * sy + LAMP_LOCAL_OFFSET.z * cy
 	) * _player_visual_scale
-	return {"active": true, "pos": base_pos + off}
+	return {"flame": profile.has_coal_lamp_flame, "light": profile.has_coal_lamp_light, "pos": base_pos + off}

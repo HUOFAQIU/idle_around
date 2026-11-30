@@ -21,6 +21,7 @@ var units_root: Node
 var attach_observers: Callable = Callable()
 var loot_sink: Callable = Callable()
 var on_monster_seen: Callable = Callable()
+var on_enemy_killed_hook: Callable = Callable()
 var spawn_radius_min_logic: float = 0.0
 var spawn_radius_max_logic: float = 0.0
 
@@ -345,6 +346,8 @@ func _on_enemy_died(unit: BattleUnit) -> void:
 		return
 	var monster_id: StringName = monster.content_id
 	_map_kills[monster_id] = int(_map_kills.get(monster_id, 0)) + 1
+	if on_enemy_killed_hook.is_valid():
+		on_enemy_killed_hook.call(monster.tier)
 	var next_spawns := _map_run.on_monster_killed(monster_id, monster.tier, battle.rng)
 	for req in next_spawns:
 		if bool(req.get("is_boss", false)):

@@ -15,6 +15,7 @@ const CASES: Array[GDScript] = [
 	preload("res://tools/scenarios/cases/loot_pipeline.gd"),
 	preload("res://tools/scenarios/cases/map_system_stage1.gd"),
 	preload("res://tools/scenarios/cases/map_system_stage2.gd"),
+	preload("res://tools/scenarios/cases/map_system_stage3.gd"),
 ]
 
 var _total: int = 0

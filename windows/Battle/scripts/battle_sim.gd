@@ -72,6 +72,7 @@ func init_game(mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> vo
 	_session.attach_observers = _attach_session_observers
 	_session.loot_sink = Warehouse.add_item
 	_session.on_monster_seen = CollectionDB.mark_monster_seen
+	_session.on_enemy_killed_hook = MapBoard.record_enemy_kill
 	add_child(_session)
 
 	reset_run(true)
@@ -92,6 +93,8 @@ func set_paused(is_paused: bool) -> void:
 func start_session(map_item: MapItemData, soul_slots: Array[SoulSlot] = []) -> void:
 	_map_item = map_item
 	_equipped_slots = soul_slots.duplicate()
+	if _session != null:
+		_session.run_modifiers = MapBoard.build_run_modifiers()
 	reset_run(false)
 
 

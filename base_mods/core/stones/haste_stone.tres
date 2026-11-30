@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MapStoneData" format=3]
+
+[ext_resource type="Script" path="res://game/content/maps/map_stone_data.gd" id="1_stone"]
+[ext_resource type="Texture2D" uid="uid://cdgyofw1bsfgi" path="res://assets/textures/item_11.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_stone")
+content_id = &"haste_stone"
+display_name = "疾速石"
+icon = ExtResource("2_icon")
+description = "加快刷怪节奏并提升精英出现频率"
+unlock_hint = "首次击败地图首领"
+unlock_metric = "boss_kills"
+unlock_target = 1
+spawn_rate_mult = 1.5
+elite_freq_mult = 1.5

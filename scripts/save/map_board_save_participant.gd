@@ -12,6 +12,7 @@ func collect_into(document: Dictionary) -> void:
 		"slots": slots,
 		"pending": _encode(MapBoard.get_pending()),
 		"orphaned": _orphans.duplicate(true),
+		"stones": MapBoard.export_stone_state(),
 	}
 
 
@@ -20,6 +21,7 @@ func apply_from(document: Dictionary, _has_disk_data: bool) -> bool:
 	var slots: Array[MapItemData] = []
 	slots.resize(MapBoard.SLOT_COUNT)
 	var pending: MapItemData
+	var stone_state: Dictionary = {}
 
 	var raw: Variant = document.get(SaveDocument.KEY_MAP_BOARD, {})
 	if raw is Dictionary:
@@ -31,9 +33,12 @@ func apply_from(document: Dictionary, _has_disk_data: bool) -> bool:
 				slots[index] = _decode(slot_records[index], index, false)
 		pending = _decode(data.get("pending", null), -1, true)
 		_collect_old_orphans(data.get("orphaned", []))
+		var raw_stones: Variant = data.get("stones", {})
+		if raw_stones is Dictionary:
+			stone_state = raw_stones as Dictionary
 
 	pending = _restore_old_orphans(slots, pending)
-	MapBoard.restore(slots, pending)
+	MapBoard.restore(slots, pending, stone_state)
 	return false
 
 

@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="MapData" format=3]
+
+[ext_resource type="Script" uid="uid://b8jeg2c5y5350" path="res://game/content/maps/map_data.gd" id="1_map"]
+[ext_resource type="Script" uid="uid://c8f0iqtj4nxhm" path="res://game/content/maps/map_spawn_pool_entry.gd" id="2_pool"]
+[ext_resource type="Texture2D" uid="uid://d0rrlm67lnakt" path="res://assets/textures/map_22.png" id="3_icon"]
+[ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_mob_loot.tres" id="4_mob_loot"]
+[ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_elite_loot.tres" id="5_elite_loot"]
+[ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_boss_loot.tres" id="6_boss_loot"]
+[ext_resource type="Resource" path="res://base_mods/core/maps/frost_ruins/frost_ruins_stage.tres" id="7_stage"]
+
+[sub_resource type="Resource" id="Resource_boss_king"]
+script = ExtResource("2_pool")
+monster_id = &"slime_king_monster"
+level_range = Vector2i(8, 8)
+
+[sub_resource type="Resource" id="Resource_elite_purple"]
+script = ExtResource("2_pool")
+monster_id = &"purple_slime_monster"
+level_range = Vector2i(6, 7)
+
+[sub_resource type="Resource" id="Resource_elite_spiked"]
+script = ExtResource("2_pool")
+monster_id = &"spiked_slime_monster"
+level_range = Vector2i(6, 7)
+
+[sub_resource type="Resource" id="Resource_mob_blue"]
+script = ExtResource("2_pool")
+monster_id = &"blue_slime_monster"
+level_range = Vector2i(4, 6)
+
+[sub_resource type="Resource" id="Resource_mob_mud"]
+script = ExtResource("2_pool")
+monster_id = &"mud_slime_monster"
+level_range = Vector2i(4, 6)
+
+[resource]
+script = ExtResource("1_map")
+content_id = &"frost_ruins_map"
+display_name = "霜雾遗迹"
+icon = ExtResource("3_icon")
+level_range = Vector2i(4, 8)
+rarity = 2
+stage_preset = ExtResource("7_stage")
+mob_pool = Array[ExtResource("2_pool")]([SubResource("Resource_mob_blue"), SubResource("Resource_mob_mud")])
+mob_total = 160
+mob_interval_seconds = 0.9
+elite_pool = Array[ExtResource("2_pool")]([SubResource("Resource_elite_purple"), SubResource("Resource_elite_spiked")])
+elite_every_mob_kills = 8
+boss_entry = SubResource("Resource_boss_king")
+mob_loot = ExtResource("4_mob_loot")
+elite_loot = ExtResource("5_elite_loot")
+boss_loot = ExtResource("6_boss_loot")

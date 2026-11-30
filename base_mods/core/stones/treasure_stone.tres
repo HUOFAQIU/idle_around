@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="MapStoneData" format=3]
+
+[ext_resource type="Script" path="res://game/content/maps/map_stone_data.gd" id="1_stone"]
+[ext_resource type="Texture2D" uid="uid://cdgyofw1bsfgi" path="res://assets/textures/item_11.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_stone")
+content_id = &"treasure_stone"
+display_name = "寻宝石"
+icon = ExtResource("2_icon")
+description = "强化怪物生命，换取更高的掉率与稀有度"
+unlock_hint = "累计击杀 500 只怪物"
+unlock_metric = "total_kills"
+unlock_target = 500
+enemy_hp_mult = 1.4
+loot_drop_rate_mult = 1.35
+loot_rarity_bonus = 1

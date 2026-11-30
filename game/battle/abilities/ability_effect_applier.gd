@@ -64,6 +64,8 @@ static func apply_one(
 		caster.notify_freeze_applied(target, trace)
 		if soul_runtime != null:
 			soul_runtime.add_counter("freezes_applied")
+	if effect.granted_tags.has(GameplayTags.State_Sluggish):
+		caster.notify_sluggish_applied(target, trace)
 
 
 static func targets_summary(groups: Array) -> String:

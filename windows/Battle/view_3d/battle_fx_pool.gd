@@ -8,6 +8,8 @@ const MAX_RINGS := 48
 const MAX_PROJECTILES := 96
 const MAX_LOOT_BEAMS := 24
 const MAX_LOOT_ORBS := 32
+const MAX_BOLTS := 256
+const DEFAULT_BOLT_COLOR := Color(0.55, 0.90, 2.2)
 const SLASH_DURATION := 0.24
 const CLAW_SLASH_SHADER: Shader = preload("res://windows/Battle/shaders/claw_slash_3d.gdshader")
 const RING_SHADER: Shader = preload("res://windows/Battle/shaders/fx_ring_3d.gdshader")
@@ -35,6 +37,10 @@ var _beams_mm: MultiMesh
 var _beams_buf := PackedFloat32Array()
 var _beams: Array[Dictionary] = []
 var _orbs: Array[Dictionary] = []
+
+var _bolts_mm: MultiMesh
+var _bolts_buf := PackedFloat32Array()
+var _bolts: Array[Dictionary] = []
 
 
 func init(owner: Node3D) -> void:
@@ -160,6 +166,25 @@ func init(owner: Node3D) -> void:
 	bmmi.extra_cull_margin = 16384.0
 	owner.add_child(bmmi)
 
+	var bolt_box := BoxMesh.new()
+	bolt_box.size = Vector3.ONE
+	_bolts_mm = MultiMesh.new()
+	_bolts_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_bolts_mm.use_colors = true
+	_bolts_mm.mesh = bolt_box
+	_bolts_mm.instance_count = MAX_BOLTS
+	_bolts_mm.visible_instance_count = 0
+	_bolts_buf.resize(MAX_BOLTS * 16)
+	var blmmi := MultiMeshInstance3D.new()
+	blmmi.multimesh = _bolts_mm
+	var blmat := StandardMaterial3D.new()
+	blmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blmat.vertex_color_use_as_albedo = true
+	blmmi.material_override = blmat
+	blmmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	blmmi.extra_cull_margin = 16384.0
+	owner.add_child(blmmi)
+
 
 func clear() -> void:
 	_debris.clear()
@@ -168,6 +193,9 @@ func clear() -> void:
 	_rings.clear()
 	_beams.clear()
 	_orbs.clear()
+	_bolts.clear()
+	if _bolts_mm != null:
+		_bolts_mm.visible_instance_count = 0
 	if _beams_mm != null:
 		_beams_mm.visible_instance_count = 0
 	if _debris_mm != null:
@@ -236,6 +264,47 @@ func spawn_ring(
 	})
 
 
+func spawn_ground_slam(center: Vector3, radius: float = 9.5) -> void:
+	var outer_col := Color(1.05, 0.68, 0.22, 0.85)
+	var inner_col := Color(0.88, 0.54, 0.22, 0.65)
+	var rock_col := Color(0.24, 0.19, 0.14, 1.0)
+	var dust_col := Color(1.15, 0.78, 0.35, 0.78)
+	spawn_ring(center, outer_col, radius, 0.36, 0.022, 0.03)
+	spawn_ring(center, inner_col, radius * 0.55, 0.28, 0.028, 0.06)
+
+	var rock_n := mini(12, MAX_DEBRIS - _debris.size())
+	for i in range(rock_n):
+		var ang := (float(i) / maxf(float(rock_n), 1.0)) * TAU + randf_range(-0.20, 0.20)
+		var dist := randf_range(0.6, 2.4)
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		var spawn_p := center + dir * dist + Vector3(0.0, randf_range(0.04, 0.14), 0.0)
+		var vel := dir * randf_range(2.2, 4.6) + Vector3(0.0, randf_range(2.0, 3.8), 0.0)
+		_debris.append({
+			"p": spawn_p,
+			"v": vel,
+			"r": Vector3(randf() * TAU, randf() * TAU, randf() * TAU),
+			"rv": Vector3(randf_range(-9.0, 9.0), randf_range(-9.0, 9.0), randf_range(-9.0, 9.0)),
+			"col": rock_col,
+			"t": 0.0,
+			"dur": randf_range(0.32, 0.55),
+			"sz": randf_range(0.09, 0.16),
+		})
+
+	var spark_n := mini(22, MAX_SPARKS - _sparks.size())
+	for i in range(spark_n):
+		var ang := (float(i) / maxf(float(spark_n), 1.0)) * TAU + randf_range(-0.14, 0.14)
+		var dist := randf_range(0.8, radius * 0.45)
+		var dir := Vector3(cos(ang), 0.0, sin(ang))
+		_sparks.append({
+			"p": center + dir * dist + Vector3(0.0, randf_range(0.08, 0.20), 0.0),
+			"v": dir * randf_range(2.6, 5.2) + Vector3(0.0, randf_range(0.5, 1.4), 0.0),
+			"col": dust_col,
+			"t": 0.0,
+			"dur": randf_range(0.24, 0.38),
+			"sz": randf_range(0.65, 1.15),
+			"grav": 4.5,
+		})
+
 func sync_projectiles(nodes: Array, to_3d_fn: Callable) -> void:
 	if _proj_mm == null:
 		return
@@ -264,6 +333,38 @@ func sync_projectiles(nodes: Array, to_3d_fn: Callable) -> void:
 	_proj_mm.visible_instance_count = pc
 	if pc > 0:
 		_proj_mm.buffer = _proj_buf
+
+
+func spawn_bolt(
+	a: Vector3,
+	b: Vector3,
+	col: Color = DEFAULT_BOLT_COLOR,
+	dur: float = 0.22,
+	width: float = 0.09,
+	segs: int = 6
+) -> void:
+	var n := maxi(segs, 1)
+	var dist := a.distance_to(b)
+	var jit_xz := minf(0.35, maxf(dist * 0.12, 0.08))
+	var jit_y := minf(0.30, maxf(dist * 0.10, 0.06))
+	var prev := a
+	for i in range(1, n + 1):
+		var cur := b if i == n else (a.lerp(b, float(i) / float(n)) + Vector3(
+			randf_range(-jit_xz, jit_xz),
+			randf_range(-jit_y, jit_y),
+			randf_range(-jit_xz, jit_xz)
+		))
+		if _bolts.size() >= MAX_BOLTS:
+			_bolts.remove_at(0)
+		_bolts.append({
+			"a": prev,
+			"b": cur,
+			"col": col,
+			"t": 0.0,
+			"dur": maxf(dur, 0.04),
+			"w": width,
+		})
+		prev = cur
 
 
 func spawn_claw_slash(pos: Vector3, direction: float = 1.0, scale: float = 1.65) -> void:
@@ -387,6 +488,7 @@ func step(dt: float, height_fn: Callable) -> void:
 	if sc > 0:
 		_sparks_mm.buffer = _sparks_buf
 	_step_loot_beams(dt)
+	_step_bolts(dt)
 
 	var clc := 0
 	for i in range(_slashes.size() - 1, -1, -1):
@@ -489,3 +591,36 @@ func _step_loot_beams(dt: float) -> void:
 	_beams_mm.visible_instance_count = bc
 	if bc > 0:
 		_beams_mm.buffer = _beams_buf
+
+
+func _step_bolts(dt: float) -> void:
+	if _bolts_mm == null:
+		return
+	var bc := 0
+	for i in range(_bolts.size() - 1, -1, -1):
+		var bt := _bolts[i]
+		bt["t"] = float(bt["t"]) + dt
+		var dur := float(bt["dur"])
+		if float(bt["t"]) >= dur:
+			_bolts.remove_at(i)
+			continue
+		var pa: Vector3 = bt["a"]
+		var pb: Vector3 = bt["b"]
+		var d := pb - pa
+		var length := maxf(d.length(), 0.01)
+		var dn := d / length
+		var up_v := Vector3.FORWARD if absf(dn.y) > 0.98 else Vector3.UP
+		var remain := 1.0 - clampf(float(bt["t"]) / dur, 0.0, 1.0)
+		var w := float(bt["w"]) * clampf(remain, 0.2, 1.0)
+		var bas := Basis.looking_at(dn, up_v).scaled_local(Vector3(w, w, length))
+		var mid := (pa + pb) * 0.5
+		var off := bc * 16
+		_bolts_buf[off] = bas.x.x; _bolts_buf[off + 1] = bas.y.x; _bolts_buf[off + 2] = bas.z.x; _bolts_buf[off + 3] = mid.x
+		_bolts_buf[off + 4] = bas.x.y; _bolts_buf[off + 5] = bas.y.y; _bolts_buf[off + 6] = bas.z.y; _bolts_buf[off + 7] = mid.y
+		_bolts_buf[off + 8] = bas.x.z; _bolts_buf[off + 9] = bas.y.z; _bolts_buf[off + 10] = bas.z.z; _bolts_buf[off + 11] = mid.z
+		var col: Color = bt["col"]
+		_bolts_buf[off + 12] = col.r; _bolts_buf[off + 13] = col.g; _bolts_buf[off + 14] = col.b; _bolts_buf[off + 15] = col.a
+		bc += 1
+	_bolts_mm.visible_instance_count = bc
+	if bc > 0:
+		_bolts_mm.buffer = _bolts_buf

@@ -2,6 +2,8 @@ extends Node
 
 const BUILTIN_3D_CUE_TAGS: Array[StringName] = [
 	&"Cue.Combat.ClawSlash",
+	&"Cue.Combat.GroundSlam",
+	&"Cue.Combat.Lightning",
 	&"Cue.Status.Burn",
 	&"Cue.Combat.PoisonApply",
 	&"Cue.Status.Poison",

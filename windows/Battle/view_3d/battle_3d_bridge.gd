@@ -14,6 +14,12 @@ const LOOT_GOLD := Color(2.55, 1.85, 0.45, 0.95)
 const LOOT_BOSS := Color(2.20, 0.95, 2.60, 0.96)
 
 const CLAW_SLASH_TAG := "Cue.Combat.ClawSlash"
+const GROUND_SLAM_TAG := "Cue.Combat.GroundSlam"
+const GROUND_SLAM_SPARK := Color(2.1, 1.45, 0.60, 0.95)
+const LIGHTNING_TAG := "Cue.Combat.Lightning"
+const LIGHTNING_BOLT := Color(0.55, 0.90, 2.2, 1.0)
+const LIGHTNING_SPARK := Color(0.65, 1.35, 2.4, 0.95)
+const MAX_LIGHTNING_FX_PER_FRAME: int = 6
 const MAX_PLAYER_HIT_FX_PER_FRAME: int = 2
 const MAX_ENEMY_HIT_FX_PER_FRAME: int = 8
 const MAX_STATUS_FX_PER_FRAME: int = 10
@@ -44,6 +50,8 @@ var _status_fx_count: int = 0
 var _kill_fx_count: int = 0
 var _kill_sfx_count: int = 0
 var _loot_fx_count: int = 0
+var _quake_fx_count: int = 0
+var _lightning_fx_count: int = 0
 
 
 func _init(
@@ -112,6 +120,31 @@ func _on_hit_cue(event: BattleEvent) -> void:
 		_fx.spawn_claw_slash(hit_pos, dir, clampf(sc * 1.45, 1.35, 2.2))
 		_fx.spawn_sparks(hit_pos, 4, SPARK_GOLD, 4.0)
 		_sfx.play("sword", 0.48)
+	elif tag == GROUND_SLAM_TAG:
+		_reset_frame_fx_budget()
+		if _quake_fx_count == 0:
+			_quake_fx_count = 1
+			var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
+			var origin3: Vector3 = _to_3d.call(origin_unit.position) if origin_unit != null else pos3
+			_fx.spawn_ground_slam(origin3, 9.5)
+			if _add_shake.is_valid():
+				_add_shake.call(0.32, 0.45)
+			_sfx.play("slam", 0.72)
+		if _status_fx_count < MAX_STATUS_FX_PER_FRAME:
+			_status_fx_count += 1
+			_fx.spawn_sparks(hit_pos, 3, GROUND_SLAM_SPARK, 3.2)
+	elif tag == LIGHTNING_TAG:
+		_reset_frame_fx_budget()
+		if _lightning_fx_count < MAX_LIGHTNING_FX_PER_FRAME:
+			_lightning_fx_count += 1
+			var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
+			var origin3: Vector3 = (_to_3d.call(origin_unit.position) if origin_unit != null else pos3) + Vector3(0.0, 1.15, 0.0)
+			_fx.spawn_bolt(origin3, hit_pos, LIGHTNING_BOLT, 0.22)
+			_fx.spawn_sparks(hit_pos, 5, LIGHTNING_SPARK, 4.2)
+			if _lightning_fx_count == 1:
+				if _add_shake.is_valid():
+					_add_shake.call(0.08, 0.25)
+				_sfx.play("zap", 0.68)
 	elif CUE_STYLES.has(tag):
 		_play_cue_style(pos3, hit_pos, sc, CUE_STYLES[tag])
 
@@ -137,6 +170,8 @@ func _reset_frame_fx_budget() -> void:
 		_kill_fx_count = 0
 		_kill_sfx_count = 0
 		_loot_fx_count = 0
+		_quake_fx_count = 0
+		_lightning_fx_count = 0
 
 
 func _on_effect_received(_source_asc: AbilitySystemComponent, spec: GameplayEffectSpec, unit: BattleUnit) -> void:

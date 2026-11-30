@@ -54,7 +54,7 @@ var _player_mesh_top: float = 1.35
 
 func init_game(mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> void:
 	_height_fn = height_fn
-	_sfx.init(self, ["sword", "clash", "hit", "kill", "horn", "ui_click", "loot"], 10)
+	_sfx.init(self, ["sword", "clash", "hit", "kill", "horn", "ui_click", "loot", "slam", "zap"], 10)
 	_fx.init(self)
 
 	_renderer.init(self, mat_unit)

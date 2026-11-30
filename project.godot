@@ -77,6 +77,10 @@ window/size/borderless=true
 window/size/transparent=true
 window/per_pixel_transparency/allowed=true
 
+[editor]
+
+movie_writer/movie_file="U:/Godot_Project/idle_around/test.avi"
+
 [editor_plugins]
 
 enabled=PackedStringArray("res://addons/GodotGAS/plugin.cfg", "res://engine_tools/color_catalog/plugin.cfg", "res://engine_tools/kanban_tasks/plugin.cfg", "res://engine_tools/soul_studio/plugin.cfg", "res://engine_tools/vessel_studio/plugin.cfg", "res://addons/script-ide/plugin.cfg")

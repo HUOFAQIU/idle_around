@@ -136,7 +136,7 @@ func _conditions_match(payload: Dictionary) -> bool:
 				return false
 			if definition.require_crit and not bool(payload.get("is_crit", false)):
 				return false
-		GameplayTags.Event_Combat_FreezeApplied, GameplayTags.Event_Combat_SlowApplied, GameplayTags.Event_Movement_UnitMoved:
+		GameplayTags.Event_Combat_FreezeApplied, GameplayTags.Event_Combat_SlowApplied, GameplayTags.Event_Combat_SluggishApplied, GameplayTags.Event_Movement_UnitMoved:
 			if not (payload.get("target") is BattleUnit):
 				return false
 	return true

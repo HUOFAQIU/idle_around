@@ -36,14 +36,20 @@ const EVENT_SPECS: Array[Dictionary] = [
 	},
 	{
 		"tag": GameplayTags.Event_Combat_FreezeApplied,
-		"label": "冻结施加",
+		"label": "冻结被施加",
 		"ability_tag": GameplayTags.Skill_Trigger_Freeze,
 		"global_listener": true,
 	},
 	{
 		"tag": GameplayTags.Event_Combat_SlowApplied,
-		"label": "减速施加",
+		"label": "减速被施加",
 		"ability_tag": GameplayTags.Skill_Trigger_Slow,
+		"global_listener": true,
+	},
+	{
+		"tag": GameplayTags.Event_Combat_SluggishApplied,
+		"label": "迟缓被施加",
+		"ability_tag": GameplayTags.Skill_Trigger_Sluggish,
 		"global_listener": true,
 	},
 	{

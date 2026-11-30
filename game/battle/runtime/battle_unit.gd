@@ -192,6 +192,10 @@ func notify_slow_applied(parent_trace: CombatTrace = null) -> void:
 	UnitTriggerDispatcher.notify_slow_applied(self, parent_trace)
 
 
+func notify_sluggish_applied(event_target: BattleUnit, parent_trace: CombatTrace = null) -> void:
+	UnitTriggerDispatcher.notify_sluggish_applied(self, event_target, parent_trace)
+
+
 
 func ensure_soul_abilities_loaded() -> void:
 	if _souls_loaded:

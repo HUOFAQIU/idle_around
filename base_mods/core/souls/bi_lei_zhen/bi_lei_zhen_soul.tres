@@ -14,10 +14,11 @@ script = ExtResource("ext_action")
 amount_attr = &"damage"
 unit_target_mode = 0
 max_range = 200.0
+hit_cue_tag = &"Cue.Combat.Lightning"
 
 [sub_resource type="Resource" id="Sub_Ability_2"]
 script = ExtResource("ext_ability")
-triggers = Array[StringName]([&"Event.Combat.FreezeApplied", &"Event.Combat.SlowApplied"])
+triggers = Array[StringName]([&"Event.Combat.FreezeApplied", &"Event.Combat.SlowApplied", &"Event.Combat.SluggishApplied"])
 actions = Array[ExtResource("ext_action")]([SubResource("Sub_Action_1")])
 max_range = 200.0
 
@@ -38,9 +39,9 @@ base_attributes = {
 &"range": 200.0
 }
 abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
-tooltip_blocks = Array[String](["- 触发冻结或减速时，造成 50 伤害"])
+tooltip_blocks = Array[String](["- 触发冻结、减速或迟缓时，造成 50 伤害"])
 types = Array[StringName]([&"Soul.types.Weapon"])
-tags = Array[StringName]([&"Soul.tags.Large", &"Soul.tags.Damage"])
+tags = Array[StringName]([&"Soul.tags.Large", &"Soul.tags.Damage", &"Soul.tags.DamageReference"])
 item_name = "避雷针"
 category = "SOUL"
 icon = ExtResource("1_icon")

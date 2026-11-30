@@ -210,3 +210,23 @@ static func notify_slow_applied(owner: BattleUnit, parent_trace: CombatTrace = n
 			"source": owner,
 			"trace": trace,
 		})
+
+
+static func notify_sluggish_applied(
+	owner: BattleUnit,
+	event_target: BattleUnit,
+	parent_trace: CombatTrace = null
+) -> void:
+	if owner.battle == null or not owner.battle.is_running or event_target == null:
+		return
+	var trace := parent_trace if parent_trace != null else CombatTrace.new("event:SluggishApplied", null)
+	for unit in owner.battle.trigger_listeners(GameplayTags.Event_Combat_SluggishApplied):
+		if unit.team == event_target.team or unit.asc == null:
+			continue
+		if unit.soul_loadout == null or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_SluggishApplied):
+			continue
+		unit.asc.send_gameplay_event(GameplayTags.Event_Combat_SluggishApplied, {
+			"target": event_target,
+			"source": owner,
+			"trace": trace,
+		})

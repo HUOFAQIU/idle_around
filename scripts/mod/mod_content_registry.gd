@@ -190,8 +190,8 @@ func _register_vessel(
 func _register_cue(
 	mod: ModInfo, kind: int, content_id: StringName, path: String, resource: Resource
 ) -> void:
-	if not resource is PackedScene:
-		_mod_error_fn.call(mod, "Cue 资源不是 PackedScene：%s" % path)
+	if not (resource is PackedScene or resource is BattleCueDef):
+		_mod_error_fn.call(mod, "Cue 资源不是 PackedScene 或 BattleCueDef：%s" % path)
 		return
 	if cue_tags.has(content_id):
 		_mod_error_fn.call(mod, "Cue 标签重复：%s" % content_id)

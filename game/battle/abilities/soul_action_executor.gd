@@ -88,12 +88,13 @@ static func _execute_unit_verb(
 
 	var amount := action.resolve_amount(attrs)
 	var duration := action.resolve_duration(attrs)
+	var action_range := action.resolve_range(attrs)
 	var magnitude := amount if _uses_magnitude(action.verb) else -1.0
 
 	if action.projectile_speed > 0.0 and cast_ability != null:
 		return _launch_action_projectiles(
 			action, groups, owner_unit, source_runtime, battle, trace,
-			ability_name, effect, tick_effect, magnitude, duration, crit_multiplier, cast_ability
+			ability_name, effect, tick_effect, magnitude, duration, crit_multiplier, cast_ability, action_range
 		)
 
 	var hit := false
@@ -107,7 +108,7 @@ static func _execute_unit_verb(
 				group_crit = cast_ability.roll_crit(battle)
 			_apply_unit_effect_pair(
 				owner_unit, source_runtime, target, ability_name, effect, tick_effect,
-				magnitude, duration, group_crit, trace, action.hit_cue_tag, cast_ability, action.get_instance_id()
+				magnitude, duration, group_crit, trace, action.hit_cue_tag, cast_ability, action.get_instance_id(), action_range
 			)
 			hit = true
 	return hit
@@ -168,7 +169,8 @@ static func _launch_action_projectiles(
 	magnitude: float,
 	duration: float,
 	crit_multiplier: float,
-	cast_ability: AutoCastAbility
+	cast_ability: AutoCastAbility,
+	action_range: float = 0.0
 ) -> bool:
 	var flat_targets: Array[BattleUnit] = []
 	for group in groups:
@@ -182,7 +184,7 @@ static func _launch_action_projectiles(
 	task.projectile_landed.connect(
 		_on_action_projectile_landed.bind(
 			owner_unit, source_runtime, battle, trace, ability_name,
-			effect, tick_effect, magnitude, duration, crit_multiplier, action.hit_cue_tag, cast_ability
+			effect, tick_effect, magnitude, duration, crit_multiplier, action.hit_cue_tag, cast_ability, action_range
 		)
 	)
 	task.execute(owner_unit, flat_targets, action.projectile_speed)
@@ -202,7 +204,8 @@ static func _apply_unit_effect_pair(
 	trace: CombatTrace,
 	hit_cue_tag: StringName,
 	cast_ability: AutoCastAbility,
-	cue_key: int
+	cue_key: int,
+	action_range: float = 0.0
 ) -> void:
 	AbilityEffectApplier.apply_one(
 		owner_unit.asc, ability_name, 1.0, source_runtime, effect, target, crit_multiplier, trace, magnitude, duration
@@ -211,8 +214,7 @@ static func _apply_unit_effect_pair(
 		AbilityEffectApplier.apply_one(
 			owner_unit.asc, ability_name, 1.0, source_runtime, tick_effect, target, 1.0, trace, -1.0, 0.0
 		)
-	if hit_cue_tag != &"" and cast_ability != null:
-		cast_ability.play_hit_cue(hit_cue_tag, target, cue_key)
+	_emit_hit_cue(owner_unit, target, hit_cue_tag, cast_ability, cue_key, action_range)
 
 
 static func _on_action_projectile_landed(
@@ -228,7 +230,8 @@ static func _on_action_projectile_landed(
 	duration: float,
 	crit_multiplier: float,
 	hit_cue_tag: StringName,
-	cast_ability: AutoCastAbility
+	cast_ability: AutoCastAbility,
+	action_range: float = 0.0
 ) -> void:
 	if hit_unit == null or not is_instance_valid(hit_unit) or hit_unit.is_dead:
 		return
@@ -259,8 +262,7 @@ static func _on_action_projectile_landed(
 			-1.0,
 			0.0
 		)
-	if hit_cue_tag != &"" and cast_ability != null:
-		cast_ability.play_hit_cue(hit_cue_tag, hit_unit, effect.get_instance_id())
+	_emit_hit_cue(owner_unit, hit_unit, hit_cue_tag, cast_ability, effect.get_instance_id(), action_range)
 
 
 static func _resolve_soul_targets(
@@ -476,3 +478,28 @@ static func _effect_for_action(action: SoulAction) -> GameplayEffect:
 static func _append_reason(reasons: Array[String], text: String) -> void:
 	if not text.is_empty() and not reasons.has(text):
 		reasons.append(text)
+
+
+static func _emit_hit_cue(
+	owner_unit: BattleUnit,
+	target: BattleUnit,
+	hit_cue_tag: StringName,
+	cast_ability: AutoCastAbility,
+	cue_key: int,
+	action_range: float = 0.0
+) -> void:
+	if hit_cue_tag == &"":
+		return
+	if cast_ability != null:
+		cast_ability.play_hit_cue(hit_cue_tag, target, cue_key, action_range)
+		return
+	if target == null or not is_instance_valid(target) or target.asc == null:
+		return
+	if owner_unit != null and owner_unit.battle != null:
+		owner_unit.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "hit_cue", {
+			"actor_unit": owner_unit,
+			"target_unit": target,
+			"cue_tag": String(hit_cue_tag),
+			"direction": 1.0,
+			"range": action_range,
+		})

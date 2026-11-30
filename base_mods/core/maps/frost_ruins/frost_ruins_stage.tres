@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://game/content/maps/map_stage_preset.gd" id="1_stage"]
 [ext_resource type="PackedScene" uid="uid://dkaopo32clpf1" path="res://windows/Battle/scenes/meadow_map.tscn" id="2_meadow"]
-[ext_resource type="Resource" path="res://windows/Battle/assets/weather/weather_storm_rain.tres" id="3_rain"]
+[ext_resource type="Resource" path="res://assets/weather/weather_storm_rain.tres" id="3_rain"]
 
 [resource]
 script = ExtResource("1_stage")

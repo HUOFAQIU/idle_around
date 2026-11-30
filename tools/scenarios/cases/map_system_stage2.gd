@@ -19,7 +19,7 @@ func run(ctx: ScenarioContext) -> void:
 	var eff_weather := forest.effective_weather_preset()
 	ctx.check(eff_weather != null, "effective_weather_preset 应回退到 stage_preset.default_weather")
 
-	var rain := load("res://windows/Battle/assets/weather/weather_storm_rain.tres") as WeatherPreset
+	var rain := load("res://assets/weather/weather_storm_rain.tres") as WeatherPreset
 	var custom_map := MapData.new()
 	custom_map.content_id = &"test_stage2_map"
 	custom_map.display_name = "测试舞台"

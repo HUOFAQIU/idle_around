@@ -10,7 +10,9 @@ var _last_play_ms: Dictionary = {}
 
 func init(owner: Node, sound_names: Array[String], pool_size: int = 10) -> void:
 	for nm in sound_names:
-		var path := "res://windows/Battle/assets/audio/%s.wav" % nm
+		var battle_path := "res://windows/Battle/assets/audio/%s.wav" % nm
+		var shared_path := "res://assets/audio/%s.wav" % nm
+		var path := battle_path if ResourceLoader.exists(battle_path) else shared_path
 		if ResourceLoader.exists(path):
 			_streams[nm] = load(path)
 	for _i in range(pool_size):

@@ -1,0 +1,52 @@
+class_name FxProjectilesPool
+extends RefCounted
+
+const MAX_PROJECTILES := 96
+
+var _proj_mm: MultiMesh
+var _proj_buf := PackedFloat32Array()
+
+
+func init(owner: Node3D) -> void:
+	var proj_box := BoxMesh.new()
+	proj_box.size = Vector3(0.09, 0.09, 0.72)
+	var pmat := StandardMaterial3D.new()
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pmat.vertex_color_use_as_albedo = true
+	_proj_mm = FxPoolUtil.create_mm_pool(owner, proj_box, MAX_PROJECTILES, pmat, true, false)
+	_proj_buf.resize(MAX_PROJECTILES * 16)
+
+
+func clear() -> void:
+	if _proj_mm != null:
+		_proj_mm.visible_instance_count = 0
+
+
+func sync(nodes: Array, to_3d_fn: Callable) -> void:
+	if _proj_mm == null:
+		return
+	var pc := 0
+	for node in nodes:
+		if pc >= MAX_PROJECTILES:
+			break
+		if not node is SoulProjectile:
+			continue
+		var proj := node as SoulProjectile
+		if not proj.is_active():
+			continue
+		var pos3: Vector3 = to_3d_fn.call(proj.position)
+		pos3.y += 0.65
+		var dir2 := Vector2.from_angle(proj.rotation - PI * 0.5)
+		var yaw := atan2(dir2.x, dir2.y)
+		var cy := cos(yaw)
+		var sy := sin(yaw)
+		var off := pc * 16
+		_proj_buf[off] = cy; _proj_buf[off + 1] = 0.0; _proj_buf[off + 2] = sy; _proj_buf[off + 3] = pos3.x
+		_proj_buf[off + 4] = 0.0; _proj_buf[off + 5] = 1.0; _proj_buf[off + 6] = 0.0; _proj_buf[off + 7] = pos3.y
+		_proj_buf[off + 8] = -sy; _proj_buf[off + 9] = 0.0; _proj_buf[off + 10] = cy; _proj_buf[off + 11] = pos3.z
+		var col := proj.modulate
+		_proj_buf[off + 12] = col.r * 1.8; _proj_buf[off + 13] = col.g * 1.8; _proj_buf[off + 14] = col.b * 1.8; _proj_buf[off + 15] = 1.0
+		pc += 1
+	_proj_mm.visible_instance_count = pc
+	if pc > 0:
+		_proj_mm.buffer = _proj_buf

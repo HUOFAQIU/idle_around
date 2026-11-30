@@ -334,8 +334,8 @@ func _setup_viewport_and_post() -> void:
 func _init_weather_controller() -> void:
 	var list: Array[WeatherPreset] = weather_presets
 	if list.is_empty():
-		var sun_res := load("res://windows/Battle/assets/weather/weather_sunny_morning.tres") as WeatherPreset
-		var rain_res := load("res://windows/Battle/assets/weather/weather_storm_rain.tres") as WeatherPreset
+		var sun_res := load("res://assets/weather/weather_sunny_morning.tres") as WeatherPreset
+		var rain_res := load("res://assets/weather/weather_storm_rain.tres") as WeatherPreset
 		if sun_res != null:
 			list.append(sun_res)
 		if rain_res != null:

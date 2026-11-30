@@ -12,8 +12,8 @@
 [ext_resource type="Texture2D" uid="uid://cdvihvs2gqf2j" path="res://windows/Battle/assets/icons/helm.png" id="9_k76y7"]
 [ext_resource type="Texture2D" uid="uid://dgunpmfbwnjar" path="res://windows/Battle/assets/icons/pause.png" id="10_ipuer"]
 [ext_resource type="Texture2D" uid="uid://bjqinqpjoda5i" path="res://windows/Battle/assets/icons/sound.png" id="11_fn4jk"]
-[ext_resource type="Resource" uid="uid://bxfnk4x3xo0ji" path="res://windows/Battle/assets/weather/weather_sunny_morning.tres" id="12_wsun"]
-[ext_resource type="Resource" path="res://windows/Battle/assets/weather/weather_storm_rain.tres" id="13_wrain"]
+[ext_resource type="Resource" uid="uid://bxfnk4x3xo0ji" path="res://assets/weather/weather_sunny_morning.tres" id="12_wsun"]
+[ext_resource type="Resource" path="res://assets/weather/weather_storm_rain.tres" id="13_wrain"]
 [ext_resource type="Script" uid="uid://bgsuanscecsyw" path="res://windows/Battle/view_3d/battle_view_3d.gd" id="22_v3d"]
 
 [sub_resource type="Environment" id="Environment_53d0w"]

@@ -13,6 +13,7 @@ const BUILTIN_3D_CUE_TAGS: Array[StringName] = [
 ]
 
 var _mod_registered_tags: Array[StringName] = []
+var _battle_cues: Dictionary = {}
 var _checked_cue_tags: Dictionary = {}
 var _checked_effect_ids: Dictionary = {}
 
@@ -90,7 +91,7 @@ func _check_cue_tag(entry: ModContentEntry, tag: StringName) -> void:
 	if tag.is_empty() or _checked_cue_tags.has(tag):
 		return
 	_checked_cue_tags[tag] = true
-	if GameplayCueManager._cue_scenes.has(tag) or BUILTIN_3D_CUE_TAGS.has(tag):
+	if GameplayCueManager._cue_scenes.has(tag) or _battle_cues.has(tag) or BUILTIN_3D_CUE_TAGS.has(tag):
 		return
 	ModLoader.report_warning("%s: Cue 标签未注册：%s（%s）" % [entry.mod_id, tag, entry.content_id])
 
@@ -102,9 +103,16 @@ func _register_mod_cues() -> void:
 
 
 func _register_entry(entry: ModContentEntry) -> bool:
+	var cue_def := entry.resource as BattleCueDef
+	if cue_def != null:
+		if _battle_cues.has(entry.content_id):
+			ModLoader.report_warning("%s: Cue 标签已被占用：%s" % [entry.mod_id, entry.content_id])
+			return false
+		_battle_cues[entry.content_id] = cue_def
+		return true
 	var scene := entry.resource as PackedScene
 	if scene == null:
-		ModLoader.report_warning("%s: Cue 资源不是 PackedScene：%s" % [entry.mod_id, entry.path])
+		ModLoader.report_warning("%s: Cue 资源不是 BattleCueDef 或 PackedScene：%s" % [entry.mod_id, entry.path])
 		return false
 	if not _scene_is_cue(scene):
 		ModLoader.report_warning("%s: Cue 场景根节点必须能执行 Cue（execute_cue + cue_finished）：%s" % [

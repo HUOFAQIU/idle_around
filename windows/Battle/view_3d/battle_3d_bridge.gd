@@ -4,37 +4,17 @@ extends RefCounted
 const SPARK_GOLD := Color(2.4, 1.7, 0.6)
 const SPARK_BLOOD := Color(2.0, 0.65, 0.45)
 const SOLDIER_SHATTER := Color(0.55, 0.68, 0.92)
-const FX_BURN := Color(2.4, 0.85, 0.22, 0.95)
-const FX_POISON := Color(0.55, 2.1, 0.45, 0.95)
-const FX_FREEZE := Color(0.55, 1.85, 2.5, 0.95)
-const FX_SHIELD := Color(0.65, 2.0, 2.4, 0.90)
-const FX_HEAL := Color(0.45, 2.2, 0.85, 0.90)
 const LOOT_SOUL := Color(0.55, 2.15, 1.95, 0.92)
 const LOOT_GOLD := Color(2.55, 1.85, 0.45, 0.95)
 const LOOT_BOSS := Color(2.20, 0.95, 2.60, 0.96)
+const CLEAR_COLOR := Color(0, 0, 0, 0)
 
-const CLAW_SLASH_TAG := "Cue.Combat.ClawSlash"
-const GROUND_SLAM_TAG := "Cue.Combat.GroundSlam"
-const GROUND_SLAM_SPARK := Color(2.1, 1.45, 0.60, 0.95)
-const LIGHTNING_TAG := "Cue.Combat.Lightning"
-const LIGHTNING_BOLT := Color(0.55, 0.90, 2.2, 1.0)
-const LIGHTNING_SPARK := Color(0.65, 1.35, 2.4, 0.95)
-const MAX_LIGHTNING_FX_PER_FRAME: int = 6
 const MAX_PLAYER_HIT_FX_PER_FRAME: int = 2
 const MAX_ENEMY_HIT_FX_PER_FRAME: int = 8
 const MAX_STATUS_FX_PER_FRAME: int = 10
 const MAX_KILL_FX_PER_FRAME: int = 8
 const MAX_KILL_SFX_PER_FRAME: int = 3
 const MAX_LOOT_FX_PER_FRAME: int = 6
-
-const CUE_STYLES := {
-	"Cue.Status.Burn": {"color": FX_BURN, "radius": 1.15, "dur": 0.36, "rise": 0.35, "sparks": 4},
-	"Cue.Combat.PoisonApply": {"color": FX_POISON, "radius": 1.25, "dur": 0.34, "rise": 0.15, "sparks": 4},
-	"Cue.Status.Poison": {"color": FX_POISON, "radius": 1.05, "dur": 0.34, "rise": 0.25, "sparks": 3},
-	"Cue.Status.Freeze": {"color": FX_FREEZE, "radius": 1.35, "dur": 0.42, "rise": 0.08, "sparks": 5},
-	"Cue.Status.Shield": {"color": FX_SHIELD, "radius": 1.25, "dur": 0.40, "rise": 0.25, "sparks": 3},
-	"Cue.Status.Heal": {"color": FX_HEAL, "radius": 1.20, "dur": 0.42, "rise": 0.65, "sparks": 4},
-}
 
 var _battle: BattleManager
 var _fx: BattleFxPool
@@ -46,12 +26,10 @@ var _on_enemy_killed: Callable
 var _fx_frame: int = -1
 var _player_hit_fx_count: int = 0
 var _enemy_hit_fx_count: int = 0
-var _status_fx_count: int = 0
 var _kill_fx_count: int = 0
 var _kill_sfx_count: int = 0
 var _loot_fx_count: int = 0
-var _quake_fx_count: int = 0
-var _lightning_fx_count: int = 0
+var _cue_budget_counts: Dictionary = {}
 
 
 func _init(
@@ -111,53 +89,76 @@ func _on_hit_cue(event: BattleEvent) -> void:
 			actor.swing = 1.0
 
 	var tag := String(event.fields.get("cue_tag", ""))
+	var cue_def := BattleCuePresets.get_def(tag)
+	if cue_def == null:
+		return
+
 	var pos3: Vector3 = _to_3d.call(target.position)
 	var hh := target.monster_data.hit_height if target.monster_data != null else 0.75
 	var sc := target.monster_data.visual_scale if target.monster_data != null else 1.0
 	var hit_pos := pos3 + Vector3(0.0, hh, 0.0)
-	if tag == CLAW_SLASH_TAG:
-		var dir := float(event.fields.get("direction", 1.0))
-		_fx.spawn_claw_slash(hit_pos, dir, clampf(sc * 1.45, 1.35, 2.2))
-		_fx.spawn_sparks(hit_pos, 4, SPARK_GOLD, 4.0)
-		_sfx.play("sword", 0.48)
-	elif tag == GROUND_SLAM_TAG:
-		_reset_frame_fx_budget()
-		if _quake_fx_count == 0:
-			_quake_fx_count = 1
-			var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
-			var origin3: Vector3 = _to_3d.call(origin_unit.position) if origin_unit != null else pos3
-			_fx.spawn_ground_slam(origin3, 9.5)
-			if _add_shake.is_valid():
-				_add_shake.call(0.32, 0.45)
-			_sfx.play("slam", 0.72)
-		if _status_fx_count < MAX_STATUS_FX_PER_FRAME:
-			_status_fx_count += 1
-			_fx.spawn_sparks(hit_pos, 3, GROUND_SLAM_SPARK, 3.2)
-	elif tag == LIGHTNING_TAG:
-		_reset_frame_fx_budget()
-		if _lightning_fx_count < MAX_LIGHTNING_FX_PER_FRAME:
-			_lightning_fx_count += 1
-			var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
-			var origin3: Vector3 = (_to_3d.call(origin_unit.position) if origin_unit != null else pos3) + Vector3(0.0, 1.15, 0.0)
-			_fx.spawn_bolt(origin3, hit_pos, LIGHTNING_BOLT, 0.22)
-			_fx.spawn_sparks(hit_pos, 5, LIGHTNING_SPARK, 4.2)
-			if _lightning_fx_count == 1:
-				if _add_shake.is_valid():
-					_add_shake.call(0.08, 0.25)
-				_sfx.play("zap", 0.68)
-	elif CUE_STYLES.has(tag):
-		_play_cue_style(pos3, hit_pos, sc, CUE_STYLES[tag])
+
+	match cue_def.kind:
+		BattleCueDef.Kind.CLAW_SLASH:
+			var dir := float(event.fields.get("direction", 1.0))
+			_fx.spawn_claw_slash(hit_pos, dir, clampf(sc * 1.45, 1.35, 2.2))
+			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+			_play_cue_sfx(cue_def)
+		BattleCueDef.Kind.GROUND_SLAM:
+			if _consume_budget(cue_def.budget_group, cue_def.budget_max):
+				var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
+				var origin3: Vector3 = _to_3d.call(origin_unit.position) if origin_unit != null else pos3
+				var slam_radius := cue_def.radius
+				var action_range := float(event.fields.get("range", 0.0))
+				if cue_def.use_action_range and action_range > 0.0:
+					slam_radius = maxf(action_range * BattleSim.LOGIC_TO_3D_SCALE, 1.5)
+				_fx.spawn_ground_slam(origin3, slam_radius)
+				_trigger_cue_shake(cue_def)
+				_play_cue_sfx(cue_def)
+			var spark_group := cue_def.spark_budget_group if not cue_def.spark_budget_group.is_empty() else "status"
+			if _consume_budget(spark_group, cue_def.spark_budget_max):
+				_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+		BattleCueDef.Kind.LIGHTNING_BOLT:
+			if _consume_budget(cue_def.budget_group, cue_def.budget_max):
+				var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
+				var origin3: Vector3 = (_to_3d.call(origin_unit.position) if origin_unit != null else pos3) + Vector3(0.0, 1.15, 0.0)
+				_fx.spawn_bolt(origin3, hit_pos, cue_def.color, cue_def.duration)
+				_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+				if int(_cue_budget_counts.get(cue_def.budget_group, 0)) == 1:
+					_trigger_cue_shake(cue_def)
+					_play_cue_sfx(cue_def)
+		BattleCueDef.Kind.RING_PARTICLES:
+			_play_cue_style(pos3, hit_pos, sc, cue_def)
 
 
-func _play_cue_style(pos3: Vector3, hit_pos: Vector3, sc: float, style: Dictionary) -> void:
+func _play_cue_sfx(cue_def: BattleCueDef) -> void:
+	if not cue_def.sfx_name.is_empty():
+		_sfx.play(cue_def.sfx_name, cue_def.sfx_volume)
+
+
+func _trigger_cue_shake(cue_def: BattleCueDef) -> void:
+	if cue_def.shake_amount > 0.0 and _add_shake.is_valid():
+		_add_shake.call(cue_def.shake_amount, cue_def.shake_cap)
+
+
+func _consume_budget(group: String, max_count: int) -> bool:
 	_reset_frame_fx_budget()
-	if _status_fx_count >= MAX_STATUS_FX_PER_FRAME:
+	var key := group if not group.is_empty() else "default"
+	var used := int(_cue_budget_counts.get(key, 0))
+	if used >= max_count:
+		return false
+	_cue_budget_counts[key] = used + 1
+	return true
+
+
+func _play_cue_style(pos3: Vector3, hit_pos: Vector3, sc: float, cue_def: BattleCueDef) -> void:
+	if cue_def == null:
 		return
-	_status_fx_count += 1
-	var col: Color = style["color"]
-	var rad := float(style["radius"]) * clampf(sc, 0.8, 3.5)
-	_fx.spawn_ring(pos3, col, rad, float(style["dur"]), 0.16, float(style["rise"]))
-	_fx.spawn_status_particles(hit_pos, int(style["sparks"]), col, 1.9)
+	if not _consume_budget(cue_def.budget_group, cue_def.budget_max):
+		return
+	var rad := cue_def.radius * clampf(sc, 0.8, 3.5)
+	_fx.spawn_ring(pos3, cue_def.color, rad, cue_def.duration, 0.16, cue_def.rise)
+	_fx.spawn_status_particles(hit_pos, cue_def.spark_count, cue_def.color, 1.9)
 
 
 func _reset_frame_fx_budget() -> void:
@@ -166,12 +167,10 @@ func _reset_frame_fx_budget() -> void:
 		_fx_frame = frame
 		_player_hit_fx_count = 0
 		_enemy_hit_fx_count = 0
-		_status_fx_count = 0
 		_kill_fx_count = 0
 		_kill_sfx_count = 0
 		_loot_fx_count = 0
-		_quake_fx_count = 0
-		_lightning_fx_count = 0
+		_cue_budget_counts.clear()
 
 
 func _on_effect_received(_source_asc: AbilitySystemComponent, spec: GameplayEffectSpec, unit: BattleUnit) -> void:
@@ -185,12 +184,12 @@ func _on_effect_received(_source_asc: AbilitySystemComponent, spec: GameplayEffe
 	if shield_delta > 0.0:
 		if _dmg_nums != null and CombatTelemetry.show_damage_numbers:
 			_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.35, 0.0), shield_delta, BattleDamageNumbers.Kind.SHIELD, unit.get_instance_id())
-		_play_cue_style(pos3, pos3 + Vector3(0.0, 0.7, 0.0), 1.0, CUE_STYLES["Cue.Status.Shield"])
+		_play_cue_style(pos3, pos3 + Vector3(0.0, 0.7, 0.0), 1.0, BattleCuePresets.get_def("Cue.Status.Shield"))
 		return
 	if health_delta > 0.0:
 		if _dmg_nums != null and CombatTelemetry.show_damage_numbers:
 			_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.35, 0.0), health_delta, BattleDamageNumbers.Kind.HEAL, unit.get_instance_id())
-		_play_cue_style(pos3, pos3 + Vector3(0.0, 0.6, 0.0), 1.0, CUE_STYLES["Cue.Status.Heal"])
+		_play_cue_style(pos3, pos3 + Vector3(0.0, 0.6, 0.0), 1.0, BattleCuePresets.get_def("Cue.Status.Heal"))
 		return
 	if health_delta >= 0.0 and shield_delta >= 0.0:
 		return
@@ -225,12 +224,12 @@ func _on_active_effect_added(active_effect: ActiveGameplayEffect, unit: BattleUn
 	var hh := unit.monster_data.hit_height if unit.monster_data != null else 0.75
 	var sc := unit.monster_data.visual_scale if unit.monster_data != null else 1.0
 	for tag in def.application_cue_tags:
-		var key := String(tag)
-		if CUE_STYLES.has(key):
-			_play_cue_style(pos3, pos3 + Vector3(0.0, hh, 0.0), sc, CUE_STYLES[key])
+		var cue_def := BattleCuePresets.get_def(String(tag))
+		if cue_def != null:
+			_play_cue_style(pos3, pos3 + Vector3(0.0, hh, 0.0), sc, cue_def)
 			return
 	if def.granted_tags.has(GameplayTags.State_Frozen):
-		_play_cue_style(pos3, pos3 + Vector3(0.0, hh, 0.0), sc, CUE_STYLES["Cue.Status.Freeze"])
+		_play_cue_style(pos3, pos3 + Vector3(0.0, hh, 0.0), sc, BattleCuePresets.get_def("Cue.Status.Freeze"))
 
 
 func _on_periodic_effect_ticked(_active_effect: ActiveGameplayEffect, spec: GameplayEffectSpec, unit: BattleUnit) -> void:
@@ -240,22 +239,20 @@ func _on_periodic_effect_ticked(_active_effect: ActiveGameplayEffect, spec: Game
 	if def == null:
 		return
 	_spawn_periodic_number(def, spec, unit)
-	_reset_frame_fx_budget()
-	if _status_fx_count >= MAX_STATUS_FX_PER_FRAME:
-		return
-	var col := Color(0, 0, 0, 0)
+	var col := CLEAR_COLOR
 	for tag in def.periodic_cue_tags:
-		var key := String(tag)
-		if CUE_STYLES.has(key):
-			col = CUE_STYLES[key]["color"]
+		var cue_def := BattleCuePresets.get_def(String(tag))
+		if cue_def != null:
+			col = cue_def.color
 			break
 	if col.a <= 0.0:
 		var tick := PeriodicStatusTickExecution.find(def)
 		if tick == null:
 			return
 		var health_delta := float(spec.calculated_deltas.get("health", 0.0))
-		col = FX_HEAL if health_delta > 0.0 else FX_BURN
-	_status_fx_count += 1
+		col = BattleCuePresets.FX_HEAL if health_delta > 0.0 else BattleCuePresets.FX_BURN
+	if not _consume_budget("status", MAX_STATUS_FX_PER_FRAME):
+		return
 	var pos3: Vector3 = _to_3d.call(unit.position)
 	var hh := unit.monster_data.hit_height if unit.monster_data != null else 0.75
 	_fx.spawn_status_particles(pos3 + Vector3(0.0, hh * 0.7, 0.0), 3, col, 1.7)

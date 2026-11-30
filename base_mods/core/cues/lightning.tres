@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+
+[resource]
+script = ExtResource("1_cue")
+display_name = "雷电链弧"
+kind = 3
+color = Color(0.55, 0.9, 2.2, 1)
+spark_color = Color(0.65, 1.35, 2.4, 0.95)
+duration = 1.0
+spark_count = 5
+spark_speed = 4.2
+sfx_name = "zap"
+sfx_volume = 0.68
+shake_amount = 0.08
+shake_cap = 0.25
+budget_group = "lightning"
+budget_max = 6

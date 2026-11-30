@@ -47,7 +47,7 @@ static func all() -> Array[Dictionary]:
 			"id_suffix": "",
 			"is_tag": true,
 			"core_dir": "cues",
-			"core_suffixes": [".tscn"],
+			"core_suffixes": [".tscn", ".tres"],
 		},
 		{
 			"kind": CONTENT_KIND.Kind.MAP,

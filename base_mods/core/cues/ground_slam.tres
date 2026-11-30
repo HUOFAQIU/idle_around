@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+
+[resource]
+script = ExtResource("1_cue")
+display_name = "震地冲击波"
+kind = 2
+spark_color = Color(2.1, 1.45, 0.6, 0.95)
+radius = 9.5
+use_action_range = true
+spark_count = 3
+spark_speed = 3.2
+sfx_name = "slam"
+sfx_volume = 0.72
+shake_amount = 0.32
+shake_cap = 0.45
+budget_group = "quake"
+budget_max = 1
+spark_budget_group = "status"
+spark_budget_max = 10

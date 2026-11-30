@@ -128,7 +128,44 @@
         "path": "vessels/mei_you_deng/mei_you_deng_vessel.tres"
       }
     ],
-    "cues": [],
+    "cues": [
+      {
+        "tag": "Cue.Combat.ClawSlash",
+        "scene": "cues/claw_slash.tres"
+      },
+      {
+        "tag": "Cue.Combat.GroundSlam",
+        "scene": "cues/ground_slam.tres"
+      },
+      {
+        "tag": "Cue.Combat.Lightning",
+        "scene": "cues/lightning.tres"
+      },
+      {
+        "tag": "Cue.Combat.PoisonApply",
+        "scene": "cues/poison_apply.tres"
+      },
+      {
+        "tag": "Cue.Status.Burn",
+        "scene": "cues/status_burn.tres"
+      },
+      {
+        "tag": "Cue.Status.Poison",
+        "scene": "cues/status_poison.tres"
+      },
+      {
+        "tag": "Cue.Status.Freeze",
+        "scene": "cues/status_freeze.tres"
+      },
+      {
+        "tag": "Cue.Status.Shield",
+        "scene": "cues/status_shield.tres"
+      },
+      {
+        "tag": "Cue.Status.Heal",
+        "scene": "cues/status_heal.tres"
+      }
+    ],
     "maps": [
       {
         "id": "forest_map",

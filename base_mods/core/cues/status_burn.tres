@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+
+[resource]
+script = ExtResource("1_cue")
+display_name = "灼烧环"
+kind = 0
+color = Color(2.4, 0.85, 0.22, 0.95)
+radius = 1.15
+duration = 0.36
+rise = 0.35
+spark_count = 4
+budget_group = "status"
+budget_max = 10

@@ -604,6 +604,38 @@ static func _build_unit_action_fields(
 	)
 	row.add_child(proj)
 
+	var cue_row := HBoxContainer.new()
+	cue_row.add_theme_constant_override("separation", 6)
+	box.add_child(cue_row)
+	var cue_lbl := Label.new()
+	cue_lbl.text = "命中特效:"
+	cue_lbl.add_theme_color_override("font_color", Color(0.75, 0.80, 0.88))
+	cue_row.add_child(cue_lbl)
+
+	var cue_opt := OptionButton.new()
+	var cue_opts := BattleCuePresets.hit_cue_options()
+	var matched_cue := false
+	var sel_cue_idx := 0
+	for idx in range(cue_opts.size()):
+		var opt: Dictionary = cue_opts[idx]
+		var opt_tag := opt["tag"] as StringName
+		cue_opt.add_item(String(opt["label"]), idx)
+		cue_opt.set_item_metadata(idx, opt_tag)
+		if opt_tag == act.hit_cue_tag:
+			matched_cue = true
+			sel_cue_idx = idx
+	if not matched_cue and act.hit_cue_tag != &"":
+		var custom_idx := cue_opt.item_count
+		cue_opt.add_item("自定义 (%s)" % String(act.hit_cue_tag), custom_idx)
+		cue_opt.set_item_metadata(custom_idx, act.hit_cue_tag)
+		sel_cue_idx = custom_idx
+	cue_opt.select(sel_cue_idx)
+	cue_opt.item_selected.connect(func(idx: int) -> void:
+		act.hit_cue_tag = cue_opt.get_item_metadata(idx) as StringName
+		on_changed.call()
+	)
+	cue_row.add_child(cue_opt)
+
 	var needs_dur := (
 		act.verb == SoulAction.Verb.FREEZE_UNIT
 		or act.verb == SoulAction.Verb.APPLY_SWIFT

@@ -22,15 +22,7 @@ static func has_container(container: String) -> bool:
 
 
 static func get_container_names() -> PackedStringArray:
-	var names := PackedStringArray()
-	for name in GBIS.inventory_names:
-		if not names.has(name):
-			names.append(name)
-	for name in GBIS.shop_names:
-		if not names.has(name):
-			names.append(name)
-	names.sort()
-	return names
+	return ContainerRepository.instance.get_all_names()
 
 
 static func show_shop() -> bool:
@@ -47,7 +39,7 @@ static func shop_add_soul(id : StringName) -> bool:
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % id)
 		return false
-	if not GBIS.shop_names.has(CONTAINER_IDS.SHOP):
+	if not ContainerRepository.instance.has_shop(CONTAINER_IDS.SHOP):
 		push_warning("TestAPI：商店容器尚未注册，先打开商店窗口")
 		return false
 	var goods : Array[ItemData] = [soul]

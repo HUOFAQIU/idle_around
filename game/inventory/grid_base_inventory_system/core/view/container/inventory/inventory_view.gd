@@ -65,14 +65,10 @@ func change_data_source(new_container_name: String) -> void:
 	var was_visible := is_visible_in_tree()
 	GBIS.item_focus_service.item_lose_focus()
 
-	var ret = GBIS.inventory_service.regist(new_container_name, container_columns, container_rows, false, avilable_types)
-	ret.vessel_kind = "" if vessel_kind == "NONE" else vessel_kind
-	ret.max_items = max_items
+	var ret := _resolve_or_register_container(new_container_name)
 	var shape_changed: bool = ret.columns != container_columns or ret.rows != container_rows
 	container_name = new_container_name
-	avilable_types = ret.avilable_types
-	container_columns = ret.columns
-	container_rows = ret.rows
+	_sync_from_container(ret)
 
 	if shape_changed:
 		_clear_inv()
@@ -102,19 +98,10 @@ func _ready() -> void:
 		return
 
 	if auto_register:
-		var ret = GBIS.inventory_service.regist(container_name, container_columns, container_rows, false, avilable_types)
-		ret.vessel_kind = "" if vessel_kind == "NONE" else vessel_kind
-		ret.max_items = max_items
-
+		var ret := _resolve_or_register_container(container_name)
 		if is_visible_in_tree() and not GBIS.opened_containers.has(container_name):
 			GBIS.opened_containers.append(container_name)
-
-		if not GBIS.inventory_names.has(container_name):
-			GBIS.inventory_names.append(container_name)
-
-		avilable_types = ret.avilable_types
-		container_columns = ret.columns
-		container_rows = ret.rows
+		_sync_from_container(ret)
 
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	_init_grid_container()
@@ -207,3 +194,20 @@ func _init_grids() -> void:
 				gird_background_color_empty, gird_background_color_taken, gird_background_color_conflict, grid_background_color_avilable)
 			_grid_container.add_child(grid)
 			_grid_map[grid_id] = grid
+
+func _resolve_or_register_container(target_name: String) -> ContainerData:
+	var existing := GBIS.inventory_service.get_container(target_name)
+	if existing != null:
+		return existing
+	var created := GBIS.inventory_service.regist(target_name, container_columns, container_rows, false, avilable_types)
+	created.vessel_kind = "" if vessel_kind == "NONE" else vessel_kind
+	created.max_items = max_items
+	return created
+
+
+func _sync_from_container(data: ContainerData) -> void:
+	avilable_types = data.avilable_types
+	vessel_kind = "NONE" if data.vessel_kind.is_empty() else data.vessel_kind
+	max_items = data.max_items
+	container_columns = data.columns
+	container_rows = data.rows

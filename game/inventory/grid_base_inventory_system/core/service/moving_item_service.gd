@@ -27,17 +27,6 @@ func pick_from_grid(container_name: String, grid_id: Vector2i, offset: Vector2i,
 	return true
 
 
-func pick_from_slot(slot_name: String, base_size: int) -> bool:
-	if moving_item:
-		push_error("Already had moving item.")
-		return false
-	var item_data := GBIS.equipment_slot_service.take_from_slot(slot_name)
-	if item_data == null:
-		return false
-	_begin(item_data, Vector2i.ZERO, base_size, DragOrigin.from_slot(slot_name))
-	return true
-
-
 func begin_detached(item_data: ItemData, offset: Vector2i, base_size: int) -> void:
 	if moving_item:
 		push_error("Already had moving item.")
@@ -60,15 +49,6 @@ func drop_on_grid(container_name: String, grid_id: Vector2i) -> bool:
 	if placed:
 		finish()
 	return placed
-
-
-func drop_on_slot(slot_name: String) -> bool:
-	if moving_item == null:
-		return false
-	if not GBIS.equipment_slot_service.equip_moving_item(slot_name):
-		return false
-	finish()
-	return true
 
 
 func sell_dragged() -> bool:
@@ -95,8 +75,6 @@ func cancel() -> bool:
 	match _origin.kind:
 		DragOrigin.Kind.GRID:
 			restored = GBIS.inventory_service.restore_to_grid(_origin.container_name, _origin.grid, moving_item)
-		DragOrigin.Kind.SLOT:
-			restored = GBIS.equipment_slot_service.restore_to_slot(_origin.slot_name, moving_item)
 	if not restored:
 		return false
 	finish()

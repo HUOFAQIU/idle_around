@@ -1,0 +1,42 @@
+class_name ContainerSpecs
+extends RefCounted
+
+const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
+
+const WAREHOUSE_PAGE_COUNT: int = 10
+const WAREHOUSE_COLUMNS: int = 26
+const WAREHOUSE_ROWS: int = 24
+const WAREHOUSE_TYPES: Array[String] = ["SOUL", "VESSEL", "MAP"]
+
+const VESSEL_GRID_COLUMNS: int = 9
+const VESSEL_GRID_ROWS: int = 2
+const VESSEL_GRID_TYPES: Array[String] = ["VESSEL"]
+const VESSEL_GRID_KIND: String = "COMBAT"
+
+
+static func register_all() -> void:
+	for page in WAREHOUSE_PAGE_COUNT:
+		GBIS.inventory_service.regist(
+			CONTAINER_IDS.warehouse_page(page),
+			WAREHOUSE_COLUMNS,
+			WAREHOUSE_ROWS,
+			false,
+			WAREHOUSE_TYPES.duplicate()
+		)
+	var vessel_grid := GBIS.inventory_service.regist(
+		CONTAINER_IDS.VESSEL_GRID,
+		VESSEL_GRID_COLUMNS,
+		VESSEL_GRID_ROWS,
+		false,
+		VESSEL_GRID_TYPES.duplicate()
+	)
+	if vessel_grid != null:
+		vessel_grid.vessel_kind = VESSEL_GRID_KIND
+
+
+static func persistent_container_names() -> Array[String]:
+	var names: Array[String] = []
+	for page in WAREHOUSE_PAGE_COUNT:
+		names.append(CONTAINER_IDS.warehouse_page(page))
+	names.append(CONTAINER_IDS.VESSEL_GRID)
+	return names

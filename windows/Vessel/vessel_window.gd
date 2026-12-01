@@ -37,8 +37,6 @@ func open_for(vessel: SoulVesselData) -> void:
 	var contents := vessel.ensure_contents()
 	_pending_unregister.erase(contents.container_name)
 	ContainerRepository.instance.register_container_data(contents.container_name, contents)
-	if not GBIS.inventory_names.has(contents.container_name):
-		GBIS.inventory_names.append(contents.container_name)
 	title = vessel.item_name
 	inventory_view.change_data_source(contents.container_name)
 	inventory_view.mark_dirty()
@@ -78,7 +76,6 @@ func _release_container(container_name: String) -> void:
 
 
 func _unregister_container(container_name: String) -> void:
-	GBIS.inventory_names.erase(container_name)
 	ContainerRepository.instance.remove_container(container_name)
 
 

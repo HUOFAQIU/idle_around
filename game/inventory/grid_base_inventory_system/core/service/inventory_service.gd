@@ -2,22 +2,32 @@ extends BaseContainerService
 class_name InventoryService
 
 func add_item(inv_name: String, item_data: ItemData) -> bool:
-	var new_item_data = item_data.make_instance()
-	if new_item_data is StackableData:
-		if new_item_data.current_amount > new_item_data.stack_size:
-			new_item_data.current_amount = new_item_data.stack_size
-		var items = find_item_data_by_item_name(inv_name, new_item_data.item_name)
+	if item_data == null:
+		return false
+	return add_item_instance(inv_name, item_data.make_instance())
+
+
+func add_item_instance(inv_name: String, item_data: ItemData) -> bool:
+	if item_data == null:
+		return false
+	var container := _container_repository.get_container(inv_name)
+	if container == null:
+		return false
+	if item_data is StackableData:
+		if item_data.current_amount > item_data.stack_size:
+			item_data.current_amount = item_data.stack_size
+		var items := container.find_item_data_by_item_name(item_data.item_name)
 		for item in items:
 			if not item.is_full():
-				new_item_data.current_amount = item.add_amount(new_item_data.current_amount)
-				var new_item_grids = _container_repository.get_container(inv_name).find_grids_by_item_data(item)
+				item_data.current_amount = item.add_amount(item_data.current_amount)
+				var new_item_grids := container.find_grids_by_item_data(item)
 				assert(not new_item_grids.is_empty())
 				GBIS.sig_inv_item_updated.emit(inv_name, new_item_grids[0])
-				if new_item_data.current_amount <= 0:
+				if item_data.current_amount <= 0:
 					return true
-	var grids = _container_repository.get_container(inv_name).add_item(new_item_data)
+	var grids := container.add_item(item_data)
 	if not grids.is_empty():
-		GBIS.sig_inv_item_added.emit(inv_name, new_item_data, grids)
+		GBIS.sig_inv_item_added.emit(inv_name, item_data, grids)
 		return true
 	return false
 
@@ -66,11 +76,7 @@ func use_item(inv_name: String, grid_id: Vector2i) -> bool:
 	var item_data = find_item_data_by_grid(inv_name, grid_id)
 	if not item_data:
 		return false
-	if item_data is EquipmentData:
-		if GBIS.equipment_slot_service.try_equip(item_data):
-			remove_item_by_data(inv_name, item_data)
-			return true
-	elif item_data is ConsumableData:
+	if item_data is ConsumableData:
 		if item_data.use():
 			remove_item_by_data(inv_name, item_data)
 		else:
@@ -99,14 +105,14 @@ func split_item(inv_name: String, grid_id: Vector2i, offset: Vector2i, base_size
 	return null
 
 func quick_move(inv_name: String, grid_id: Vector2i) -> void:
-	var target_inventories = _container_repository.get_quick_move_relations(inv_name)
-	var item_to_move = _container_repository.get_container(inv_name).find_item_data_by_grid(grid_id)
-	if target_inventories.is_empty() or not item_to_move:
+	var target_inventories := _container_repository.get_quick_move_relations(inv_name)
+	var item_to_move := find_item_data_by_grid(inv_name, grid_id)
+	if target_inventories.is_empty() or item_to_move == null:
 		return
 	for target_container in target_inventories:
 		if not GBIS.opened_containers.has(target_container):
 			continue
-		if add_item(target_container, item_to_move):
+		if add_item_instance(target_container, item_to_move):
 			remove_item_by_data(inv_name, item_to_move)
 			break
 		elif item_to_move is StackableData:
@@ -130,10 +136,11 @@ func remove_quick_move_relation(inv_name: String, target_inv_name: String) -> vo
 	_container_repository.remove_quick_move_relation(inv_name, target_inv_name)
 
 func remove_item_by_data(inv_name: String, item_data: ItemData) -> void:
-	if _container_repository.get_container(inv_name).remove_item(item_data):
+	var container := _container_repository.get_container(inv_name)
+	if container != null and container.remove_item(item_data):
 		GBIS.sig_inv_item_removed.emit(inv_name, item_data)
 
 func get_container(container_name: String) -> ContainerData:
-	if GBIS.inventory_names.has(container_name):
+	if _container_repository.has_inventory(container_name):
 		return _container_repository.get_container(container_name)
 	return null

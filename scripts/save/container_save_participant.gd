@@ -1,23 +1,19 @@
 class_name ContainerSaveParticipant extends SaveParticipant
 
-const WAREHOUSE_SCRIPT: GDScript = preload("res://scripts/state/warehouse.gd")
+const CONTAINER_SPECS: GDScript = preload("res://scripts/state/container_specs.gd")
 
 var _restore_count: int = 0
 var _orphaned_records: Array[Dictionary] = []
 
 
 func expected_containers() -> Array[String]:
-	var names: Array[String] = []
-	for page in Warehouse.PAGE_COUNT:
-		names.append(WAREHOUSE_SCRIPT.page_name(page))
-	names.append(ContainerIds.VESSEL_GRID)
-	return names
+	return CONTAINER_SPECS.persistent_container_names()
 
 
 func missing_containers() -> Array[String]:
 	var missing: Array[String] = []
 	for container_name in expected_containers():
-		if not GBIS.inventory_names.has(container_name):
+		if not ContainerRepository.instance.has_inventory(container_name):
 			missing.append(container_name)
 	return missing
 
@@ -130,7 +126,7 @@ func _apply_containers(data: Dictionary) -> void:
 			if item == null:
 				_orphaned_records.append(_make_orphaned_entry("", record_data))
 				continue
-			if not Warehouse.add_item(item):
+			if not Warehouse.add_item_instance(item):
 				_orphaned_records.append(_make_orphaned_entry("", record_data))
 				push_warning("存档：拖拽中的物品无法放回仓库，已保留到 orphaned")
 			else:
@@ -167,7 +163,7 @@ func _apply_container(container: ContainerData, records: Array) -> void:
 			_append_missing(missing, _orphaned_records)
 			push_warning("存档：%s 的「%s」无法放回原格 %s，已放到第一个空位" % [container.container_name, item.item_name, anchor])
 			continue
-		if Warehouse.add_item(item):
+		if Warehouse.add_item_instance(item):
 			_append_missing(missing, _orphaned_records)
 			push_warning("存档：%s 的「%s」放不下，已转入仓库" % [container.container_name, item.item_name])
 			continue
@@ -209,7 +205,7 @@ func _try_restore_item(item: ItemData, record: Dictionary, container_name: Strin
 			if not container.add_item(item).is_empty():
 				push_warning("存档：缺失内容「%s」已恢复到 %s 的空位" % [item.item_name, container_name])
 				return true
-	if Warehouse.add_item(item):
+	if Warehouse.add_item_instance(item):
 		push_warning("存档：缺失内容「%s」已放回仓库" % item.item_name)
 		return true
 	return false

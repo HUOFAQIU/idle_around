@@ -19,6 +19,8 @@ enum DropState {
 @export_storage var vessel_kind: String = ""
 ## 最多容纳物品件数；0 = 不限制（角色魂器网格不设）
 @export_storage var max_items: int = 0
+## 是否为商店容器
+@export_storage var is_shop: bool = false
 
 ## 当前存放的物品数据列表
 @export_storage var items: Array[ItemData] = []
@@ -51,6 +53,7 @@ func deep_duplicate() -> ContainerData:
 	var ret = ContainerData.new(container_name, columns, rows, avilable_types)
 	ret.vessel_kind = vessel_kind
 	ret.max_items = max_items
+	ret.is_shop = is_shop
 	for item_data in item_grids_map.keys():
 		ret.item_grids_map[item_data.make_instance()] = item_grids_map[item_data].duplicate(true)
 	ret.items.append_array(ret.item_grids_map.keys())

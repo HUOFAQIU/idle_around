@@ -59,7 +59,7 @@ func init_game(mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> vo
 	_session.spawn_radius_min_logic = spawn_radius_min / LOGIC_TO_3D_SCALE
 	_session.spawn_radius_max_logic = spawn_radius_max / LOGIC_TO_3D_SCALE
 	_session.attach_observers = _attach_session_observers
-	_session.loot_sink = Warehouse.add_item
+	_session.loot_sink = Warehouse.add_item_instance
 	_session.on_monster_seen = CollectionDB.mark_monster_seen
 	_session.on_enemy_killed_hook = MapBoard.record_enemy_kill
 	add_child(_session)

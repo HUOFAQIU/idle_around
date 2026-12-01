@@ -20,7 +20,7 @@ static func add_map_to_warehouse(map_id : StringName = MapCatalog.FOREST_MAP_ID)
 	if item == null:
 		push_warning("TestAPI：地图不存在 %s" % map_id)
 		return false
-	return Warehouse.add_item(item)
+	return Warehouse.add_item_instance(item)
 
 
 static func get_map_board_state() -> Dictionary:

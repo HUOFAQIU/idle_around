@@ -134,7 +134,7 @@ func eject(slot_index: int) -> bool:
 	var item := get_slot(slot_index)
 	if item == null:
 		return false
-	if not Warehouse.add_item(item):
+	if not Warehouse.add_item_instance(item):
 		return false
 	_slots[slot_index] = null
 	item_removed.emit(slot_index)

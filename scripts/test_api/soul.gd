@@ -86,7 +86,7 @@ static func roll_soul_to_warehouse(
 	else:
 		rng.randomize()
 	SoulEmotionRoller.roll(instance, clampi(rarity, 1, 5), rng)
-	if not Warehouse.add_item(instance):
+	if not Warehouse.add_item_instance(instance):
 		return {}
 	return _snapshot(instance)
 

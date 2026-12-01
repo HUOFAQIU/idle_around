@@ -136,7 +136,7 @@ func _scan_owned_souls_after_ready() -> void:
 
 
 func _scan_owned_souls() -> void:
-	for inv_name in GBIS.inventory_names:
+	for inv_name in ContainerRepository.instance.get_inventory_names():
 		var container := ContainerRepository.instance.get_container(inv_name)
 		if container == null:
 			continue

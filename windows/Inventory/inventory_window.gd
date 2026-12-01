@@ -64,11 +64,14 @@ func show_stones_page() -> void:
 func _build_stone_page() -> void:
 	_stone_page = MapStonePage.new()
 	_stone_page.name = "MapStonePage"
-	_stone_page.set_anchors_preset(Control.PRESET_CENTER)
-	_stone_page.offset_left = -416.0
-	_stone_page.offset_top = -384.0
-	_stone_page.offset_right = 416.0
-	_stone_page.offset_bottom = 384.0
+	_stone_page.anchor_left = inventory_view.anchor_left
+	_stone_page.anchor_top = inventory_view.anchor_top
+	_stone_page.anchor_right = inventory_view.anchor_right
+	_stone_page.anchor_bottom = inventory_view.anchor_bottom
+	_stone_page.offset_left = inventory_view.offset_left
+	_stone_page.offset_top = inventory_view.offset_top
+	_stone_page.offset_right = inventory_view.offset_right
+	_stone_page.offset_bottom = inventory_view.offset_bottom
 	_stone_page.visible = false
 	add_child(_stone_page)
 

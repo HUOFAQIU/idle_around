@@ -33,7 +33,8 @@ Windows 下 `user://` 是 `%APPDATA%\Godot\app_userdata\idle_around\`。
 6. 用测试接口把示例魂灵放进仓库：
 
 ```gdscript
-TestAPI.add_soul(&"example_souls:fire_wolf_soul")
+const INVENTORY = preload("res://scripts/test_api/inventory.gd")
+INVENTORY.add_soul(&"example_souls:fire_wolf_soul")
 ```
 
 ## 校验内置 core manifest
@@ -48,7 +49,7 @@ TestAPI.add_soul(&"example_souls:fire_wolf_soul")
 
 检查项：manifest 格式、`id=core` / `content_namespace=global`、魂灵/怪物/魂器/Cue 条目与目录文件是否一一对应、重复 ID/路径、ID/标签格式、魂灵技能 ID 是否与 content_id 派生值一致。退出码 `0` 表示通过，`1` 表示有错误。
 
-运行时也可以用 `TestAPI.validate_core_manifest()` 查询同一份校验结果。
+运行时也可以用 `preload("res://scripts/test_api/mod.gd").validate_core_manifest()` 查询同一份校验结果。
 
 ## 校验容器名
 
@@ -60,7 +61,7 @@ TestAPI.add_soul(&"example_souls:fire_wolf_soul")
   --script res://engine_tools/modkit/validate_container_ids.gd
 ```
 
-对比角色（魂器网格）/仓库/商店场景的 `container_name` 与 `scripts/state/container_ids.gd`。运行时可用 `TestAPI.validate_container_ids()` 检查容器是否都注册成功。
+对比角色（魂器网格）/仓库/商店场景的 `container_name` 与 `scripts/state/container_ids.gd`。运行时可用 `preload("res://scripts/test_api/inventory.gd").validate_container_ids()` 检查容器是否都注册成功。
 
 ## 发布 mod
 

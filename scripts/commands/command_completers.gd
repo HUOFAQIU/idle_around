@@ -1,6 +1,8 @@
 extends RefCounted
 
 const INVENTORY: GDScript = preload("res://scripts/test_api/inventory.gd")
+const SOUL: GDScript = preload("res://scripts/test_api/soul.gd")
+const BATTLE: GDScript = preload("res://scripts/test_api/battle.gd")
 const MAP: GDScript = preload("res://scripts/test_api/map.gd")
 const CHARACTER_CATALOG: GDScript = preload(
 		"res://game/content/characters/character_catalog.gd")
@@ -9,7 +11,7 @@ const SAVE_STORAGE: GDScript = preload("res://scripts/save/save_storage.gd")
 
 
 static func soul_ids() -> PackedStringArray:
-	return _to_packed(INVENTORY.get_soul_ids())
+	return _to_packed(SOUL.get_soul_ids())
 
 
 static func vessel_ids() -> PackedStringArray:
@@ -21,7 +23,7 @@ static func container_names() -> PackedStringArray:
 
 
 static func monster_ids() -> PackedStringArray:
-	return _to_packed(INVENTORY.get_monster_ids())
+	return _to_packed(BATTLE.get_monster_ids())
 
 
 static func map_ids() -> PackedStringArray:

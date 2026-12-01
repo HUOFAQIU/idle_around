@@ -15,7 +15,7 @@ reads = ["*"]
 
 [[layer]]
 name = "test-api"
-paths = ["scripts/test_api.gd", "scripts/test_api/"]
+paths = ["scripts/test_api/"]
 reads = ["*"]
 
 [[layer]]
@@ -40,7 +40,6 @@ reads = [
 	"addons/",
 	"base_mods/",
 	"assets/",
-	"scripts/test_api.gd",
 	"scripts/test_api/",
 ]
 

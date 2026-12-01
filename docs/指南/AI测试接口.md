@@ -3,27 +3,32 @@
 > 类型：指南 | 状态：有效 | 核对：2026-11-22
 > 何时读：写自动化测试/探针、构造战斗或背包场景、验证新功能
 > 关键词：测试 TestAPI 探针 自动化 战斗快照 存档 地图 Mod 窗口 终端 tooltip 颜色 遥测
-> 代码：`scripts/test_api.gd`（门面）、`scripts/test_api/`（按域实现）、`scripts/commands/`
+> 代码：`scripts/test_api/`（按域实现）、`scripts/commands/`
 > 相关：`指南/代码检查.md`、`指南/命令控制台.md`
 > 不覆盖：逐方法清单看域模块；命令语法见 `指南/命令控制台.md`
-> 约定：新增测试方法在域模块实现并在门面转发；只有新增域或入口语义变化时才更新本文。
+> 约定：新增测试方法直接写在 `scripts/test_api/` 对应域模块，调用方按需 `preload`；只有新增域或入口语义变化时才更新本文。
 
 ## 用法
 
-`TestAPI` 是全局静态类，探针场景里直接调用：
+按需 `preload` `scripts/test_api/` 下的域模块直接调用：
 
 ```gdscript
-TestAPI.new_game()
-TestAPI.clear_container("inventory_0")
-TestAPI.add_soul(TestAPI.get_soul_ids()[0])
-TestAPI.equip_vessel(TestAPI.get_vessel_ids()[0])
-TestAPI.start_battle()
+const SAVE = preload("res://scripts/test_api/save.gd")
+const INVENTORY = preload("res://scripts/test_api/inventory.gd")
+const SOUL = preload("res://scripts/test_api/soul.gd")
+const BATTLE = preload("res://scripts/test_api/battle.gd")
+
+SAVE.new_game()
+INVENTORY.clear_container("inventory_0")
+INVENTORY.add_soul(SOUL.get_soul_ids()[0])
+INVENTORY.equip_vessel(INVENTORY.get_vessel_ids()[0])
+BATTLE.start_battle()
 await get_tree().physics_frame
-print(TestAPI.get_battle_state())
-TestAPI.stop_battle()
+print(BATTLE.get_battle_state())
+BATTLE.stop_battle()
 ```
 
-调用入口始终是 `TestAPI`。实现按域放在 `scripts/test_api/`，`scripts/test_api.gd` 只做一行转发；找方法直接 grep 这两个位置。
+所有测试与命令共享同一批 `scripts/test_api/*.gd` 域模块，不再维护额外的总转发门面文件。
 
 - content_id：core 不带前缀，第三方带 `<mod_id>:`。`get_soul_ids()` / `get_monster_ids()` / `get_vessel_ids()` 列出当前已加载的条目。
 - 技能标签 `get_skill_tags()`：core 形如 `Skill.<PascalName>`，第三方形如 `Skill.Mod.<PascalModId>.<PascalName>`。
@@ -33,8 +38,10 @@ TestAPI.stop_battle()
 
 | 域 | 文件 | 覆盖 |
 |---|---|---|
-| 背包/魂器/见闻 | `scripts/test_api/inventory.gd` | 容器、拖拽、魂器网格、见闻解锁、tooltip 文本 |
-| 魂灵情绪 | `soul.gd` | 情绪表、范围、有效情绪、按稀有度 roll、指定构成、tooltip、存档往返 |
+| 背包/魂器 | `scripts/test_api/inventory.gd` | 容器、仓库切页、商店、拖拽、魂器网格 |
+| 见闻图鉴 | `collection.gd` | 全解锁开关、已见条目查询 |
+| 魂灵 | `soul.gd` | 魂灵目录/标签/伤害预览、情绪表与 roll、存档往返 |
+| Tooltip | `tooltip.gd` | 魂灵与魂器（含已装备）tooltip，通过 `TooltipText.Format` 选格式 |
 | 地图 | `map.gd` | 地图板入槽/排队/退回 |
 | 存档 | `save.gd` | 新游戏、读档、删档、槽位、管线自检 |
 | Mod | `mod.gd` | 列表、加载顺序、内容 ID、Cue、管理窗口 |
@@ -56,7 +63,7 @@ TestAPI.stop_battle()
 - `get_battle_state()` 是战斗快照的唯一生产者（直读 `game/battle/runtime/battle_session.gd::get_state()`）；`get_perf_snapshot()` 只出性能数字。
 - 战斗窗口不能空开，`start_battle()` 必须带地图；游戏没有倍速，确定性验证长流程用 `pause_battle()` + `step_battle()`（GAS 持续效果也一起走）。
 - `player.souls` 是场景配置（通常为空）；实际装备看 `player_souls`。`player_souls[].freeze` 是魂灵级冻结剩余秒数，`frozen` 是 `is_frozen()`。
-- `*_text` / `*_bbcode` / `*_ansi` 是同一份 tooltip 内容的三种格式；`get_equipped_soul_damage_preview()` 战斗中优先运行期值，未开战时按当前魂器网格静态预览。
+- `tooltip.gd` 的 `get_*_tooltip(..., format)` 通过 `TooltipText.Format`（`PLAIN` / `BBCODE` / `ANSI`）切换同一份 tooltip 的输出格式；`soul.gd` 的 `get_equipped_soul_damage_preview()` 战斗中优先运行期值，未开战时按当前魂器网格静态预览。
 - `set_unlock_all()` 只改判定、不写存档、不刷新已打开的见闻窗口；`add_soul()` 仍走正常入包并打存档脏标记。
 - 状态类方法的 `target` 参数接受 `"player"` / `"enemy"` / 单位名；单位名查到多个时跳过已死亡与所在战斗已排队销毁的旧节点，取当前战斗里的那个。
 - `get_move_speed(target)` 返回 `move_speed` 属性当前值（含迅捷/迟缓修饰），默认目标 `"enemy"`；`apply_swift()` / `apply_sluggish()` 是单位级移动状态，默认目标同为 `"enemy"`，与魂灵级 `apply_soul_slow()` 不同。

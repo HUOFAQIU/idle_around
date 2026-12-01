@@ -18,7 +18,7 @@
 | 战斗数据、技能步骤、目标规则、掉落与魂灵运行时 | `架构/战斗数据与魂灵.md` | `base_mods/core/`、`game/content/` |
 | 端到端关键链路串讲（战斗触发 / 拖拽与 Tooltip） | `架构/关键流程.md` | `game/battle/`、`windows/Inventory/`、`windows/Tooltip/` |
 | 背包、仓库分页、装备槽、拖拽与容器 ID | `架构/背包_GBIS.md` | `game/inventory/grid_base_inventory_system/`、`scripts/state/warehouse.gd`、`scripts/state/container_ids.gd`、`windows/Inventory/` |
-| 存档格式、六槽读写、迁移与存档故障排查 | `架构/存档.md`、`指南/存档排查.md` | `scripts/save/`、`game/flow/game_flow.gd`、`scripts/test_api.gd` |
+| 存档格式、六槽读写、迁移与存档故障排查 | `架构/存档.md`、`指南/存档排查.md` | `scripts/save/`、`game/flow/game_flow.gd`、`scripts/test_api/save.gd` |
 | GAS 属性集、标签注册与 Cue 特效接入 | `架构/GAS.md`、`指南/特效与Cue.md` | `godot_gas/`、`godot_gas/attributes/`、`addons/GodotGAS/`、`scripts/mod/mod_cue_registrar.gd` |
 | Mod 系统架构、加载顺序、内置 core 与 Mod 制作打包 | `架构/Mod系统.md`、`指南/Mod制作.md` | `scripts/mod/`、`base_mods/core/mod.json`、`mods/example_souls/`、`engine_tools/modkit/`、`windows/ModWindow/` |
 | 扩展点（新增魂灵/怪物/魂器/技能/窗口/特效） | `指南/扩展点.md` | `base_mods/core/`、`game/content/`、`main/control.gd` |
@@ -32,7 +32,7 @@
 | 掉落系统（三层掉落表、权重保底、满仓保护与 3D 出货表现） | `设计/掉落系统.md` | `game/battle/runtime/loot_roller.gd`、`game/content/items/drop_entry.gd`、`game/content/monsters/monster_data.gd`、`game/content/maps/map_data.gd` |
 | 颜色规范与色板插件 | `架构/颜色与主题.md` | `scripts/config/game_colors.gd`、`scripts/config/game_color_catalog.gd`、`engine_tools/color_catalog/` |
 | 遥测事件、快照接口与启动耗时打点 | `架构/调试与遥测.md` | `scripts/debug/`、`game/battle/runtime/battle_event_bus.gd` |
-| AI 测试接口与命令控制台 | `指南/AI测试接口.md`、`指南/命令控制台.md` | `scripts/test_api.gd`、`scripts/test_api/`、`scripts/commands/` |
+| AI 测试接口与命令控制台 | `指南/AI测试接口.md`、`指南/命令控制台.md` | `scripts/test_api/`、`scripts/commands/` |
 | 提交前检查、Lint 规则、注释清理与情景回归测试 | `指南/代码检查.md` | `tools/check.sh`、`tools/lint/`、`tools/compile_check/`、`tools/scenarios/`、`tools/git-hooks/` |
 | 模块边界、依赖层表与临时例外清单 | `架构/边界与seam.md` | `tools/lint/boundaries.toml`、`tools/lint/allowlist.toml` |
 | 变更契约（Spec）、架构决策（ADR）与需求拷问 | `spec/README.md`、`adr/README.md` | `.claude/skills/grill/` |

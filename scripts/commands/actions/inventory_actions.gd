@@ -2,6 +2,7 @@ extends RefCounted
 
 const INVENTORY: GDScript = preload("res://scripts/test_api/inventory.gd")
 const SOUL: GDScript = preload("res://scripts/test_api/soul.gd")
+const COLLECTION: GDScript = preload("res://scripts/test_api/collection.gd")
 const ARGS: GDScript = preload("res://scripts/commands/actions/action_args.gd")
 
 const USAGE_ADD := "soul.add <soul_id> [container]"
@@ -11,7 +12,7 @@ const USAGE_VESSEL_EQUIP := "vessel.equip <vessel_id>"
 
 
 static func soul_list(_args: PackedStringArray) -> Dictionary:
-	return CommandResult.ok(INVENTORY.get_soul_ids())
+	return CommandResult.ok(SOUL.get_soul_ids())
 
 
 static func soul_add(args: PackedStringArray) -> Dictionary:
@@ -70,4 +71,4 @@ static func vessel_equip(args: PackedStringArray) -> Dictionary:
 
 
 static func collection_unlock(_args: PackedStringArray) -> Dictionary:
-	return CommandResult.ok(INVENTORY.unlock_all_collection())
+	return CommandResult.ok(COLLECTION.unlock_all_collection())

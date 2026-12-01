@@ -1,5 +1,7 @@
 extends ScenarioCase
 
+const SOUL = preload("res://scripts/test_api/soul.gd")
+
 const SOUL_ID: StringName = &"kong_lang_soul"
 const RARITY: int = 1
 const SEED: int = 7
@@ -10,7 +12,7 @@ func case_name() -> StringName:
 
 
 func run(ctx: ScenarioContext) -> void:
-	var rolled := TestAPI.roll_soul_emotions(SOUL_ID, RARITY, SEED)
+	var rolled := SOUL.roll_soul_emotions(SOUL_ID, RARITY, SEED)
 	ctx.check(not rolled.is_empty(), "恐狼可以 roll 出情绪构成")
 	if rolled.is_empty():
 		return
@@ -53,7 +55,7 @@ func run(ctx: ScenarioContext) -> void:
 		"有效总量落在稀有度区间"
 	)
 
-	var applied := TestAPI.apply_soul_emotions(
+	var applied := SOUL.apply_soul_emotions(
 		SOUL_ID, {"damage": 25, "cast_times": 25, "cooldown": 50}
 	)
 	ctx.equal(int(applied["damage"]), 32, "伤害占比 25 映射到 32")
@@ -65,7 +67,7 @@ func run(ctx: ScenarioContext) -> void:
 	)
 	ctx.equal(int(applied["cast_times"]), 2, "多重触发占比 25 映射到 2 次")
 
-	var tooltip := TestAPI.get_soul_tooltip_with_emotions(SOUL_ID, emotions)
+	var tooltip := SOUL.get_soul_tooltip_text_with_emotions(SOUL_ID, emotions)
 	ctx.check(tooltip.contains("情绪"), "tooltip 显示情绪段")
 	ctx.check(
 		tooltip.replace(" ", "").contains("伤害%d%%" % damage_share),
@@ -78,7 +80,7 @@ func run(ctx: ScenarioContext) -> void:
 		aligned = aligned and width == widths[0]
 	ctx.check(aligned, "情绪行按显示宽度对齐")
 
-	var roundtrip := TestAPI.check_soul_emotion_roundtrip(SOUL_ID, RARITY, SEED)
+	var roundtrip := SOUL.check_soul_emotion_roundtrip(SOUL_ID, RARITY, SEED)
 	for check in roundtrip.get("checks", []):
 		ctx.check(bool(check["passed"]), "%s：%s" % [check["name"], check["detail"]])
 
@@ -88,8 +90,8 @@ func run(ctx: ScenarioContext) -> void:
 
 
 func _check_loot_seam(ctx: ScenarioContext) -> void:
-	var low := TestAPI.roll_loot_soul_emotions(SOUL_ID, 1, SEED)
-	var high := TestAPI.roll_loot_soul_emotions(SOUL_ID, 5, SEED)
+	var low := SOUL.roll_loot_soul_emotions(SOUL_ID, 1, SEED)
+	var high := SOUL.roll_loot_soul_emotions(SOUL_ID, 5, SEED)
 	ctx.check(not low.is_empty() and not high.is_empty(), "掉落链路能把恐狼交给仓库")
 	if low.is_empty() or high.is_empty():
 		return
@@ -120,7 +122,7 @@ func _check_type_cap(ctx: ScenarioContext) -> void:
 
 
 func _check_roll_to_warehouse(ctx: ScenarioContext) -> void:
-	var rolled := TestAPI.roll_soul_to_warehouse(SOUL_ID, RARITY, SEED)
+	var rolled := SOUL.roll_soul_to_warehouse(SOUL_ID, RARITY, SEED)
 	ctx.check(not rolled.is_empty(), "soul.roll 生成实例并入仓库")
 	if rolled.is_empty():
 		return
@@ -159,7 +161,7 @@ func _emotion_line_widths(tooltip: String) -> Array[int]:
 
 
 func _cooldown_for(share: int) -> float:
-	var bounds: Array = TestAPI.get_soul_emotion_ranges(SOUL_ID).get("cooldown", [])
+	var bounds: Array = SOUL.get_emotion_ranges(SOUL_ID).get("cooldown", [])
 	if bounds.size() < 2:
 		return 0.0
 	var slowest := float(bounds[0])

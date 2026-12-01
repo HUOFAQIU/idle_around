@@ -1,7 +1,7 @@
 extends RefCounted
 
 const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
-const INVENTORY: GDScript = preload("res://scripts/test_api/inventory.gd")
+const TOOLTIP: GDScript = preload("res://scripts/test_api/tooltip.gd")
 const COMMANDS: GDScript = preload("res://scripts/commands/command_registry.gd")
 
 static func terminal_write_line(text : String) -> bool:
@@ -125,8 +125,8 @@ static func terminal_show_soul_tooltip(
 	id : StringName, equipped : bool = false, grid : bool = true
 ) -> bool:
 	var text: String = (
-		INVENTORY.get_equipped_soul_tooltip_ansi(id) if equipped
-		else INVENTORY.get_soul_tooltip_ansi(id)
+		TOOLTIP.get_equipped_soul_tooltip(id, TooltipText.Format.ANSI) if equipped
+		else TOOLTIP.get_soul_tooltip(id, TooltipText.Format.ANSI)
 	)
 	if text.is_empty():
 		return false
@@ -134,7 +134,7 @@ static func terminal_show_soul_tooltip(
 
 
 static func terminal_show_vessel_tooltip(id : StringName, grid : bool = true) -> bool:
-	var text: String = INVENTORY.get_vessel_tooltip_ansi(id)
+	var text: String = TOOLTIP.get_vessel_tooltip(id, TooltipText.Format.ANSI)
 	if text.is_empty():
 		return false
 	return _terminal_show_tooltip(text, grid)
@@ -143,7 +143,7 @@ static func terminal_show_vessel_tooltip(id : StringName, grid : bool = true) ->
 static func terminal_show_equipped_vessel_tooltip(
 	slot : int = 0, grid : bool = true
 ) -> bool:
-	var text: String = INVENTORY.get_equipped_vessel_tooltip_ansi(slot)
+	var text: String = TOOLTIP.get_equipped_vessel_tooltip(slot, TooltipText.Format.ANSI)
 	if text.is_empty():
 		return false
 	return _terminal_show_tooltip(text, grid)

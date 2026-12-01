@@ -1,10 +1,10 @@
 extends RefCounted
 
 const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
-
 const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
 
-static func add_soul(id : StringName, container : String = "") -> bool:
+
+static func add_soul(id: StringName, container: String = "") -> bool:
 	var soul := ModLoader.get_soul(id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % id)
@@ -34,7 +34,7 @@ static func show_shop() -> bool:
 	return true
 
 
-static func shop_add_soul(id : StringName) -> bool:
+static func shop_add_soul(id: StringName) -> bool:
 	var soul := ModLoader.get_soul(id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % id)
@@ -42,13 +42,13 @@ static func shop_add_soul(id : StringName) -> bool:
 	if not ContainerRepository.instance.has_shop(CONTAINER_IDS.SHOP):
 		push_warning("TestAPI：商店容器尚未注册，先打开商店窗口")
 		return false
-	var goods : Array[ItemData] = [soul]
+	var goods: Array[ItemData] = [soul]
 	GBIS.shop_service.load_goods(CONTAINER_IDS.SHOP, goods)
 	GBIS.sig_inv_refresh.emit()
 	return true
 
 
-static func pick_up_item(container : String, grid_id : Vector2i) -> bool:
+static func pick_up_item(container: String, grid_id: Vector2i) -> bool:
 	var data := ContainerRepository.instance.get_container(container)
 	if data == null:
 		return false
@@ -65,7 +65,7 @@ static func cancel_moving_item() -> bool:
 	return GBIS.moving_item_service.cancel()
 
 
-static func drop_moving_item(container : String, grid_id : Vector2i) -> bool:
+static func drop_moving_item(container: String, grid_id: Vector2i) -> bool:
 	return GBIS.moving_item_service.drop_on_grid(container, grid_id)
 
 
@@ -73,11 +73,11 @@ static func sell_moving_item() -> bool:
 	return GBIS.moving_item_service.sell_dragged()
 
 
-static func quick_sell(container : String, grid_id : Vector2i) -> bool:
+static func quick_sell(container: String, grid_id: Vector2i) -> bool:
 	return GBIS.inventory_service.quick_sell(container, grid_id)
 
 
-static func set_warehouse_page(page : int) -> bool:
+static func set_warehouse_page(page: int) -> bool:
 	var window := _inventory_window()
 	if window == null:
 		push_warning("TestAPI：找不到仓库窗口")
@@ -91,7 +91,7 @@ static func get_warehouse_page() -> int:
 	return window.get_page() if window != null else -1
 
 
-static func add_vessel(id : StringName, container : String = "") -> bool:
+static func add_vessel(id: StringName, container: String = "") -> bool:
 	var vessel := ModLoader.get_vessel(id)
 	if vessel == null:
 		push_warning("TestAPI：魂器不存在 %s" % id)
@@ -101,7 +101,7 @@ static func add_vessel(id : StringName, container : String = "") -> bool:
 	return GBIS.add_item(container, vessel)
 
 
-static func equip_vessel(id : StringName) -> bool:
+static func equip_vessel(id: StringName) -> bool:
 	var vessel := ModLoader.get_vessel(id)
 	if vessel == null:
 		push_warning("TestAPI：魂器不存在 %s" % id)
@@ -109,12 +109,12 @@ static func equip_vessel(id : StringName) -> bool:
 	return GBIS.add_item(CONTAINER_IDS.VESSEL_GRID, vessel)
 
 
-static func vessel_add_soul(soul_id : StringName, vessel_slot : int = 0) -> bool:
+static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
 	var soul := ModLoader.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return false
-	var vessel := _equipped_vessel(vessel_slot)
+	var vessel := equipped_vessel(vessel_slot)
 	if vessel == null:
 		push_warning("TestAPI：魂器网格第 %d 个魂器不存在" % vessel_slot)
 		return false
@@ -127,9 +127,9 @@ static func vessel_add_soul(soul_id : StringName, vessel_slot : int = 0) -> bool
 	return true
 
 
-static func get_vessel_contents(vessel_slot : int = 0) -> Array[String]:
-	var names : Array[String] = []
-	var vessel := _equipped_vessel(vessel_slot)
+static func get_vessel_contents(vessel_slot: int = 0) -> Array[String]:
+	var names: Array[String] = []
+	var vessel := equipped_vessel(vessel_slot)
 	if vessel == null:
 		return names
 	for item in vessel.ensure_contents().items:
@@ -142,19 +142,7 @@ static func get_vessel_ids() -> Array[StringName]:
 	return ModLoader.get_vessel_ids()
 
 
-static func get_equipped_vessel_tooltip_text(vessel_slot : int = 0) -> String:
-	return _equipped_vessel_tooltip(vessel_slot, TooltipText.Format.PLAIN)
-
-
-static func get_equipped_vessel_tooltip_bbcode(vessel_slot : int = 0) -> String:
-	return _equipped_vessel_tooltip(vessel_slot, TooltipText.Format.BBCODE)
-
-
-static func get_equipped_vessel_tooltip_ansi(vessel_slot : int = 0) -> String:
-	return _equipped_vessel_tooltip(vessel_slot, TooltipText.Format.ANSI)
-
-
-static func clear_container(container : String) -> void:
+static func clear_container(container: String) -> void:
 	var data := ContainerRepository.instance.get_container(container)
 	if data == null:
 		return
@@ -162,8 +150,8 @@ static func clear_container(container : String) -> void:
 	GBIS.sig_inv_refresh.emit()
 
 
-static func get_container_items(container : String) -> Array[String]:
-	var names : Array[String] = []
+static func get_container_items(container: String) -> Array[String]:
+	var names: Array[String] = []
 	var data := ContainerRepository.instance.get_container(container)
 	if data == null:
 		return names
@@ -186,206 +174,7 @@ static func validate_container_ids() -> Array[String]:
 	return errors
 
 
-static func set_unlock_all(enabled : bool) -> void:
-	CollectionDB.set_unlock_all_for_testing(enabled)
-
-
-static func unlock_all_collection() -> bool:
-	return CollectionDB.unlock_all()
-
-
-static func get_seen_ids(kind : int) -> Array[StringName]:
-	return CollectionDB.get_seen_ids(kind)
-
-
-static func is_seen(kind : int, id : StringName) -> bool:
-	return CollectionDB.is_seen(kind, id)
-
-
-static func get_soul_ids() -> Array[StringName]:
-	return ModLoader.get_soul_ids()
-
-
-static func get_soul_types(id : StringName) -> Array[StringName]:
-	var soul := ModLoader.get_soul(id)
-	if soul == null:
-		return []
-	return soul.types.duplicate()
-
-
-static func get_soul_tags(id : StringName) -> Array[StringName]:
-	var soul := ModLoader.get_soul(id)
-	if soul == null:
-		return []
-	return soul.tags.duplicate()
-
-
-static func get_soul_size_tag(id : StringName) -> StringName:
-	var soul := ModLoader.get_soul(id)
-	return soul.size_tag() if soul != null else &""
-
-
-static func get_vessel_tooltip_text(id : StringName) -> String:
-	return _vessel_tooltip(id, TooltipText.Format.PLAIN)
-
-
-static func get_vessel_tooltip_bbcode(id : StringName) -> String:
-	return _vessel_tooltip(id, TooltipText.Format.BBCODE)
-
-
-static func get_vessel_tooltip_ansi(id : StringName) -> String:
-	return _vessel_tooltip(id, TooltipText.Format.ANSI)
-
-
-static func get_skill_tags() -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	for id in ModLoader.get_soul_ids():
-		var soul := ModLoader.get_soul(id)
-		if soul == null or soul.abilities.is_empty():
-			continue
-		result.append({
-			"content_id": String(id),
-			"ability_tag": "Skill." + String(id),
-		})
-	return result
-
-
-static func get_soul_card_info(id : StringName) -> Dictionary:
-	var soul := ModLoader.get_soul(id)
-	if soul == null:
-		push_warning("TestAPI：魂灵不存在 %s" % id)
-		return {}
-	return {
-		"icon": soul.icon.resource_path if soul.icon != null else "",
-		"columns": soul.columns,
-		"rows": soul.rows,
-		"label": soul.item_name,
-	}
-
-
-static func get_soul_damage_scaling(id : StringName) -> Dictionary:
-	var soul := ModLoader.get_soul(id)
-	if soul == null:
-		return {}
-	var preview := SoulPreview.base_for(soul)
-	return {
-		"base_damage": preview.value(SoulAttrKeys.DAMAGE, 0.0),
-		"bonus_per_matching_soul": preview.bonus_per_matching_soul(soul),
-	}
-
-
-static func get_equipped_soul_damage_preview(id : StringName) -> Dictionary:
-	var context := _equipped_soul_context(id)
-	if context.is_empty():
-		return {}
-	var soul := context["soul"] as SoulData
-	var preview := context["preview"] as SoulPreview
-	return {
-		"base_damage": preview.attributes.get_base(SoulAttrKeys.DAMAGE, 0.0),
-		"bonus_per_matching_soul": preview.bonus_per_matching_soul(soul),
-		"player_damage_bonus": preview.unit_damage_bonus,
-		"is_dynamic": preview.is_dynamic,
-		"total": preview.total_damage(),
-	}
-
-
-static func get_soul_steps(id : StringName) -> Array[Dictionary]:
-	var soul := ModLoader.get_soul(id)
-	if soul == null:
-		return []
-	var result: Array[Dictionary] = []
-	for index in soul.abilities.size():
-		var ab := soul.abilities[index]
-		if ab == null:
-			continue
-		result.append({
-			"index": index,
-			"name": ab.ability_name,
-			"triggers": ab.triggers.duplicate(),
-			"action_count": ab.actions.size(),
-		})
-	return result
-
-
-static func get_soul_cast_times(id : StringName) -> int:
-	var soul := ModLoader.get_soul(id)
-	if soul == null:
-		return 0
-	return maxi(SoulPreview.base_for(soul).attributes.get_int(SoulAttrKeys.MULTICAST, 1), 1)
-
-
-static func get_soul_tooltip_text(id : StringName) -> String:
-	return _soul_tooltip(id, TooltipText.Format.PLAIN)
-
-
-static func get_soul_tooltip_bbcode(id : StringName) -> String:
-	return _soul_tooltip(id, TooltipText.Format.BBCODE)
-
-
-static func get_soul_tooltip_ansi(id : StringName) -> String:
-	return _soul_tooltip(id, TooltipText.Format.ANSI)
-
-
-static func get_equipped_soul_tooltip_text(id : StringName) -> String:
-	return _equipped_soul_tooltip(id, TooltipText.Format.PLAIN)
-
-
-static func get_equipped_soul_tooltip_bbcode(id : StringName) -> String:
-	return _equipped_soul_tooltip(id, TooltipText.Format.BBCODE)
-
-
-static func get_equipped_soul_tooltip_ansi(id : StringName) -> String:
-	return _equipped_soul_tooltip(id, TooltipText.Format.ANSI)
-
-
-static func get_monster_ids() -> Array[StringName]:
-	return ModLoader.get_monster_ids()
-
-
-static func _format_tooltip(
-	title : String, body : String, format : TooltipText.Format
-) -> String:
-	var shown_title := title
-	if format == TooltipText.Format.ANSI:
-		shown_title = TooltipText.title_ansi(title)
-	return "%s\n%s" % [shown_title, body]
-
-
-static func _soul_tooltip(id : StringName, format : TooltipText.Format) -> String:
-	var soul := ModLoader.get_soul(id)
-	if soul == null:
-		push_warning("TestAPI：魂灵不存在 %s" % id)
-		return ""
-	return _format_tooltip(soul.item_name, SoulTooltip.build(soul, format), format)
-
-
-static func _equipped_soul_tooltip(id : StringName, format : TooltipText.Format) -> String:
-	var context := _equipped_soul_context(id)
-	if context.is_empty():
-		return _soul_tooltip(id, format)
-	var soul := context["soul"] as SoulData
-	var preview := context["preview"] as SoulPreview
-	return _format_tooltip(soul.item_name, SoulTooltip.build(soul, format, preview), format)
-
-
-static func _vessel_tooltip(id : StringName, format : TooltipText.Format) -> String:
-	var vessel := ModLoader.get_vessel(id)
-	if vessel == null:
-		push_warning("TestAPI：魂器不存在 %s" % id)
-		return ""
-	return _format_tooltip(vessel.item_name, VesselTooltip.build(vessel, format), format)
-
-
-static func _equipped_vessel_tooltip(
-	vessel_slot : int, format : TooltipText.Format
-) -> String:
-	var vessel := _equipped_vessel(vessel_slot)
-	if vessel == null:
-		return ""
-	return _format_tooltip(vessel.item_name, VesselTooltip.build(vessel, format), format)
-
-
-static func _equipped_vessel(vessel_slot : int) -> SoulVesselData:
+static func equipped_vessel(vessel_slot: int) -> SoulVesselData:
 	var container := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
 	if container == null:
 		return null
@@ -409,41 +198,3 @@ static func _shop_window() -> BaseWindow:
 		return window
 	var ui := COMMON.find_node_in_scene(GameUI) as GameUI
 	return ui.ensure_panel(&"shop") if ui != null else null
-
-
-static func _player_runtime_for(id : StringName) -> SoulRuntime:
-	for runtime in SoulRuntimeDB.player_runtimes():
-		if runtime.soul != null and runtime.soul.content_id == id:
-			return runtime
-	return null
-
-
-static func _equipped_soul_context(id : StringName) -> Dictionary:
-	var runtime := _player_runtime_for(id)
-	if runtime != null and runtime.soul != null:
-		return {
-			"soul": runtime.soul,
-			"preview": SoulPreview.for_runtime(runtime),
-		}
-	var entry := _equipped_soul_entry(id)
-	if entry.is_empty():
-		return {}
-	var soul := entry["soul"] as SoulData
-	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
-	return {
-		"soul": soul,
-		"preview": SoulPreview.for_vessels(
-			soul, SoulVesselData.combat_vessels_in(grid)
-		),
-	}
-
-
-static func _equipped_soul_entry(id : StringName) -> Dictionary:
-	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
-	if grid == null:
-		return {}
-	for vessel in SoulVesselData.combat_vessels_in(grid):
-		for item in vessel.ensure_contents().items:
-			if item is SoulData and (item as SoulData).content_id == id:
-				return {"soul": item as SoulData, "vessel": vessel}
-	return {}

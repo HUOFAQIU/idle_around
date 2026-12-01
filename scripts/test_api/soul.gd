@@ -1,5 +1,7 @@
 extends RefCounted
 
+const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
+
 
 static func get_emotion_ids() -> Array[StringName]:
 	return SoulEmotion.IDS.duplicate()
@@ -179,3 +181,141 @@ static func _check(
 	detail: Variant = ""
 ) -> void:
 	checks.append({"name": name, "passed": passed, "detail": detail})
+
+
+static func get_soul_ids() -> Array[StringName]:
+	return ModLoader.get_soul_ids()
+
+
+static func get_soul_types(id: StringName) -> Array[StringName]:
+	var soul := ModLoader.get_soul(id)
+	if soul == null:
+		return []
+	return soul.types.duplicate()
+
+
+static func get_soul_tags(id: StringName) -> Array[StringName]:
+	var soul := ModLoader.get_soul(id)
+	if soul == null:
+		return []
+	return soul.tags.duplicate()
+
+
+static func get_soul_size_tag(id: StringName) -> StringName:
+	var soul := ModLoader.get_soul(id)
+	return soul.size_tag() if soul != null else &""
+
+
+static func get_skill_tags() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for id in ModLoader.get_soul_ids():
+		var soul := ModLoader.get_soul(id)
+		if soul == null or soul.abilities.is_empty():
+			continue
+		result.append({
+			"content_id": String(id),
+			"ability_tag": "Skill." + String(id),
+		})
+	return result
+
+
+static func get_soul_card_info(id: StringName) -> Dictionary:
+	var soul := ModLoader.get_soul(id)
+	if soul == null:
+		push_warning("TestAPI：魂灵不存在 %s" % id)
+		return {}
+	return {
+		"icon": soul.icon.resource_path if soul.icon != null else "",
+		"columns": soul.columns,
+		"rows": soul.rows,
+		"label": soul.item_name,
+	}
+
+
+static func get_soul_damage_scaling(id: StringName) -> Dictionary:
+	var soul := ModLoader.get_soul(id)
+	if soul == null:
+		return {}
+	var preview := SoulPreview.base_for(soul)
+	return {
+		"base_damage": preview.value(SoulAttrKeys.DAMAGE, 0.0),
+		"bonus_per_matching_soul": preview.bonus_per_matching_soul(soul),
+	}
+
+
+static func get_equipped_soul_damage_preview(id: StringName) -> Dictionary:
+	var context := equipped_soul_context(id)
+	if context.is_empty():
+		return {}
+	var soul := context["soul"] as SoulData
+	var preview := context["preview"] as SoulPreview
+	return {
+		"base_damage": preview.attributes.get_base(SoulAttrKeys.DAMAGE, 0.0),
+		"bonus_per_matching_soul": preview.bonus_per_matching_soul(soul),
+		"player_damage_bonus": preview.unit_damage_bonus,
+		"is_dynamic": preview.is_dynamic,
+		"total": preview.total_damage(),
+	}
+
+
+static func get_soul_steps(id: StringName) -> Array[Dictionary]:
+	var soul := ModLoader.get_soul(id)
+	if soul == null:
+		return []
+	var result: Array[Dictionary] = []
+	for index in soul.abilities.size():
+		var ab := soul.abilities[index]
+		if ab == null:
+			continue
+		result.append({
+			"index": index,
+			"name": ab.ability_name,
+			"triggers": ab.triggers.duplicate(),
+			"action_count": ab.actions.size(),
+		})
+	return result
+
+
+static func get_soul_cast_times(id: StringName) -> int:
+	var soul := ModLoader.get_soul(id)
+	if soul == null:
+		return 0
+	return maxi(SoulPreview.base_for(soul).attributes.get_int(SoulAttrKeys.MULTICAST, 1), 1)
+
+
+static func equipped_soul_context(id: StringName) -> Dictionary:
+	var runtime := _player_runtime_for(id)
+	if runtime != null and runtime.soul != null:
+		return {
+			"soul": runtime.soul,
+			"preview": SoulPreview.for_runtime(runtime),
+		}
+	var entry := _equipped_soul_entry(id)
+	if entry.is_empty():
+		return {}
+	var soul := entry["soul"] as SoulData
+	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
+	return {
+		"soul": soul,
+		"preview": SoulPreview.for_vessels(
+			soul, SoulVesselData.combat_vessels_in(grid)
+		),
+	}
+
+
+static func _player_runtime_for(id: StringName) -> SoulRuntime:
+	for runtime in SoulRuntimeDB.player_runtimes():
+		if runtime.soul != null and runtime.soul.content_id == id:
+			return runtime
+	return null
+
+
+static func _equipped_soul_entry(id: StringName) -> Dictionary:
+	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
+	if grid == null:
+		return {}
+	for vessel in SoulVesselData.combat_vessels_in(grid):
+		for item in vessel.ensure_contents().items:
+			if item is SoulData and (item as SoulData).content_id == id:
+				return {"soul": item as SoulData, "vessel": vessel}
+	return {}

@@ -298,3 +298,7 @@ static func _battle_window() -> BattleWindow:
 		return window
 	var ui := COMMON.find_node_in_scene(GameUI) as GameUI
 	return ui.ensure_panel(&"battle") as BattleWindow if ui != null else null
+
+
+static func get_monster_ids() -> Array[StringName]:
+	return ModLoader.get_monster_ids()

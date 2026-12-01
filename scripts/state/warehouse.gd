@@ -5,7 +5,7 @@ const PAGE_COLUMNS: int = 26
 const PAGE_ROWS: int = 24
 const PAGE_TYPES: Array[String] = ["SOUL", "VESSEL", "MAP"]
 const VESSEL_COLUMNS: int = 9
-const VESSEL_ROWS: int = 3
+const VESSEL_ROWS: int = 2
 const VESSEL_TYPES: Array[String] = ["VESSEL"]
 const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
 

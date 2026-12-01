@@ -48,12 +48,6 @@ func set_shader_param(param: String, value: Variant) -> void:
 	shader_params[param] = value
 	sig_refresh.emit()
 
-func set_scanline_enabled(on: bool) -> void:
-	set_shader_param("enable", 1.0 if on else 0.0)
-
-func is_scanline_enabled() -> bool:
-	return float(shader_params.get("enable", 1.0)) > 0.5
-
 func can_drop() -> bool:
 	push_warning("[Override this function] check if the item [%s] can drop" % item_name)
 	return true

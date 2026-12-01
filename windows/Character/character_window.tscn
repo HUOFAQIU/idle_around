@@ -8,7 +8,7 @@ layout_mode = 3
 anchors_preset = 0
 offset_top = 36.0
 offset_right = 360.0
-offset_bottom = 276.0
+offset_bottom = 244.0
 script = ExtResource("1_vc8vg")
 open_position = Vector2i(20, 20)
 
@@ -27,7 +27,7 @@ fit_content = true
 scroll_active = false
 
 [node name="VesselGrid" type="Control" parent="VBox" unique_id=137238694]
-custom_minimum_size = Vector2(288, 96)
+custom_minimum_size = Vector2(288, 64)
 layout_mode = 2
 size_flags_horizontal = 0
 script = ExtResource("2_view")
@@ -35,7 +35,7 @@ avilable_types = Array[String](["VESSEL"])
 vessel_kind = "COMBAT"
 container_name = "vessel_cells"
 container_columns = 9
-container_rows = 3
+container_rows = 2
 grid_border_color = Color(0.5019608, 0.5019608, 0.5019608, 1)
 gird_background_color_empty = Color(0.18431373, 0.30980393, 0.30980393, 1)
 gird_background_color_taken = Color(0.46666667, 0.53333336, 0.6, 1)

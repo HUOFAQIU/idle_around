@@ -94,8 +94,6 @@ func stop() -> void:
 	_manual_time = false
 	CombatTelemetry.end_run("clear")
 	for rt in SoulRuntimeDB.player_runtimes():
-		if rt.soul != null:
-			rt.soul.set_scanline_enabled(false)
 		rt.clear_display()
 	SoulRuntimeDB.clear()
 	_enemy_pool.clear()
@@ -249,7 +247,6 @@ func _spawn_player() -> BattleUnit:
 	unit.add_soul_abilities(souls, slots)
 	for rt in SoulRuntimeDB.player_runtimes():
 		if rt.soul != null and rt.ability != null:
-			rt.soul.set_scanline_enabled(true)
 			rt.refresh_from_ability()
 
 	var granted := 0

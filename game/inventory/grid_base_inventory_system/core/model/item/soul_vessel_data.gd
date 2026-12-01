@@ -66,12 +66,43 @@ static func combat_vessels_in(container: ContainerData) -> Array[SoulVesselData]
 	return vessels
 
 
+static func collect_combat_slots(container: ContainerData) -> Array[SoulSlot]:
+	var result: Array[SoulSlot] = []
+	for vessel in combat_vessels_in(container):
+		var vessel_contents := vessel.ensure_contents()
+		var entries: Array[Dictionary] = []
+		for item in vessel_contents.items:
+			if not (item is SoulData):
+				continue
+			var soul := item as SoulData
+			var grids := vessel_contents.find_grids_by_item_data(soul)
+			var anchor := ContainerData.anchor_of(grids) if not grids.is_empty() else Vector2i.ZERO
+			entries.append({"soul": soul, "anchor": anchor})
+		entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			var aa: Vector2i = a["anchor"]
+			var ba: Vector2i = b["anchor"]
+			if aa.x == ba.x:
+				return aa.y < ba.y
+			return aa.x < ba.x
+		)
+		for entry in entries:
+			var soul: SoulData = entry["soul"]
+			var anchor: Vector2i = entry["anchor"]
+			var slot := SoulSlot.new()
+			slot.soul = soul
+			slot.vessel = vessel
+			slot.container_name = vessel_contents.container_name
+			slot.column = anchor.x
+			slot.width = maxi(soul.get_shape().x, 1)
+			result.append(slot)
+	return result
+
+
 static func combat_souls_in(container: ContainerData) -> Array[SoulData]:
 	var souls: Array[SoulData] = []
-	for vessel in combat_vessels_in(container):
-		for item in vessel.ensure_contents().items:
-			if item is SoulData:
-				souls.append(item as SoulData)
+	for slot in collect_combat_slots(container):
+		if slot.soul != null:
+			souls.append(slot.soul)
 	return souls
 
 

@@ -132,25 +132,7 @@ func _on_visibility_changed() -> void:
 
 
 func _collect_equipped_soul_slots() -> Array[SoulSlot]:
-	var result: Array[SoulSlot] = []
 	if ContainerRepository.instance == null:
-		return result
+		return []
 	var grid := ContainerRepository.instance.get_container(ContainerIds.VESSEL_GRID)
-	if grid == null:
-		return result
-	for vessel in SoulVesselData.combat_vessels_in(grid):
-		var contents := vessel.ensure_contents()
-		for item in contents.items:
-			if not (item is SoulData):
-				continue
-			var soul := item as SoulData
-			var grids := contents.find_grids_by_item_data(soul)
-			var anchor := ContainerData.anchor_of(grids) if not grids.is_empty() else Vector2i.ZERO
-			var slot := SoulSlot.new()
-			slot.soul = soul
-			slot.vessel = vessel
-			slot.container_name = contents.container_name
-			slot.column = anchor.x
-			slot.width = maxi(soul.get_shape().x, 1)
-			result.append(slot)
-	return result
+	return SoulVesselData.collect_combat_slots(grid)

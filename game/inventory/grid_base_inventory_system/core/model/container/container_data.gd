@@ -72,6 +72,12 @@ func deep_duplicate() -> ContainerData:
 			ret.grid_item_map[grid] = item
 	return ret
 
+func can_fit(item_data: ItemData) -> bool:
+	if not is_item_avilable(item_data):
+		return false
+	return not _find_first_availble_grids(item_data).is_empty()
+
+
 func add_item(item_data: ItemData) -> Array[Vector2i]:
 	if not is_item_avilable(item_data):
 		return []
@@ -93,7 +99,7 @@ func remove_item(item: ItemData) -> bool:
 func is_item_avilable(item_data: ItemData, replacing: ItemData = null) -> bool:
 	if item_data == null or item_data == get_owner_item():
 		return false
-	if not (avilable_types.has("ANY") or avilable_types.has(item_data.category)):
+	if not avilable_types.is_empty() and not avilable_types.has(item_data.category):
 		return false
 	var effective_count := items.size() - (1 if replacing != null and items.has(replacing) else 0)
 	if max_items > 0 and effective_count >= max_items and not items.has(item_data):

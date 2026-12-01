@@ -3,7 +3,7 @@ extends BaseContainerView
 class_name InventoryView
 
 ## 允许存放的物品大类，如果背包名字重复，可存放的物品大类需要一样
-@export_enum("ANY", "SOUL", "VESSEL") var avilable_types: Array[String] = ["ANY"]
+@export_enum("ITEM", "SOUL", "VESSEL", "MAP") var avilable_types: Array[String] = []
 ## 魂器类型限制（NONE = 不限制；角色魂器网格用 COMBAT）
 @export_enum("NONE", "COMBAT", "TOOL") var vessel_kind: String = "NONE"
 ## 最多物品件数；0 = 不限制（角色魂器网格不设）

@@ -48,7 +48,7 @@ func _ready() -> void:
 
 
 func refresh() -> void:
-	if _grid == null:
+	if _grid == null or not visible:
 		return
 	for child in _grid.get_children():
 		_grid.remove_child(child)

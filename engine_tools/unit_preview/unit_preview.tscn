@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://blha57fnn5psj"]
 
 [ext_resource type="Script" uid="uid://cda1yiaqd21ua" path="res://engine_tools/unit_preview/unit_preview.gd" id="1_script"]
-[ext_resource type="Resource" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_monster.tres" id="2_k0274"]
+[ext_resource type="Resource" uid="uid://d2jwclxprbp18" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_monster.tres" id="2_k0274"]
 [ext_resource type="Resource" path="res://game/content/player/little_nun_profile.tres" id="3_nun"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
@@ -21,7 +21,6 @@ ambient_light_energy = 0.7
 script = ExtResource("1_script")
 player_profile = ExtResource("3_nun")
 monster_data = ExtResource("2_k0274")
-preview_mode = 0
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=704079849]
 environment = SubResource("Environment_1")

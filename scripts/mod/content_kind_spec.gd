@@ -71,6 +71,17 @@ static func all() -> Array[Dictionary]:
 			"core_dir": "items",
 			"core_suffixes": [".tres"],
 		},
+		{
+			"kind": CONTENT_KIND.Kind.STONE,
+			"key": "stones",
+			"label": "修饰石",
+			"id_field": "id",
+			"path_field": "path",
+			"id_suffix": "_stone",
+			"is_tag": false,
+			"core_dir": "stones",
+			"core_suffixes": ["_stone.tres"],
+		},
 	]
 
 

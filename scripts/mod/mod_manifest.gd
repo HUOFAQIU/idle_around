@@ -6,7 +6,7 @@ const ID_PATTERN: String = "^[a-z][a-z0-9_]{2,63}$"
 const KNOWN_KEYS: Array[String] = [
 	"schema", "id", "name", "version", "author", "description",
 	"game_version", "load_after", "dependencies", "content_namespace",
-	"content_root", "content", "overrides",
+	"content_root", "content", "overrides", "injections",
 ]
 
 var id: StringName = &""
@@ -22,6 +22,7 @@ var content_namespace: String = "mod"
 var content_root: String = ""
 var content: Dictionary = {}
 var overrides: Array[String] = []
+var injections: Array[Dictionary] = []
 var errors: Array[String] = []
 var warnings: Array[String] = []
 
@@ -112,6 +113,17 @@ func _apply(data: Dictionary) -> bool:
 		content = content_data as Dictionary
 	elif content_data != null:
 		errors.append("content 必须是对象")
+		return false
+
+	var injections_data: Variant = data.get("injections", [])
+	if injections_data is Array:
+		for raw_item in injections_data:
+			if not raw_item is Dictionary:
+				errors.append("injections 条目必须是对象")
+				return false
+			injections.append(raw_item as Dictionary)
+	elif injections_data != null:
+		errors.append("injections 必须是数组")
 		return false
 
 	return errors.is_empty()

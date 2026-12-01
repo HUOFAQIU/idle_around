@@ -176,6 +176,20 @@
         "path": "maps/frost_ruins/frost_ruins_map.tres"
       }
     ],
-    "items": []
+    "items": [],
+    "stones": [
+      {
+        "id": "quantity_stone",
+        "path": "stones/quantity_stone.tres"
+      },
+      {
+        "id": "haste_stone",
+        "path": "stones/haste_stone.tres"
+      },
+      {
+        "id": "treasure_stone",
+        "path": "stones/treasure_stone.tres"
+      }
+    ]
   }
 }

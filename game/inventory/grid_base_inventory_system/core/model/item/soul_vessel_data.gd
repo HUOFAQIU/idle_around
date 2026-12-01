@@ -138,3 +138,23 @@ static func _anchor_in(container: ContainerData, vessel: SoulVesselData) -> Vect
 	if grids.is_empty():
 		return Vector2i(1 << 20, 1 << 20)
 	return ContainerData.anchor_of(grids)
+
+
+func collect_problems() -> Array[String]:
+	var problems: Array[String] = []
+	if category != "VESSEL":
+		problems.append("魂器 %s 的 category 应为 VESSEL：%s" % [content_id, category])
+	if columns <= 0 or rows <= 0:
+		problems.append("魂器 %s 的物品占格必须大于 0：%dx%d" % [content_id, columns, rows])
+	if container_columns <= 0 or container_rows <= 0:
+		problems.append("魂器 %s 的容器尺寸必须大于 0：%dx%d" % [content_id, container_columns, container_rows])
+	if vessel_kind != "COMBAT" and vessel_kind != "TOOL":
+		problems.append("魂器 %s 的类型应为 COMBAT / TOOL：%s" % [content_id, vessel_kind])
+	if tooltip_blocks.is_empty():
+		problems.append("魂器 %s 缺少 tooltip_blocks" % content_id)
+	for aura in vessel_auras:
+		if aura == null:
+			problems.append("魂器 %s 的 vessel_auras 列表里有空项" % content_id)
+			continue
+		SoulData.collect_aura_problems(problems, aura, content_id)
+	return problems

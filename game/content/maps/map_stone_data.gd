@@ -59,3 +59,14 @@ func summary_lines() -> PackedStringArray:
 	if loot_extra_rolls > 0:
 		lines.append("额外掉落掷骰 +%d" % loot_extra_rolls)
 	return lines
+
+
+func collect_problems() -> Array[String]:
+	var problems: Array[String] = []
+	if display_name.strip_edges().is_empty():
+		problems.append("%s：修饰石缺少 display_name" % content_id)
+	if unlock_target <= 0:
+		problems.append("%s：修饰石 unlock_target 必须大于 0" % content_id)
+	if unlock_metric != "total_kills" and unlock_metric != "boss_kills":
+		problems.append("%s：修饰石 unlock_metric 无效：%s" % [content_id, unlock_metric])
+	return problems

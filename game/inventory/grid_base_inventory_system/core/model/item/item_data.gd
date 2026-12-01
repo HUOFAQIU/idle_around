@@ -70,3 +70,7 @@ func cost() -> void:
 
 func sold() -> void:
 	pass
+
+
+func collect_problems() -> Array[String]:
+	return []

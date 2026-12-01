@@ -1,23 +1,15 @@
 class_name ModContentRegistry extends RefCounted
 
+const CONTENT_KIND: GDScript = preload("res://scripts/mod/content_kind.gd")
 const CONTENT_KIND_SPEC: GDScript = preload("res://scripts/mod/content_kind_spec.gd")
+const MOD_INJECTION_APPLIER = preload("res://scripts/mod/mod_injection_applier.gd")
 const MOD_PATHS: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
-var soul_entries: Array[ModContentEntry] = []
-var monster_entries: Array[ModContentEntry] = []
-var vessel_entries: Array[ModContentEntry] = []
-var cue_entries: Array[ModContentEntry] = []
-var map_entries: Array[ModContentEntry] = []
-var item_entries: Array[ModContentEntry] = []
-var souls_by_id: Dictionary[StringName, SoulData] = {}
-var monsters_by_id: Dictionary[StringName, MonsterData] = {}
-var vessels_by_id: Dictionary[StringName, SoulVesselData] = {}
-var cue_tags: Dictionary[StringName, bool] = {}
-var maps_by_id: Dictionary[StringName, MapData] = {}
-var items_by_id: Dictionary[StringName, ItemData] = {}
-
+var _entries_by_kind: Dictionary[int, Array] = {}
+var _items_by_kind: Dictionary[int, Dictionary] = {}
 var _content_paths: Dictionary[String, StringName] = {}
 var _validator: ModContentValidator
+var _injection_applier: MOD_INJECTION_APPLIER
 var _mod_error_fn: Callable
 var _error_count_fn: Callable
 var _report_warning_fn: Callable
@@ -33,14 +25,47 @@ func _init(
 	_mod_error_fn = mod_error_fn
 	_error_count_fn = error_count_fn
 	_report_warning_fn = report_warning_fn
+	_injection_applier = MOD_INJECTION_APPLIER.new(get_by_id, _mod_error_fn)
+	for spec in CONTENT_KIND_SPEC.all():
+		var kind := int(spec.get("kind", CONTENT_KIND.Kind.SOUL))
+		var entries: Array[ModContentEntry] = []
+		_entries_by_kind[kind] = entries
+		_items_by_kind[kind] = {}
 
 
 func load_all(sorted_enabled: Array[ModInfo]) -> void:
 	for mod in sorted_enabled:
-		if mod.loaded:
+		if mod.loaded and not mod.blocked:
 			_load_mod_content(mod)
-	if souls_by_id.is_empty() or monsters_by_id.is_empty():
+	_injection_applier.apply_all(sorted_enabled)
+	if by_id_map(CONTENT_KIND.Kind.SOUL).is_empty() or by_id_map(CONTENT_KIND.Kind.MONSTER).is_empty():
 		_report_warning_fn.call("内容目录为空，检查内置 core mod 是否加载成功")
+
+
+func entries_of(kind: int) -> Array[ModContentEntry]:
+	var result: Array[ModContentEntry] = []
+	var stored: Variant = _entries_by_kind.get(kind, [])
+	if stored is Array:
+		result.assign(stored)
+	return result
+
+
+func by_id_map(kind: int) -> Dictionary:
+	return _items_by_kind.get(kind, {})
+
+
+func get_by_id(kind: int, id: StringName) -> Resource:
+	return by_id_map(kind).get(id, null) as Resource
+
+
+func ids_of(kind: int) -> Array[StringName]:
+	var ids: Array[StringName] = []
+	ids.assign(by_id_map(kind).keys())
+	return ids
+
+
+func has_id(kind: int, id: StringName) -> bool:
+	return by_id_map(kind).has(id)
 
 
 func content_root(mod: ModInfo) -> String:
@@ -106,134 +131,60 @@ func _load_content_entry(mod: ModInfo, spec: Dictionary, raw_entry: Dictionary) 
 		return
 
 	var content_id := StringName(raw_id)
-	var kind := int(spec.get("kind", ContentKind.Kind.SOUL))
+	var kind := int(spec.get("kind", CONTENT_KIND.Kind.SOUL))
+	var label := String(spec.get("label", "内容"))
+	_register_typed_entry(mod, kind, label, content_id, path, resource)
+
+
+func _register_typed_entry(
+	mod: ModInfo,
+	kind: int,
+	label: String,
+	content_id: StringName,
+	path: String,
+	resource: Resource
+) -> void:
+	if not _matches_kind_type(kind, resource):
+		_mod_error_fn.call(mod, "%s资源类型不对：%s" % [label, path])
+		return
+	var id_map: Dictionary = _items_by_kind[kind]
+	if id_map.has(content_id):
+		_mod_error_fn.call(mod, "%s ID 重复：%s" % [label, content_id])
+		return
+
+	if "content_id" in resource:
+		resource.set("content_id", content_id)
+	if resource.has_method("collect_problems"):
+		var problems: Array = resource.call("collect_problems")
+		for problem in problems:
+			_mod_error_fn.call(mod, String(problem))
+		if not problems.is_empty():
+			return
+
+	id_map[content_id] = resource
+	_content_paths[path] = content_id
+	(_entries_by_kind[kind] as Array).append(_make_entry(kind, mod, content_id, path, resource))
+	mod.increment_count(kind)
+
+
+func _matches_kind_type(kind: int, resource: Resource) -> bool:
 	match kind:
-		ContentKind.Kind.SOUL:
-			_register_soul(mod, kind, content_id, path, resource)
-		ContentKind.Kind.MONSTER:
-			_register_monster(mod, kind, content_id, path, resource)
-		ContentKind.Kind.VESSEL:
-			_register_vessel(mod, kind, content_id, path, resource)
-		ContentKind.Kind.CUE:
-			_register_cue(mod, kind, content_id, path, resource)
-		ContentKind.Kind.MAP:
-			_register_map(mod, kind, content_id, path, resource)
-		ContentKind.Kind.ITEM:
-			_register_item(mod, kind, content_id, path, resource)
-
-
-func _register_soul(
-	mod: ModInfo, kind: int, content_id: StringName, path: String, resource: Resource
-) -> void:
-	if not resource is SoulData:
-		_mod_error_fn.call(mod, "魂灵资源类型不对：%s" % path)
-		return
-	if souls_by_id.has(content_id):
-		_mod_error_fn.call(mod, "魂灵 ID 重复：%s" % content_id)
-		return
-	var soul := resource as SoulData
-	soul.content_id = content_id
-	var errors_before := int(_error_count_fn.call())
-	_validator.validate_soul_vocabulary(mod, soul)
-	_validator.validate_soul_tags(mod, soul)
-	_validator.validate_skill_steps(mod, soul)
-	if int(_error_count_fn.call()) > errors_before:
-		return
-	souls_by_id[content_id] = soul
-	_content_paths[path] = content_id
-	soul_entries.append(_make_entry(kind, mod, content_id, path, resource))
-	mod.soul_count += 1
-
-
-func _register_monster(
-	mod: ModInfo, kind: int, content_id: StringName, path: String, resource: Resource
-) -> void:
-	if not resource is MonsterData:
-		_mod_error_fn.call(mod, "怪物资源类型不对：%s" % path)
-		return
-	if monsters_by_id.has(content_id):
-		_mod_error_fn.call(mod, "怪物 ID 重复：%s" % content_id)
-		return
-	var monster := resource as MonsterData
-	monster.content_id = content_id
-	var errors_before := int(_error_count_fn.call())
-	_validator.validate_monster_config(mod, monster)
-	if int(_error_count_fn.call()) > errors_before:
-		return
-	monsters_by_id[content_id] = monster
-	_content_paths[path] = content_id
-	monster_entries.append(_make_entry(kind, mod, content_id, path, resource))
-	mod.monster_count += 1
-
-
-func _register_vessel(
-	mod: ModInfo, kind: int, content_id: StringName, path: String, resource: Resource
-) -> void:
-	if not resource is SoulVesselData:
-		_mod_error_fn.call(mod, "魂器资源类型不对：%s" % path)
-		return
-	if vessels_by_id.has(content_id):
-		_mod_error_fn.call(mod, "魂器 ID 重复：%s" % content_id)
-		return
-	var vessel := resource as SoulVesselData
-	vessel.content_id = content_id
-	var errors_before := int(_error_count_fn.call())
-	_validator.validate_vessel_config(mod, vessel)
-	if int(_error_count_fn.call()) > errors_before:
-		return
-	vessels_by_id[content_id] = vessel
-	_content_paths[path] = content_id
-	vessel_entries.append(_make_entry(kind, mod, content_id, path, resource))
-	mod.vessel_count += 1
-
-
-func _register_cue(
-	mod: ModInfo, kind: int, content_id: StringName, path: String, resource: Resource
-) -> void:
-	if not (resource is PackedScene or resource is BattleCueDef):
-		_mod_error_fn.call(mod, "Cue 资源不是 PackedScene 或 BattleCueDef：%s" % path)
-		return
-	if cue_tags.has(content_id):
-		_mod_error_fn.call(mod, "Cue 标签重复：%s" % content_id)
-		return
-	cue_tags[content_id] = true
-	_content_paths[path] = content_id
-	cue_entries.append(_make_entry(kind, mod, content_id, path, resource))
-	mod.cue_count += 1
-
-
-func _register_map(
-	mod: ModInfo, kind: int, content_id: StringName, path: String, resource: Resource
-) -> void:
-	if not resource is MapData:
-		_mod_error_fn.call(mod, "地图资源类型不对：%s" % path)
-		return
-	if maps_by_id.has(content_id):
-		_mod_error_fn.call(mod, "地图 ID 重复：%s" % content_id)
-		return
-	var map_data := resource as MapData
-	map_data.content_id = content_id
-	maps_by_id[content_id] = map_data
-	_content_paths[path] = content_id
-	map_entries.append(_make_entry(kind, mod, content_id, path, resource))
-	mod.map_count += 1
-
-
-func _register_item(
-	mod: ModInfo, kind: int, content_id: StringName, path: String, resource: Resource
-) -> void:
-	if not resource is ItemData:
-		_mod_error_fn.call(mod, "物品资源类型不对：%s" % path)
-		return
-	if items_by_id.has(content_id):
-		_mod_error_fn.call(mod, "物品 ID 重复：%s" % content_id)
-		return
-	var item_data := resource as ItemData
-	item_data.content_id = content_id
-	items_by_id[content_id] = item_data
-	_content_paths[path] = content_id
-	item_entries.append(_make_entry(kind, mod, content_id, path, resource))
-	mod.item_count += 1
+		CONTENT_KIND.Kind.SOUL:
+			return resource is SoulData
+		CONTENT_KIND.Kind.MONSTER:
+			return resource is MonsterData
+		CONTENT_KIND.Kind.VESSEL:
+			return resource is SoulVesselData
+		CONTENT_KIND.Kind.CUE:
+			return resource is PackedScene or resource is BattleCueDef
+		CONTENT_KIND.Kind.MAP:
+			return resource is MapData
+		CONTENT_KIND.Kind.ITEM:
+			return resource is ItemData
+		CONTENT_KIND.Kind.STONE:
+			return resource is MapStoneData
+		_:
+			return false
 
 
 func _make_entry(

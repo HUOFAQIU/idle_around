@@ -70,7 +70,7 @@ func sort_enabled(
 	for mod in mods:
 		if mod.enabled and not mod.blocked:
 			_visit_mod(mod, mods_by_id, states, sorted)
-	return sorted
+	return sorted.filter(func(mod: ModInfo) -> bool: return not mod.blocked)
 
 
 func _ensure_mods_dir() -> bool:
@@ -185,6 +185,7 @@ func _visit_mod(
 	if state == 2:
 		return
 	if state == 1:
+		mod.blocked = true
 		_mod_error_fn.call(mod, "加载顺序存在循环依赖")
 		return
 	states[mod.id] = 1
@@ -192,9 +193,12 @@ func _visit_mod(
 		var target: ModInfo = mods_by_id.get(dependency)
 		if target != null and target.enabled and not target.blocked:
 			_visit_mod(target, mods_by_id, states, sorted)
+			if target.blocked:
+				mod.blocked = true
 	for after_id in mod.manifest.load_after:
 		var target: ModInfo = mods_by_id.get(after_id)
 		if target != null and target.enabled and not target.blocked:
 			_visit_mod(target, mods_by_id, states, sorted)
 	states[mod.id] = 2
-	sorted.append(mod)
+	if not mod.blocked:
+		sorted.append(mod)

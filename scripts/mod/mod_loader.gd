@@ -1,5 +1,6 @@
 extends Node
 
+const CONTENT_KIND: GDScript = preload("res://scripts/mod/content_kind.gd")
 const GAME_VERSION_SETTING: String = "application/config/version"
 const MOD_PATHS: GDScript = preload("res://scripts/mod/mod_paths.gd")
 const MOD_VALIDATOR: GDScript = preload("res://scripts/mod/mod_content_validator.gd")
@@ -61,90 +62,88 @@ func get_mod(mod_id: StringName) -> ModInfo:
 	return _mods_by_id.get(mod_id)
 
 
+func get_entries(kind: int) -> Array[ModContentEntry]:
+	return _registry.entries_of(kind)
+
+
 func get_soul_entries() -> Array[ModContentEntry]:
-	var result: Array[ModContentEntry] = []
-	result.assign(_registry.soul_entries)
-	return result
+	return _registry.entries_of(CONTENT_KIND.Kind.SOUL)
 
 
 func get_monster_entries() -> Array[ModContentEntry]:
-	var result: Array[ModContentEntry] = []
-	result.assign(_registry.monster_entries)
-	return result
+	return _registry.entries_of(CONTENT_KIND.Kind.MONSTER)
 
 
 func get_vessel_entries() -> Array[ModContentEntry]:
-	var result: Array[ModContentEntry] = []
-	result.assign(_registry.vessel_entries)
-	return result
+	return _registry.entries_of(CONTENT_KIND.Kind.VESSEL)
 
 
 func get_cue_entries() -> Array[ModContentEntry]:
-	var result: Array[ModContentEntry] = []
-	result.assign(_registry.cue_entries)
-	return result
+	return _registry.entries_of(CONTENT_KIND.Kind.CUE)
 
 
 func get_map_entries() -> Array[ModContentEntry]:
-	var result: Array[ModContentEntry] = []
-	result.assign(_registry.map_entries)
-	return result
+	return _registry.entries_of(CONTENT_KIND.Kind.MAP)
 
 
 func get_item_entries() -> Array[ModContentEntry]:
-	var result: Array[ModContentEntry] = []
-	result.assign(_registry.item_entries)
-	return result
+	return _registry.entries_of(CONTENT_KIND.Kind.ITEM)
+
+
+func get_stone_entries() -> Array[ModContentEntry]:
+	return _registry.entries_of(CONTENT_KIND.Kind.STONE)
 
 
 func get_soul(id: StringName) -> SoulData:
-	return _registry.souls_by_id.get(id)
+	return _registry.get_by_id(CONTENT_KIND.Kind.SOUL, id) as SoulData
 
 
 func get_soul_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
-	ids.assign(_registry.souls_by_id.keys())
-	return ids
+	return _registry.ids_of(CONTENT_KIND.Kind.SOUL)
 
 
 func get_monster(id: StringName) -> MonsterData:
-	return _registry.monsters_by_id.get(id)
+	return _registry.get_by_id(CONTENT_KIND.Kind.MONSTER, id) as MonsterData
 
 
 func get_monster_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
-	ids.assign(_registry.monsters_by_id.keys())
-	return ids
+	return _registry.ids_of(CONTENT_KIND.Kind.MONSTER)
 
 
 func get_vessel(id: StringName) -> SoulVesselData:
-	return _registry.vessels_by_id.get(id)
+	return _registry.get_by_id(CONTENT_KIND.Kind.VESSEL, id) as SoulVesselData
 
 
 func get_vessel_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
-	ids.assign(_registry.vessels_by_id.keys())
-	return ids
+	return _registry.ids_of(CONTENT_KIND.Kind.VESSEL)
 
 
 func get_map(id: StringName) -> MapData:
-	return _registry.maps_by_id.get(id)
+	return _registry.get_by_id(CONTENT_KIND.Kind.MAP, id) as MapData
 
 
 func get_map_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
-	ids.assign(_registry.maps_by_id.keys())
-	return ids
+	return _registry.ids_of(CONTENT_KIND.Kind.MAP)
 
 
 func get_item(id: StringName) -> ItemData:
-	return _registry.items_by_id.get(id)
+	return _registry.get_by_id(CONTENT_KIND.Kind.ITEM, id) as ItemData
 
 
 func get_item_ids() -> Array[StringName]:
-	var ids: Array[StringName] = []
-	ids.assign(_registry.items_by_id.keys())
-	return ids
+	return _registry.ids_of(CONTENT_KIND.Kind.ITEM)
+
+
+func get_stone(id: StringName) -> MapStoneData:
+	return _registry.get_by_id(CONTENT_KIND.Kind.STONE, id) as MapStoneData
+
+
+func get_stone_ids() -> Array[StringName]:
+	return _registry.ids_of(CONTENT_KIND.Kind.STONE)
+
+
+func has_cue(tag: StringName) -> bool:
+	return _registry.has_id(CONTENT_KIND.Kind.CUE, tag)
 
 
 func get_errors() -> Array[String]:
@@ -223,10 +222,13 @@ func get_mod_list() -> Array[Dictionary]:
 			"source": _source_name(mod.source),
 			"builtin": mod.is_builtin(),
 			"locked": mod.is_builtin(),
-			"souls": mod.soul_count,
-			"monsters": mod.monster_count,
-			"vessels": mod.vessel_count,
-			"cues": mod.cue_count,
+			"souls": mod.get_count(CONTENT_KIND.Kind.SOUL),
+			"monsters": mod.get_count(CONTENT_KIND.Kind.MONSTER),
+			"vessels": mod.get_count(CONTENT_KIND.Kind.VESSEL),
+			"cues": mod.get_count(CONTENT_KIND.Kind.CUE),
+			"maps": mod.get_count(CONTENT_KIND.Kind.MAP),
+			"items": mod.get_count(CONTENT_KIND.Kind.ITEM),
+			"stones": mod.get_count(CONTENT_KIND.Kind.STONE),
 			"errors": mod.errors.duplicate(),
 			"warnings": mod.warnings.duplicate(),
 		})
@@ -295,6 +297,9 @@ func _is_enabled(mod_id: StringName) -> bool:
 
 func _mount_all() -> void:
 	for mod in _sorted_enabled:
+		if not _validator.validate_override_paths(mod):
+			mod.blocked = true
+			continue
 		if mod.pack_path.is_empty():
 			mod.loaded = true
 			continue

@@ -7,4 +7,5 @@ enum Kind {
 	VESSEL,
 	MAP,
 	ITEM,
+	STONE,
 }

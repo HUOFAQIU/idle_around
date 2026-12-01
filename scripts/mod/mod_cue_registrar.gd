@@ -1,17 +1,5 @@
 extends Node
 
-const BUILTIN_3D_CUE_TAGS: Array[StringName] = [
-	&"Cue.Combat.ClawSlash",
-	&"Cue.Combat.GroundSlam",
-	&"Cue.Combat.Lightning",
-	&"Cue.Status.Burn",
-	&"Cue.Combat.PoisonApply",
-	&"Cue.Status.Poison",
-	&"Cue.Status.Freeze",
-	&"Cue.Status.Shield",
-	&"Cue.Status.Heal",
-]
-
 var _mod_registered_tags: Array[StringName] = []
 var _battle_cues: Dictionary = {}
 var _checked_cue_tags: Dictionary = {}
@@ -91,7 +79,7 @@ func _check_cue_tag(entry: ModContentEntry, tag: StringName) -> void:
 	if tag.is_empty() or _checked_cue_tags.has(tag):
 		return
 	_checked_cue_tags[tag] = true
-	if GameplayCueManager._cue_scenes.has(tag) or _battle_cues.has(tag) or BUILTIN_3D_CUE_TAGS.has(tag):
+	if GameplayCueManager._cue_scenes.has(tag) or _battle_cues.has(tag) or ModLoader.has_cue(tag):
 		return
 	ModLoader.report_warning("%s: Cue 标签未注册：%s（%s）" % [entry.mod_id, tag, entry.content_id])
 

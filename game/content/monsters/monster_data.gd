@@ -70,3 +70,14 @@ func drop_entries() -> Array[DropEntry]:
 
 func max_health_for_level(level: int) -> float:
 	return health_per_level * float(maxi(level, 1))
+
+
+func collect_problems() -> Array[String]:
+	var problems: Array[String] = []
+	if display_name.is_empty():
+		problems.append("怪物 %s 缺少 display_name" % content_id)
+	if health_per_level <= 0.0:
+		problems.append("怪物 %s 的 health_per_level 必须大于 0：%s" % [content_id, health_per_level])
+	if move_speed < 0.0:
+		problems.append("怪物 %s 的 move_speed 不能为负：%s" % [content_id, move_speed])
+	return problems

@@ -7,11 +7,6 @@ signal stone_unlocked(stone_id: StringName)
 
 const SLOT_COUNT: int = 8
 const STONE_SLOT_COUNT: int = 3
-const CORE_STONE_PATHS: Array[String] = [
-	"res://base_mods/core/stones/quantity_stone.tres",
-	"res://base_mods/core/stones/haste_stone.tres",
-	"res://base_mods/core/stones/treasure_stone.tres",
-]
 
 var _slots: Array[MapItemData] = []
 var _pending: MapItemData
@@ -22,7 +17,6 @@ var _boss_kills: int = 0
 
 
 func _ready() -> void:
-	MapStoneCatalog.register_paths(CORE_STONE_PATHS)
 	_slots.resize(SLOT_COUNT)
 	_init_stone_slots()
 

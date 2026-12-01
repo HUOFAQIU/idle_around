@@ -1,6 +1,8 @@
 class_name ModInfo
 extends RefCounted
 
+const CONTENT_KIND: GDScript = preload("res://scripts/mod/content_kind.gd")
+
 enum Source {
 	LOCAL,
 	WORKSHOP,
@@ -21,15 +23,18 @@ var enabled: bool = true
 var blocked: bool = false
 var loaded: bool = false
 var mounted: bool = false
-var soul_count: int = 0
-var monster_count: int = 0
-var vessel_count: int = 0
-var cue_count: int = 0
-var map_count: int = 0
-var item_count: int = 0
+var counts: Dictionary[int, int] = {}
 var errors: Array[String] = []
 var warnings: Array[String] = []
 
 
 func is_builtin() -> bool:
 	return source == Source.BUILTIN
+
+
+func increment_count(kind: int) -> void:
+	counts[kind] = int(counts.get(kind, 0)) + 1
+
+
+func get_count(kind: int) -> int:
+	return int(counts.get(kind, 0))

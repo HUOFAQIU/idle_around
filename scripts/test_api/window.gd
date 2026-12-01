@@ -1,6 +1,6 @@
 extends RefCounted
 
-const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
+const COMMON = preload("res://scripts/test_api/common.gd")
 
 static func set_window_pinned(window_name : String, pinned : bool) -> bool:
 	if window_name != "MainWindow":

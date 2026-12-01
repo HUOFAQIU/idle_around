@@ -1,7 +1,7 @@
 extends RefCounted
 
-const INVENTORY: GDScript = preload("res://scripts/test_api/inventory.gd")
-const SOUL: GDScript = preload("res://scripts/test_api/soul.gd")
+const INVENTORY = preload("res://scripts/test_api/inventory.gd")
+const SOUL = preload("res://scripts/test_api/soul.gd")
 
 
 static func get_soul_tooltip(

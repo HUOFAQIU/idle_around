@@ -1,6 +1,6 @@
 extends RefCounted
 
-const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
+const COMMON = preload("res://scripts/test_api/common.gd")
 
 static func get_debug_events(category : String = "", limit : int = 200) -> Array:
 	var filter : Dictionary = {}

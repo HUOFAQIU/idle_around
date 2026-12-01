@@ -2,22 +2,32 @@
 
 import re
 
+from config import load_config
 from lexer import iter_comments
 
 EXPORT_ANNOTATION = re.compile(r"^\s*@export")
 EXPORT_NON_PROPERTY = re.compile(r"^\s*@export_(?:group|subgroup|category)\b")
 PROVENANCE = re.compile(r"^##\s*@meta_(?:addon|author|license)\b")
 CONTRACT_NOTE = re.compile(r"^#\s*(?:why|invariant):\s*\S")
-MAX_CONTRACT_LEN = 120
 
-GENERATED_FILES = frozenset({"godot_gas/gameplay_tags.gd"})
-
-
-def is_generated(relative_path: str) -> bool:
-    return relative_path in GENERATED_FILES
+_DEFAULT_CONFIG = load_config()
+MAX_CONTRACT_LEN = _DEFAULT_CONFIG.max_contract_len
+GENERATED_FILES = _DEFAULT_CONFIG.generated_files
 
 
-def allowed_comment_lines(source: str) -> set[int]:
+def is_generated(
+    relative_path: str, generated_files: frozenset[str] | None = None
+) -> bool:
+    targets = generated_files if generated_files is not None else GENERATED_FILES
+    return relative_path in targets
+
+
+def allowed_comment_lines(
+    source: str, max_contract_len: int | None = None
+) -> set[int]:
+    limit = (
+        max_contract_len if max_contract_len is not None else MAX_CONTRACT_LEN
+    )
     lines = source.splitlines()
     allowed: set[int] = set()
 
@@ -33,7 +43,7 @@ def allowed_comment_lines(source: str) -> set[int]:
         if PROVENANCE.match(comment.text):
             allowed.add(comment.line)
             continue
-        if CONTRACT_NOTE.match(comment.text) and len(comment.text) <= MAX_CONTRACT_LEN:
+        if CONTRACT_NOTE.match(comment.text) and len(comment.text) <= limit:
             allowed.add(comment.line)
             continue
         prefix = lines[comment.line - 1][: comment.column - 1]

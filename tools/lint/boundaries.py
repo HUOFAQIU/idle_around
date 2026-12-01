@@ -5,8 +5,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+from context import FileContext
 from diagnostics import Diagnostic
-from lexer import code_lines
 from rules import Rule
 
 CONFIG_PATH = Path(__file__).resolve().parent / "boundaries.toml"
@@ -32,31 +32,6 @@ def _matches(prefix: str, relative: str) -> bool:
     return relative == prefix
 
 
-def _mask_strings(line: str) -> str:
-    masked: list[str] = []
-    quote = ""
-    index = 0
-    while index < len(line):
-        char = line[index]
-        if quote:
-            if char == "\\":
-                masked.append("  ")
-                index += 2
-                continue
-            if char == quote:
-                quote = ""
-                masked.append(char)
-            else:
-                masked.append(" ")
-            index += 1
-            continue
-        if char in ("'", '"'):
-            quote = char
-        masked.append(char)
-        index += 1
-    return "".join(masked)
-
-
 class DependencyBoundaryRule(Rule):
     id = "dependency-boundary"
     description = "跨层引用只走层表允许的方向"
@@ -75,11 +50,9 @@ class DependencyBoundaryRule(Rule):
         self._load()
         self._index_classes()
 
-    def check(
-        self, path: Path, source: str, root: Path
-    ) -> list[Diagnostic]:
+    def check_context(self, ctx: FileContext) -> list[Diagnostic]:
         findings, self._pending = self._pending, []
-        relative = self._relative(path)
+        relative = ctx.relative
         if relative is None:
             return findings
 
@@ -87,7 +60,7 @@ class DependencyBoundaryRule(Rule):
         if source_layer is None:
             findings.append(
                 Diagnostic(
-                    path,
+                    ctx.path,
                     1,
                     1,
                     self.id,
@@ -99,7 +72,7 @@ class DependencyBoundaryRule(Rule):
             return findings
 
         for target, (line_number, count) in sorted(
-            self._edges(path, source).items()
+            self._edges(ctx).items()
         ):
             target_layer = self._layer_of(target)
             if target_layer is None or target_layer == source_layer:
@@ -108,7 +81,7 @@ class DependencyBoundaryRule(Rule):
                 continue
             findings.append(
                 Diagnostic(
-                    path,
+                    ctx.path,
                     line_number,
                     1,
                     self.id,
@@ -190,7 +163,7 @@ class DependencyBoundaryRule(Rule):
         return declared
 
     def _index_classes(self) -> None:
-        for path in self.root.rglob("*.gd"):
+        for path in sorted(self.root.rglob("*.gd")):
             relative = path.relative_to(self.root)
             if any(part.startswith(".") for part in relative.parts):
                 continue
@@ -199,12 +172,26 @@ class DependencyBoundaryRule(Rule):
             except (OSError, UnicodeDecodeError):
                 continue
             match = CLASS_DECLARATION.search(source)
-            if match is not None:
-                self.class_map.setdefault(match.group(1), relative.as_posix())
+            if match is None:
+                continue
+            name = match.group(1)
+            rel_posix = relative.as_posix()
+            existing = self.class_map.get(name)
+            if existing is not None and existing != rel_posix:
+                self._pending.append(
+                    Diagnostic(
+                        path,
+                        1,
+                        1,
+                        self.id,
+                        f"class_name 重复定义：{name}（已在 {existing} 定义）",
+                        self.severity,
+                    )
+                )
+            else:
+                self.class_map[name] = rel_posix
 
-    def _edges(
-        self, path: Path, source: str
-    ) -> dict[str, tuple[int, int]]:
+    def _edges(self, ctx: FileContext) -> dict[str, tuple[int, int]]:
         edges: dict[str, list[int]] = {}
 
         def add(target: str, line_number: int) -> None:
@@ -214,13 +201,19 @@ class DependencyBoundaryRule(Rule):
             else:
                 entry[1] += 1
 
-        is_gd = path.suffix.lower() == ".gd"
-        for line_number, line in code_lines(source):
+        if ctx.suffix != ".gd":
+            for line_number, line in enumerate(ctx.lines, 1):
+                for match in RES_LITERAL.finditer(line):
+                    add(match.group(1), line_number)
+            return {
+                target: (entry[0], entry[1]) for target, entry in edges.items()
+            }
+
+        for line_number, line in ctx.code_lines:
             for match in RES_LITERAL.finditer(line):
                 add(match.group(1), line_number)
-            if not is_gd:
-                continue
-            for match in IDENTIFIER.finditer(_mask_strings(line)):
+        for line_number, masked in ctx.masked_code_lines:
+            for match in IDENTIFIER.finditer(masked):
                 name = match.group(0)
                 target = self.class_map.get(name) or self.autoloads.get(name)
                 if target is not None:

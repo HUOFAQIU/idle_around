@@ -1,7 +1,7 @@
 extends RefCounted
 
-const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
-const WINDOW: GDScript = preload("res://scripts/test_api/window.gd")
+const COMMON = preload("res://scripts/test_api/common.gd")
+const WINDOW = preload("res://scripts/test_api/window.gd")
 
 static func set_cube_passthrough_enabled(enabled : bool) -> bool:
 	var module := WindowPassthrough.instance

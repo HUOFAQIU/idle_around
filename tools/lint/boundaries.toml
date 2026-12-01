@@ -122,6 +122,7 @@ reads = [
 	"godot_gas/",
 	"addons/",
 	"assets/",
+	"windows/Battle/scenes/meadow_map.tscn",
 ]
 
 [autoload]

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
+const COMMON = preload("res://scripts/test_api/common.gd")
 
 const BURN_APPLY : GameplayEffect = preload("res://base_mods/core/effects/burn_apply.tres")
 const BURN_TICK : GameplayEffect = preload("res://base_mods/core/effects/burn_tick.tres")

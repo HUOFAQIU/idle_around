@@ -1,6 +1,6 @@
 extends RefCounted
 
-const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
+const COMMON = preload("res://scripts/test_api/common.gd")
 
 static func get_mod_list() -> Array[Dictionary]:
 	return ModLoader.get_mod_list()
@@ -20,28 +20,16 @@ static func is_builtin_mod(mod_id : StringName) -> bool:
 
 
 static func get_mod_content_ids(mod_id : StringName) -> Dictionary:
-	var souls: Array[String] = []
-	for entry in ModLoader.get_soul_entries():
-		if entry.mod_id == mod_id:
-			souls.append(String(entry.content_id))
-	var monsters: Array[String] = []
-	for entry in ModLoader.get_monster_entries():
-		if entry.mod_id == mod_id:
-			monsters.append(String(entry.content_id))
-	var vessels: Array[String] = []
-	for entry in ModLoader.get_vessel_entries():
-		if entry.mod_id == mod_id:
-			vessels.append(String(entry.content_id))
-	var cues: Array[String] = []
-	for entry in ModLoader.get_cue_entries():
-		if entry.mod_id == mod_id:
-			cues.append(String(entry.content_id))
-	return {
-		"souls": souls,
-		"monsters": monsters,
-		"vessels": vessels,
-		"cues": cues,
-	}
+	var result: Dictionary = {}
+	for spec in ContentKindSpec.all():
+		var key := String(spec.get("key", ""))
+		var kind := int(spec.get("kind", 0))
+		var ids: Array[String] = []
+		for entry in ModLoader.get_entries(kind):
+			if entry.mod_id == mod_id:
+				ids.append(String(entry.content_id))
+		result[key] = ids
+	return result
 
 
 static func validate_core_manifest() -> Array[String]:

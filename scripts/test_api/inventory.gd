@@ -1,7 +1,8 @@
 extends RefCounted
 
-const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
-const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
+const COMMON = preload("res://scripts/test_api/common.gd")
+const CONTAINER_IDS = preload("res://scripts/state/container_ids.gd")
+const CONTAINER_SPECS = preload("res://scripts/state/container_specs.gd")
 
 
 static func add_soul(id: StringName, container: String = "") -> bool:
@@ -58,7 +59,8 @@ static func pick_up_item(container: String, grid_id: Vector2i) -> bool:
 	var origin_grids := data.find_grids_by_item_data(item)
 	if origin_grids.is_empty():
 		return false
-	return GBIS.moving_item_service.pick_from_grid(container, grid_id, grid_id - origin_grids[0], 32)
+	var anchor := ContainerData.anchor_of(origin_grids)
+	return GBIS.moving_item_service.pick_from_grid(container, grid_id, grid_id - anchor, 32)
 
 
 static func cancel_moving_item() -> bool:
@@ -89,6 +91,28 @@ static func set_warehouse_page(page: int) -> bool:
 static func get_warehouse_page() -> int:
 	var window := _inventory_window()
 	return window.get_page() if window != null else -1
+
+
+static func show_warehouse_stones() -> bool:
+	var window := _inventory_window()
+	if window == null:
+		push_warning("TestAPI：找不到仓库窗口")
+		return false
+	window.show_stones_page()
+	return true
+
+
+static func add_item(id: StringName, container: String = "") -> bool:
+	var item := ModLoader.get_item(id)
+	if item == null:
+		push_warning("TestAPI：物品不存在 %s" % id)
+		return false
+	if container.is_empty():
+		return Warehouse.add_item(item)
+	if not has_container(container):
+		push_warning("TestAPI：容器不存在 %s" % container)
+		return false
+	return GBIS.add_item(container, item)
 
 
 static func add_vessel(id: StringName, container: String = "") -> bool:
@@ -163,12 +187,7 @@ static func get_container_items(container: String) -> Array[String]:
 
 static func validate_container_ids() -> Array[String]:
 	var errors: Array[String] = []
-	var expected: Array[String] = [
-		CONTAINER_IDS.MAIN_INVENTORY,
-		CONTAINER_IDS.SHOP,
-		CONTAINER_IDS.VESSEL_GRID,
-	]
-	for container_name in expected:
+	for container_name in CONTAINER_SPECS.persistent_container_names():
 		if ContainerRepository.instance.get_container(container_name) == null:
 			errors.append("容器未注册：%s" % container_name)
 	return errors

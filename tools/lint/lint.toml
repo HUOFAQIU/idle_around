@@ -1,0 +1,30 @@
+# idle_around lint 统一配置
+
+[scan]
+first_party_roots = [
+	"scripts",
+	"main",
+	"game",
+	"godot_gas",
+	"windows",
+	"base_mods",
+	"engine_tools/modkit",
+	"tools/scenarios",
+]
+relevant_suffixes = [".gd", ".tscn", ".tres"]
+
+[comments]
+generated_files = ["godot_gas/gameplay_tags.gd"]
+max_contract_len = 120
+
+[file_access]
+allowed_prefixes = [
+	"scripts/save/",
+	"scripts/mod/",
+	"scripts/debug/",
+	"engine_tools/modkit/",
+]
+
+[mod_path]
+allowed_files = ["scripts/mod/mod_paths.gd"]
+allowed_prefixes = ["engine_tools/modkit/"]

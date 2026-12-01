@@ -1,8 +1,8 @@
 extends RefCounted
 
-const COMMON: GDScript = preload("res://scripts/test_api/common.gd")
-const TOOLTIP: GDScript = preload("res://scripts/test_api/tooltip.gd")
-const COMMANDS: GDScript = preload("res://scripts/commands/command_registry.gd")
+const COMMON = preload("res://scripts/test_api/common.gd")
+const TOOLTIP = preload("res://scripts/test_api/tooltip.gd")
+const COMMANDS = preload("res://scripts/commands/command_registry.gd")
 
 static func terminal_write_line(text : String) -> bool:
 	var view := _terminal_view()

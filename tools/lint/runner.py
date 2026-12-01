@@ -11,19 +11,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from config import LintConfig, load_config
+from context import FileContext
 from diagnostics import Diagnostic
 from rules import Rule, build_rules
 
-FIRST_PARTY_ROOTS = (
-    "scripts",
-    "main",
-    "game",
-    "godot_gas",
-    "windows",
-    "engine_tools/modkit",
-    "tools/scenarios",
-)
-RELEVANT_SUFFIXES = {".gd", ".tscn", ".tres"}
+_DEFAULT_CONFIG = load_config()
+FIRST_PARTY_ROOTS = _DEFAULT_CONFIG.first_party_roots
+RELEVANT_SUFFIXES = _DEFAULT_CONFIG.relevant_suffixes
 ALLOWLIST_PATH = Path(__file__).resolve().parent / "allowlist.toml"
 
 
@@ -36,7 +31,9 @@ class AllowEntry:
     used: bool = False
 
 
-def _is_first_party(root: Path, path: Path) -> bool:
+def _is_first_party(
+    root: Path, path: Path, config: LintConfig = _DEFAULT_CONFIG
+) -> bool:
     try:
         relative = path.resolve().relative_to(root.resolve())
     except ValueError:
@@ -44,23 +41,30 @@ def _is_first_party(root: Path, path: Path) -> bool:
     as_posix = relative.as_posix()
     return any(
         as_posix == name or as_posix.startswith(f"{name}/")
-        for name in FIRST_PARTY_ROOTS
+        for name in config.first_party_roots
     )
 
 
-def _collect_all(root: Path) -> list[Path]:
+def _collect_all(
+    root: Path, config: LintConfig = _DEFAULT_CONFIG
+) -> list[Path]:
     files: list[Path] = []
-    for name in FIRST_PARTY_ROOTS:
+    for name in config.first_party_roots:
         base = root / name
         if not base.is_dir():
             continue
         for path in base.rglob("*"):
-            if path.is_file() and path.suffix.lower() in RELEVANT_SUFFIXES:
+            if (
+                path.is_file()
+                and path.suffix.lower() in config.relevant_suffixes
+            ):
                 files.append(path)
     return sorted(files)
 
 
-def _collect_staged(root: Path) -> list[Path]:
+def _collect_staged(
+    root: Path, config: LintConfig = _DEFAULT_CONFIG
+) -> list[Path]:
     result = subprocess.run(
         [
             "git",
@@ -83,14 +87,16 @@ def _collect_staged(root: Path) -> list[Path]:
         path = root / line
         if (
             path.is_file()
-            and path.suffix.lower() in RELEVANT_SUFFIXES
-            and _is_first_party(root, path)
+            and path.suffix.lower() in config.relevant_suffixes
+            and _is_first_party(root, path, config)
         ):
             files.append(path)
     return sorted(set(files))
 
 
-def _collect_given(root: Path, paths: list[str]) -> list[Path]:
+def _collect_given(
+    root: Path, paths: list[str], config: LintConfig = _DEFAULT_CONFIG
+) -> list[Path]:
     files: list[Path] = []
     for raw in paths:
         path = Path(raw)
@@ -99,20 +105,24 @@ def _collect_given(root: Path, paths: list[str]) -> list[Path]:
             path = candidate if candidate.exists() else Path.cwd() / path
         if (
             path.is_file()
-            and path.suffix.lower() in RELEVANT_SUFFIXES
-            and _is_first_party(root, path)
+            and path.suffix.lower() in config.relevant_suffixes
+            and _is_first_party(root, path, config)
         ):
             files.append(path)
     return sorted(set(files))
 
 
-def _load_allowlist() -> tuple[list[AllowEntry], list[Diagnostic]]:
+def _load_allowlist(
+    known_rules: set[str] | None = None,
+    allowlist_path: Path | None = None,
+) -> tuple[list[AllowEntry], list[Diagnostic]]:
     entries: list[AllowEntry] = []
     errors: list[Diagnostic] = []
-    if not ALLOWLIST_PATH.is_file():
+    target_path = allowlist_path if allowlist_path is not None else ALLOWLIST_PATH
+    if not target_path.is_file():
         return entries, errors
 
-    data = tomllib.loads(ALLOWLIST_PATH.read_text(encoding="utf-8"))
+    data = tomllib.loads(target_path.read_text(encoding="utf-8"))
     for item in data.get("allow", []):
         rule = str(item.get("rule", "")).strip()
         pattern = str(item.get("path", "")).strip()
@@ -121,11 +131,22 @@ def _load_allowlist() -> tuple[list[AllowEntry], list[Diagnostic]]:
         if not rule or not pattern or not reason or not expires_raw:
             errors.append(
                 Diagnostic(
-                    ALLOWLIST_PATH,
+                    target_path,
                     1,
                     1,
                     "allowlist-invalid",
                     "例外必须同时写 rule、path、reason、expires",
+                )
+            )
+            continue
+        if known_rules is not None and rule not in known_rules:
+            errors.append(
+                Diagnostic(
+                    target_path,
+                    1,
+                    1,
+                    "allowlist-invalid",
+                    f"例外引用了未知规则：{rule}",
                 )
             )
             continue
@@ -134,7 +155,7 @@ def _load_allowlist() -> tuple[list[AllowEntry], list[Diagnostic]]:
         except ValueError:
             errors.append(
                 Diagnostic(
-                    ALLOWLIST_PATH,
+                    target_path,
                     1,
                     1,
                     "allowlist-invalid",
@@ -145,7 +166,7 @@ def _load_allowlist() -> tuple[list[AllowEntry], list[Diagnostic]]:
         if expires < date.today():
             errors.append(
                 Diagnostic(
-                    ALLOWLIST_PATH,
+                    target_path,
                     1,
                     1,
                     "allowlist-expired",
@@ -174,8 +195,7 @@ def _apply_allowlist(
         matched = False
         for entry in entries:
             if (
-                not entry.used
-                and entry.rule == diagnostic.rule_id
+                entry.rule == diagnostic.rule_id
                 and fnmatch(relative, entry.path)
             ):
                 entry.used = True
@@ -199,22 +219,14 @@ def _apply_allowlist(
     return kept
 
 
-def _check_file(rule: Rule, path: Path, root: Path) -> list[Diagnostic]:
-    try:
-        source = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as error:
-        return [
-            Diagnostic(path, 1, 1, "read-error", f"读取失败：{error}")
-        ]
-    return rule.check(path, source, root)
-
-
-def _collect_files(root: Path, args: argparse.Namespace) -> list[Path]:
+def _collect_files(
+    root: Path, args: argparse.Namespace, config: LintConfig = _DEFAULT_CONFIG
+) -> list[Path]:
     if args.file:
-        return _collect_given(root, args.file)
+        return _collect_given(root, args.file, config)
     if args.staged:
-        return _collect_staged(root)
-    return _collect_all(root)
+        return _collect_staged(root, config)
+    return _collect_all(root, config)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -232,34 +244,57 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--quiet", action="store_true")
     parser.add_argument("--list-rules", action="store_true")
+    parser.add_argument("--rule", action="append", default=[])
+    parser.add_argument("--with-index-meta", action="store_true")
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
-    rules = build_rules(root)
+    config = load_config()
+    rules = build_rules(root, config)
 
     if args.list_rules:
         for rule in rules:
             print(f"{rule.id}: {rule.description} ({rule.severity})")
         return 0
 
-    files = _collect_files(root, args)
+    all_known_rules = {rule.id for rule in rules}
+    if args.rule:
+        requested = set(args.rule)
+        unknown = sorted(requested - all_known_rules)
+        if unknown:
+            print(f"未知规则：{', '.join(unknown)}", file=sys.stderr)
+            return 2
+        rules = [rule for rule in rules if rule.id in requested]
+
+    files = _collect_files(root, args, config)
     if not files:
         if not args.quiet:
             print("没有需要检查的文件")
+        if args.with_index_meta:
+            import index_meta
+
+            return 0 if index_meta.main(["--root", str(root)]) == 0 else 1
         return 0
 
     diagnostics: list[Diagnostic] = []
     for path in files:
-        for rule in rules:
-            if rule.applies_to(path):
-                diagnostics.extend(_check_file(rule, path, root))
+        applicable = [rule for rule in rules if rule.applies_to(path)]
+        if not applicable:
+            continue
+        ctx, read_error = FileContext.from_path(path, root)
+        if read_error is not None:
+            diagnostics.append(read_error)
+            continue
+        assert ctx is not None
+        for rule in applicable:
+            diagnostics.extend(rule.check_context(ctx))
 
-    entries, allow_errors = _load_allowlist()
+    entries, allow_errors = _load_allowlist(all_known_rules)
     diagnostics = allow_errors + _apply_allowlist(
         diagnostics,
         entries,
         root,
-        report_unused=not (args.file or args.staged),
+        report_unused=not (args.file or args.staged or args.rule),
     )
     diagnostics.sort(
         key=lambda item: (
@@ -281,11 +316,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.quiet:
         print(f"\n检查 {len(files)} 个文件：{errors} 个错误，{warnings} 个警告")
-    if errors:
-        return 1
-    if warnings and args.strict:
-        return 1
-    return 0
+    code_failed = bool(errors or (warnings and args.strict))
+    meta_failed = False
+    if args.with_index_meta:
+        import index_meta
+
+        meta_failed = index_meta.main(["--root", str(root)]) != 0
+    return 1 if (code_failed or meta_failed) else 0
 
 
 if __name__ == "__main__":

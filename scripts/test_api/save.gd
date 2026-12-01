@@ -1,9 +1,9 @@
 extends RefCounted
 
-const MEMORY_SAVE_STORAGE: GDScript = preload("res://scripts/save/testing/memory_save_storage.gd")
-const FAKE_SAVE_PARTICIPANT: GDScript = preload("res://scripts/save/testing/fake_save_participant.gd")
-const SAVE_PIPELINE: GDScript = preload("res://scripts/save/save_pipeline.gd")
-const SAVE_LOAD_RESULT: GDScript = preload("res://scripts/save/save_load_result.gd")
+const MEMORY_SAVE_STORAGE = preload("res://scripts/save/testing/memory_save_storage.gd")
+const FAKE_SAVE_PARTICIPANT = preload("res://scripts/save/testing/fake_save_participant.gd")
+const SAVE_PIPELINE = preload("res://scripts/save/save_pipeline.gd")
+const SAVE_LOAD_RESULT = preload("res://scripts/save/save_load_result.gd")
 
 
 static func save_now() -> bool:

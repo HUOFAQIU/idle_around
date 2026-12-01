@@ -1,6 +1,6 @@
 extends RefCounted
 
-const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
+const CONTAINER_IDS = preload("res://scripts/state/container_ids.gd")
 
 
 static func get_emotion_ids() -> Array[StringName]:

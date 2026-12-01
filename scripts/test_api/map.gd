@@ -1,6 +1,6 @@
 extends RefCounted
 
-const CUBE: GDScript = preload("res://scripts/test_api/cube.gd")
+const CUBE = preload("res://scripts/test_api/cube.gd")
 
 static func get_map_ids() -> Array[StringName]:
 	return MapCatalog.get_map_ids()

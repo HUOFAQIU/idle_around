@@ -1,7 +1,7 @@
 extends RefCounted
 
-const GAME_COLORS_SCRIPT : GDScript = preload("res://scripts/config/game_colors.gd")
-const GAME_COLOR_CATALOG : GDScript = preload("res://scripts/config/game_color_catalog.gd")
+const GAME_COLORS_SCRIPT: GDScript = preload("res://scripts/config/game_colors.gd")
+const GAME_COLOR_CATALOG = preload("res://scripts/config/game_color_catalog.gd")
 
 static func get_game_color(constant_name : String) -> String:
 	var value: Variant = GAME_COLORS_SCRIPT.get_script_constant_map().get(constant_name, "")

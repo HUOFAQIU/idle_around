@@ -26,6 +26,19 @@ var _ic_play: Texture2D
 var _ic_sound: Texture2D
 var _ic_mute: Texture2D
 
+var _last_wave_text: String = ""
+var _last_kills: int = -1
+var _last_hp_cur: int = -1
+var _last_hp_max: int = -1
+var _last_mobs: int = -1
+var _last_paused: int = -1
+var _last_muted: int = -1
+var _last_dof: int = -1
+var _last_weather: String = ""
+var _last_show_perf: int = -1
+var _last_banner: String = ""
+var _overlay_dirty: bool = true
+
 @onready var overlay: Control = %WorldOverlay
 @onready var hud_root: Control = %HudRoot
 @onready var wave_lbl: Label = %WaveLabel
@@ -72,6 +85,19 @@ func init_ui(main_ref: BattleArena, game_ref: BattleSim, view_ref: BattleView3D)
 	perf_plate.visible = false
 	banner_lbl.visible = false
 
+	_sync_hud_layout()
+	resized.connect(_sync_hud_layout)
+
+
+func _sync_hud_layout() -> void:
+	var win_sz := size
+	ui_s = maxi(2, int(roundf(win_sz.y / 430.0)))
+	var lw := win_sz.x / float(ui_s)
+	var lh := win_sz.y / float(ui_s)
+	hud_root.scale = Vector2(ui_s, ui_s)
+	hud_root.size = Vector2(lw, lh)
+	_overlay_dirty = true
+
 
 func toggle_perf_overlay() -> void:
 	show_perf = not show_perf
@@ -93,36 +119,70 @@ func update_perf_overlay(dt: float, fps: int, mons_n: int, kills_n: int, gpu_uni
 
 
 func update_ui(_dt: float) -> void:
-	var win_sz := size
-	ui_s = maxi(2, int(roundf(win_sz.y / 430.0)))
-	var lw := win_sz.x / float(ui_s)
-	var lh := win_sz.y / float(ui_s)
-	hud_root.scale = Vector2(ui_s, ui_s)
-	hud_root.size = Vector2(lw, lh)
+	var wave_text := _game.get_progress_label()
+	if wave_text != _last_wave_text:
+		_last_wave_text = wave_text
+		wave_lbl.text = wave_text
 
-	wave_lbl.text = _game.get_progress_label()
-	kills_lbl.text = "%d" % _game.kills
-	hp_lbl.text = "%d/%d" % [int(ceilf(_game.soldier_hp)), int(_game.soldier_max_hp)]
-	mobs_lbl.text = "%d" % _game.get_enemy_count()
-	pause_btn.icon = _ic_play if _main.paused else _ic_pause
-	mute_btn.icon = _ic_mute if _game.muted else _ic_sound
-	dof_btn.text = "DOF:ON" if _main.is_dof_enabled() else "DOF:OFF"
-	weather_btn.text = _main.get_weather_label()
-	perf_btn.text = "PERF*" if show_perf else "PERF"
+	var kills := _game.kills
+	if kills != _last_kills:
+		_last_kills = kills
+		kills_lbl.text = "%d" % kills
 
+	var hp_cur := int(ceilf(_game.soldier_hp))
+	var hp_max := int(_game.soldier_max_hp)
+	if hp_cur != _last_hp_cur or hp_max != _last_hp_max:
+		_last_hp_cur = hp_cur
+		_last_hp_max = hp_max
+		hp_lbl.text = "%d/%d" % [hp_cur, hp_max]
+
+	var mobs := _game.get_enemy_count()
+	if mobs != _last_mobs:
+		_last_mobs = mobs
+		mobs_lbl.text = "%d" % mobs
+
+	var paused_i := 1 if _main.paused else 0
+	if paused_i != _last_paused:
+		_last_paused = paused_i
+		pause_btn.icon = _ic_play if _main.paused else _ic_pause
+		_overlay_dirty = true
+
+	var muted_i := 1 if _game.muted else 0
+	if muted_i != _last_muted:
+		_last_muted = muted_i
+		mute_btn.icon = _ic_mute if _game.muted else _ic_sound
+
+	var dof_i := 1 if _main.is_dof_enabled() else 0
+	if dof_i != _last_dof:
+		_last_dof = dof_i
+		dof_btn.text = "DOF:ON" if _main.is_dof_enabled() else "DOF:OFF"
+
+	var weather_text := _main.get_weather_label()
+	if weather_text != _last_weather:
+		_last_weather = weather_text
+		weather_btn.text = weather_text
+
+	var perf_i := 1 if show_perf else 0
+	if perf_i != _last_show_perf:
+		_last_show_perf = perf_i
+		perf_btn.text = "PERF*" if show_perf else "PERF"
+
+	var banner := ""
 	if _game.soldier_dead:
-		banner_lbl.visible = true
-		banner_lbl.text = "SOLDIER FALLEN · RESPAWNING %.1fs" % maxf(0.0, _game.soldier_respawn_t)
+		banner = "SOLDIER FALLEN · RESPAWNING %.1fs" % maxf(0.0, _game.soldier_respawn_t)
 	elif _game.map_clear_restart_t > 0.0:
-		banner_lbl.visible = true
-		banner_lbl.text = "MAP CLEARED · RESTARTING %.1fs" % maxf(0.0, _game.map_clear_restart_t)
+		banner = "MAP CLEARED · RESTARTING %.1fs" % maxf(0.0, _game.map_clear_restart_t)
 	elif _main.paused:
-		banner_lbl.visible = true
-		banner_lbl.text = "PAUSED"
-	else:
-		banner_lbl.visible = false
+		banner = "PAUSED"
+	if banner != _last_banner:
+		_last_banner = banner
+		banner_lbl.visible = not banner.is_empty()
+		if not banner.is_empty():
+			banner_lbl.text = banner
 
-	overlay.queue_redraw()
+	if not _main.paused or _overlay_dirty:
+		_overlay_dirty = false
+		overlay.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -130,6 +190,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var key := event as InputEventKey
 		if key.pressed and not key.echo and key.keycode == KEY_F3:
 			CombatTelemetry.show_colliders = not CombatTelemetry.show_colliders
+			_overlay_dirty = true
 			if overlay != null:
 				overlay.queue_redraw()
 			get_viewport().set_input_as_handled()

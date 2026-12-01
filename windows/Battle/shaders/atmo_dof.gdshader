@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, blend_mix;
 
 // Exact 1:1 port of M.dof (20-post.js:91-121): true depth-aware miniature tilt-shift DoF
-// Runs inside SubViewport right after atmo_ao (126) & atmo_mist (127) at render_priority=128
+// Runs inside SubViewport at render_priority=-20 (before transparent FX at 0, atmo_ao at 125, atmo_mist at 126)
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform vec2 u_px = vec2(0.0010417, 0.0018519);

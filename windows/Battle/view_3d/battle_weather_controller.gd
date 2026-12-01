@@ -20,6 +20,9 @@ var _focus_dist: float = 78.0
 
 var _lightning_timer: float = 6.5
 var _lightning_flash: float = 0.0
+var _lighting_dirty: bool = true
+var _last_screen_fade: float = -1.0
+var _last_bolt: float = -1.0
 
 
 func init(
@@ -98,6 +101,7 @@ func cycle_weather() -> void:
 
 
 func apply_active_preset() -> void:
+	_lighting_dirty = true
 	var p := get_active_preset()
 
 	if _world_env != null and _world_env.environment != null:
@@ -144,6 +148,12 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 	if p.allow_lightning and lightning_enabled and _lightning_flash > 0.01:
 		var dbl := 1.0 if (_lightning_flash > 0.65 or (_lightning_flash > 0.22 and _lightning_flash < 0.45)) else 0.25
 		bolt = _lightning_flash * dbl
+
+	if not _lighting_dirty and is_equal_approx(bolt, _last_bolt) and is_equal_approx(screen_fade, _last_screen_fade):
+		return
+	_lighting_dirty = false
+	_last_bolt = bolt
+	_last_screen_fade = screen_fade
 
 	if _sun_light != null:
 		_sun_light.light_color = p.sun_color.lerp(p.lightning_sun_color, bolt)

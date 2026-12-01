@@ -10,14 +10,11 @@ enum PreviewMode {
 }
 
 const UNIT_SHADER: Shader = preload("res://windows/Battle/shaders/lit_unit.gdshader")
-const POST_SHADER: Shader = preload("res://windows/Battle/shaders/post_process.gdshader")
+const PIXEL_RIG := preload("res://windows/Battle/view_3d/pixel_viewport_rig.gd")
 const TEX_ALBEDO_DIRT: Texture2D = preload("res://windows/Battle/assets/textures/albedo_00_dirt.png")
 const DEFAULT_MONSTER: MonsterData = preload("res://base_mods/core/monsters/fu/fu_monster.tres")
 const FALLBACK_GROUND_COLOR := Color(0.28, 0.42, 0.20, 1.0)
 const WHITE_COLOR := Color(1.0, 1.0, 1.0, 1.0)
-const BATTLE_CAM_YAW := PI * 0.25
-const BATTLE_CAM_ELEV := deg_to_rad(38.0)
-const BATTLE_CAM_DIST := 60.0
 
 @export_group("预览目标")
 ## 拖入任意 PlayerProfile（如小修女 / 小煤灯，优先于 monster_data）
@@ -86,7 +83,7 @@ var _pixel_layer: CanvasLayer
 var _pixel_vp: SubViewport
 var _pixel_cam: Camera3D
 var _pixel_rect: TextureRect
-var _pixel_post_mat: ShaderMaterial
+var _rig = PIXEL_RIG.new()
 var _hud_label: Label
 var _dragging: bool = false
 
@@ -216,8 +213,6 @@ func _setup_pixel_preview() -> void:
 	_pixel_vp = SubViewport.new()
 	_pixel_vp.name = "PixelSubViewport"
 	_pixel_vp.world_3d = get_viewport().world_3d
-	_pixel_vp.use_hdr_2d = true
-	_pixel_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_pixel_vp.msaa_3d = Viewport.MSAA_DISABLED
 	_pixel_layer.add_child(_pixel_vp)
 
@@ -229,21 +224,17 @@ func _setup_pixel_preview() -> void:
 	_pixel_cam.current = true
 	_pixel_vp.add_child(_pixel_cam)
 
-	_pixel_post_mat = ShaderMaterial.new()
-	_pixel_post_mat.shader = POST_SHADER
-	_pixel_post_mat.set_shader_parameter("u_grade", Vector4(0.96, 0.90, 0.34, 1.0))
-	_pixel_post_mat.set_shader_parameter("u_lift", Vector3(0.022, 0.024, 0.018))
-
 	_pixel_rect = TextureRect.new()
 	_pixel_rect.name = "PixelPostRect"
 	_pixel_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_pixel_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pixel_rect.stretch_mode = TextureRect.STRETCH_SCALE
-	_pixel_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	_pixel_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pixel_rect.texture = _pixel_vp.get_texture()
-	_pixel_rect.material = _pixel_post_mat
 	_pixel_layer.add_child(_pixel_rect)
+
+	_rig.setup(_pixel_vp, _pixel_cam, _pixel_rect, false, 60.0)
+	_rig.post_mat.set_shader_parameter("u_grade", Vector4(0.96, 0.90, 0.34, 1.0))
+	_rig.post_mat.set_shader_parameter("u_lift", Vector3(0.022, 0.024, 0.018))
 
 	_hud_label = Label.new()
 	_hud_label.name = "PreviewHintLabel"
@@ -264,34 +255,22 @@ func _sync_pixel_preview_state() -> void:
 	if _pixel_rect == null or _pixel_vp == null:
 		return
 	_pixel_rect.visible = pixel_preview_enabled
-	_pixel_vp.render_target_update_mode = (
-		SubViewport.UPDATE_ALWAYS if pixel_preview_enabled else SubViewport.UPDATE_DISABLED
-	)
+	_rig.set_active(pixel_preview_enabled)
 	_update_hud_text()
 
 
 func _resize_pixel_viewport() -> void:
-	if _pixel_vp == null or _pixel_post_mat == null:
+	if _pixel_vp == null:
 		return
 	var win_sz := Vector2(get_viewport().get_visible_rect().size)
-	var dw := maxf(win_sz.x, 320.0)
-	var dh := maxf(win_sz.y, 240.0)
-	var ih := maxi(int(roundf(dh / pixel_texel_scale)), 160)
-	var iw := maxi(int(roundf(float(ih) * (dw / dh))), 240)
-	_pixel_vp.size = Vector2i(iw, ih)
-	_pixel_post_mat.set_shader_parameter("u_tex_size", Vector2(iw, ih))
-	_pixel_post_mat.set_shader_parameter("u_out_size", Vector2(dw, dh))
+	_rig.resize_to_display(Vector2(maxf(win_sz.x, 320.0), maxf(win_sz.y, 240.0)), pixel_texel_scale)
 
 
 func _update_pixel_camera() -> void:
 	if _pixel_cam == null:
 		return
-	var sy := sin(BATTLE_CAM_YAW)
-	var cy := cos(BATTLE_CAM_YAW)
-	var c_dir := Vector3(cos(BATTLE_CAM_ELEV) * sy, sin(BATTLE_CAM_ELEV), cos(BATTLE_CAM_ELEV) * cy)
-	var target := Vector3(0.0, 0.75, 0.0)
-	_pixel_cam.size = pixel_ortho_size
-	_pixel_cam.look_at_from_position(target + c_dir * BATTLE_CAM_DIST, target, Vector3.UP)
+	_rig.update_ortho_camera(pixel_ortho_size, Vector3(0.0, 0.75, 0.0))
+	_rig.sync_frame_uniforms()
 
 
 func _update_hud_text() -> void:

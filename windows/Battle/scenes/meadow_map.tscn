@@ -8,8 +8,10 @@
 [ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/log.res" id="6_log"]
 [ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/fern.res" id="7_fern"]
 [ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/mushroom.res" id="8_mush"]
+[ext_resource type="Script" path="res://windows/Battle/scripts/meadow_stage.gd" id="9_stage"]
 
 [node name="MeadowMap" type="Node3D" unique_id=1997325865]
+script = ExtResource("9_stage")
 
 [node name="MeadowGround" type="MeshInstance3D" parent="." unique_id=1976562323]
 mesh = ExtResource("1_ground")

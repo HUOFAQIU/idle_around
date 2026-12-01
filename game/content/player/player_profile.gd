@@ -13,3 +13,5 @@ class_name PlayerProfile extends Resource
 @export var has_coal_lamp_flame: bool = false
 ## 是否启用手持小煤灯动态点光源、光晕与雾雨散射
 @export var has_coal_lamp_light: bool = false
+## 手持灯火在角色局部空间中的偏移坐标（米）
+@export var coal_lamp_local_offset: Vector3 = Vector3(0.377, 0.624, 0.281)

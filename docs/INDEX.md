@@ -30,7 +30,7 @@
 | 怪物设计、刷新距离、掉落与玩家/怪物属性池 | `设计/单位与属性.md` | `base_mods/core/monsters/`、`game/content/monsters/monster_data.gd`、`godot_gas/attributes/` |
 | 地图物品、05 面地图板、刷怪配额与战斗设计 | `设计/地图与战斗.md` | `game/content/map_*.gd`、`scripts/state/map_board.gd`、`main/Cube/Scripts/faces/map_board_content.gd`、`game/battle/runtime/map_run.gd` |
 | 掉落系统（三层掉落表、权重保底、满仓保护与 3D 出货表现） | `设计/掉落系统.md` | `game/battle/runtime/loot_roller.gd`、`game/content/items/drop_entry.gd`、`game/content/monsters/monster_data.gd`、`game/content/maps/map_data.gd` |
-| 颜色规范与色板插件 | `架构/颜色与主题.md` | `scripts/config/game_colors.gd`、`scripts/config/game_color_catalog.gd`、`engine_tools/color_catalog/` |
+| 颜色与主题规范 | `架构/颜色与主题.md` | `scripts/config/game_colors.gd`、`scripts/config/game_color_catalog.gd` |
 | 遥测事件、快照接口与启动耗时打点 | `架构/调试与遥测.md` | `scripts/debug/`、`game/battle/runtime/battle_event_bus.gd` |
 | AI 测试接口与命令控制台 | `指南/AI测试接口.md`、`指南/命令控制台.md` | `scripts/test_api/`、`scripts/commands/` |
 | 提交前检查、Lint 规则、注释清理与情景回归测试 | `指南/代码检查.md` | `tools/check.sh`、`tools/lint/`、`tools/compile_check/`、`tools/scenarios/`、`tools/git-hooks/` |

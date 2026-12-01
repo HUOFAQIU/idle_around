@@ -12,6 +12,8 @@ var _slots: Array[MapItemData] = []
 var _pending: MapItemData
 var _stone_slots: Array[StringName] = []
 var _unlocked_stones: Dictionary = {}
+var _orphaned_unlocked_stones: Array[StringName] = []
+var _orphaned_stone_slots: Dictionary[int, StringName] = {}
 var _total_kills: int = 0
 var _boss_kills: int = 0
 
@@ -244,8 +246,15 @@ func export_stone_state() -> Dictionary:
 	var unlocked: Array[String] = []
 	for id in get_unlocked_stone_ids():
 		unlocked.append(String(id))
+	for orphan_id in _orphaned_unlocked_stones:
+		var text := String(orphan_id)
+		if not unlocked.has(text):
+			unlocked.append(text)
 	var slots: Array[String] = []
-	for stone_id in _stone_slots:
+	for index in STONE_SLOT_COUNT:
+		var stone_id := _stone_slots[index]
+		if stone_id.is_empty() and _orphaned_stone_slots.has(index):
+			stone_id = _orphaned_stone_slots[index]
 		slots.append(String(stone_id))
 	return {
 		"unlocked": unlocked,
@@ -268,6 +277,8 @@ func clear() -> void:
 			stone_dirty = true
 		_stone_slots[index] = &""
 	_unlocked_stones.clear()
+	_orphaned_unlocked_stones.clear()
+	_orphaned_stone_slots.clear()
 	_total_kills = 0
 	_boss_kills = 0
 	if changed:
@@ -287,6 +298,8 @@ func restore(
 	_pending = pending
 
 	_unlocked_stones.clear()
+	_orphaned_unlocked_stones.clear()
+	_orphaned_stone_slots.clear()
 	_init_stone_slots()
 	_total_kills = maxi(0, int(stone_state.get("total_kills", 0)))
 	_boss_kills = maxi(0, int(stone_state.get("boss_kills", 0)))
@@ -294,14 +307,22 @@ func restore(
 	if raw_unlocked is Array:
 		for entry in raw_unlocked as Array:
 			var id := StringName(String(entry))
-			if not id.is_empty() and MapStoneCatalog.get_stone(id) != null:
+			if id.is_empty():
+				continue
+			if MapStoneCatalog.get_stone(id) != null:
 				_unlocked_stones[id] = true
+			elif not _orphaned_unlocked_stones.has(id):
+				_orphaned_unlocked_stones.append(id)
 	var raw_slots: Variant = stone_state.get("slots", [])
 	if raw_slots is Array:
 		var slot_arr := raw_slots as Array
 		for index in mini(slot_arr.size(), STONE_SLOT_COUNT):
 			var id := StringName(String(slot_arr[index]))
-			if not id.is_empty() and is_stone_unlocked(id):
+			if id.is_empty():
+				continue
+			if is_stone_unlocked(id):
 				_stone_slots[index] = id
+			elif _orphaned_unlocked_stones.has(id):
+				_orphaned_stone_slots[index] = id
 	board_changed.emit()
 	stones_changed.emit()

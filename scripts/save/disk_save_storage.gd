@@ -20,6 +20,10 @@ static func temp_path(slot: int) -> String:
 	return slot_path(slot) + ".tmp"
 
 
+static func corrupt_path(slot: int) -> String:
+	return slot_path(slot) + ".corrupt"
+
+
 func read_primary(slot: int) -> Dictionary:
 	if not SaveStorage.is_valid_slot(slot):
 		return {}
@@ -33,6 +37,9 @@ func read_backup(slot: int) -> Dictionary:
 
 
 func write(slot: int, data: Dictionary, keep_backup: bool = false) -> bool:
+	if is_read_only():
+		push_warning("存档：只读模式下禁止写盘")
+		return false
 	if not SaveStorage.is_valid_slot(slot):
 		return false
 	if not _ensure_save_dir():
@@ -55,11 +62,16 @@ func write(slot: int, data: Dictionary, keep_backup: bool = false) -> bool:
 		return false
 	if dir.file_exists(file_name):
 		if keep_backup:
-			var remove_err := dir.remove(file_name)
-			if remove_err != OK:
-				push_warning("存档：无法移除损坏的主存档（%s）" % error_string(remove_err))
-				dir.remove(temp_name)
-				return false
+			var corrupt_name := file_name + ".corrupt"
+			if dir.file_exists(corrupt_name):
+				dir.remove(corrupt_name)
+			var quarantine_err := dir.rename(file_name, corrupt_name)
+			if quarantine_err != OK:
+				var remove_err := dir.remove(file_name)
+				if remove_err != OK:
+					push_warning("存档：无法隔离损坏的主存档（%s）" % error_string(remove_err))
+					dir.remove(temp_name)
+					return false
 		else:
 			if dir.file_exists(backup_name):
 				dir.remove(backup_name)
@@ -85,7 +97,7 @@ func delete(slot: int) -> bool:
 		return true
 	var file_name := slot_file(slot)
 	var ok := true
-	for target in [file_name, file_name + ".bak", file_name + ".tmp"]:
+	for target in [file_name, file_name + ".bak", file_name + ".tmp", file_name + ".corrupt"]:
 		if dir.file_exists(target) and dir.remove(target) != OK:
 			ok = false
 	return ok

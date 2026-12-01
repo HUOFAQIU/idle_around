@@ -4,6 +4,7 @@ extends RefCounted
 const KIND_SOUL: String = "soul"
 const KIND_VESSEL: String = "vessel"
 const KIND_MAP: String = "map"
+const KIND_ITEM: String = "item"
 
 
 static func encode_item(item: ItemData) -> Dictionary:
@@ -49,7 +50,13 @@ static func encode_item(item: ItemData) -> Dictionary:
 		if map_item.rarity >= 1:
 			record["rarity"] = map_item.effective_rarity()
 		return record
-	push_warning("存档：未知物品类型「%s」" % item.item_name)
+	if not item.content_id.is_empty():
+		return {
+			"kind": KIND_ITEM,
+			"id": String(item.content_id),
+			"name": item.item_name,
+		}
+	push_warning("存档：物品没有 content_id「%s」" % item.item_name)
 	return {}
 
 
@@ -79,6 +86,12 @@ static func decode_item(record: Dictionary, orphans: Array = []) -> ItemData:
 			push_warning("存档：找不到地图「%s」" % id)
 			return null
 		return map_item
+	if kind == KIND_ITEM:
+		var base_item := ModLoader.get_item(id)
+		if base_item == null:
+			push_warning("存档：找不到物品「%s」" % id)
+			return null
+		return base_item.make_instance()
 	push_warning("存档：未知物品 kind「%s」" % kind)
 	return null
 
@@ -100,20 +113,7 @@ static func encode_container(container: ContainerData) -> Array:
 
 
 static func _encode_contents(vessel: SoulVesselData) -> Array:
-	var records: Array = []
-	var contents := vessel.ensure_contents()
-	for item in contents.items:
-		var record := encode_item(item)
-		if record.is_empty():
-			continue
-		var grids := contents.find_grids_by_item_data(item)
-		if grids.is_empty():
-			continue
-		var anchor := anchor_of(grids)
-		record["at"] = [anchor.x, anchor.y]
-		records.append(record)
-	records.sort_custom(sort_records)
-	return records
+	return encode_container(vessel.ensure_contents())
 
 
 static func _decode_contents(vessel: SoulVesselData, raw_records: Variant, orphans: Array) -> void:

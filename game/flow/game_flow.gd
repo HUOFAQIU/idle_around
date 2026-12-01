@@ -74,6 +74,10 @@ func create_new_game(character_id: StringName) -> bool:
 func request_load_slot(slot: int) -> bool:
 	if not SaveManager.is_slot_occupied(slot):
 		return false
+	var summary := SaveManager.get_slot_summary(slot)
+	if not bool(summary.get("compatible", true)):
+		toast_requested.emit("旧版存档不兼容，无法读取")
+		return false
 	if _state == State.IN_GAME and slot == SaveManager.get_active_slot():
 		face_focus_requested.emit(FACE_MENU)
 		return true
@@ -84,6 +88,8 @@ func request_load_slot(slot: int) -> bool:
 	if not SaveManager.load_slot(slot):
 		toast_requested.emit("读取存档失败")
 		return false
+	if bool(SaveManager.get_save_status().get("read_only", false)):
+		toast_requested.emit("该存档来自更高版本，已以只读模式打开")
 	_set_active_character(_resolve_character(SaveManager.get_player_data()))
 	_set_state(State.IN_GAME)
 	face_focus_requested.emit(FACE_MENU)
@@ -98,7 +104,7 @@ func request_delete_slot(slot: int) -> bool:
 		return false
 	if not SaveManager.is_slot_occupied(slot):
 		return false
-	if not SaveManager.get_save_status().get("missing_containers", []).is_empty():
+	if bool(SaveManager.get_save_status().get("global_read_only", false)):
 		toast_requested.emit("存档系统只读，无法删除")
 		return false
 	if not SaveManager.delete_slot(slot):
@@ -134,6 +140,12 @@ func get_slot_summaries() -> Array[Dictionary]:
 			"occupied": occupied,
 			"character_name": character_name,
 			"active": slot == SaveManager.get_active_slot(),
+			"compatible": bool(raw.get("compatible", true)),
+			"read_only": bool(raw.get("read_only", false)),
+			"needs_migration": bool(raw.get("needs_migration", false)),
+			"missing_mods": raw.get("missing_mods", []),
+			"play_time": float(raw.get("play_time", 0.0)),
+			"saved_at": int(raw.get("saved_at", 0)),
 		})
 	return result
 

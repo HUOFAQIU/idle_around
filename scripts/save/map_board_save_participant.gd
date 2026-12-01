@@ -2,6 +2,7 @@ class_name MapBoardSaveParticipant
 extends SaveParticipant
 
 var _orphans: Array[Dictionary] = []
+var _mark_dirty: Callable
 
 
 func collect_into(document: Dictionary) -> void:
@@ -37,9 +38,10 @@ func apply_from(document: Dictionary, _has_disk_data: bool) -> bool:
 		if raw_stones is Dictionary:
 			stone_state = raw_stones as Dictionary
 
+	var before_orphans := _orphans.size()
 	pending = _restore_old_orphans(slots, pending)
 	MapBoard.restore(slots, pending, stone_state)
-	return false
+	return _orphans.size() < before_orphans
 
 
 static func _encode(item: MapItemData) -> Variant:
@@ -116,3 +118,30 @@ func _append_orphan(record: Dictionary, slot_index: int, is_pending: bool) -> vo
 		"pending": is_pending,
 		"record": record.duplicate(true),
 	})
+
+
+func get_orphaned_records() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	for entry in _orphans:
+		result.append(entry.duplicate(true))
+	return result
+
+
+func bind_dirty_signals(mark_dirty: Callable) -> void:
+	_mark_dirty = mark_dirty
+	if not MapBoard.board_changed.is_connected(_on_map_board_changed):
+		MapBoard.board_changed.connect(_on_map_board_changed)
+	if not MapBoard.stones_changed.is_connected(_on_map_board_changed):
+		MapBoard.stones_changed.connect(_on_map_board_changed)
+	if not MapBoard.stone_unlocked.is_connected(_on_stone_unlocked):
+		MapBoard.stone_unlocked.connect(_on_stone_unlocked)
+
+
+func _on_map_board_changed() -> void:
+	if _mark_dirty.is_valid():
+		_mark_dirty.call(false)
+
+
+func _on_stone_unlocked(_stone_id: StringName) -> void:
+	if _mark_dirty.is_valid():
+		_mark_dirty.call(true)

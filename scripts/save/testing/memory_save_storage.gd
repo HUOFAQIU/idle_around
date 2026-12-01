@@ -28,7 +28,7 @@ func read_backup(slot: int) -> Dictionary:
 
 
 func write(slot: int, data: Dictionary, keep_backup: bool = false) -> bool:
-	if not SaveStorage.is_valid_slot(slot):
+	if is_read_only() or not SaveStorage.is_valid_slot(slot):
 		return false
 	if not keep_backup and _primary.has(slot):
 		_backup[slot] = (_primary[slot] as Dictionary).duplicate(true)

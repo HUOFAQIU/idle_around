@@ -111,12 +111,84 @@ static func check_save_pipeline() -> Dictionary:
 
 	storage.seed(3, {SaveDocument.KEY_VERSION: 1, SaveDocument.KEY_PLAY_TIME: 4.0})
 	var legacy: SaveLoadResult = pipeline.load(3)
-	_check(checks, "旧版本拒绝", legacy.status == SAVE_LOAD_RESULT.Status.EMPTY)
+	_check(checks, "不可迁移旧版本拒绝", legacy.status == SAVE_LOAD_RESULT.Status.EMPTY)
+
+	storage.seed(4, {
+		SaveDocument.KEY_VERSION: 2,
+		SaveDocument.KEY_PLAY_TIME: 9.0,
+		SaveDocument.KEY_PLAYER: {"character_id": &"small_coal_lamp"},
+	})
+	var migrated: SaveLoadResult = pipeline.load(4)
+	_check(checks, "v2 自动迁移到最新",
+			migrated.status == SAVE_LOAD_RESULT.Status.LOADED
+				and migrated.migrated_from == 2
+				and migrated.write_back
+				and migrated.keep_backup
+				and SaveDocument.version_of(migrated.data) == SaveDocument.VERSION)
+
+	var with_missing_mod := SaveDocument.build(5.0, {}, [{"id": "nonexistent_mod", "version": "1.0.0"}])
+	storage.seed(5, with_missing_mod)
+	var mod_result: SaveLoadResult = pipeline.load(5)
+	_check(checks, "缺失 Mod 检测",
+			mod_result.status == SAVE_LOAD_RESULT.Status.LOADED
+				and mod_result.missing_mods.has("nonexistent_mod"),
+			mod_result.missing_mods)
 
 	var slot_flags := ""
-	for summary in pipeline.summaries():
+	var summaries := pipeline.summaries()
+	for summary in summaries:
 		slot_flags += "1" if bool(summary["occupied"]) else "0"
-	_check(checks, "槽位摘要", slot_flags == "111100", slot_flags)
+	_check(checks, "槽位摘要与兼容性",
+			slot_flags == "111111"
+				and not bool(summaries[3]["compatible"])
+				and bool(summaries[4]["needs_migration"]),
+			slot_flags)
+
+	var single_summary := pipeline.summary(0)
+	_check(checks, "单槽摘要一致",
+			bool(single_summary.get("occupied", false))
+				and int(single_summary.get("version", 0)) == SaveDocument.VERSION)
+
+	pipeline.set_read_only(true)
+	var blocked_write := pipeline.save(0, 99.0, {})
+	pipeline.set_read_only(false)
+	_check(checks, "只读模式禁止写盘", not blocked_write)
+
+	var saved_board_state := MapBoard.export_stone_state()
+	MapBoard.restore([], null, {
+		"unlocked": ["quantity_stone", "mod_a:ghost_stone"],
+		"slots": ["quantity_stone", "mod_a:ghost_stone", ""],
+		"total_kills": 120,
+		"boss_kills": 1,
+	})
+	var exported_stones := MapBoard.export_stone_state()
+	var exported_unlocked: Array = exported_stones.get("unlocked", [])
+	var exported_slots: Array = exported_stones.get("slots", [])
+	MapBoard.restore([], null, saved_board_state)
+	_check(checks, "未知修饰石无损保留",
+			exported_unlocked.has("mod_a:ghost_stone")
+				and exported_slots.size() >= 2
+				and String(exported_slots[1]) == "mod_a:ghost_stone",
+			exported_stones)
+
+	var mb_participant := MapBoardSaveParticipant.new()
+	var saved_board_for_orphan := MapBoard.export_stone_state()
+	var orphan_doc := SaveDocument.empty()
+	orphan_doc[SaveDocument.KEY_MAP_BOARD] = {
+		"slots": [],
+		"pending": null,
+		"orphaned": [{
+			"slot": 0,
+			"pending": false,
+			"record": {"kind": SaveCodec.KIND_MAP, "id": "forest_map", "name": "森林"},
+		}],
+		"stones": {},
+	}
+	var orphan_write_back := mb_participant.apply_from(orphan_doc, true)
+	var restored_map := MapBoard.get_slot(0)
+	MapBoard.restore([], null, saved_board_for_orphan)
+	_check(checks, "地图孤儿恢复触发回写",
+			orphan_write_back and restored_map != null and mb_participant.get_orphaned_records().is_empty())
 
 	var passed := true
 	for check in checks:

@@ -4,6 +4,7 @@ const CONTAINER_SPECS: GDScript = preload("res://scripts/state/container_specs.g
 
 var _restore_count: int = 0
 var _orphaned_records: Array[Dictionary] = []
+var _mark_dirty: Callable
 
 
 func expected_containers() -> Array[String]:
@@ -20,6 +21,56 @@ func missing_containers() -> Array[String]:
 
 func containers_ready() -> bool:
 	return missing_containers().is_empty()
+
+
+func missing_dependencies() -> Array[String]:
+	return missing_containers()
+
+
+func block_load_reason() -> String:
+	if GBIS.has_moving_item():
+		return "正在拖拽物品，先放下再操作"
+	return ""
+
+
+func prepare_load() -> void:
+	SoulRuntimeDB.clear()
+
+
+func after_load() -> void:
+	GBIS.sig_inv_refresh.emit()
+
+
+func bind_dirty_signals(mark_dirty: Callable) -> void:
+	_mark_dirty = mark_dirty
+	if not GBIS.sig_inv_item_added.is_connected(_on_inv_item_added):
+		GBIS.sig_inv_item_added.connect(_on_inv_item_added)
+	if not GBIS.sig_inv_item_removed.is_connected(_on_inv_item_removed):
+		GBIS.sig_inv_item_removed.connect(_on_inv_item_removed)
+	if not GBIS.sig_inv_item_updated.is_connected(_on_inv_item_updated):
+		GBIS.sig_inv_item_updated.connect(_on_inv_item_updated)
+	if not GBIS.sig_inv_refresh.is_connected(_on_inv_refresh):
+		GBIS.sig_inv_refresh.connect(_on_inv_refresh)
+
+
+func _on_inv_item_added(_inv_name: String, _item_data: ItemData, _grids: Array[Vector2i]) -> void:
+	if _mark_dirty.is_valid():
+		_mark_dirty.call(false)
+
+
+func _on_inv_item_removed(_inv_name: String, _item_data: ItemData) -> void:
+	if _mark_dirty.is_valid():
+		_mark_dirty.call(false)
+
+
+func _on_inv_item_updated(_inv_name: String, _grid_id: Vector2i) -> void:
+	if _mark_dirty.is_valid():
+		_mark_dirty.call(false)
+
+
+func _on_inv_refresh() -> void:
+	if _mark_dirty.is_valid():
+		_mark_dirty.call(false)
 
 
 func get_orphaned_records() -> Array[Dictionary]:
@@ -64,6 +115,7 @@ func apply_from(document: Dictionary, _has_disk_data: bool) -> bool:
 
 func finish_load() -> bool:
 	var remaining: Array[Dictionary] = []
+	var restored_any := false
 	var index := 0
 	for entry in _orphaned_records:
 		if index >= _restore_count:
@@ -84,10 +136,11 @@ func finish_load() -> bool:
 		var container_name := String(entry.get("container", ""))
 		if _try_restore_item(item, record_data, container_name):
 			_append_missing(missing, remaining)
+			restored_any = true
 			continue
 		remaining.append(entry)
 	_orphaned_records = remaining
-	return false
+	return restored_any
 
 
 func _clear_containers() -> void:

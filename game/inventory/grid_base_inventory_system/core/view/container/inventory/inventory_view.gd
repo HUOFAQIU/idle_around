@@ -12,20 +12,45 @@ class_name InventoryView
 ## 避免在仓库/商店里留下一个看不见的占位容器。
 @export var auto_register: bool = true
 
+
+func bind(container: ContainerData) -> void:
+	if _bound_container == container and container != null and container_name == container.container_name:
+		mark_dirty()
+		return
+	var old_container_name := container_name
+	var was_visible := is_visible_in_tree()
+	GBIS.item_focus_service.item_lose_focus()
+	_disconnect_bound_container()
+	_bound_container = container
+	if _bound_container != null:
+		container_name = _bound_container.container_name
+		_sync_from_container(_bound_container)
+		_connect_bound_container(_bound_container)
+	_clear_inv()
+	if not old_container_name.is_empty():
+		GBIS.opened_containers.erase(old_container_name)
+	if was_visible and not container_name.is_empty() and not GBIS.opened_containers.has(container_name):
+		GBIS.opened_containers.append(container_name)
+	mark_dirty()
+
+
 func grid_hover(grid_id: Vector2i) -> void:
 	_handle_grid_hover(grid_id, true)
- 
+
+
 func grid_lose_hover(grid_id: Vector2i) -> void:
 	_handle_grid_hover(grid_id, false)
- 
+
+
 func _handle_grid_hover(grid_id: Vector2i, is_hover: bool) -> void:
-	if _container_data() == null:
+	var container := _container_data()
+	if container == null:
 		return
 	if not GBIS.moving_item_service.is_dragging():
-		var data: ItemData = GBIS.inventory_service.find_item_data_by_grid(container_name, grid_id)
+		var data := container.find_item_data_by_grid(grid_id)
 		if data:
 			if is_hover:
-				GBIS.item_focus_service.focus_item(data, container_name)
+				GBIS.item_focus_service.focus_item(data, container.container_name)
 			else:
 				GBIS.item_focus_service.item_lose_focus()
 		return
@@ -36,89 +61,89 @@ func _handle_grid_hover(grid_id: Vector2i, is_hover: bool) -> void:
 	var moving_item := GBIS.moving_item_service.moving_item
 	var grids := _get_grids_by_shape(grid_id - moving_item_offset, moving_item.get_shape())
 
-	var state := ContainerData.DropState.BLOCKED
-	var container := _container_data()
-	if is_hover and container != null:
-		state = container.drop_state_at(moving_item, grid_id, moving_item_offset)
+	_preview_cells.clear()
+	if is_hover:
+		var state := container.drop_state_at(moving_item, grid_id, moving_item_offset)
+		var cell_state := CellState.AVILABLE if state != ContainerData.DropState.BLOCKED else CellState.CONFLICT
+		for grid in grids:
+			_preview_cells[grid] = cell_state
+	queue_redraw()
 
-	for grid in grids:
-		var grid_view := _grid_map[grid]
-		if is_hover:
-			grid_view.state = BaseGridView.State.AVILABLE if state != ContainerData.DropState.BLOCKED else BaseGridView.State.CONFLICT
-		else:
-			grid_view.state = BaseGridView.State.TAKEN if grid_view.has_taken else BaseGridView.State.EMPTY
+
+func _handle_grid_input(grid_id: Vector2i, event: InputEvent) -> void:
+	var container := _container_data()
+	if container == null:
+		return
+	GBIS.item_focus_service.item_lose_focus()
+	var offset: Vector2i = _cell_offset_map.get(grid_id, Vector2i.ZERO)
+	if event.is_action_pressed(GBIS.input_click):
+		handle_grid_click(grid_id, offset, base_size)
+		return
+	if _grid_item_map.get(grid_id) == null:
+		return
+	if event.is_action_pressed(GBIS.input_quick_move):
+		GBIS.inventory_service.quick_move_from(container, grid_id)
+	elif event.is_action_pressed(GBIS.input_quick_sell):
+		GBIS.inventory_service.quick_sell_from(container, grid_id)
+	elif event.is_action_pressed(GBIS.input_use):
+		GBIS.inventory_service.use_item_in(container, grid_id)
+	elif event.is_action_pressed(GBIS.input_split) and not GBIS.moving_item_service.is_dragging():
+		GBIS.inventory_service.split_item_in(container, grid_id, offset, base_size)
 
 
 func handle_grid_click(grid_id: Vector2i, offset: Vector2i, pick_base_size: int) -> void:
+	var container := _container_data()
+	if container == null:
+		return
 	var moving := GBIS.moving_item_service
 	if moving.is_dragging():
-		moving.drop_on_grid(container_name, grid_id)
+		moving.drop_on_container(container, grid_id)
 	elif _grid_item_map.get(grid_id) != null:
-		moving.pick_from_grid(container_name, grid_id, offset, pick_base_size)
+		moving.pick_from_container(container, grid_id, offset, pick_base_size)
 	grid_hover(grid_id)
 
+
 func change_data_source(new_container_name: String) -> void:
-	if new_container_name == container_name:
+	if new_container_name == container_name and _bound_container != null:
 		return
-
-	var old_container_name := container_name
-	var was_visible := is_visible_in_tree()
-	GBIS.item_focus_service.item_lose_focus()
-
 	var ret := _resolve_or_register_container(new_container_name)
-	var shape_changed: bool = ret.columns != container_columns or ret.rows != container_rows
-	container_name = new_container_name
-	_sync_from_container(ret)
-
-	if shape_changed:
-		_clear_inv()
-		for child in get_children():
-			remove_child(child)
-			child.queue_free()
-		_init_grid_container()
-		_init_item_container()
-		_init_grids()
-	else:
-		_clear_inv()
-
-	GBIS.opened_containers.erase(old_container_name)
-	if was_visible and not GBIS.opened_containers.has(new_container_name):
-		GBIS.opened_containers.append(new_container_name)
-
-	mark_dirty()
+	bind(ret)
 
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		call_deferred("_recalculate_size")
 		return
-	
+
 	if not container_name:
 		push_error("Inventory must have a name.")
 		return
 
-	if auto_register:
-		var ret := _resolve_or_register_container(container_name)
-		if is_visible_in_tree() and not GBIS.opened_containers.has(container_name):
-			GBIS.opened_containers.append(container_name)
-		_sync_from_container(ret)
-
-	mouse_filter = Control.MOUSE_FILTER_PASS
-	_init_grid_container()
+	mouse_filter = Control.MOUSE_FILTER_STOP
 	_init_item_container()
-	_init_grids()
-	GBIS.sig_inv_item_added.connect(_on_item_added)
-	GBIS.sig_inv_item_removed.connect(_on_item_removed)
-	GBIS.sig_inv_item_updated.connect(_on_inv_item_updated)
+	mouse_exited.connect(_on_mouse_exited)
 	GBIS.sig_inv_refresh.connect(mark_dirty)
 	GBIS.moving_item_service.drag_ended.connect(_on_drag_ended)
-
 	visibility_changed.connect(_on_visible_changed)
 
 	if not stack_num_font:
 		stack_num_font = get_theme_font("font")
 
-	mark_dirty()
+	if auto_register:
+		var ret := _resolve_or_register_container(container_name)
+		bind(ret)
+	else:
+		mark_dirty()
+
+
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint() and _bound_container != null:
+		_connect_bound_container(_bound_container)
+
+
+func _exit_tree() -> void:
+	_disconnect_bound_container()
+
 
 func _input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
@@ -132,68 +157,80 @@ func _input(event: InputEvent) -> void:
 	if GBIS.moving_item_service.cancel():
 		get_viewport().set_input_as_handled()
 
-func _on_drag_ended() -> void:
-	for grid in _grid_map.values():
-		grid.state = BaseGridView.State.TAKEN if grid.has_taken else BaseGridView.State.EMPTY
 
-func _on_item_added(inv_name:String, item_data: ItemData, grids: Array[Vector2i]) -> void:
-	if not inv_name == container_name:
-		return
+func _on_drag_ended() -> void:
+	if not _preview_cells.is_empty():
+		_preview_cells.clear()
+		queue_redraw()
+
+
+func _on_bound_item_added(item_data: ItemData, grids: Array[Vector2i]) -> void:
 	if not is_visible_in_tree():
 		mark_dirty()
 		return
-
-	var item = _draw_item(item_data, grids[0])
+	if grids.is_empty():
+		return
+	var item := _draw_item(item_data, grids[0])
 	_items.append(item)
 	_item_grids_map[item] = grids
 	for grid in grids:
-		_grid_map[grid].taken(grid - grids[0])
+		_cell_offset_map[grid] = grid - grids[0]
 		_grid_item_map[grid] = item
+	queue_redraw()
 
-func _on_item_removed(inv_name:String, item_data: ItemData) -> void:
-	if not inv_name == container_name:
-		return
+
+func _on_bound_item_removed(item_data: ItemData) -> void:
 	if not is_visible_in_tree():
 		mark_dirty()
 		return
-
 	for i in range(_items.size() - 1, -1, -1):
-		var item = _items[i]
+		var item := _items[i]
 		if item.data == item_data:
-			var grids = _item_grids_map[item]
+			var grids: Array = _item_grids_map[item]
 			for grid in grids:
-				_grid_map[grid].release()
+				_cell_offset_map.erase(grid)
 				_grid_item_map[grid] = null
+			_item_grids_map.erase(item)
 			item.queue_free()
 			_items.remove_at(i)
 			break
+	queue_redraw()
 
-func _on_inv_item_updated(inv_name: String, grid_id: Vector2i) -> void:
-	if not inv_name == container_name:
-		return
+
+func _on_bound_item_updated(grid_id: Vector2i) -> void:
 	if not is_visible_in_tree():
 		mark_dirty()
 		return
-
 	var item_view := _grid_item_map.get(grid_id) as ItemView
 	if item_view != null:
 		item_view.queue_redraw()
 
-func _draw_item(item_data: ItemData, first_grid: Vector2i) -> ItemView:
-	var item = ItemView.new(item_data, base_size, stack_num_font, stack_num_font_size, stack_num_margin, stack_num_color)
-	_item_container.add_child(item)
-	item.global_position = _grid_map[first_grid].global_position
-	return item
 
-func _init_grids() -> void:
-	_grid_map.clear()
-	for row in container_rows:
-		for col in container_columns:
-			var grid_id = Vector2i(col, row)
-			var grid = InventoryGridView.new(self, grid_id, base_size, grid_border_size, grid_border_color, 
-				gird_background_color_empty, gird_background_color_taken, gird_background_color_conflict, grid_background_color_avilable)
-			_grid_container.add_child(grid)
-			_grid_map[grid_id] = grid
+func _connect_bound_container(container: ContainerData) -> void:
+	if container == null:
+		return
+	if not container.item_added.is_connected(_on_bound_item_added):
+		container.item_added.connect(_on_bound_item_added)
+	if not container.item_removed.is_connected(_on_bound_item_removed):
+		container.item_removed.connect(_on_bound_item_removed)
+	if not container.item_updated.is_connected(_on_bound_item_updated):
+		container.item_updated.connect(_on_bound_item_updated)
+	if not container.cleared.is_connected(mark_dirty):
+		container.cleared.connect(mark_dirty)
+
+
+func _disconnect_bound_container() -> void:
+	if _bound_container == null:
+		return
+	if _bound_container.item_added.is_connected(_on_bound_item_added):
+		_bound_container.item_added.disconnect(_on_bound_item_added)
+	if _bound_container.item_removed.is_connected(_on_bound_item_removed):
+		_bound_container.item_removed.disconnect(_on_bound_item_removed)
+	if _bound_container.item_updated.is_connected(_on_bound_item_updated):
+		_bound_container.item_updated.disconnect(_on_bound_item_updated)
+	if _bound_container.cleared.is_connected(mark_dirty):
+		_bound_container.cleared.disconnect(mark_dirty)
+
 
 func _resolve_or_register_container(target_name: String) -> ContainerData:
 	var existing := GBIS.inventory_service.get_container(target_name)

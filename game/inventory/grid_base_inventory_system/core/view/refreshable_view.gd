@@ -18,18 +18,9 @@ func refresh() -> void:
 	_dirty = false
 
 
-func _on_shown_without_refresh() -> void:
-	pass
-
-
-func _sync_after_show() -> void:
-	await get_tree().process_frame
-	if not is_visible_in_tree():
-		return
-	if _dirty:
+func _sync_on_show() -> void:
+	if _dirty and is_visible_in_tree():
 		refresh()
-	else:
-		_on_shown_without_refresh()
 
 
 func _refresh_if_dirty() -> void:

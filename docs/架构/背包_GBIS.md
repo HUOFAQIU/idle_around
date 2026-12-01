@@ -25,7 +25,7 @@
 
 ## 2. 刷新、添加与拖拽不变量
 
-- **延迟刷新（`RefreshableView`）**：数据变化只 `mark_dirty()`，可见时本帧末合并重建，隐藏时记脏待下次显示重建；无脏标记显示时走 `_on_shown_without_refresh()` 重摆物品防叠原点。仓库翻页走 `change_data_source()`，行列不变（10 页均为 26×24）时复用格子 Control 与信号。`GBIS.opened_containers` 按 `is_visible_in_tree()` 维护。
+- **单节点自绘与延迟刷新（`RefreshableView` + `BaseContainerView`）**：网格由单个 `Control` 在 `_draw()` 批量绘制并通过鼠标本地坐标反算格子，`ItemView` 按本地坐标放置（不依赖 `global_position` 或延迟 `await`）；数据变化只 `mark_dirty()`，可见时本帧末合并重建，隐藏时记脏待下次显示同步。`GBIS.opened_containers` 按 `is_visible_in_tree()` 维护。
 - **拖拽唯一入口（`MovingItemService`）**：`pick_from_grid/slot`、`begin_detached` 开启，`drop_on_grid/slot`、`sell_dragged`、`drop_to_world`、`cancel` 结束，仅 `finish()` 清状态并发 `drag_ended`。`DragOrigin`（GRID/SLOT/NONE）决定右键取消回退原格或首个空位；`DragPresenter` 专管幽灵与显隐；能否放置/堆叠统一由 `ContainerData.drop_state_at()` 判定。
 - **常见坑**：
   - 多格物品跨格焦点丢失延迟到帧末撤销，关窗需手动清焦点防 tooltip 残留。

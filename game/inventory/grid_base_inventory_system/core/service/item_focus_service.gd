@@ -1,4 +1,4 @@
-extends Node
+extends RefCounted
 class_name ItemFocusService
 
 var current_item_data: ItemData
@@ -29,9 +29,11 @@ func _flush_lost() -> void:
 	if not _lost_pending:
 		return
 	_lost_pending = false
-	GBIS.sig_item_focus_lost.emit(current_item_data.duplicate())
+	var lost_item := current_item_data
 	current_item_data = null
 	current_container_name = ""
+	if lost_item != null:
+		GBIS.sig_item_focus_lost.emit(lost_item)
 
 func lost_by_container_close(container_name: String) -> void:
 	if current_container_name != container_name:

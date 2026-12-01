@@ -1,10 +1,16 @@
 extends Resource
 class_name ContainerData
 
+signal item_added(item_data: ItemData, grids: Array[Vector2i])
+signal item_removed(item_data: ItemData)
+signal item_updated(grid_id: Vector2i)
+signal cleared
+
 enum DropState {
 	BLOCKED,
 	PLACE,
 	STACK,
+	SWAP,
 }
 
 ## 库存列数
@@ -29,6 +35,7 @@ enum DropState {
 ## 格子到物品的映射
 @export_storage var grid_item_map: Dictionary[Vector2i, ItemData] = {}
 var _owner_ref: WeakRef = null
+var accept_rule: Callable = Callable()
 
 @warning_ignore("shadowed_variable")
 func _init(container_name: String = GBIS.DEFAULT_INVENTORY_NAME, columns: int = 0, rows: int = 0, avilable_types: Array[String] = []) -> void:
@@ -48,12 +55,14 @@ func clear() -> void:
 		for col in columns:
 			var pos = Vector2i(col, row)
 			grid_item_map[pos] = null
+	cleared.emit()
 
 func deep_duplicate() -> ContainerData:
 	var ret = ContainerData.new(container_name, columns, rows, avilable_types)
 	ret.vessel_kind = vessel_kind
 	ret.max_items = max_items
 	ret.is_shop = is_shop
+	ret.accept_rule = accept_rule
 	for item_data in item_grids_map.keys():
 		ret.item_grids_map[item_data.make_instance()] = item_grids_map[item_data].duplicate(true)
 	ret.items.append_array(ret.item_grids_map.keys())
@@ -77,22 +86,53 @@ func remove_item(item: ItemData) -> bool:
 			grid_item_map[grid] = null
 		items.erase(item)
 		item_grids_map.erase(item)
+		item_removed.emit(item)
 		return true
 	return false
 
-func is_item_avilable(item_data: ItemData) -> bool:
+func is_item_avilable(item_data: ItemData, replacing: ItemData = null) -> bool:
+	if item_data == null or item_data == get_owner_item():
+		return false
 	if not (avilable_types.has("ANY") or avilable_types.has(item_data.category)):
 		return false
-	if max_items > 0 and items.size() >= max_items and not items.has(item_data):
+	var effective_count := items.size() - (1 if replacing != null and items.has(replacing) else 0)
+	if max_items > 0 and effective_count >= max_items and not items.has(item_data):
 		return false
 	if vessel_kind != "" and item_data.container_kind_tag() != vessel_kind:
+		return false
+	if accept_rule.is_valid() and not bool(accept_rule.call(self, item_data)):
 		return false
 	return true
 
 
 func drop_state_at(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vector2i) -> DropState:
-	if not is_item_avilable(item_data):
+	if item_data == null:
 		return DropState.BLOCKED
+	var scan := _scan_footprint(item_data, hovered_grid, grab_offset)
+	if not bool(scan["valid"]):
+		return DropState.BLOCKED
+	var occupant := scan["occupant"] as ItemData
+	if occupant == null:
+		return DropState.PLACE if is_item_avilable(item_data) else DropState.BLOCKED
+	if not is_item_avilable(item_data, occupant):
+		return DropState.BLOCKED
+	var covered := int(scan["covered"])
+	var occupied := int(scan["occupied"])
+	if occupied == covered and item_data is StackableData and occupant is StackableData and item_data.item_name == occupant.item_name:
+		var occupant_grids: Array = item_grids_map.get(occupant, [])
+		if not occupant.is_full() and occupant_grids.size() == covered:
+			return DropState.STACK
+	return DropState.SWAP
+
+
+func find_swap_target(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vector2i) -> ItemData:
+	if drop_state_at(item_data, hovered_grid, grab_offset) != DropState.SWAP:
+		return null
+	var scan := _scan_footprint(item_data, hovered_grid, grab_offset)
+	return scan["occupant"] as ItemData
+
+
+func _scan_footprint(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vector2i) -> Dictionary:
 	var start := hovered_grid - grab_offset
 	var shape := item_data.get_shape()
 	var occupant: ItemData = null
@@ -102,7 +142,7 @@ func drop_state_at(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vec
 		for col in shape.x:
 			var grid := Vector2i(start.x + col, start.y + row)
 			if not grid_item_map.has(grid):
-				return DropState.BLOCKED
+				return {"valid": false, "occupant": null, "covered": 0, "occupied": 0}
 			covered += 1
 			var cell_item: ItemData = grid_item_map[grid]
 			if cell_item == null:
@@ -111,16 +151,8 @@ func drop_state_at(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vec
 			if occupant == null:
 				occupant = cell_item
 			elif occupant != cell_item:
-				return DropState.BLOCKED
-	if occupant == null:
-		return DropState.PLACE
-	if occupied != covered:
-		return DropState.BLOCKED
-	if item_data is StackableData and occupant is StackableData and item_data.item_name == occupant.item_name:
-		var occupant_grids: Array = item_grids_map.get(occupant, [])
-		if not occupant.is_full() and occupant_grids.size() == covered:
-			return DropState.STACK
-	return DropState.BLOCKED
+				return {"valid": false, "occupant": null, "covered": 0, "occupied": 0}
+	return {"valid": true, "occupant": occupant, "covered": covered, "occupied": occupied}
 
 func find_grids_by_item_data(item_data: ItemData) -> Array[Vector2i]:
 	return item_grids_map.get(item_data, [] as Array[Vector2i])
@@ -153,12 +185,17 @@ func find_item_data_by_item_name(item_name: String) -> Array[ItemData]:
 			ret.append(item)
 	return ret
 
+func notify_item_updated(grid_id: Vector2i) -> void:
+	item_updated.emit(grid_id)
+
+
 func _add_item_to_grids(item_data: ItemData, grids: Array[Vector2i]) -> bool:
 	if not grids.is_empty():
 		items.append(item_data)
 		item_grids_map[item_data] = grids
 		for grid in grids:
 			grid_item_map[grid] = item_data
+		item_added.emit(item_data, grids)
 		return true
 	return false
 

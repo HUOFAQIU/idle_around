@@ -49,22 +49,24 @@ func set_shader_param(param: String, value: Variant) -> void:
 	sig_refresh.emit()
 
 func can_drop() -> bool:
-	push_warning("[Override this function] check if the item [%s] can drop" % item_name)
 	return true
+
 
 func drop() -> void:
-	push_warning("[Override this function] item [%s] dropped" % item_name)
+	pass
+
 
 func can_sell() -> bool:
-	push_warning("[Override this function] check if the item [%s] can be sell" % item_name)
 	return true
+
 
 func can_buy() -> bool:
-	push_warning("[Override this function] check if the item [%s] can be bought" % item_name)
 	return true
 
+
 func cost() -> void:
-	push_warning("[Override this function] [%s] cost resource" % item_name)
+	pass
+
 
 func sold() -> void:
-	push_warning("[Override this function] [%s] add resource" % item_name)
+	pass

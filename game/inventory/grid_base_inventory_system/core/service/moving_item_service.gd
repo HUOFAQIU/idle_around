@@ -1,4 +1,4 @@
-extends Node
+extends RefCounted
 class_name MovingItemService
 
 signal drag_started(item: ItemData)
@@ -7,7 +7,7 @@ signal drag_ended
 var moving_item: ItemData
 var moving_item_offset: Vector2i = Vector2i.ZERO
 var _presenter := DragPresenter.new()
-
+var _base_size: int = 32
 var _origin: DragOrigin
 
 
@@ -16,14 +16,26 @@ func is_dragging() -> bool:
 
 
 func pick_from_grid(container_name: String, grid_id: Vector2i, offset: Vector2i, base_size: int) -> bool:
+	var container := ContainerRepository.instance.get_container(container_name)
+	return pick_from_container(container, grid_id, offset, base_size)
+
+
+func pick_from_container(container: ContainerData, grid_id: Vector2i, offset: Vector2i, base_size: int) -> bool:
 	if moving_item:
 		push_error("Already had moving item.")
 		return false
-	var item_data := GBIS.inventory_service.find_item_data_by_grid(container_name, grid_id)
+	if container == null:
+		return false
+	var item_data := container.find_item_data_by_grid(grid_id)
 	if item_data == null:
 		return false
-	GBIS.inventory_service.remove_item_by_data(container_name, item_data)
-	_begin(item_data, offset, base_size, DragOrigin.from_grid(container_name, grid_id - offset))
+	GBIS.inventory_service.remove_item_from_container(container, item_data)
+	_begin(
+		item_data,
+		offset,
+		base_size,
+		DragOrigin.from_grid(container.container_name, grid_id - offset, container)
+	)
 	return true
 
 
@@ -35,15 +47,36 @@ func begin_detached(item_data: ItemData, offset: Vector2i, base_size: int) -> vo
 
 
 func drop_on_grid(container_name: String, grid_id: Vector2i) -> bool:
-	if moving_item == null:
+	var container := ContainerRepository.instance.get_container(container_name)
+	return drop_on_container(container, grid_id)
+
+
+func drop_on_container(container: ContainerData, grid_id: Vector2i) -> bool:
+	if moving_item == null or container == null:
 		return false
-	var state := GBIS.inventory_service.drop_state_at(container_name, moving_item, grid_id, moving_item_offset)
+	var state := GBIS.inventory_service.drop_state_at_container(container, moving_item, grid_id, moving_item_offset)
 	var placed := false
 	match state:
 		ContainerData.DropState.PLACE:
-			placed = GBIS.inventory_service.place_moving_item(container_name, grid_id)
+			placed = GBIS.inventory_service.place_moving_item_in(container, grid_id)
 		ContainerData.DropState.STACK:
-			placed = GBIS.inventory_service.stack_moving_item(container_name, grid_id - moving_item_offset)
+			placed = GBIS.inventory_service.stack_moving_item_in(container, grid_id - moving_item_offset)
+		ContainerData.DropState.SWAP:
+			var swap_result := GBIS.inventory_service.swap_moving_item_in(container, grid_id, moving_item_offset)
+			if swap_result.is_empty():
+				return false
+			var swapped: ItemData = swap_result["swapped_item"]
+			var swapped_anchor: Vector2i = swap_result["origin_anchor"]
+			var swapped_shape := swapped.get_shape()
+			var new_offset := Vector2i(swapped_shape.x >> 1, swapped_shape.y >> 1)
+			_presenter.end()
+			_begin(
+				swapped,
+				new_offset,
+				_base_size,
+				DragOrigin.from_grid(container.container_name, swapped_anchor, container)
+			)
+			return true
 		_:
 			return false
 	if placed:
@@ -74,7 +107,10 @@ func cancel() -> bool:
 	var restored := false
 	match _origin.kind:
 		DragOrigin.Kind.GRID:
-			restored = GBIS.inventory_service.restore_to_grid(_origin.container_name, _origin.grid, moving_item)
+			if _origin.container != null:
+				restored = GBIS.inventory_service.restore_to_container(_origin.container, _origin.grid, moving_item)
+			else:
+				restored = GBIS.inventory_service.restore_to_grid(_origin.container_name, _origin.grid, moving_item)
 	if not restored:
 		return false
 	finish()
@@ -104,6 +140,7 @@ func register_drop_area(area: DropAreaView) -> void:
 func _begin(item_data: ItemData, offset: Vector2i, base_size: int, origin: DragOrigin) -> void:
 	moving_item = item_data
 	moving_item_offset = offset
+	_base_size = base_size
 	_origin = origin
 	_presenter.begin(item_data, offset, base_size)
 	drag_started.emit(item_data)

@@ -41,6 +41,7 @@ func hold(view: ItemView, grab_offset_cells: Vector2i, base_size: int) -> void:
 
 func clear() -> void:
 	for child in get_children():
+		remove_child(child)
 		child.queue_free()
 	_view = null
 	_last_size = Vector2i.ZERO

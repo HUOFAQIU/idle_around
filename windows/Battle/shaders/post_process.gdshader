@@ -61,7 +61,9 @@ void fragment() {
 	c = filmic(c);
 	float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	c = mix(vec3(luma), c, u_grade.y);
-	c += u_lift * (1.0 - smoothstep(0.0, 0.3, luma)) * mix(0.55, 1.0, vig);
+	float hi_mask = smoothstep(0.42, 0.95, luma);
+	c *= mix(vec3(1.0), vec3(1.03, 1.01, 0.96), hi_mask);
+	c += u_lift * (1.0 - smoothstep(0.0, 0.36, luma)) * mix(0.55, 1.0, vig);
 	c = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) * u_grade.w;
 
 	// 8x8 Bayer ordered dithering snapped to low-res texel space

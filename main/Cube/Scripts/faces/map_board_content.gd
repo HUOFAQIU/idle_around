@@ -140,8 +140,12 @@ func _on_stone_slot_pressed(slot_index: int) -> void:
 		_stone_menu.set_item_metadata(item_id, id)
 		item_id += 1
 	var btn := _stone_buttons[slot_index]
-	var rect: Rect2 = btn.get_screen_rect()
-	_stone_menu.position = Vector2i(int(rect.position.x), int(rect.position.y - 4.0))
+	var vp := get_viewport()
+	if vp != null and vp.is_embedding_subwindows():
+		var rect: Rect2 = btn.get_global_rect()
+		_stone_menu.position = Vector2i(int(rect.position.x), int(rect.position.y - 4.0))
+	else:
+		_stone_menu.position = DisplayServer.mouse_get_position() + Vector2i(0, -4)
 	_stone_menu.popup()
 
 

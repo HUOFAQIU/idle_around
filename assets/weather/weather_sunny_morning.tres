@@ -4,3 +4,15 @@
 
 [resource]
 script = ExtResource("1_wp")
+sun_color = Color(1, 0.92, 0.72, 1)
+sun_energy = 1.9
+fill_color = Color(0.6, 0.8, 1, 1)
+fill_energy = 0.6
+ambient_color = Color(0.62, 0.75, 0.84, 1)
+ambient_energy = 0.6
+background_color = Color(0.14, 0.22, 0.22, 1)
+mist_color = Color(0.54, 0.64, 0.62, 1)
+exposure = 1.02
+saturation = 0.94
+vignette = 0.26
+shadow_lift = Vector3(0.016, 0.022, 0.03)

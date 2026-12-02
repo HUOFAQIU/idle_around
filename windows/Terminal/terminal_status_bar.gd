@@ -15,6 +15,7 @@ var _scroll_pill: PanelContainer
 var _scroll_label: Label
 var _clock_label: Label
 var _timer: Timer
+var _ui_font: Font
 
 
 func _notification(what: int) -> void:
@@ -26,7 +27,8 @@ func _notification(what: int) -> void:
 			_timer.stop()
 
 
-func setup(tab_names: Array[String], initial_session: String) -> void:
+func setup(tab_names: Array[String], initial_session: String, ui_font: Font = null) -> void:
+	_ui_font = ui_font
 	custom_minimum_size = Vector2(0.0, BAR_HEIGHT)
 	add_theme_constant_override("separation", 4)
 	for child in get_children():
@@ -125,6 +127,8 @@ func _make_tab_button(label_text: String, idx: int) -> Button:
 	btn.text = label_text
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.add_theme_font_size_override("font_size", TAB_FONT_SIZE)
+	if _ui_font != null:
+		btn.add_theme_font_override("font", _ui_font)
 	btn.pressed.connect(func() -> void: tab_selected.emit(idx))
 	return btn
 
@@ -162,6 +166,8 @@ func _make_pill(text: String, bg: Color, fg: Color) -> PanelContainer:
 	var label := Label.new()
 	label.text = text
 	label.add_theme_font_size_override("font_size", TAB_FONT_SIZE)
+	if _ui_font != null:
+		label.add_theme_font_override("font", _ui_font)
 	label.add_theme_color_override("font_color", fg)
 	panel.add_child(label)
 	return panel

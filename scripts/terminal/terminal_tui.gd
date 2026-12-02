@@ -21,10 +21,12 @@ static func dim(text: String, italic_on: bool = false) -> String:
 	return sgr("2;3" if italic_on else "2", text)
 
 
-static func pills(segments: Array[Dictionary], use_nerd: bool = false) -> String:
+static func pills(segments: Array[Dictionary], use_nerd: bool = false, rounded: bool = false) -> String:
 	if segments.is_empty():
 		return ""
 	var arrow := TERMINAL_ICONS.get_icon("powerline", use_nerd)
+	var left_cap := TERMINAL_ICONS.get_icon("pill_left", use_nerd) if rounded else ""
+	var right_cap := TERMINAL_ICONS.get_icon("pill_right", use_nerd) if rounded else ""
 	var out := ""
 	for index in segments.size():
 		var seg := segments[index]
@@ -33,8 +35,16 @@ static func pills(segments: Array[Dictionary], use_nerd: bool = false) -> String
 		var fg_idx := int(seg.get("fg", 0))
 		var bold_on := bool(seg.get("bold", true))
 		var spec := "%s%d;%d" % ["1;" if bold_on else "", _fg_code(fg_idx), _bg_code(bg_idx)]
+		if index == 0 and not left_cap.is_empty():
+			out += sgr(str(_fg_code(bg_idx)), left_cap)
 		out += sgr(spec, text)
-		if not arrow.is_empty():
+		if rounded:
+			if index + 1 < segments.size():
+				var next_bg := int(segments[index + 1].get("bg", 0))
+				out += sgr("%d;%d" % [_fg_code(bg_idx), _bg_code(next_bg)], arrow)
+			elif not right_cap.is_empty():
+				out += sgr(str(_fg_code(bg_idx)), right_cap)
+		elif not arrow.is_empty():
 			if index + 1 < segments.size():
 				var next_bg := int(segments[index + 1].get("bg", 0))
 				out += sgr("%d;%d" % [_fg_code(bg_idx), _bg_code(next_bg)], arrow)
@@ -55,6 +65,47 @@ static func progress_bar(ratio: float, width: int = 16, fill_color: int = 2) -> 
 		dim("]"),
 		fg(3, "%3d%%" % roundi(clamped * 100.0)),
 	]
+
+
+static func sparkline(values: Array, color_index: int = 6) -> String:
+	if values.is_empty():
+		return ""
+	var lo := float(values[0])
+	var hi := lo
+	for v in values:
+		var fv := float(v)
+		lo = minf(lo, fv)
+		hi = maxf(hi, fv)
+	var span := maxf(hi - lo, 0.0001)
+	var levels := TERMINAL_ICONS.SPARK_BLOCKS.length() - 1
+	var bars := ""
+	for v in values:
+		var idx := clampi(roundi((float(v) - lo) / span * float(levels)), 0, levels)
+		bars += TERMINAL_ICONS.SPARK_BLOCKS[idx]
+	return fg(color_index, bars)
+
+
+static func box(title: String, body_lines: PackedStringArray, border_color: int = 8) -> PackedStringArray:
+	var inner_w := _visible_columns(title) + (2 if not title.is_empty() else 0)
+	for line in body_lines:
+		inner_w = maxi(inner_w, _visible_columns(line))
+	inner_w = maxi(inner_w, 8)
+	var out := PackedStringArray()
+	if title.is_empty():
+		out.append(fg(border_color, TERMINAL_ICONS.BOX_TL + TERMINAL_ICONS.BOX_H.repeat(inner_w + 2) + TERMINAL_ICONS.BOX_TR))
+	else:
+		var title_w := _visible_columns(title)
+		var fill_w := maxi(inner_w - title_w, 0)
+		out.append(
+			fg(border_color, TERMINAL_ICONS.BOX_TL + TERMINAL_ICONS.BOX_H + " ")
+			+ fg(4, title, true)
+			+ fg(border_color, " " + TERMINAL_ICONS.BOX_H.repeat(fill_w) + TERMINAL_ICONS.BOX_TR)
+		)
+	var vbar := fg(border_color, TERMINAL_ICONS.BOX_V)
+	for line in body_lines:
+		out.append("%s %s %s" % [vbar, _pad_ansi(line, inner_w), vbar])
+	out.append(fg(border_color, TERMINAL_ICONS.BOX_BL + TERMINAL_ICONS.BOX_H.repeat(inner_w + 2) + TERMINAL_ICONS.BOX_BR))
+	return out
 
 
 static func table(

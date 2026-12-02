@@ -1,10 +1,10 @@
 class_name BattleFxPool
 extends RefCounted
 
-const SLAM_OUTER_COLOR := Color(1.05, 0.68, 0.22, 0.85)
-const SLAM_INNER_COLOR := Color(0.88, 0.54, 0.22, 0.65)
-const SLAM_ROCK_COLOR := Color(0.24, 0.19, 0.14, 1.0)
-const SLAM_DUST_COLOR := Color(1.15, 0.78, 0.35, 0.78)
+const SLAM_OUTER_COLOR := Color(0.98, 0.85, 0.54, 0.94)
+const SLAM_INNER_COLOR := Color(0.88, 0.64, 0.36, 0.88)
+const SLAM_ROCK_COLOR := Color(0.58, 0.44, 0.30, 1.0)
+const SLAM_DUST_COLOR := Color(0.94, 0.78, 0.48, 0.95)
 
 var _particles := FxParticlesPool.new()
 var _rings := FxRingsPool.new()
@@ -21,6 +21,22 @@ func init(owner: Node3D) -> void:
 	_bolts.init(owner)
 	_loot.init(owner)
 	_projectiles.init(owner)
+
+
+func get_ring_material() -> ShaderMaterial:
+	return _rings.get_material()
+
+
+func get_spark_material() -> ShaderMaterial:
+	return _particles.get_spark_material()
+
+
+func get_puff_material() -> ShaderMaterial:
+	return _particles.get_puff_material()
+
+
+func get_slash_material() -> ShaderMaterial:
+	return _slashes.get_material()
 
 
 func clear() -> void:
@@ -52,8 +68,8 @@ func spawn_ring(
 
 
 func spawn_ground_slam(center: Vector3, radius: float = 9.5) -> void:
-	_rings.spawn(center, SLAM_OUTER_COLOR, radius, 0.36, 0.022, 0.03)
-	_rings.spawn(center, SLAM_INNER_COLOR, radius * 0.55, 0.28, 0.028, 0.06)
+	_rings.spawn(center, SLAM_OUTER_COLOR, radius, 0.42, 0.18, 0.08)
+	_rings.spawn(center, SLAM_INNER_COLOR, radius * 0.54, 0.32, 0.24, 0.14)
 	_particles.spawn_slam_burst(center, radius, SLAM_ROCK_COLOR, SLAM_DUST_COLOR)
 
 

@@ -2,21 +2,26 @@ class_name FxSlashesPool
 extends RefCounted
 
 const MAX_SLASHES := 32
-const SLASH_DURATION := 0.24
-const CLAW_SLASH_SHADER: Shader = preload("res://windows/Battle/shaders/claw_slash_3d.gdshader")
+const SLASH_DURATION := 0.26
+const SLASH_SHADER := preload("res://windows/Battle/shaders/claw_slash_3d.gdshader")
 
 var _slashes_mm: MultiMesh
+var _slashes_mat: ShaderMaterial
 var _slashes_buf := PackedFloat32Array()
 var _slashes: Array[Dictionary] = []
 
 
 func init(owner: Node3D) -> void:
-	var slash_q := QuadMesh.new()
-	slash_q.size = Vector2.ONE
-	var clmat := ShaderMaterial.new()
-	clmat.shader = CLAW_SLASH_SHADER
-	_slashes_mm = FxPoolUtil.create_mm_pool(owner, slash_q, MAX_SLASHES, clmat, false, true)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.0, 2.0)
+	_slashes_mat = ShaderMaterial.new()
+	_slashes_mat.shader = SLASH_SHADER
+	_slashes_mm = FxPoolUtil.create_mm_pool(owner, quad, MAX_SLASHES, _slashes_mat, false, true)
 	_slashes_buf.resize(MAX_SLASHES * 16)
+
+
+func get_material() -> ShaderMaterial:
+	return _slashes_mat
 
 
 func clear() -> void:
@@ -28,11 +33,12 @@ func clear() -> void:
 func spawn(pos: Vector3, direction: float = 1.0, scale: float = 1.65) -> void:
 	if _slashes.size() >= MAX_SLASHES:
 		_slashes.remove_at(0)
+	var dir := -1.0 if direction < 0.0 else 1.0
 	_slashes.append({
-		"p": pos,
-		"dir": -1.0 if direction < 0.0 else 1.0,
-		"tilt": randf_range(-0.14, 0.14),
-		"sc": scale,
+		"p": pos + Vector3(0.0, 0.16, 0.0),
+		"dir": dir,
+		"tilt": randf_range(-0.22, 0.22),
+		"sc": scale * 0.72,
 		"t": 0.0,
 		"dur": SLASH_DURATION,
 	})
@@ -43,16 +49,20 @@ func step(dt: float) -> void:
 	for i in range(_slashes.size() - 1, -1, -1):
 		var sl := _slashes[i]
 		sl["t"] = float(sl["t"]) + dt
-		if float(sl["t"]) >= float(sl["dur"]):
+		var dur := float(sl["dur"])
+		if float(sl["t"]) >= dur:
 			_slashes.remove_at(i)
 			continue
+		var u := clampf(float(sl["t"]) / dur, 0.0, 1.0)
 		var p: Vector3 = sl["p"]
-		var u := clampf(float(sl["t"]) / float(sl["dur"]), 0.0, 1.0)
 		var off := clc * 16
 		_slashes_buf[off] = 1.0; _slashes_buf[off + 1] = 0.0; _slashes_buf[off + 2] = 0.0; _slashes_buf[off + 3] = p.x
 		_slashes_buf[off + 4] = 0.0; _slashes_buf[off + 5] = 1.0; _slashes_buf[off + 6] = 0.0; _slashes_buf[off + 7] = p.y
 		_slashes_buf[off + 8] = 0.0; _slashes_buf[off + 9] = 0.0; _slashes_buf[off + 10] = 1.0; _slashes_buf[off + 11] = p.z
-		_slashes_buf[off + 12] = u; _slashes_buf[off + 13] = float(sl["dir"]); _slashes_buf[off + 14] = float(sl["tilt"]); _slashes_buf[off + 15] = float(sl["sc"])
+		_slashes_buf[off + 12] = u
+		_slashes_buf[off + 13] = float(sl["dir"])
+		_slashes_buf[off + 14] = float(sl["tilt"])
+		_slashes_buf[off + 15] = float(sl["sc"])
 		clc += 1
 	_slashes_mm.visible_instance_count = clc
 	if clc > 0:

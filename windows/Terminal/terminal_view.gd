@@ -5,7 +5,7 @@ signal selection_copied(text: String)
 signal scroll_changed(offset: int)
 
 const FALLBACK_FONTS: Array[String] = [
-	"OpenMono Nerd Font Mono", "JetBrainsMono Nerd Font Mono",
+	"OpenMono Nerd", "OpenMono Nerd Font Mono", "JetBrainsMono Nerd Font Mono",
 	"CaskaydiaMono Nerd Font Mono", "Maple Mono NF", "MesloLGS NF",
 	"Cascadia Mono", "Consolas", "JetBrains Mono", "DejaVu Sans Mono",
 	"Liberation Mono", "Courier New", "monospace",
@@ -20,6 +20,10 @@ const BUNDLED_NERD_FONTS: Array[String] = [
 	"res://assets/fonts/JetBrainsMonoNerdFontMono-Regular.ttf",
 	"res://assets/fonts/MapleMono-NF-Regular.ttf",
 ]
+const BUNDLED_OPENMONO_REGULAR: String = "res://assets/fonts/OpenMonoNerd-Regular.ttf"
+const BUNDLED_OPENMONO_BOLD: String = "res://assets/fonts/OpenMonoNerd-Bold.ttf"
+const BUNDLED_OPENMONO_ITALIC: String = "res://assets/fonts/OpenMonoNerd-Italic.ttf"
+const BUNDLED_OPENMONO_BOLD_ITALIC: String = "res://assets/fonts/OpenMonoNerd-BoldItalic.ttf"
 const BOLD_EMBOLDEN: float = 0.6
 const ITALIC_SKEW: float = -0.22
 const DIM_MIX: float = 0.42
@@ -58,9 +62,10 @@ var _metrics_font_size: int = -1
 var _has_nerd_font_cached: int = -1
 var _cjk_hit_cache: Dictionary = {}
 var _wide_offset_cache: Dictionary = {}
-var _bold_font: FontVariation
-var _italic_font: FontVariation
-var _bold_italic_font: FontVariation
+var _bold_font: Font
+var _italic_font: Font
+var _bold_italic_font: Font
+var _ui_font: FontVariation
 var _bold_cjk_font: FontVariation
 var _italic_cjk_font: FontVariation
 var _bold_italic_cjk_font: FontVariation
@@ -647,6 +652,9 @@ func _draw_row_glyphs(
 		var wide := (attr & TerminalBuffer.ATTR_WIDE) != 0
 		var bold := (attr & TerminalBuffer.ATTR_BOLD) != 0
 		var italic := (attr & TerminalBuffer.ATTR_ITALIC) != 0
+		if _draw_powerline_glyph(code, col * cell.x, row_y, cell, fg):
+			col += 1
+			continue
 		var draw_font := _pick_font(code, wide, bold, italic)
 		var gx := col * cell.x
 		if wide:
@@ -655,6 +663,46 @@ func _draw_row_glyphs(
 		if (attr & (TerminalBuffer.ATTR_UNDERLINE | TerminalBuffer.ATTR_STRIKETHROUGH)) != 0:
 			_draw_text_decorations(col * cell.x, row_y, cell.x * (2.0 if wide else 1.0), fg, attr)
 		col += 1
+
+
+func _draw_powerline_glyph(code: int, x0: float, y0: float, cell: Vector2, fg: Color) -> bool:
+	if code != 0xE0B0 and code != 0xE0B2 and code != 0xE0B4 and code != 0xE0B6:
+		return false
+	var x1 := x0 + cell.x
+	var y1 := y0 + cell.y
+	var ry := cell.y * 0.5
+	var cy := y0 + ry
+	if code == 0xE0B0:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x0 - 0.5, y0),
+			Vector2(x1, cy),
+			Vector2(x0 - 0.5, y1),
+		]), fg)
+		return true
+	if code == 0xE0B2:
+		draw_colored_polygon(PackedVector2Array([
+			Vector2(x1 + 0.5, y0),
+			Vector2(x0, cy),
+			Vector2(x1 + 0.5, y1),
+		]), fg)
+		return true
+	var rx := minf(cell.x, ry)
+	var pts := PackedVector2Array()
+	var segs := 12
+	if code == 0xE0B6:
+		pts.append(Vector2(x1 + 0.5, y0))
+		for i in range(segs + 1):
+			var a := -PI * 0.5 - (PI * float(i) / float(segs))
+			pts.append(Vector2(x1 + cos(a) * rx, cy + sin(a) * ry))
+		pts.append(Vector2(x1 + 0.5, y1))
+	else:
+		pts.append(Vector2(x0 - 0.5, y0))
+		for i in range(segs + 1):
+			var a := -PI * 0.5 + (PI * float(i) / float(segs))
+			pts.append(Vector2(x0 + cos(a) * rx, cy + sin(a) * ry))
+		pts.append(Vector2(x0 - 0.5, y1))
+	draw_colored_polygon(pts, fg)
+	return true
 
 
 func _draw_text_decorations(x: float, y: float, span_w: float, fg: Color, attr: int) -> void:
@@ -837,10 +885,11 @@ func _refresh_metrics() -> void:
 	_cell_size.x = maxf(ceilf(char_width), 1.0)
 	_cell_size.y = maxf(ceilf(font.get_height(font_size)), 1.0)
 	_ascent = font.get_ascent(font_size)
-	var base_vars := _get_shared_variations(font)
+	var base_vars := _get_shared_style_fonts(font)
 	_bold_font = base_vars[0]
 	_italic_font = base_vars[1]
 	_bold_italic_font = base_vars[2]
+	_ui_font = null
 	if cjk_font != null:
 		var cjk_vars := _get_shared_variations(cjk_font)
 		_bold_cjk_font = cjk_vars[0]
@@ -862,8 +911,43 @@ func _load_bundled_nerd_font() -> Font:
 	return null
 
 
-static func _get_shared_variations(base: Font) -> Array[FontVariation]:
+func get_ui_font() -> Font:
+	_ensure_font()
+	if _ui_font == null and font != null:
+		_ui_font = FontVariation.new()
+		_ui_font.base_font = font
+		if cjk_font != null:
+			_ui_font.fallbacks = [cjk_font]
+	return _ui_font if _ui_font != null else font
+
+
+static func _get_shared_style_fonts(base: Font) -> Array[Font]:
 	var key := base.get_instance_id()
+	var existing: Variant = _shared_variations.get(key)
+	if existing != null:
+		return existing
+	if base.resource_path == BUNDLED_OPENMONO_REGULAR:
+		var b_font := _try_load_font(BUNDLED_OPENMONO_BOLD)
+		var i_font := _try_load_font(BUNDLED_OPENMONO_ITALIC)
+		var bi_font := _try_load_font(BUNDLED_OPENMONO_BOLD_ITALIC)
+		if b_font != null and i_font != null and bi_font != null:
+			var native_tuple: Array[Font] = [b_font, i_font, bi_font]
+			_shared_variations[key] = native_tuple
+			return native_tuple
+	var synth := _get_shared_variations(base)
+	var synth_tuple: Array[Font] = [synth[0], synth[1], synth[2]]
+	_shared_variations[key] = synth_tuple
+	return synth_tuple
+
+
+static func _try_load_font(path: String) -> Font:
+	if ResourceLoader.exists(path):
+		return ResourceLoader.load(path) as Font
+	return null
+
+
+static func _get_shared_variations(base: Font) -> Array[FontVariation]:
+	var key := base.get_instance_id() + 1
 	var existing: Variant = _shared_variations.get(key)
 	if existing != null:
 		return existing

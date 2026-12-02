@@ -134,6 +134,9 @@ func _setup_input() -> void:
 	input.gui_input.connect(_on_input_gui_input)
 	input.keep_editing_on_text_submit = true
 	input.add_theme_font_size_override("font_size", terminal.font_size)
+	var ui_font := terminal.get_ui_font()
+	if ui_font != null:
+		input.add_theme_font_override("font", ui_font)
 	input.add_theme_color_override("font_color", TerminalPalette.default_fg())
 	input.add_theme_color_override("font_placeholder_color", TerminalPalette.color(8))
 	input.add_theme_color_override("caret_color", TerminalPalette.color(2))
@@ -149,7 +152,7 @@ func _setup_input() -> void:
 
 
 func _setup_completion() -> void:
-	completion.font = terminal.font
+	completion.font = terminal.get_ui_font()
 	completion.font_size = terminal.font_size
 	completion.candidate_chosen.connect(_on_candidate_chosen)
 	input.text_changed.connect(_on_input_text_changed)
@@ -163,7 +166,7 @@ func _write_powerline_prompt(command_text: String) -> void:
 		{"text": " %s %d mod " % [TERMINAL_ICONS.get_icon("mod", use_nerd), ModLoader.get_load_order().size()], "bg": 2, "fg": 0},
 		{"text": " %s %s " % [TERMINAL_ICONS.get_icon("clock", use_nerd), Time.get_time_string_from_system()], "bg": 5, "fg": 0},
 	]
-	terminal.write_ansi_line(TERMINAL_TUI.pills(segments, use_nerd))
+	terminal.write_ansi_line(TERMINAL_TUI.pills(segments, use_nerd, use_nerd))
 	terminal.write_text(TERMINAL_ICONS.get_icon("prompt", use_nerd) + " ", _prompt_style)
 	terminal.write_line(command_text, _cmd_style)
 
@@ -185,7 +188,7 @@ func _build_status_bar() -> void:
 	_status_bar = TERMINAL_STATUS_BAR.new()
 	_status_bar.name = "StatusBar"
 	_layout.add_child(_status_bar)
-	_status_bar.setup(["终端"], _session_badge_text())
+	_status_bar.setup(["终端"], _session_badge_text(), terminal.get_ui_font())
 	_status_bar.tick_requested.connect(_on_status_tick)
 
 

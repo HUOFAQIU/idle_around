@@ -7,7 +7,12 @@ const COMMAND_FORMATTER: GDScript = preload("res://scripts/commands/command_form
 const WELCOME_TITLE: String = "IDLE AROUND // 终端"
 const WELCOME_HINT: String = "输入 help 查看调试命令；输入时自动提示，Tab 补全。"
 const COMPLETION_GAP: float = 2.0
+const MAX_HISTORY_SIZE: int = 200
+const TERMINAL_ICONS = preload("res://scripts/terminal/terminal_icons.gd")
+const TERMINAL_TUI = preload("res://scripts/terminal/terminal_tui.gd")
+const TERMINAL_STATUS_BAR = preload("res://windows/Terminal/terminal_status_bar.gd")
 
+@onready var _layout: VBoxContainer = $Layout
 @onready var terminal: TerminalView = $Layout/TerminalView
 @onready var input: LineEdit = $Layout/Input
 @onready var completion: CompletionPanel = $CompletionPanel
@@ -25,6 +30,9 @@ var _completion_end: int = -1
 var _ok_style: TerminalStyle
 var _error_style: TerminalStyle
 var _prompt_style: TerminalStyle
+var _cmd_style: TerminalStyle
+var _dim_style: TerminalStyle
+var _status_bar: TERMINAL_STATUS_BAR
 
 
 func _ready() -> void:
@@ -33,8 +41,11 @@ func _ready() -> void:
 	_build_clear_button()
 	_build_styles()
 	_setup_input()
+	_build_status_bar()
 	_setup_completion()
 	terminal.gui_input.connect(_on_terminal_gui_input)
+	terminal.selection_copied.connect(_on_selection_copied)
+	terminal.scroll_changed.connect(_on_scroll_changed)
 	terminal.resized.connect(_try_write_welcome)
 	_try_write_welcome()
 	visibility_changed.connect(_on_visibility_changed)
@@ -64,16 +75,23 @@ func submit_command(line: String) -> void:
 	var text := line.strip_edges()
 	if text.is_empty():
 		return
-	_history.append(text)
+	if _history.is_empty() or _history[_history.size() - 1] != text:
+		_history.append(text)
+		if _history.size() > MAX_HISTORY_SIZE:
+			_history.remove_at(0)
 	_history_index = _history.size()
 	input.clear()
-	terminal.write_line("> " + text, _prompt_style)
+	_write_powerline_prompt(text)
+	var start_usec := Time.get_ticks_usec()
 	var result: Dictionary = COMMAND_REGISTRY.run(text)
+	var elapsed_ms := float(Time.get_ticks_usec() - start_usec) / 1000.0
 	if String(result.get("action", "")) == "clear":
 		terminal.clear()
+		_update_status_bar(true, elapsed_ms)
 		input.grab_focus.call_deferred()
 		return
-	_write_result(result)
+	_write_result(result, elapsed_ms)
+	_update_status_bar(bool(result.get("ok", false)), elapsed_ms)
 	terminal.scroll_to_bottom()
 	input.grab_focus()
 
@@ -95,11 +113,20 @@ func _on_clear_pressed() -> void:
 
 func _build_styles() -> void:
 	_ok_style = TerminalStyle.new()
-	_ok_style.fg = TerminalPalette.color(10)
+	_ok_style.fg = TerminalPalette.color(2)
+	_ok_style.bold = true
 	_error_style = TerminalStyle.new()
-	_error_style.fg = TerminalPalette.color(9)
+	_error_style.fg = TerminalPalette.color(1)
+	_error_style.bold = true
 	_prompt_style = TerminalStyle.new()
-	_prompt_style.fg = TerminalPalette.color(6)
+	_prompt_style.fg = TerminalPalette.color(2)
+	_prompt_style.bold = true
+	_cmd_style = TerminalStyle.new()
+	_cmd_style.fg = TerminalPalette.color(15)
+	_dim_style = TerminalStyle.new()
+	_dim_style.fg = TerminalPalette.color(8)
+	_dim_style.italic = true
+	_dim_style.dim = true
 
 
 func _setup_input() -> void:
@@ -109,6 +136,7 @@ func _setup_input() -> void:
 	input.add_theme_font_size_override("font_size", terminal.font_size)
 	input.add_theme_color_override("font_color", TerminalPalette.default_fg())
 	input.add_theme_color_override("font_placeholder_color", TerminalPalette.color(8))
+	input.add_theme_color_override("caret_color", TerminalPalette.color(2))
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = TerminalPalette.default_bg()
 	normal.border_color = TerminalPalette.color(8)
@@ -128,12 +156,76 @@ func _setup_completion() -> void:
 	input.focus_exited.connect(_hide_completion)
 
 
-func _write_result(result: Dictionary) -> void:
+func _write_powerline_prompt(command_text: String) -> void:
+	var use_nerd := terminal.has_nerd_font()
+	var segments: Array[Dictionary] = [
+		{"text": " %s %s " % [TERMINAL_ICONS.get_icon("slot", use_nerd), _session_badge_text()], "bg": 4, "fg": 0},
+		{"text": " %s %d mod " % [TERMINAL_ICONS.get_icon("mod", use_nerd), ModLoader.get_load_order().size()], "bg": 2, "fg": 0},
+		{"text": " %s %s " % [TERMINAL_ICONS.get_icon("clock", use_nerd), Time.get_time_string_from_system()], "bg": 5, "fg": 0},
+	]
+	terminal.write_ansi_line(TERMINAL_TUI.pills(segments, use_nerd))
+	terminal.write_text(TERMINAL_ICONS.get_icon("prompt", use_nerd) + " ", _prompt_style)
+	terminal.write_line(command_text, _cmd_style)
+
+
+func _session_badge_text() -> String:
+	var slot := SaveManager.get_active_slot()
+	if slot < 0:
+		return "无存档"
+	var player := SaveManager.get_player_data()
+	var char_name := String(player.get("display_name", ""))
+	if char_name.is_empty():
+		return "槽%d" % (slot + 1)
+	return "槽%d·%s" % [slot + 1, char_name]
+
+
+func _build_status_bar() -> void:
+	if _layout == null:
+		return
+	_status_bar = TERMINAL_STATUS_BAR.new()
+	_status_bar.name = "StatusBar"
+	_layout.add_child(_status_bar)
+	_status_bar.setup(["终端"], _session_badge_text())
+	_status_bar.tick_requested.connect(_on_status_tick)
+
+
+func _on_status_tick() -> void:
+	if _status_bar != null:
+		_status_bar.set_session_text(_session_badge_text())
+
+
+func _on_selection_copied(copied_text: String) -> void:
+	if _status_bar != null:
+		_status_bar.set_status_text("已复制 %d 字" % copied_text.length(), TerminalPalette.color(6))
+
+
+func _on_scroll_changed(offset: int) -> void:
+	if _status_bar != null:
+		_status_bar.set_scroll_offset(offset)
+
+
+func _update_status_bar(ok: bool, elapsed_ms: float) -> void:
+	if _status_bar == null:
+		return
+	_status_bar.set_session_text(_session_badge_text())
+	_status_bar.refresh_clock()
+	_status_bar.set_status_text(
+		"%s %.1fms" % ["✓" if ok else "✗", elapsed_ms],
+		TerminalPalette.color(2) if ok else TerminalPalette.color(1)
+	)
+
+
+func _write_result(result: Dictionary, elapsed_ms: float) -> void:
+	var timing := " (%.1fms)" % elapsed_ms
 	if not bool(result.get("ok", false)):
 		var lines := String(result.get("error", "未知错误")).split("\n")
 		for index in lines.size():
-			var prefix := "ERR " if index == 0 else ""
-			terminal.write_line(prefix + lines[index], _error_style)
+			if index == 0:
+				terminal.write_text("✗ ERR ", _error_style)
+				terminal.write_text(lines[index], _error_style)
+				terminal.write_line(timing, _dim_style)
+			else:
+				terminal.write_line(lines[index], _error_style)
 		return
 	var value: Variant = result.get("value", null)
 	if value is String:
@@ -141,17 +233,25 @@ func _write_result(result: Dictionary) -> void:
 			terminal.write_line(line)
 		return
 	if value == null:
-		terminal.write_line("OK", _ok_style)
+		terminal.write_text("✓ OK", _ok_style)
+		terminal.write_line(timing, _dim_style)
 		return
 	if value is bool or value is int or value is float:
-		terminal.write_line("OK " + str(value), _ok_style)
+		terminal.write_text("✓ OK " + str(value), _ok_style)
+		terminal.write_line(timing, _dim_style)
 		return
-	terminal.write_line("OK", _ok_style)
-	for line in COMMAND_FORMATTER.format(value):
-		terminal.write_line(line)
+	terminal.write_text("✓ OK", _ok_style)
+	terminal.write_line(timing, _dim_style)
+	terminal.write_ansi_lines(COMMAND_FORMATTER.format_ansi(value, terminal.has_nerd_font()))
 
 
 func _on_input_gui_input(event: InputEvent) -> void:
+	var key_ev := event as InputEventKey
+	if key_ev != null and key_ev.pressed and key_ev.ctrl_pressed:
+		if key_ev.keycode == KEY_C and not input.has_selection() and terminal.has_selection():
+			terminal.copy_selection()
+			get_viewport().set_input_as_handled()
+			return
 	var mouse := event as InputEventMouseButton
 	if mouse != null and mouse.pressed:
 		_hide_completion()

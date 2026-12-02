@@ -4,6 +4,8 @@ extends RefCounted
 var spans: Array[TerminalSpan] = []
 var span_rects: Array[Rect2i] = []
 
+var _cached_layouts: Array[Dictionary] = []
+
 
 func set_spans(
 	new_spans: Array[TerminalSpan],
@@ -23,6 +25,7 @@ func set_spans(
 func clear() -> void:
 	spans.clear()
 	span_rects.clear()
+	_cached_layouts.clear()
 
 
 func get_spans() -> Array[TerminalSpan]:
@@ -82,106 +85,122 @@ func rebuild_rects(
 	pick_font: Callable
 ) -> void:
 	span_rects.clear()
+	_cached_layouts.clear()
+	if font == null or cell_size.x <= 0.0 or cell_size.y <= 0.0:
+		return
 	for span in spans:
-		var span_rows := maxi(span.rows, 1)
-		var scaled_size := _span_font_size(span_rows, font, cjk_font, font_size, cell_size)
-		var columns := _measure_columns(
-			_normalize_text(span.text), scaled_size, span.style, cell_size, pick_font
-		)
-		span_rects.append(Rect2i(span.col, span.row, maxi(columns, 1), span_rows))
+		var layout := _build_span_layout(span, font, cjk_font, font_size, cell_size, pick_font)
+		var cols: int = layout["cols"]
+		var span_rows: int = layout["rows"]
+		span_rects.append(Rect2i(span.col, span.row, maxi(cols, 1), span_rows))
+		if not layout["glyphs"].is_empty() or layout["draw_bg"]:
+			_cached_layouts.append(layout)
 
 
-func draw_spans(
-	canvas: Control,
-	font: Font,
-	cjk_font: Font,
-	font_size: int,
-	cell_size: Vector2,
-	pick_font: Callable
-) -> void:
-	for span in spans:
-		_draw_span(canvas, span, font, cjk_font, font_size, cell_size, pick_font)
+func draw_spans(canvas: Control) -> void:
+	if _cached_layouts.is_empty():
+		return
+	var canvas_item := canvas.get_canvas_item()
+	for layout in _cached_layouts:
+		if layout["draw_bg"]:
+			canvas.draw_rect(layout["block_rect"], layout["bg"], true)
+		var color: Color = layout["fg"]
+		var underline: bool = layout["underline"]
+		var strikethrough: bool = layout["strikethrough"]
+		var block_y: float = layout["block_y"]
+		var block_height: float = layout["block_height"]
+		var glyphs: Array = layout["glyphs"]
+		for g in glyphs:
+			var draw_font: Font = g["font"]
+			draw_font.draw_char(canvas_item, g["origin"], g["code"], g["size"], color)
+			if underline:
+				canvas.draw_rect(
+					Rect2(Vector2(g["cell_x"], block_y + block_height - 1.0), Vector2(g["width"], 1.0)),
+					color,
+					true
+				)
+			if strikethrough:
+				canvas.draw_rect(
+					Rect2(Vector2(g["cell_x"], block_y + block_height * 0.52), Vector2(g["width"], 1.0)),
+					color,
+					true
+				)
 
 
-func _draw_span(
-	canvas: Control,
+func _build_span_layout(
 	span: TerminalSpan,
 	font: Font,
 	cjk_font: Font,
 	font_size: int,
 	cell_size: Vector2,
 	pick_font: Callable
-) -> void:
+) -> Dictionary:
 	var text := _normalize_text(span.text)
-	if text.is_empty():
-		return
 	var span_rows := maxi(span.rows, 1)
 	var scaled_size := _span_font_size(span_rows, font, cjk_font, font_size, cell_size)
 	var block_x := span.col * cell_size.x
 	var block_y := span.row * cell_size.y
 	var block_height := span_rows * cell_size.y
-	var columns := _measure_columns(text, scaled_size, span.style, cell_size, pick_font)
-	var block_width := columns * cell_size.x
-	var color := TerminalPalette.default_fg()
-	var background := TerminalPalette.default_bg()
+	var color := TerminalPalette.DEFAULT_FG_COLOR
+	var background := TerminalPalette.DEFAULT_BG_COLOR
 	var bold := false
+	var italic := false
+	var underline := false
+	var strikethrough := false
 	if span.style != null:
 		color = span.style.fg
 		background = span.style.bg
 		bold = span.style.bold
+		italic = span.style.italic
+		underline = span.style.underline
+		strikethrough = span.style.strikethrough
 		if span.style.reverse:
 			var swap := color
 			color = background
 			background = swap
-	if background != TerminalPalette.default_bg():
-		canvas.draw_rect(
-			Rect2(Vector2(block_x, block_y), Vector2(block_width, block_height)),
-			background,
-			true
-		)
+		if span.style.dim:
+			color = color.lerp(background, 0.42)
+	var glyphs: Array[Dictionary] = []
 	var cursor_col := 0
-	var canvas_item := canvas.get_canvas_item()
 	for i in text.length():
 		var code := text.unicode_at(i)
 		if code < 32:
 			continue
 		var wide := TerminalWidth.columns(code) == 2
-		var draw_font := pick_font.call(code, wide, bold) as Font
+		var draw_font := pick_font.call(code, wide, bold, italic) as Font
 		var advance := draw_font.get_char_size(code, scaled_size).x
 		if advance <= 0.0:
 			advance = cell_size.x * (2.0 if wide else 1.0)
 		var glyph_cols := maxi(ceili(advance / cell_size.x), 1)
 		if code != TerminalBuffer.SPACE:
 			var cell_x := block_x + cursor_col * cell_size.x
-			var underline := span.style != null and span.style.underline
-			_draw_span_glyph(
-				canvas, canvas_item, draw_font, code, scaled_size,
-				cell_x, block_y, block_height, glyph_cols * cell_size.x, advance, color, underline
-			)
+			var glyph_width := glyph_cols * cell_size.x
+			var gx := cell_x + (glyph_width - advance) * 0.5
+			var line_height := draw_font.get_height(scaled_size)
+			var top := block_y + maxf((block_height - line_height) * 0.5, 0.0)
+			glyphs.append({
+				"font": draw_font,
+				"code": code,
+				"size": scaled_size,
+				"origin": Vector2(gx, top + draw_font.get_ascent(scaled_size)),
+				"cell_x": cell_x,
+				"width": glyph_width,
+			})
 		cursor_col += glyph_cols
-
-
-func _draw_span_glyph(
-	canvas: CanvasItem,
-	canvas_item: RID,
-	draw_font: Font,
-	code: int,
-	scaled_size: int,
-	cell_x: float,
-	block_y: float,
-	block_height: float,
-	glyph_width: float,
-	advance: float,
-	color: Color,
-	underline: bool
-) -> void:
-	var x := cell_x + (glyph_width - advance) * 0.5
-	var line_height := draw_font.get_height(scaled_size)
-	var top := block_y + maxf((block_height - line_height) * 0.5, 0.0)
-	draw_font.draw_char(canvas_item, Vector2(x, top + draw_font.get_ascent(scaled_size)), code, scaled_size, color)
-	if underline:
-		var rect := Rect2(Vector2(cell_x, block_y + block_height - 1.0), Vector2(glyph_width, 1.0))
-		canvas.draw_rect(rect, color, true)
+	var total_cols := maxi(cursor_col, 1)
+	return {
+		"cols": total_cols,
+		"rows": span_rows,
+		"block_rect": Rect2(Vector2(block_x, block_y), Vector2(total_cols * cell_size.x, block_height)),
+		"block_y": block_y,
+		"block_height": block_height,
+		"bg": background,
+		"draw_bg": background != TerminalPalette.DEFAULT_BG_COLOR,
+		"fg": color,
+		"underline": underline,
+		"strikethrough": strikethrough,
+		"glyphs": glyphs,
+	}
 
 
 func _normalize_text(text: String) -> String:
@@ -217,12 +236,13 @@ func _measure_columns(
 ) -> int:
 	var columns := 0
 	var bold := style != null and style.bold
+	var italic := style != null and style.italic
 	for i in text.length():
 		var code := text.unicode_at(i)
 		if code < 32:
 			continue
 		var wide := TerminalWidth.columns(code) == 2
-		var draw_font := pick_font.call(code, wide, bold) as Font
+		var draw_font := pick_font.call(code, wide, bold, italic) as Font
 		var advance := draw_font.get_char_size(code, scaled_size).x
 		if advance <= 0.0:
 			advance = cell_size.x * (2.0 if wide else 1.0)

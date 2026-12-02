@@ -1,7 +1,12 @@
 class_name TerminalView
 extends Control
 
+signal selection_copied(text: String)
+signal scroll_changed(offset: int)
+
 const FALLBACK_FONTS: Array[String] = [
+	"OpenMono Nerd Font Mono", "JetBrainsMono Nerd Font Mono",
+	"CaskaydiaMono Nerd Font Mono", "Maple Mono NF", "MesloLGS NF",
 	"Cascadia Mono", "Consolas", "JetBrains Mono", "DejaVu Sans Mono",
 	"Liberation Mono", "Courier New", "monospace",
 ]
@@ -10,8 +15,17 @@ const CJK_FALLBACK_FONTS: Array[String] = [
 	"Source Han Sans SC", "Sarasa Mono SC", "PingFang SC", "SimHei",
 ]
 const CURSOR_BLINK_INTERVAL: float = 0.5
+const BUNDLED_NERD_FONTS: Array[String] = [
+	"res://assets/fonts/OpenMonoNerd-Regular.ttf",
+	"res://assets/fonts/JetBrainsMonoNerdFontMono-Regular.ttf",
+	"res://assets/fonts/MapleMono-NF-Regular.ttf",
+]
 const BOLD_EMBOLDEN: float = 0.6
+const ITALIC_SKEW: float = -0.22
+const DIM_MIX: float = 0.42
+const GLYPH_CACHE_LIMIT: int = 2048
 const DEBUG_GRID_COLOR: Color = Color(1.0, 1.0, 1.0, 0.05)
+const SELECTION_COLOR: Color = Color(0.48, 0.64, 0.97, 0.32)
 
 @export var font_size: int = 16
 @export var font: Font
@@ -24,9 +38,13 @@ const DEBUG_GRID_COLOR: Color = Color(1.0, 1.0, 1.0, 0.05)
 @export var transparent_background: bool = false
 ## 回看历史上限（行）；0 表示不保留历史
 @export var scrollback_lines: int = 1000
+## 允许鼠标拖选并复制文本
+@export var selection_enabled: bool = true
 
 static var _shared_font: Font
 static var _shared_cjk_font: Font
+static var _shared_variations: Dictionary = {}
+static var _active_instances: int = 0
 
 var buffer: TerminalBuffer
 var view_offset: int = 0
@@ -34,56 +52,207 @@ var auto_scroll: bool = true
 
 var _cell_size: Vector2 = Vector2(8.0, 16.0)
 var _ascent: float = 0.0
+var _metrics_font: Font
+var _metrics_cjk_font: Font
+var _metrics_font_size: int = -1
+var _has_nerd_font_cached: int = -1
+var _cjk_hit_cache: Dictionary = {}
+var _wide_offset_cache: Dictionary = {}
 var _bold_font: FontVariation
+var _italic_font: FontVariation
+var _bold_italic_font: FontVariation
 var _bold_cjk_font: FontVariation
+var _italic_cjk_font: FontVariation
+var _bold_italic_cjk_font: FontVariation
 var _ansi_parser: TerminalAnsiParser
 var _cursor_on: bool = true
 var _blink_timer: Timer
+var _overlay: _Overlay
 var _span_renderer := TerminalSpanRenderer.new()
+var _selecting: bool = false
+var _sel_anchor: Vector2i = Vector2i(-1, -1)
+var _sel_focus: Vector2i = Vector2i(-1, -1)
+var _counted_instance: bool = false
+
+
+class _Overlay:
+	extends Control
+
+	var owner_view: TerminalView
+
+
+	func _draw() -> void:
+		if owner_view != null:
+			owner_view._draw_overlay(self)
+
+
+func _enter_tree() -> void:
+	if not _counted_instance:
+		_counted_instance = true
+		_active_instances += 1
+
+
+func _exit_tree() -> void:
+	if _counted_instance:
+		_counted_instance = false
+		_active_instances = maxi(_active_instances - 1, 0)
+		if _active_instances == 0:
+			_shared_font = null
+			_shared_cjk_font = null
+			_shared_variations.clear()
 
 
 func _ready() -> void:
 	clip_contents = true
 	_ensure_font()
 	_refresh_metrics()
+	_overlay = _Overlay.new()
+	_overlay.owner_view = self
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(_overlay)
 	if cursor_visible:
 		_blink_timer = Timer.new()
 		_blink_timer.wait_time = CURSOR_BLINK_INTERVAL
-		_blink_timer.autostart = true
+		_blink_timer.autostart = is_visible_in_tree()
 		_blink_timer.timeout.connect(_on_blink_timeout)
 		add_child(_blink_timer)
 	resized.connect(_sync_grid_to_size)
 	_sync_grid_to_size()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and _blink_timer != null:
+		if is_visible_in_tree() and cursor_visible:
+			_cursor_on = true
+			_blink_timer.start()
+			_queue_overlay_redraw()
+		else:
+			_blink_timer.stop()
+
+
 func _gui_input(event: InputEvent) -> void:
-	if not (event is InputEventMouseButton):
+	if event is InputEventMouseButton:
+		var button := event as InputEventMouseButton
+		if button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
+			scroll_by(3)
+			accept_event()
+			return
+		if button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			scroll_by(-3)
+			accept_event()
+			return
+		if selection_enabled and button.button_index == MOUSE_BUTTON_LEFT:
+			if button.pressed:
+				var cell := _combined_cell_at(button.position)
+				if cell.x >= 0:
+					_selecting = true
+					_sel_anchor = cell
+					_sel_focus = cell
+					_queue_overlay_redraw()
+			else:
+				_selecting = false
+				if _sel_anchor == _sel_focus:
+					clear_selection()
+			return
+		if selection_enabled and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT and has_selection():
+			copy_selection()
+			clear_selection()
+			accept_event()
+			return
+	if selection_enabled and _selecting and event is InputEventMouseMotion:
+		var motion := event as InputEventMouseMotion
+		var cell := _combined_cell_at(motion.position)
+		if cell.x >= 0 and cell != _sel_focus:
+			_sel_focus = cell
+			_queue_overlay_redraw()
 		return
-	var button := event as InputEventMouseButton
-	if not button.pressed:
+	if selection_enabled and event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and key.ctrl_pressed and key.keycode == KEY_C and has_selection():
+			copy_selection()
+			accept_event()
+
+
+func has_selection() -> bool:
+	return _sel_anchor.x >= 0 and _sel_focus.x >= 0 and _sel_anchor != _sel_focus
+
+
+func clear_selection() -> void:
+	if _sel_anchor.x < 0 and _sel_focus.x < 0:
 		return
-	if button.button_index == MOUSE_BUTTON_WHEEL_UP:
-		scroll_by(3)
-		accept_event()
-	elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		scroll_by(-3)
-		accept_event()
+	_selecting = false
+	_sel_anchor = Vector2i(-1, -1)
+	_sel_focus = Vector2i(-1, -1)
+	_queue_overlay_redraw()
+
+
+func copy_selection() -> bool:
+	var selected := get_selected_text()
+	if selected.is_empty():
+		return false
+	DisplayServer.clipboard_set(selected)
+	selection_copied.emit(selected)
+	return true
+
+
+func get_selected_text() -> String:
+	if buffer == null or not has_selection():
+		return ""
+	var bounds := _selection_bounds()
+	var start_cell: Vector2i = bounds[0]
+	var end_cell: Vector2i = bounds[1]
+	var history := buffer.get_history()
+	var cols := buffer.cols
+	var rows := buffer.rows
+	var screen_chars := buffer.get_chars()
+	var lines: PackedStringArray = PackedStringArray()
+	for combined in range(start_cell.y, end_cell.y + 1):
+		var c_from := start_cell.x if combined == start_cell.y else 0
+		var c_to := end_cell.x if combined == end_cell.y else cols - 1
+		c_from = clampi(c_from, 0, cols - 1)
+		c_to = clampi(c_to, 0, cols - 1)
+		var chars: PackedInt32Array
+		var base := -1
+		var row_limit := cols
+		if combined >= 0 and combined < history.count:
+			chars = history.get_row_chars(combined)
+			base = 0
+			row_limit = mini(cols, chars.size())
+		else:
+			var screen_row := combined - history.count
+			if screen_row >= 0 and screen_row < rows:
+				chars = screen_chars
+				base = buffer.get_row_base(screen_row)
+		if base < 0:
+			continue
+		var line := ""
+		var col_end := mini(c_to + 1, row_limit)
+		for col in range(c_from, col_end):
+			var code := chars[base + col]
+			if code == TerminalBuffer.WIDE_CONTINUATION:
+				continue
+			line += String.chr(code if code > 0 else TerminalBuffer.SPACE)
+		lines.append(line.strip_edges(false, true))
+	return "\n".join(lines)
 
 
 func write_text(text: String, style: TerminalStyle = null) -> void:
 	if buffer == null:
 		return
 	var history_before := _history_pushed()
+	var count_before := _history_count()
 	buffer.write_text(text, style)
-	_after_write(history_before)
+	_after_write(history_before, count_before)
 
 
 func write_line(text: String, style: TerminalStyle = null) -> void:
 	if buffer == null:
 		return
 	var history_before := _history_pushed()
+	var count_before := _history_count()
 	buffer.write_line(text, style)
-	_after_write(history_before)
+	_after_write(history_before, count_before)
 
 
 func write_ansi(text: String) -> void:
@@ -92,12 +261,32 @@ func write_ansi(text: String) -> void:
 	if _ansi_parser == null:
 		_ansi_parser = TerminalAnsiParser.new()
 	var history_before := _history_pushed()
+	var count_before := _history_count()
 	_ansi_parser.write(buffer, text)
-	_after_write(history_before)
+	_after_write(history_before, count_before)
 
 
 func write_ansi_line(text: String) -> void:
 	write_ansi(text + "\n")
+
+
+func write_ansi_lines(lines: PackedStringArray) -> void:
+	if buffer == null or lines.is_empty():
+		return
+	if _ansi_parser == null:
+		_ansi_parser = TerminalAnsiParser.new()
+	var history_before := _history_pushed()
+	var count_before := _history_count()
+	for line in lines:
+		_ansi_parser.write(buffer, line + "\n")
+	_after_write(history_before, count_before)
+
+
+func has_nerd_font() -> bool:
+	_ensure_font()
+	if _has_nerd_font_cached < 0:
+		_has_nerd_font_cached = 1 if (font != null and font.has_char(0xE0B0)) else 0
+	return _has_nerd_font_cached == 1
 
 
 func set_content(
@@ -108,15 +297,16 @@ func set_content(
 	buffer.clear()
 	reset_ansi()
 	clear_spans()
+	clear_selection()
 	var text := "\n".join(lines)
 	if not text.is_empty():
 		buffer.cursor_row = clampi(start_row, 0, buffer.rows - 1)
 		buffer.cursor_col = 0
 		buffer.write_text(text, style)
-	view_offset = 0
+	_set_view_offset(0)
 	auto_scroll = true
 	_restart_cursor_blink()
-	queue_redraw()
+	_queue_full_redraw()
 
 
 func set_ansi_content(lines: PackedStringArray, start_row: int = 0) -> void:
@@ -125,6 +315,7 @@ func set_ansi_content(lines: PackedStringArray, start_row: int = 0) -> void:
 	buffer.clear()
 	reset_ansi()
 	clear_spans()
+	clear_selection()
 	var text := "\n".join(lines)
 	if not text.is_empty():
 		buffer.cursor_row = clampi(start_row, 0, buffer.rows - 1)
@@ -132,10 +323,10 @@ func set_ansi_content(lines: PackedStringArray, start_row: int = 0) -> void:
 		if _ansi_parser == null:
 			_ansi_parser = TerminalAnsiParser.new()
 		_ansi_parser.write(buffer, text)
-	view_offset = 0
+	_set_view_offset(0)
 	auto_scroll = true
 	_restart_cursor_blink()
-	queue_redraw()
+	_queue_full_redraw()
 
 
 func append_line(text: String, style: TerminalStyle = null) -> void:
@@ -147,9 +338,9 @@ func append_ansi_line(text: String) -> void:
 
 
 func scroll_to_bottom() -> void:
-	view_offset = 0
+	_set_view_offset(0)
 	auto_scroll = true
-	queue_redraw()
+	_queue_full_redraw()
 
 
 func scroll_by(lines: int) -> void:
@@ -159,9 +350,9 @@ func scroll_by(lines: int) -> void:
 	var target := clampi(view_offset + lines, 0, history.count)
 	if target == view_offset:
 		return
-	view_offset = target
+	_set_view_offset(target)
 	auto_scroll = target == 0
-	queue_redraw()
+	_queue_full_redraw()
 
 
 func set_auto_scroll(enabled: bool) -> void:
@@ -192,10 +383,11 @@ func clear() -> void:
 	buffer.clear()
 	reset_ansi()
 	clear_spans()
-	view_offset = 0
+	clear_selection()
+	_set_view_offset(0)
 	auto_scroll = true
 	_restart_cursor_blink()
-	queue_redraw()
+	_queue_full_redraw()
 
 
 func set_debug_grid(enabled: bool) -> void:
@@ -209,12 +401,14 @@ func set_spans(spans: Array[TerminalSpan]) -> void:
 	_ensure_font()
 	_refresh_metrics()
 	_span_renderer.set_spans(spans, font, cjk_font, font_size, _cell_size, _pick_font)
-	queue_redraw()
+	_queue_full_redraw()
 
 
 func clear_spans() -> void:
+	if _span_renderer.is_empty():
+		return
 	_span_renderer.clear()
-	queue_redraw()
+	_queue_full_redraw()
 
 
 func get_spans() -> Array[TerminalSpan]:
@@ -248,12 +442,17 @@ func fit_text(text: String, reserved_rows: int = 0, min_cols: int = 1) -> Vector
 				width += TerminalWidth.columns(line.unicode_at(i))
 			cols = maxi(cols, width)
 	var rows := maxi(reserved_rows + body_rows, 1)
-	buffer = TerminalBuffer.new(cols, rows, scrollback_lines)
+	if buffer == null:
+		buffer = TerminalBuffer.new(cols, rows, scrollback_lines)
+	else:
+		buffer.resize(cols, rows)
+		buffer.clear()
 	clear_spans()
-	view_offset = 0
+	clear_selection()
+	_set_view_offset(0)
 	auto_scroll = true
 	custom_minimum_size = Vector2(cols * _cell_size.x, rows * _cell_size.y)
-	queue_redraw()
+	_queue_full_redraw()
 	return Vector2i(cols, rows)
 
 
@@ -281,16 +480,13 @@ func _draw() -> void:
 	if buffer == null:
 		return
 	if not transparent_background:
-		draw_rect(Rect2(Vector2.ZERO, size), TerminalPalette.default_bg(), true)
+		draw_rect(Rect2(Vector2.ZERO, size), TerminalPalette.DEFAULT_BG_COLOR, true)
+	var canvas_item := get_canvas_item()
 	var cols := buffer.cols
 	var rows := buffer.rows
 	var history := buffer.get_history()
 	_clamp_view_offset()
 	var start := history.count - view_offset
-	var hist_chars := history.get_chars()
-	var hist_fg := history.get_fg_colors()
-	var hist_bg := history.get_bg_colors()
-	var hist_attrs := history.get_attrs()
 	var screen_chars := buffer.get_chars()
 	var screen_fg := buffer.get_fg_colors()
 	var screen_bg := buffer.get_bg_colors()
@@ -298,21 +494,67 @@ func _draw() -> void:
 	for row in rows:
 		var combined := start + row
 		if combined < history.count:
-			var hist_base := history.get_row_base(combined)
-			_draw_row_background(row, cols, hist_fg, hist_bg, hist_attrs, hist_base)
-			_draw_row_glyphs(row, cols, hist_chars, hist_fg, hist_bg, hist_attrs, hist_base)
+			var hist_chars := history.get_row_chars(combined)
+			var hist_cols := mini(cols, hist_chars.size())
+			if hist_cols <= 0:
+				continue
+			var hist_fg := history.get_row_fg(combined)
+			var hist_bg := history.get_row_bg(combined)
+			var hist_attrs := history.get_row_attrs(combined)
+			_draw_row_background(row, hist_cols, hist_fg, hist_bg, hist_attrs, 0)
+			_draw_row_glyphs(canvas_item, row, hist_cols, hist_chars, hist_fg, hist_bg, hist_attrs, 0)
 		else:
 			var screen_row := combined - history.count
 			if screen_row < 0 or screen_row >= rows:
 				continue
 			var screen_base := buffer.get_row_base(screen_row)
 			_draw_row_background(row, cols, screen_fg, screen_bg, screen_attrs, screen_base)
-			_draw_row_glyphs(row, cols, screen_chars, screen_fg, screen_bg, screen_attrs, screen_base)
+			_draw_row_glyphs(canvas_item, row, cols, screen_chars, screen_fg, screen_bg, screen_attrs, screen_base)
 	if view_offset == 0:
-		_span_renderer.draw_spans(self, font, cjk_font, font_size, _cell_size, _pick_font)
-		_draw_cursor(cols, rows, screen_chars, screen_fg, screen_bg, screen_attrs)
+		_span_renderer.draw_spans(self)
 	if debug_grid:
 		_draw_grid(cols, rows)
+
+
+func _draw_overlay(overlay: Control) -> void:
+	if buffer == null:
+		return
+	var cols := buffer.cols
+	var rows := buffer.rows
+	var history := buffer.get_history()
+	_clamp_view_offset()
+	if has_selection():
+		var start := history.count - view_offset
+		var bounds := _selection_bounds()
+		var start_cell: Vector2i = bounds[0]
+		var end_cell: Vector2i = bounds[1]
+		var row_from := maxi(start_cell.y - start, 0)
+		var row_to := mini(end_cell.y - start, rows - 1)
+		for view_row in range(row_from, row_to + 1):
+			var combined_row := start + view_row
+			var c_from := start_cell.x if combined_row == start_cell.y else 0
+			var c_to := end_cell.x if combined_row == end_cell.y else cols - 1
+			c_from = clampi(c_from, 0, cols - 1)
+			c_to = clampi(c_to, 0, cols - 1)
+			if c_to >= c_from:
+				overlay.draw_rect(
+					Rect2(
+						Vector2(c_from * _cell_size.x, view_row * _cell_size.y),
+						Vector2((c_to - c_from + 1) * _cell_size.x, _cell_size.y)
+					),
+					SELECTION_COLOR,
+					true
+				)
+	if view_offset == 0:
+		_draw_cursor_on(
+			overlay,
+			cols,
+			rows,
+			buffer.get_chars(),
+			buffer.get_fg_colors(),
+			buffer.get_bg_colors(),
+			buffer.get_attrs()
+		)
 
 
 func _draw_row_background(
@@ -324,7 +566,7 @@ func _draw_row_background(
 	base: int
 ) -> void:
 	var cell := _cell_size
-	var default_bg := TerminalPalette.default_bg()
+	var default_bg := TerminalPalette.DEFAULT_BG_COLOR
 	var col := 0
 	while col < cols:
 		var bg := bg_colors[base + col]
@@ -350,7 +592,34 @@ func _draw_row_background(
 			)
 
 
+func _combined_cell_at(local_pos: Vector2) -> Vector2i:
+	var cell := cell_at_local_position(local_pos)
+	if cell.x < 0 or buffer == null:
+		return Vector2i(-1, -1)
+	var history := buffer.get_history()
+	return Vector2i(cell.x, history.count - view_offset + cell.y)
+
+
+func _selection_bounds() -> Array[Vector2i]:
+	if _sel_anchor.y < _sel_focus.y or (_sel_anchor.y == _sel_focus.y and _sel_anchor.x <= _sel_focus.x):
+		return [_sel_anchor, _sel_focus]
+	return [_sel_focus, _sel_anchor]
+
+
+func _effective_fg(fg: Color, bg: Color, attr: int) -> Color:
+	var out_fg := fg
+	var out_bg := bg
+	if (attr & TerminalBuffer.ATTR_REVERSE) != 0:
+		var swap := out_fg
+		out_fg = out_bg
+		out_bg = swap
+	if (attr & TerminalBuffer.ATTR_DIM) != 0:
+		out_fg = out_fg.lerp(out_bg, DIM_MIX)
+	return out_fg
+
+
 func _draw_row_glyphs(
+	canvas_item: RID,
 	view_row: int,
 	cols: int,
 	chars: PackedInt32Array,
@@ -360,33 +629,43 @@ func _draw_row_glyphs(
 	base: int
 ) -> void:
 	var cell := _cell_size
-	for col in cols:
-		if view_offset == 0 and not _span_renderer.is_empty() and _span_renderer.cell_in_span(view_row, col):
+	var row_y := view_row * cell.y
+	var baseline_y := row_y + _ascent
+	var check_span := view_offset == 0 and not _span_renderer.is_empty()
+	var col := 0
+	while col < cols:
+		if check_span and _span_renderer.cell_in_span(view_row, col):
+			col += 1
 			continue
 		var index := base + col
 		var code := chars[index]
 		if code <= 0 or code == TerminalBuffer.SPACE:
+			col += 1
 			continue
 		var attr := attrs[index]
-		var fg := fg_colors[index]
-		if (attr & TerminalBuffer.ATTR_REVERSE) != 0:
-			fg = bg_colors[index]
+		var fg := _effective_fg(fg_colors[index], bg_colors[index], attr)
 		var wide := (attr & TerminalBuffer.ATTR_WIDE) != 0
-		var draw_font := _pick_font(code, wide, (attr & TerminalBuffer.ATTR_BOLD) != 0)
-		var origin := _glyph_origin(col, view_row, code, wide, draw_font)
-		draw_font.draw_char(get_canvas_item(), origin, code, font_size, fg)
-		if (attr & TerminalBuffer.ATTR_UNDERLINE) != 0:
-			draw_rect(
-				Rect2(
-					Vector2(col * cell.x, view_row * cell.y + cell.y - 1.0),
-					Vector2(cell.x * (2.0 if wide else 1.0), 1.0)
-				),
-				fg,
-				true
-			)
+		var bold := (attr & TerminalBuffer.ATTR_BOLD) != 0
+		var italic := (attr & TerminalBuffer.ATTR_ITALIC) != 0
+		var draw_font := _pick_font(code, wide, bold, italic)
+		var gx := col * cell.x
+		if wide:
+			gx += _wide_center_offset(code, draw_font)
+		draw_font.draw_char(canvas_item, Vector2(gx, baseline_y), code, font_size, fg)
+		if (attr & (TerminalBuffer.ATTR_UNDERLINE | TerminalBuffer.ATTR_STRIKETHROUGH)) != 0:
+			_draw_text_decorations(col * cell.x, row_y, cell.x * (2.0 if wide else 1.0), fg, attr)
+		col += 1
 
 
-func _draw_cursor(
+func _draw_text_decorations(x: float, y: float, span_w: float, fg: Color, attr: int) -> void:
+	if (attr & TerminalBuffer.ATTR_UNDERLINE) != 0:
+		draw_rect(Rect2(Vector2(x, y + _cell_size.y - 1.0), Vector2(span_w, 1.0)), fg, true)
+	if (attr & TerminalBuffer.ATTR_STRIKETHROUGH) != 0:
+		draw_rect(Rect2(Vector2(x, y + _cell_size.y * 0.52), Vector2(span_w, 1.0)), fg, true)
+
+
+func _draw_cursor_on(
+	overlay: Control,
 	cols: int,
 	rows: int,
 	chars: PackedInt32Array,
@@ -415,12 +694,14 @@ func _draw_cursor(
 		Vector2(col * cell.x, row * cell.y),
 		Vector2(cell.x * (2.0 if wide else 1.0), cell.y)
 	)
-	draw_rect(rect, cursor_color, true)
+	overlay.draw_rect(rect, cursor_color, true)
 	if code <= 0 or code == TerminalBuffer.SPACE:
 		return
-	var draw_font := _pick_font(code, wide, (attr & TerminalBuffer.ATTR_BOLD) != 0)
-	var origin := _glyph_origin(col, row, code, wide, draw_font)
-	draw_font.draw_char(get_canvas_item(), origin, code, font_size, text_color)
+	var draw_font := _pick_font(code, wide, (attr & TerminalBuffer.ATTR_BOLD) != 0, (attr & TerminalBuffer.ATTR_ITALIC) != 0)
+	var gx := col * cell.x
+	if wide:
+		gx += _wide_center_offset(code, draw_font)
+	draw_font.draw_char(overlay.get_canvas_item(), Vector2(gx, row * cell.y + _ascent), code, font_size, text_color)
 
 
 func _draw_grid(cols: int, rows: int) -> void:
@@ -479,31 +760,59 @@ func _subtract_interval(
 	return result
 
 
-func _pick_font(code: int, wide: bool, bold: bool) -> Font:
-	if wide and cjk_font != null and cjk_font.has_char(code):
+func _pick_font(code: int, wide: bool, bold: bool, italic: bool = false) -> Font:
+	if wide and cjk_font != null and _cjk_has_char(code):
+		if bold and italic and _bold_italic_cjk_font != null:
+			return _bold_italic_cjk_font
 		if bold and _bold_cjk_font != null:
 			return _bold_cjk_font
+		if italic and _italic_cjk_font != null:
+			return _italic_cjk_font
 		return cjk_font
-	if bold:
+	if bold and italic and _bold_italic_font != null:
+		return _bold_italic_font
+	if bold and _bold_font != null:
 		return _bold_font
+	if italic and _italic_font != null:
+		return _italic_font
 	return font
 
 
-func _glyph_origin(col: int, row: int, code: int, wide: bool, draw_font: Font) -> Vector2:
-	var x := col * _cell_size.x
-	if wide:
-		var glyph_width := draw_font.get_char_size(code, font_size).x
-		if glyph_width > 0.0 and glyph_width < _cell_size.x * 2.0:
-			x += (_cell_size.x * 2.0 - glyph_width) * 0.5
-	return Vector2(x, row * _cell_size.y + _ascent)
+func _cjk_has_char(code: int) -> bool:
+	var cached: Variant = _cjk_hit_cache.get(code)
+	if cached != null:
+		return bool(cached)
+	var hit := cjk_font.has_char(code)
+	if _cjk_hit_cache.size() >= GLYPH_CACHE_LIMIT:
+		_cjk_hit_cache.clear()
+	_cjk_hit_cache[code] = hit
+	return hit
+
+
+func _wide_center_offset(code: int, draw_font: Font) -> float:
+	var key := (draw_font.get_instance_id() << 21) | (code & 0x1FFFFF)
+	var cached: Variant = _wide_offset_cache.get(key)
+	if cached != null:
+		return float(cached)
+	var glyph_width := draw_font.get_char_size(code, font_size).x
+	var offset := 0.0
+	var double_w := _cell_size.x * 2.0
+	if glyph_width > 0.0 and glyph_width < double_w:
+		offset = (double_w - glyph_width) * 0.5
+	if _wide_offset_cache.size() >= GLYPH_CACHE_LIMIT:
+		_wide_offset_cache.clear()
+	_wide_offset_cache[key] = offset
+	return offset
 
 
 func _ensure_font() -> void:
 	if font == null:
 		if _shared_font == null:
-			var system_font := SystemFont.new()
-			system_font.font_names = PackedStringArray(FALLBACK_FONTS)
-			_shared_font = system_font
+			_shared_font = _load_bundled_nerd_font()
+			if _shared_font == null:
+				var system_font := SystemFont.new()
+				system_font.font_names = PackedStringArray(FALLBACK_FONTS)
+				_shared_font = system_font
 		font = _shared_font
 	if cjk_font == null:
 		if _shared_cjk_font == null:
@@ -516,20 +825,61 @@ func _ensure_font() -> void:
 func _refresh_metrics() -> void:
 	if font == null:
 		return
+	if font == _metrics_font and cjk_font == _metrics_cjk_font and font_size == _metrics_font_size:
+		return
+	_metrics_font = font
+	_metrics_cjk_font = cjk_font
+	_metrics_font_size = font_size
+	_has_nerd_font_cached = -1
+	_cjk_hit_cache.clear()
+	_wide_offset_cache.clear()
 	var char_width := font.get_char_size("M".unicode_at(0), font_size).x
 	_cell_size.x = maxf(ceilf(char_width), 1.0)
 	_cell_size.y = maxf(ceilf(font.get_height(font_size)), 1.0)
 	_ascent = font.get_ascent(font_size)
-	if _bold_font == null:
-		_bold_font = FontVariation.new()
-	_bold_font.base_font = font
-	_bold_font.variation_embolden = BOLD_EMBOLDEN
+	var base_vars := _get_shared_variations(font)
+	_bold_font = base_vars[0]
+	_italic_font = base_vars[1]
+	_bold_italic_font = base_vars[2]
 	if cjk_font != null:
-		if _bold_cjk_font == null:
-			_bold_cjk_font = FontVariation.new()
-		_bold_cjk_font.base_font = cjk_font
-		_bold_cjk_font.variation_embolden = BOLD_EMBOLDEN
+		var cjk_vars := _get_shared_variations(cjk_font)
+		_bold_cjk_font = cjk_vars[0]
+		_italic_cjk_font = cjk_vars[1]
+		_bold_italic_cjk_font = cjk_vars[2]
+	else:
+		_bold_cjk_font = null
+		_italic_cjk_font = null
+		_bold_italic_cjk_font = null
 	_span_renderer.rebuild_rects(font, cjk_font, font_size, _cell_size, _pick_font)
+
+
+func _load_bundled_nerd_font() -> Font:
+	for font_path in BUNDLED_NERD_FONTS:
+		if ResourceLoader.exists(font_path):
+			var loaded := ResourceLoader.load(font_path) as Font
+			if loaded != null:
+				return loaded
+	return null
+
+
+static func _get_shared_variations(base: Font) -> Array[FontVariation]:
+	var key := base.get_instance_id()
+	var existing: Variant = _shared_variations.get(key)
+	if existing != null:
+		return existing
+	var bold_v := FontVariation.new()
+	bold_v.base_font = base
+	bold_v.variation_embolden = BOLD_EMBOLDEN
+	var italic_v := FontVariation.new()
+	italic_v.base_font = base
+	italic_v.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(ITALIC_SKEW, 1.0), Vector2.ZERO)
+	var bold_italic_v := FontVariation.new()
+	bold_italic_v.base_font = base
+	bold_italic_v.variation_embolden = BOLD_EMBOLDEN
+	bold_italic_v.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(ITALIC_SKEW, 1.0), Vector2.ZERO)
+	var tuple: Array[FontVariation] = [bold_v, italic_v, bold_italic_v]
+	_shared_variations[key] = tuple
+	return tuple
 
 
 func _sync_grid_to_size() -> void:
@@ -543,17 +893,24 @@ func _sync_grid_to_size() -> void:
 	else:
 		buffer.resize(new_cols, new_rows)
 	if auto_scroll:
-		view_offset = 0
+		_set_view_offset(0)
 	else:
-		view_offset = clampi(view_offset, 0, buffer.get_history().count)
-	queue_redraw()
+		_set_view_offset(clampi(view_offset, 0, buffer.get_history().count))
+	_queue_full_redraw()
+
+
+func _set_view_offset(value: int) -> void:
+	if view_offset == value:
+		return
+	view_offset = value
+	scroll_changed.emit(view_offset)
 
 
 func _clamp_view_offset() -> void:
 	if buffer == null:
-		view_offset = 0
+		_set_view_offset(0)
 		return
-	view_offset = clampi(view_offset, 0, buffer.get_history().count)
+	_set_view_offset(clampi(view_offset, 0, buffer.get_history().count))
 
 
 func _history_pushed() -> int:
@@ -562,26 +919,49 @@ func _history_pushed() -> int:
 	return buffer.get_history().pushed
 
 
-func _after_write(history_before: int) -> void:
+func _history_count() -> int:
+	if buffer == null:
+		return 0
+	return buffer.get_history().count
+
+
+func _after_write(history_before: int, count_before: int) -> void:
+	var history := buffer.get_history()
+	var added := history.pushed - history_before
+	var evicted := maxi(added - (history.count - count_before), 0)
+	if evicted > 0 and has_selection():
+		_sel_anchor.y -= evicted
+		_sel_focus.y -= evicted
+		if _sel_anchor.y < 0 or _sel_focus.y < 0:
+			clear_selection()
 	if auto_scroll:
-		view_offset = 0
-	else:
-		var history := buffer.get_history()
-		var added := history.pushed - history_before
-		if added > 0:
-			view_offset = mini(view_offset + added, history.count)
+		_set_view_offset(0)
+	elif added > 0:
+		_set_view_offset(mini(view_offset + added, history.count))
 	_restart_cursor_blink()
-	queue_redraw()
+	_queue_full_redraw()
 
 
 func _restart_cursor_blink() -> void:
 	if not cursor_visible:
 		return
 	_cursor_on = true
-	if _blink_timer != null:
+	if _blink_timer != null and is_visible_in_tree():
 		_blink_timer.start()
 
 
 func _on_blink_timeout() -> void:
+	if not is_visible_in_tree():
+		return
 	_cursor_on = not _cursor_on
+	_queue_overlay_redraw()
+
+
+func _queue_overlay_redraw() -> void:
+	if _overlay != null:
+		_overlay.queue_redraw()
+
+
+func _queue_full_redraw() -> void:
 	queue_redraw()
+	_queue_overlay_redraw()

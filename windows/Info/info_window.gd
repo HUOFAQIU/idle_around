@@ -8,6 +8,7 @@ static var instance : InfoWindow
 var _lines : PackedStringArray = PackedStringArray()
 var _colors : PackedColorArray = PackedColorArray()
 var _needs_rebuild : bool = true
+var _reused_style : TerminalStyle = TerminalStyle.new()
 
 @onready var log_terminal : TerminalView = $LogPanel/LogTerminal
 
@@ -78,20 +79,15 @@ func _can_render() -> bool:
 func _rebuild_log() -> void:
 	if not _can_render():
 		return
-	var ansi_lines := PackedStringArray()
+	log_terminal.clear()
+	var buf := log_terminal.buffer
 	for i in _lines.size():
-		ansi_lines.append(_ansi_line(_lines[i], _colors[i]))
-	log_terminal.set_ansi_content(ansi_lines)
+		_reused_style.fg = _colors[i]
+		buf.write_line(_lines[i], _reused_style)
+	log_terminal.scroll_to_bottom()
 	_needs_rebuild = false
 
 
 func _write_line(text: String, color: Color) -> void:
-	var style := TerminalStyle.new()
-	style.fg = color
-	log_terminal.write_line(text, style)
-
-
-static func _ansi_line(text: String, color: Color) -> String:
-	return "\u001b[38;2;%d;%d;%dm%s\u001b[0m" % [
-		color.r8, color.g8, color.b8, text,
-	]
+	_reused_style.fg = color
+	log_terminal.write_line(text, _reused_style)

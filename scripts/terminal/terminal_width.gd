@@ -54,6 +54,8 @@ const WIDE_RANGES: Array[Vector2i] = [
 static func columns(code: int) -> int:
 	if code < 0x0300:
 		return 1
+	if code >= 0x4E00 and code <= 0x9FFF:
+		return 2
 	if _in_ranges(code, ZERO_WIDTH_RANGES):
 		return 0
 	if code < 0x1100:
@@ -71,9 +73,15 @@ static func text_columns(text: String) -> int:
 
 
 static func _in_ranges(code: int, ranges: Array[Vector2i]) -> bool:
-	for allowed_range in ranges:
-		if code < allowed_range.x:
-			continue
-		if code <= allowed_range.y:
+	var low := 0
+	var high := ranges.size() - 1
+	while low <= high:
+		var mid := (low + high) >> 1
+		var r := ranges[mid]
+		if code < r.x:
+			high = mid - 1
+		elif code > r.y:
+			low = mid + 1
+		else:
 			return true
 	return false

@@ -114,12 +114,23 @@ func _apply_sgr(param_text: String) -> void:
 			style.reset()
 		elif code == 1:
 			style.bold = true
+		elif code == 2:
+			style.dim = true
+		elif code == 3:
+			style.italic = true
+		elif code == 9:
+			style.strikethrough = true
 		elif code == 22:
 			style.bold = false
+			style.dim = false
+		elif code == 23:
+			style.italic = false
 		elif code == 4:
 			style.underline = true
 		elif code == 24:
 			style.underline = false
+		elif code == 29:
+			style.strikethrough = false
 		elif code == 7:
 			style.reverse = true
 		elif code == 27:

@@ -103,7 +103,15 @@ func _integrate_enemy_motion(
 		unit.velocity = Vector2.ZERO
 		unit.is_moving = false
 		return
-	if distance <= stop_threshold:
+	var hop_mod := fposmod(unit.anim_phase, TAU) if unit.hop_move_sync else 0.0
+	var finishing_hop := (
+		distance <= stop_threshold
+		and unit.is_moving
+		and unit.hop_move_sync
+		and hop_mod > 0.08
+		and hop_mod < TAU - 0.08
+	)
+	if distance <= stop_threshold and not finishing_hop:
 		_integrate_in_range_motion(
 			battle, unit, delta, player_pos, player_r, to_player, distance, engage_dist, push_scale, spatial
 		)
@@ -114,19 +122,31 @@ func _integrate_enemy_motion(
 	var speed := unit.get_move_speed()
 	var dir := to_player / distance
 	var min_player_dist := unit.body_radius + player_r
-	var stop_dist := maxf(min_player_dist, engage_dist - 1.5)
+	var stop_dist := min_player_dist if unit.hop_move_sync else maxf(min_player_dist, engage_dist - 1.5)
 	var eff_speed := speed
 	if unit.hop_move_sync:
 		eff_speed = speed * (0.15 + 1.35 * absf(sin(unit.anim_phase * 0.5)))
+	var phase_step := delta * speed * 0.28 * unit.move_phase_scale
+	var step_dt := delta
+	var landed_now := false
+	if finishing_hop and phase_step > 0.0001 and hop_mod + phase_step >= TAU:
+		var remain := TAU - hop_mod
+		step_dt = delta * clampf(remain / phase_step, 0.0, 1.0)
+		landed_now = true
 	var opp_push := maxf(-unit.cached_sep.dot(dir), 0.0)
 	var front_block := clampf(opp_push / maxf(unit.body_radius * 0.45, 2.0), 0.0, 1.0)
-	var step_dist := minf(eff_speed * delta * (1.0 - front_block * FRONT_BLOCK_DAMP), maxf(distance - stop_dist, 0.0))
-	unit.velocity = dir * speed
+	var step_dist := minf(eff_speed * step_dt * (1.0 - front_block * FRONT_BLOCK_DAMP), maxf(distance - stop_dist, 0.0))
 	unit.position += dir * step_dist + unit.cached_sep * push_scale
 	_clamp_unit_outside_player(unit, player_pos, min_player_dist, -dir)
 	unit.ground_y_dirty = true
-	unit.is_moving = true
-	unit.anim_phase += delta * speed * 0.28 * unit.move_phase_scale
+	if landed_now:
+		unit.anim_phase = 0.0
+		unit.velocity = Vector2.ZERO
+		unit.is_moving = false
+	else:
+		unit.velocity = dir * speed
+		unit.is_moving = true
+		unit.anim_phase += phase_step
 	spatial.update(unit)
 	_emit_move_if_crossed(battle, unit)
 

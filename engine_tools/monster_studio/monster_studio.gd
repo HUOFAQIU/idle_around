@@ -60,6 +60,7 @@ var _scale_slider: HSlider
 var _scale_val: Label
 var _hit_slider: HSlider
 var _hit_val: Label
+var _top_height_lbl: Label
 var _debris_picker: ColorPickerButton
 var _manual_u_slider: HSlider
 var _manual_u_val: Label
@@ -440,7 +441,7 @@ func _build_right_panel() -> void:
 	vis_header.add_child(vis_title)
 	var reset_vis_btn := Button.new()
 	reset_vis_btn.text = "重置"
-	reset_vis_btn.tooltip_text = "将视觉缩放、受击高度与碎块颜色恢复为默认值"
+	reset_vis_btn.tooltip_text = "将视觉缩放与受击高度恢复为默认值（保留碎块颜色）"
 	reset_vis_btn.pressed.connect(_on_reset_visual_pressed)
 	vis_header.add_child(reset_vis_btn)
 
@@ -448,6 +449,8 @@ func _build_right_panel() -> void:
 		if _syncing_ui or _current_monster() == null:
 			return
 		_current_monster().visual_scale = v
+		_stage.refresh_visuals()
+		_refresh_top_height_label()
 		_mark_dirty()
 	)
 	_scale_slider = scale_pair[0]
@@ -458,10 +461,17 @@ func _build_right_panel() -> void:
 			return
 		_current_monster().hit_height = v
 		_stage.refresh_visuals()
+		_refresh_top_height_label()
 		_mark_dirty()
 	)
 	_hit_slider = hit_pair[0]
 	_hit_val = hit_pair[1]
+
+	_top_height_lbl = Label.new()
+	_top_height_lbl.add_theme_font_size_override("font_size", 12)
+	_top_height_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.92, 0.95))
+	_top_height_lbl.text = "模型顶高: -"
+	vbox.add_child(_top_height_lbl)
 
 	var debris_row := HBoxContainer.new()
 	debris_row.add_theme_constant_override("separation", 6)
@@ -626,7 +636,7 @@ func _build_bottom_hint() -> void:
 	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.06, 0.09, 0.9))
 	lbl.add_theme_constant_override("outline_size", 3)
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lbl.text = "左键拖动旋转 · 滚轮缩放镜头 · Space 单次攻击 · Ctrl+S 保存 · 地面红/绿环=碰撞半径 · 蓝环=魂灵最大射程 · 黄十字=受击高度"
+	lbl.text = "左键拖动旋转 · 滚轮缩放镜头 · Space 单次攻击 · Ctrl+S 保存 · 红/绿环=碰撞半径 · 蓝环=魂灵射程 · 黄十字=受击高度 · 品红菱形=头顶最高点"
 	add_child(lbl)
 
 
@@ -831,8 +841,21 @@ func _sync_ui_from_monster() -> void:
 	_manual_u_slider.value = cfg.attack_impact_u
 	_manual_u_val.text = "%.2f" % cfg.attack_impact_u
 	_syncing_ui = false
+	_refresh_top_height_label()
 	_rebuild_soul_list_ui()
 	_refresh_audit()
+
+
+func _refresh_top_height_label() -> void:
+	if _top_height_lbl == null:
+		return
+	var m := _current_monster()
+	var top_h := _stage.get_mesh_top_height()
+	if m == null or top_h <= 0.001:
+		_top_height_lbl.text = "模型顶高: 未绑定 3D 模型"
+		return
+	var pct := roundi(m.hit_height / top_h * 100.0)
+	_top_height_lbl.text = "模型头顶最高点: %.2f m（受击高度占 %d%%）" % [top_h, pct]
 
 
 func _rebuild_soul_list_ui() -> void:
@@ -977,7 +1000,6 @@ func _on_reset_visual_pressed() -> void:
 	var def := MonsterData.new()
 	m.visual_scale = def.visual_scale
 	m.hit_height = def.hit_height
-	m.debris_color = def.debris_color
 	_sync_ui_from_monster()
 	_stage.refresh_visuals()
 	_mark_dirty()

@@ -59,7 +59,7 @@ enum AttackAI {
 ## 3D 战斗缩放倍率
 @export_range(0.2, 4.0, 0.05) var visual_scale: float = 1.0
 ## 3D 受击特效与头顶血条高度（米）
-@export_range(0.1, 3.0, 0.05) var hit_height: float = 0.6
+@export_range(0.1, 4.0, 0.05) var hit_height: float = 0.6
 ## 3D 击杀碎块颜色
 @export var debris_color: Color = Color(0.55, 0.52, 0.48, 1.0)
 ## 3D GPU 动画配置（留空则使用默认参数）

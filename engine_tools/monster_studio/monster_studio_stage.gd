@@ -462,6 +462,27 @@ func _rebuild_guides() -> void:
 	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, -0.35))
 	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, 0.35))
 
+	var top_h := get_mesh_top_height()
+	if top_h > 0.001:
+		var top_y := ground_y + top_h
+		var top_col := Color(1.0, 0.34, 0.88, 0.98)
+		var r := clampf(body_r * 0.45, 0.28, 0.85)
+		_guide_mesh.surface_set_color(top_col)
+		if top_y > hit_y:
+			_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, 0.0))
+			_guide_mesh.surface_add_vertex(Vector3(0.0, top_y, 0.0))
+		# 顶高水平菱形框 + 十字
+		var p_n := Vector3(0.0, top_y, -r)
+		var p_e := Vector3(r, top_y, 0.0)
+		var p_s := Vector3(0.0, top_y, r)
+		var p_w := Vector3(-r, top_y, 0.0)
+		_guide_mesh.surface_add_vertex(p_n); _guide_mesh.surface_add_vertex(p_e)
+		_guide_mesh.surface_add_vertex(p_e); _guide_mesh.surface_add_vertex(p_s)
+		_guide_mesh.surface_add_vertex(p_s); _guide_mesh.surface_add_vertex(p_w)
+		_guide_mesh.surface_add_vertex(p_w); _guide_mesh.surface_add_vertex(p_n)
+		_guide_mesh.surface_add_vertex(p_w); _guide_mesh.surface_add_vertex(p_e)
+		_guide_mesh.surface_add_vertex(p_n); _guide_mesh.surface_add_vertex(p_s)
+
 	_guide_mesh.surface_end()
 
 
@@ -480,6 +501,12 @@ func _draw_ground_circle(radius: float, segs: int, col: Color) -> void:
 
 func get_view() -> BattleView3D:
 	return _view
+
+
+func get_mesh_top_height() -> float:
+	if _monster == null or _monster.mesh_3d == null:
+		return 0.0
+	return maxf(0.0, _monster.mesh_3d.get_aabb().end.y) * _monster.visual_scale
 
 
 func get_view_height() -> float:

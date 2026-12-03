@@ -21,7 +21,6 @@ run/max_fps=60
 
 ModLoader="*res://scripts/mod/mod_loader.gd"
 GBIS="*res://game/inventory/grid_base_inventory_system/core/grid_base_inventory_system.gd"
-GameplayCueManager="*res://addons/GodotGAS/managers/gameplay_cue_manager.gd"
 ModCueRegistrar="*res://scripts/mod/mod_cue_registrar.gd"
 CollectionDB="*res://scripts/state/collection_db.gd"
 CombatTelemetry="*res://scripts/debug/combat_telemetry.gd"
@@ -83,7 +82,7 @@ movie_writer/movie_file="U:/Godot_Project/idle_around/test.avi"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/GodotGAS/plugin.cfg", "res://engine_tools/kanban_tasks/plugin.cfg", "res://engine_tools/soul_studio/plugin.cfg", "res://engine_tools/vessel_studio/plugin.cfg", "res://addons/script-ide/plugin.cfg")
+enabled=PackedStringArray("res://engine_tools/kanban_tasks/plugin.cfg", "res://engine_tools/soul_studio/plugin.cfg", "res://engine_tools/vessel_studio/plugin.cfg", "res://addons/script-ide/plugin.cfg")
 
 [file_customization]
 

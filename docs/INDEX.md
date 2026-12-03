@@ -14,12 +14,12 @@
 | 见闻/图鉴解锁（怪物/魂灵/魂器） | `架构/见闻窗口.md` | `scripts/state/collection_db.gd`、`windows/Collection/` |
 | 战斗施法、冷却/扫描线、1/120 秒刻度 | `架构/战斗运行时_施法与冷却.md` | `game/battle/`、`game/battle/souls/soul_runtime_db.gd`、`windows/Battle/` |
 | 战斗移动、攻击范围门控、刷怪、空间索引、投射物 | `架构/战斗运行时_移动与投射物.md` | `game/battle/`、`windows/Battle/` |
-| 暴击/伤害/异常、数值取整口径、开战关窗与死亡 | `架构/战斗运行时_伤害与流程.md` | `game/battle/executions/damage_resolver.gd`、`godot_gas/attributes/`、`windows/Battle/` |
+| 暴击/伤害/异常、数值取整口径、开战关窗与死亡 | `架构/战斗运行时_伤害与流程.md` | `game/battle/core/combat_resolver.gd`、`game/battle/core/combat_component.gd`、`windows/Battle/` |
 | 战斗数据、技能步骤、目标规则、掉落与魂灵运行时 | `架构/战斗数据与魂灵.md` | `base_mods/core/`、`game/content/` |
 | 端到端关键链路串讲（战斗触发 / 拖拽与 Tooltip） | `架构/关键流程.md` | `game/battle/`、`windows/Inventory/`、`windows/Tooltip/` |
 | 背包、仓库分页、装备槽、拖拽与容器 ID | `架构/背包_GBIS.md` | `game/inventory/grid_base_inventory_system/`、`scripts/state/warehouse.gd`、`scripts/state/container_ids.gd`、`windows/Inventory/` |
 | 存档格式、六槽读写、迁移与存档故障排查 | `架构/存档.md`、`指南/存档排查.md` | `scripts/save/`、`game/flow/game_flow.gd`、`scripts/test_api/save.gd` |
-| GAS 属性集、标签注册与 Cue 特效接入 | `架构/GAS.md`、`指南/特效与Cue.md` | `godot_gas/`、`godot_gas/attributes/`、`addons/GodotGAS/`、`scripts/mod/mod_cue_registrar.gd` |
+| GAS 属性集、标签注册与 Cue 特效接入 | `架构/GAS.md`、`指南/特效与Cue.md` | `godot_gas/`、`game/battle/core/combat_component.gd`、`game/battle/core/`、`scripts/mod/mod_cue_registrar.gd` |
 | Mod 系统架构、加载顺序、内置 core 与 Mod 制作打包 | `架构/Mod系统.md`、`指南/Mod制作.md` | `scripts/mod/`、`base_mods/core/mod.json`、`mods/example_souls/`、`engine_tools/modkit/`、`windows/ModWindow/` |
 | 扩展点（新增魂灵/怪物/魂器/技能/窗口/特效） | `指南/扩展点.md` | `base_mods/core/`、`game/content/`、`main/control.gd` |
 | 新增怪物与魂灵端到端制作流程（原型卡片→模型→魂灵→波次→验收） | `指南/内容制作流程.md` | `base_mods/core/mod.json`、`game/content/monsters/monster_data.gd`、`windows/Battle/shaders/lit_unit.gdshader` |
@@ -27,7 +27,7 @@
  `game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd`、`game/content/souls/passive_soul_data.gd`、`windows/Tooltip/` |
 | 魂器、角色魂器网格与情绪抽签系统 | `设计/魂器.md`、`设计/情绪系统.md` | `game/inventory/grid_base_inventory_system/core/model/item/soul_vessel_data.gd`、`game/content/soul_emotion*.gd`、`windows/Vessel/`、`windows/Character/`、`game/battle/runtime/loot_roller.gd` |
 | 构筑机制参考（大巴扎 Attribute / Ability / Aura / 过滤 / 附魔与 ICD） | `设计/构筑机制参考_大巴扎.md` | — |
-| 怪物设计、刷新距离、掉落与玩家/怪物属性池 | `设计/单位与属性.md` | `base_mods/core/monsters/`、`game/content/monsters/monster_data.gd`、`godot_gas/attributes/` |
+| 怪物设计、刷新距离、掉落与玩家/怪物属性池 | `设计/单位与属性.md` | `base_mods/core/monsters/`、`game/content/monsters/monster_data.gd`、`game/battle/core/combat_component.gd` |
 | 地图物品、05 面地图板、刷怪配额与战斗设计 | `设计/地图与战斗.md` | `game/content/map_*.gd`、`scripts/state/map_board.gd`、`main/Cube/Scripts/faces/map_board_content.gd`、`game/battle/runtime/map_run.gd` |
 | 掉落系统（三层掉落表、权重保底、满仓保护与 3D 出货表现） | `设计/掉落系统.md` | `game/battle/runtime/loot_roller.gd`、`game/content/items/drop_entry.gd`、`game/content/monsters/monster_data.gd`、`game/content/maps/map_data.gd` |
 | 颜色与主题规范 | `架构/颜色与主题.md` | `scripts/config/game_colors.gd`、`scripts/config/game_color_catalog.gd` |

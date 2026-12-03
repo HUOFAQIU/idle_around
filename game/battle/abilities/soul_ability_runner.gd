@@ -1,5 +1,5 @@
 class_name SoulAbilityRunner
-extends GameplayAbility
+extends CombatAbility
 
 
 class SharedState:

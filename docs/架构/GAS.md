@@ -41,7 +41,7 @@
 
 魂灵事件的 payload、派发点和条件见 `架构/战斗数据与魂灵.md` §3；GAS 侧只负责按标签唤醒 `SoulAbilityRunner`。
 
-执行器统一通过 `CritResolution`（`game/battle/executions/crit_resolution.gd`）读取暴击倍率，并在暴击时注入 `Event.Combat.Critical`；SetByCaller 键统一使用自动生成的 `GameplayTags.Data_*`，不要手写字符串；`StatusApplyExecution` 的数值优先级见 `架构/战斗数据与魂灵.md` §4。
+执行器统一通过 `CritResolution`（`game/battle/core/combat_resolver.gd`）读取暴击倍率，并在暴击时注入 `Event.Combat.Critical`；SetByCaller 键统一使用自动生成的 `GameplayTags.Data_*`，不要手写字符串；`StatusApplyExecution` 的数值优先级见 `架构/战斗数据与魂灵.md` §4。
 
 GAS 属性：
 

@@ -173,7 +173,7 @@ func _reset_frame_fx_budget() -> void:
 		_cue_budget_counts.clear()
 
 
-func _on_effect_received(_source_asc: AbilitySystemComponent, spec: GameplayEffectSpec, unit: BattleUnit) -> void:
+func _on_effect_received(_source_asc: CombatComponent, spec: CombatEffectSpec, unit: BattleUnit) -> void:
 	if spec == null or unit == null or not is_instance_valid(unit):
 		return
 	_reset_frame_fx_budget()
@@ -214,7 +214,7 @@ func _on_effect_received(_source_asc: AbilitySystemComponent, spec: GameplayEffe
 		_sfx.play("clash", 0.30)
 
 
-func _on_active_effect_added(active_effect: ActiveGameplayEffect, unit: BattleUnit) -> void:
+func _on_active_effect_added(active_effect: ActiveCombatEffect, unit: BattleUnit) -> void:
 	if active_effect == null or unit == null or not is_instance_valid(unit) or unit.is_dead:
 		return
 	var def := active_effect.get_effect_def()
@@ -232,7 +232,7 @@ func _on_active_effect_added(active_effect: ActiveGameplayEffect, unit: BattleUn
 		_play_cue_style(pos3, pos3 + Vector3(0.0, hh, 0.0), sc, BattleCuePresets.get_def("Cue.Status.Freeze"))
 
 
-func _on_periodic_effect_ticked(_active_effect: ActiveGameplayEffect, spec: GameplayEffectSpec, unit: BattleUnit) -> void:
+func _on_periodic_effect_ticked(_active_effect: ActiveCombatEffect, spec: CombatEffectSpec, unit: BattleUnit) -> void:
 	if spec == null or unit == null or not is_instance_valid(unit) or unit.is_dead:
 		return
 	var def := spec.effect_def
@@ -246,8 +246,7 @@ func _on_periodic_effect_ticked(_active_effect: ActiveGameplayEffect, spec: Game
 			col = cue_def.color
 			break
 	if col.a <= 0.0:
-		var tick := PeriodicStatusTickExecution.find(def)
-		if tick == null:
+		if not def.is_periodic_status_tick():
 			return
 		var health_delta := float(spec.calculated_deltas.get("health", 0.0))
 		col = BattleCuePresets.FX_HEAL if health_delta > 0.0 else BattleCuePresets.FX_BURN
@@ -285,7 +284,7 @@ func _on_unit_died(unit: BattleUnit) -> void:
 			_add_shake.call(0.55, 0.55)
 
 
-func _spawn_periodic_number(def: GameplayEffect, spec: GameplayEffectSpec, unit: BattleUnit) -> void:
+func _spawn_periodic_number(def: CombatEffectDef, spec: CombatEffectSpec, unit: BattleUnit) -> void:
 	if _dmg_nums == null or not CombatTelemetry.show_damage_numbers:
 		return
 	var health_delta := float(spec.calculated_deltas.get("health", 0.0))

@@ -1,19 +1,15 @@
-[gd_resource type="Resource" script_class="GameplayEffect" format=3 uid="uid://dmsdlaiwop06p"]
+[gd_resource type="Resource" script_class="CombatEffectDef" format=3 uid="uid://dmsdlaiwop06p"]
 
-[ext_resource type="Script" uid="uid://c81papidngxvg" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="1_effect"]
-[ext_resource type="Script" uid="uid://b7ovihaaijli7" path="res://addons/GodotGAS/effects/gameplay_execution_calculation.gd" id="2_execution"]
-[ext_resource type="Script" uid="uid://dntq67odorb1a" path="res://game/battle/executions/burn_tick_execution.gd" id="3_burn_execution"]
-[ext_resource type="Script" uid="uid://bcow77l0bnh0s" path="res://addons/GodotGAS/effects/gameplay_effect_modifier.gd" id="3_ml0ex"]
-
-[sub_resource type="Resource" id="Resource_execution_burn"]
-script = ExtResource("3_burn_execution")
+[ext_resource type="Script" path="res://game/content/effects/combat_effect_def.gd" id="1_def"]
 
 [resource]
-script = ExtResource("1_effect")
-stacking_policy = 1
+script = ExtResource("1_def")
 policy = 2
+stacking_policy = 1
+kind = 5
 period = 0.5
 max_stacks = 1
-persistent_cue_tags = Array[StringName]([&"Cue.Status.Burn"])
-executions = Array[ExtResource("2_execution")]([SubResource("Resource_execution_burn")])
+base_amount = 1.0
+decay_rate = 0.03
 granted_tags = Array[StringName]([&"State.Burning"])
+persistent_cue_tags = Array[StringName]([&"Cue.Status.Burn"])

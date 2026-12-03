@@ -33,7 +33,7 @@ ModLoader (_init: 发现 core + user://mods → 校验/排序 → 全挂载 PCK 
 
 1. `ModLoader._init()`：读 `user://mods.cfg`（启用态与 `[order]`），扫 `res://base_mods/*/mod.json` 与 `user://mods/*/mod.json`，校验/依赖排序后**先挂载全部 PCK，再统一加载内容**。
 2. `GBIS` 等其余 Autoload 按 `project.godot` 顺序启动。
-3. `GameplayCueManager._ready()`（直接指向 `addons/GodotGAS/managers/gameplay_cue_manager.gd`，项目内 `cue_registry.tres` 为空）→ `ModCueRegistrar._ready()` 注册全部校验通过的 core 与 mod Cue。
+3. `GameplayCueManager._ready()`（直接指向 `scripts/mod/mod_cue_registrar.gd`，项目内 `cue_registry.tres` 为空）→ `ModCueRegistrar._ready()` 注册全部校验通过的 core 与 mod Cue。
 4. `CollectionDB._ready()` 构建目录并写 `content_id` → `SaveManager` 等待容器就绪（不自动读档）→ 主场景启动。
 
 **不可违反的约束**：

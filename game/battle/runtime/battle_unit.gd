@@ -9,8 +9,6 @@ enum AnimState { IDLE, MOVE, LANDING }
 enum LifecycleState { ALIVE, DYING, DEAD, POOLED }
 
 const SUPPRESS_STATE_LOG_TAG : StringName = &"Data.SuppressStateLog"
-const PLAYER_STATS_SCRIPT: GDScript = preload("res://godot_gas/attributes/player_stats_attribute_set.gd")
-const MONSTER_STATS_SCRIPT: GDScript = preload("res://godot_gas/attributes/monster_stats_attribute_set.gd")
 
 @export var unit_name: String = ""
 @export var team: Team = Team.PLAYER
@@ -27,7 +25,7 @@ const MONSTER_STATS_SCRIPT: GDScript = preload("res://godot_gas/attributes/monst
 @export var body_radius: float = 8.0
 
 var battle: BattleManager
-var asc: AbilitySystemComponent
+var asc: CombatComponent
 var brain: BattleBrain
 var monster_data: MonsterData
 var level: int = 1
@@ -74,10 +72,10 @@ var loadout: Array[SoulRuntime]:
 		return soul_loadout.runtimes
 
 
-var health_attr: AttributeData
-var max_health_attr: AttributeData
-var shield_attr: AttributeData
-var move_speed_attr: AttributeData
+var health_attr: CombatAttr
+var max_health_attr: CombatAttr
+var shield_attr: CombatAttr
+var move_speed_attr: CombatAttr
 
 
 static func opposing_team(team_id: Team) -> Team:
@@ -88,29 +86,27 @@ static func create_headless(p_team: Team) -> BattleUnit:
 	var unit := BattleUnit.new()
 	unit.team = p_team
 	unit.body_radius = 6.0 if p_team == Team.PLAYER else 8.0
-	var asc_node := AbilitySystemComponent.new()
-	asc_node.name = "AbilitySystemComponent"
-	var stats_set: AttributeSet = (
-		PLAYER_STATS_SCRIPT.new()
-		if p_team == Team.PLAYER
-		else MONSTER_STATS_SCRIPT.new()
-	)
-	asc_node.attribute_sets = [stats_set]
-	unit.add_child(asc_node)
+	unit.asc = CombatComponent.new(unit, p_team == Team.PLAYER)
 	var brain_node := BattleBrain.new()
 	brain_node.name = "BattleBrain"
 	unit.add_child(brain_node)
 	return unit
 
 
+func _physics_process(delta: float) -> void:
+	if asc != null and not asc.manual_time and not is_dead:
+		asc.advance_time(delta)
+
+
 func setup_from_scene(
 	p_battle: BattleManager,
-	passive_effects: Array[GameplayEffect] = []
+	passive_effects: Array[CombatEffectDef] = []
 ) -> void:
 	battle = p_battle
 	lifecycle = LifecycleState.ALIVE
 
-	asc = get_node("AbilitySystemComponent")
+	if asc == null:
+		asc = CombatComponent.new(self, team == Team.PLAYER)
 	_init_attributes()
 	_apply_passive_effects(passive_effects)
 	battle.events.unit_asc_ready.emit(self)
@@ -119,9 +115,6 @@ func setup_from_scene(
 	brain.unit = self
 	if team == Team.ENEMY:
 		brain.set_physics_process(false)
-	for child in asc.get_children():
-		if child is GameplayAbility:
-			brain.abilities.append(child as GameplayAbility)
 	if team == Team.PLAYER:
 		add_soul_abilities(souls)
 		_souls_loaded = true
@@ -132,20 +125,20 @@ func setup_from_scene(
 
 func _init_attributes() -> void:
 	max_health = floorf(max_health)
-	asc.get_attribute("max_health").base_value = max_health
-	asc.get_attribute("health").base_value = max_health
+	asc.set_base_value("max_health", max_health)
+	asc.set_base_value("health", max_health)
 
 	health_attr = asc.get_attribute("health")
 	max_health_attr = asc.get_attribute("max_health")
 	shield_attr = asc.get_attribute("shield")
 	move_speed_attr = asc.get_attribute("move_speed")
 	if move_speed_attr != null:
-		move_speed_attr.base_value = maxf(move_speed, 0.0)
+		asc.set_base_value("move_speed", maxf(move_speed, 0.0))
 
 	asc.add_tag(GameplayTags.Team_Player if team == Team.PLAYER else GameplayTags.Team_Enemy)
 
 
-func _apply_passive_effects(effects: Array[GameplayEffect]) -> void:
+func _apply_passive_effects(effects: Array[CombatEffectDef]) -> void:
 	if effects.is_empty():
 		return
 	var health_ratio := health_attr.current_value / maxf(max_health_attr.current_value, 0.001)
@@ -162,11 +155,11 @@ func _apply_passive_effects(effects: Array[GameplayEffect]) -> void:
 func _apply_health_delta_effect(health_delta: float) -> void:
 	if is_zero_approx(health_delta) or asc == null:
 		return
-	var sync_effect := GameplayEffect.new()
-	sync_effect.policy = GameplayEffect.DurationPolicy.INSTANT
-	var modifier := GameplayEffectModifier.new()
+	var sync_effect := CombatEffectDef.new()
+	sync_effect.policy = CombatEffectDef.Policy.INSTANT
+	var modifier := CombatStatModifier.new()
 	modifier.attribute_name = "health"
-	modifier.operation = GameplayEffectModifier.Operation.ADD
+	modifier.operation = CombatStatModifier.Operation.ADD
 	modifier.magnitude = health_delta
 	sync_effect.modifiers.append(modifier)
 	asc.apply_gameplay_effect(sync_effect, asc)
@@ -262,13 +255,15 @@ func unregister_soul_runtimes() -> void:
 
 func sync_asc_processing() -> void:
 	if asc == null:
+		set_physics_process(false)
 		return
-	if team == Team.PLAYER or is_dead:
-		asc.process_mode = Node.PROCESS_MODE_INHERIT
+	if is_dead:
+		set_physics_process(false)
 		return
-	var brain_active := brain != null and brain.is_physics_processing()
-	var should_run := brain_active or _active_effect_count > 0
-	asc.process_mode = Node.PROCESS_MODE_INHERIT if should_run else Node.PROCESS_MODE_DISABLED
+	if team == Team.PLAYER:
+		set_physics_process(true)
+		return
+	set_physics_process(_active_effect_count > 0)
 
 
 func _connect_asc() -> void:
@@ -279,16 +274,16 @@ func _connect_asc() -> void:
 	asc.active_effect_removed.connect(_on_active_effect_removed)
 
 
-func _on_effect_received(source_asc: AbilitySystemComponent, spec: GameplayEffectSpec) -> void:
+func _on_effect_received(source_asc: CombatComponent, spec: CombatEffectSpec) -> void:
 	UnitTriggerDispatcher.dispatch_from_effect_received(self, source_asc, spec)
 
 
-func _on_active_effect_added(_active_effect: ActiveGameplayEffect) -> void:
+func _on_active_effect_added(_active_effect: ActiveCombatEffect) -> void:
 	_active_effect_count += 1
 	sync_asc_processing()
 
 
-func _on_active_effect_removed(_active_effect: ActiveGameplayEffect) -> void:
+func _on_active_effect_removed(_active_effect: ActiveCombatEffect) -> void:
 	_active_effect_count = maxi(_active_effect_count - 1, 0)
 	sync_asc_processing()
 
@@ -335,7 +330,7 @@ func get_move_speed() -> float:
 	return maxf(move_speed, 0.0)
 
 
-func _on_attribute_changed(attribute_name: String, old_value: float, new_value: float, _spec: GameplayEffectSpec) -> void:
+func _on_attribute_changed(attribute_name: String, old_value: float, new_value: float, _spec: CombatEffectSpec) -> void:
 	if attribute_name != "health":
 		return
 	if new_value <= 0.0:
@@ -344,13 +339,12 @@ func _on_attribute_changed(attribute_name: String, old_value: float, new_value: 
 		_check_health_triggers(old_value, new_value)
 
 
-func _on_periodic_effect_ticked(active_effect: ActiveGameplayEffect, spec: GameplayEffectSpec) -> void:
-	if spec == null:
+func _on_periodic_effect_ticked(active_effect: ActiveCombatEffect, spec: CombatEffectSpec) -> void:
+	if spec == null or spec.effect_def == null:
 		return
-	var tick := PeriodicStatusTickExecution.find(spec.effect_def)
-	if tick == null or not tick.remove_when_zero():
+	if not spec.effect_def.is_periodic_status_tick() or not spec.effect_def.remove_when_zero():
 		return
-	var attr := asc.get_attribute(tick.status_attribute())
+	var attr := asc.get_attribute(spec.effect_def.status_attribute())
 	if attr != null and attr.current_value <= 0.0:
 		asc.remove_active_effect(active_effect)
 
@@ -388,8 +382,7 @@ func recycle_to_pool() -> void:
 		brain.begin_charge()
 		brain.set_process(false)
 		brain.set_physics_process(false)
-	if asc != null:
-		asc.process_mode = Node.PROCESS_MODE_DISABLED
+	set_physics_process(false)
 	souls.clear()
 	drops.clear()
 	monster_data = null
@@ -427,9 +420,7 @@ func _reset_status_attributes() -> void:
 	if asc == null:
 		return
 	for attr_name in ["burn", "shield", "poison", "regen"]:
-		var attr := asc.get_attribute(attr_name)
-		if attr != null:
-			attr.base_value = 0.0
+		asc.set_base_value(attr_name, 0.0)
 
 
 func _die() -> void:

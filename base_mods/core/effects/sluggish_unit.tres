@@ -1,20 +1,19 @@
-[gd_resource type="Resource" script_class="GameplayEffect" format=3 uid="uid://drrg62pgevie4"]
+[gd_resource type="Resource" script_class="CombatEffectDef" format=3 uid="uid://drrg62pgevie4"]
 
-[ext_resource type="Script" uid="uid://b7ovihaaijli7" path="res://addons/GodotGAS/effects/gameplay_execution_calculation.gd" id="1_p37ak"]
-[ext_resource type="Script" uid="uid://bcow77l0bnh0s" path="res://addons/GodotGAS/effects/gameplay_effect_modifier.gd" id="2_pe2kk"]
-[ext_resource type="Script" uid="uid://c81papidngxvg" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="3_wopr4"]
+[ext_resource type="Script" path="res://game/content/effects/combat_effect_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://game/content/effects/combat_stat_modifier.gd" id="2_mod"]
 
 [sub_resource type="Resource" id="Resource_modifier_move_speed"]
-script = ExtResource("2_pe2kk")
+script = ExtResource("2_mod")
 attribute_name = "move_speed"
 operation = 1
 magnitude = -0.5
 
 [resource]
-script = ExtResource("3_wopr4")
-stacking_policy = 1
+script = ExtResource("1_def")
 policy = 1
+stacking_policy = 1
 duration = 1.0
 max_stacks = 1
-modifiers = Array[ExtResource("2_pe2kk")]([SubResource("Resource_modifier_move_speed")])
+modifiers = Array[ExtResource("2_mod")]([SubResource("Resource_modifier_move_speed")])
 granted_tags = Array[StringName]([&"State.Sluggish"])

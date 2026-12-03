@@ -3,7 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://b2jwyjfc2bhge" path="res://assets/textures/soul_large.png" id="1_icon"]
 [ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
 [ext_resource type="Script" uid="uid://bpg5imd4m1eft" path="res://game/content/souls/board_prereq.gd" id="3_4hp1w"]
-[ext_resource type="Script" uid="uid://c81papidngxvg" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="3_30rp1"]
+[ext_resource type="Script" path="res://game/content/effects/combat_effect_def.gd" id="3_30rp1"]
 [ext_resource type="Script" uid="uid://bent64cc4nry0" path="res://game/content/souls/passive_soul_data.gd" id="3_soul"]
 [ext_resource type="Script" uid="uid://ngfv43k2x2vl" path="res://game/content/souls/soul_aura.gd" id="4_o5g5l"]
 [ext_resource type="Script" uid="uid://du2cqnjcn1war" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]

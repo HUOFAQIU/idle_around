@@ -125,7 +125,7 @@ static func collect_aura_problems(problems: Array[String], aura: SoulAura, owner
 
 static func collect_effect_problems(
 	problems: Array[String],
-	effect: GameplayEffect,
+	effect: CombatEffectDef,
 	owner_id: StringName,
 	checked_effects: Dictionary
 ) -> void:
@@ -137,8 +137,6 @@ static func collect_effect_problems(
 	checked_effects[effect_id] = true
 	for tag in effect.granted_tags:
 		_check_tag(problems, tag, "", "效果 %s 的 granted_tags" % owner_id)
-	for tag in effect.remove_effects_with_tags:
-		_check_tag(problems, tag, "", "效果 %s 的 remove_effects_with_tags" % owner_id)
 	for tag in effect.application_cue_tags:
 		_check_tag(problems, tag, "Cue.", "效果 %s 的 application_cue_tags" % owner_id)
 	for tag in effect.persistent_cue_tags:
@@ -147,37 +145,16 @@ static func collect_effect_problems(
 		_check_tag(problems, tag, "Cue.", "效果 %s 的 periodic_cue_tags" % owner_id)
 	for tag in effect.removal_cue_tags:
 		_check_tag(problems, tag, "Cue.", "效果 %s 的 removal_cue_tags" % owner_id)
-	for tag in effect.event_tags:
-		_check_tag(problems, tag, "Event.", "效果 %s 的 event_tags" % owner_id)
-	for execution in effect.executions:
-		_collect_execution_problems(problems, execution, owner_id)
-	for overflow in effect.overflow_effects:
-		if overflow != null:
-			collect_effect_problems(problems, overflow, owner_id, checked_effects)
-
-
-static func _collect_execution_problems(problems: Array[String], execution: Variant, owner_id: StringName) -> void:
-	if execution is StatusApplyExecution:
-		var status := execution as StatusApplyExecution
-		if not StatusText.NAMES.has(status.attribute_name):
-			problems.append("效果 %s 的 StatusApplyExecution.attribute_name 不合法：%s（应为 burn / poison / regen）" % [owner_id, status.attribute_name])
-		if status.base_amount < 0.0:
-			problems.append("效果 %s 的 StatusApplyExecution.base_amount 不能为负：%s" % [owner_id, status.base_amount])
-	elif execution is SoulDamageExecution:
-		var damage := execution as SoulDamageExecution
-		if damage.base_damage < 0.0:
-			problems.append("效果 %s 的伤害执行 base_damage 不能为负：%s" % [owner_id, damage.base_damage])
-	elif execution is HealExecution:
-		var heal := execution as HealExecution
-		if heal.base_heal < 0.0:
-			problems.append("效果 %s 的 HealExecution.base_heal 不能为负：%s" % [owner_id, heal.base_heal])
-		if heal.cleanse_ratio < 0.0 or heal.cleanse_ratio > 1.0:
-			problems.append("效果 %s 的 HealExecution.cleanse_ratio 必须在 0～1：%s" % [owner_id, heal.cleanse_ratio])
-	elif execution is ShieldExecution:
-		var shield := execution as ShieldExecution
-		if shield.base_shield < 0.0:
-			problems.append("效果 %s 的 ShieldExecution.base_shield 不能为负：%s" % [owner_id, shield.base_shield])
-
+	if effect.kind == CombatEffectDef.Kind.APPLY_STATUS:
+		if not StatusText.NAMES.has(effect.attribute_name):
+			problems.append("效果 %s 的 attribute_name 不合法：%s（应为 burn / poison / regen）" % [owner_id, effect.attribute_name])
+		if effect.base_amount < 0.0:
+			problems.append("效果 %s 的 base_amount 不能为负：%s" % [owner_id, effect.base_amount])
+	elif effect.kind == CombatEffectDef.Kind.DEAL_DAMAGE or effect.kind == CombatEffectDef.Kind.HEAL:
+		if effect.base_amount < 0.0:
+			problems.append("效果 %s 的 base_amount 不能为负：%s" % [owner_id, effect.base_amount])
+		if effect.kind == CombatEffectDef.Kind.HEAL and (effect.cleanse_ratio < 0.0 or effect.cleanse_ratio > 1.0):
+			problems.append("效果 %s 的 cleanse_ratio 必须在 0～1：%s" % [owner_id, effect.cleanse_ratio])
 
 static func _collect_filter_problems(problems: Array[String], filter: SoulFilter, owner_id: StringName) -> void:
 	if filter == null:

@@ -25,8 +25,8 @@ func _init(
 	recompute_auras()
 
 
-static func collect_passive_effects(soul_list: Array[SoulData]) -> Array[GameplayEffect]:
-	var effects: Array[GameplayEffect] = []
+static func collect_passive_effects(soul_list: Array[SoulData]) -> Array[CombatEffectDef]:
+	var effects: Array[CombatEffectDef] = []
 	for soul in soul_list:
 		var passive := soul as PassiveSoulData
 		if passive == null:

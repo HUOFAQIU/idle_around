@@ -43,17 +43,15 @@ static func dispatch_enemy_killed(battle: BattleManager, dead_unit: BattleUnit) 
 
 static func dispatch_from_effect_received(
 	target_unit: BattleUnit,
-	source_asc: AbilitySystemComponent,
-	spec: GameplayEffectSpec
+	source_asc: CombatComponent,
+	spec: CombatEffectSpec
 ) -> void:
 	if target_unit == null or spec == null or target_unit.battle == null or not target_unit.battle.is_running:
 		return
 	var source_unit: BattleUnit = null
 	if source_asc != null and source_asc.get_parent() is BattleUnit:
 		source_unit = source_asc.get_parent() as BattleUnit
-	var parent_trace: CombatTrace = null
-	if spec.context is SoulEffectContext:
-		parent_trace = (spec.context as SoulEffectContext).trace
+	var parent_trace: CombatTrace = spec.trace
 
 	var health_delta := float(spec.calculated_deltas.get("health", 0.0))
 	var shield_delta := float(spec.calculated_deltas.get("shield", 0.0))

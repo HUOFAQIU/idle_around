@@ -75,9 +75,9 @@ enum ModifyOp {
 ## 投射物颜色
 @export var projectile_color: Color = Color(1.0, 0.85, 0.4, 1.0)
 ## 命中视觉 Cue 标签（可选）
-@export_custom(PROPERTY_HINT_NONE, "gas::tag") var hit_cue_tag: StringName = &""
-## GRANT_UNIT_EFFECT 兜底自定义 GAS 效果（可选）
-@export var custom_effect: GameplayEffect
+@export var hit_cue_tag: StringName = &""
+## GRANT_UNIT_EFFECT 兜底自定义战斗效果（可选）
+@export var custom_effect: CombatEffectDef
 
 
 func is_soul_verb() -> bool:

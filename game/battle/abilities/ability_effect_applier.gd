@@ -3,11 +3,11 @@ extends RefCounted
 
 
 static func apply_list(
-	owner_asc: AbilitySystemComponent,
+	owner_asc: CombatComponent,
 	ability_name: String,
 	ability_level: float,
 	soul_runtime: SoulRuntime,
-	effects: Array[GameplayEffect],
+	effects: Array[CombatEffectDef],
 	target: BattleUnit,
 	crit_multiplier: float,
 	trace: CombatTrace,
@@ -31,11 +31,11 @@ static func apply_list(
 
 
 static func apply_one(
-	owner_asc: AbilitySystemComponent,
+	owner_asc: CombatComponent,
 	ability_name: String,
 	ability_level: float,
 	soul_runtime: SoulRuntime,
-	effect: GameplayEffect,
+	effect: CombatEffectDef,
 	target: BattleUnit,
 	crit_multiplier: float,
 	trace: CombatTrace,
@@ -47,16 +47,11 @@ static func apply_one(
 	var caster := owner_asc.get_parent() as BattleUnit
 	if caster == null:
 		return
-	var context := SoulEffectContext.new(caster, caster, trace)
-	context.soul_runtime = soul_runtime
-	var target_data := GameplayAbilityTargetData.new()
-	target_data.append_node(target)
-	context.target_data = target_data
-	var spec := GameplayEffectSpec.new(effect, context, ability_level)
+	var spec := CombatEffectSpec.new(effect, caster, ability_level, trace, soul_runtime)
 	spec.display_name = ability_name
-	spec.set_set_by_caller_magnitude(GameplayTags.Data_CritMultiplier, crit_multiplier)
+	spec.crit_multiplier = crit_multiplier
 	if status_magnitude >= 0.0:
-		spec.set_set_by_caller_magnitude(GameplayTags.Data_SkillMagnitude, status_magnitude)
+		spec.skill_magnitude = status_magnitude
 	if effect_duration > 0.0:
 		spec.duration = effect_duration
 	owner_asc.apply_effect_spec_to_target(spec, target.asc)

@@ -1,1 +1,3 @@
-class_name PassiveEffect extends GameplayEffect
+@tool
+class_name PassiveEffect
+extends CombatEffectDef

@@ -2,6 +2,7 @@ extends Node
 
 var _mod_registered_tags: Array[StringName] = []
 var _battle_cues: Dictionary = {}
+var _cue_scenes: Dictionary = {}
 var _checked_cue_tags: Dictionary = {}
 var _checked_effect_ids: Dictionary = {}
 
@@ -12,10 +13,9 @@ func _ready() -> void:
 
 
 func register_cue(tag: StringName, scene: PackedScene) -> bool:
-	if tag.is_empty() or scene == null or GameplayCueManager._cue_scenes.has(tag):
+	if tag.is_empty() or scene == null or _cue_scenes.has(tag):
 		return false
-	GameplayCueManager._cue_scenes[tag] = scene
-	GameplayCueManager._pool[tag] = []
+	_cue_scenes[tag] = scene
 	return true
 
 
@@ -56,7 +56,7 @@ func _validate_soul_cue_references(entry: ModContentEntry, soul: SoulData) -> vo
 		_check_effect_cues(entry, (soul as PassiveSoulData).passive_effects)
 
 
-func _check_effect_cues(entry: ModContentEntry, effects: Array[GameplayEffect]) -> void:
+func _check_effect_cues(entry: ModContentEntry, effects: Array[CombatEffectDef]) -> void:
 	for effect in effects:
 		if effect == null:
 			continue
@@ -72,14 +72,13 @@ func _check_effect_cues(entry: ModContentEntry, effects: Array[GameplayEffect]) 
 			_check_cue_tag(entry, tag)
 		for tag in effect.removal_cue_tags:
 			_check_cue_tag(entry, tag)
-		_check_effect_cues(entry, effect.overflow_effects)
 
 
 func _check_cue_tag(entry: ModContentEntry, tag: StringName) -> void:
 	if tag.is_empty() or _checked_cue_tags.has(tag):
 		return
 	_checked_cue_tags[tag] = true
-	if GameplayCueManager._cue_scenes.has(tag) or _battle_cues.has(tag) or ModLoader.has_cue(tag):
+	if _cue_scenes.has(tag) or _battle_cues.has(tag) or ModLoader.has_cue(tag):
 		return
 	ModLoader.report_warning("%s: Cue 标签未注册：%s（%s）" % [entry.mod_id, tag, entry.content_id])
 
@@ -118,6 +117,6 @@ func _scene_is_cue(scene: PackedScene) -> bool:
 	var instance := scene.instantiate()
 	if instance == null:
 		return false
-	var valid := instance.has_method("execute_cue") and instance.has_signal("cue_finished")
+	var ok := instance.has_method("execute_cue") and instance.has_signal("cue_finished")
 	instance.free()
-	return valid
+	return ok

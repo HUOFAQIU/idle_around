@@ -109,8 +109,8 @@ func _on_drop(event: BattleEvent) -> void:
 
 
 func _on_effect_received(
-	_source_asc: AbilitySystemComponent,
-	spec: GameplayEffectSpec,
+	_source_asc: CombatComponent,
+	spec: CombatEffectSpec,
 	unit: BattleUnit
 ) -> void:
 	if spec == null or spec.effect_def is PassiveEffect:
@@ -150,23 +150,23 @@ func _on_effect_received(
 
 
 func _on_periodic_effect_ticked(
-	_active_effect: ActiveGameplayEffect,
-	spec: GameplayEffectSpec,
+	_active_effect: ActiveCombatEffect,
+	spec: CombatEffectSpec,
 	unit: BattleUnit
 ) -> void:
 	if spec == null:
 		return
-	var tick := PeriodicStatusTickExecution.find(spec.effect_def)
-	if tick == null:
+	var def := spec.effect_def
+	if def == null or not def.is_periodic_status_tick():
 		return
 	var health_delta := float(spec.calculated_deltas.get("health", 0.0))
 	var shield_delta := float(spec.calculated_deltas.get("shield", 0.0))
 	if shield_delta < 0.0:
 		_log_shield_absorb(unit, -shield_delta, CombatNames.source_name(spec), CombatNames.effect_name(spec))
 	if health_delta < 0.0:
-		_log_periodic_damage(unit, tick, -health_delta, spec)
+		_log_periodic_damage(unit, def, -health_delta, spec)
 	elif health_delta > 0.0:
-		_log_periodic_heal(unit, tick, health_delta, spec)
+		_log_periodic_heal(unit, def, health_delta, spec)
 
 
 func _log_shield_absorb(unit: BattleUnit, amount: float, source_name: String, effect_name: String) -> void:
@@ -178,9 +178,9 @@ func _log_shield_absorb(unit: BattleUnit, amount: float, source_name: String, ef
 
 func _log_periodic_damage(
 	unit: BattleUnit,
-	tick: PeriodicStatusTickExecution,
+	def: CombatEffectDef,
 	damage: float,
-	spec: GameplayEffectSpec
+	spec: CombatEffectSpec
 ) -> void:
 	if damage <= 0.0:
 		return
@@ -192,14 +192,14 @@ func _log_periodic_damage(
 		damage,
 		old_value,
 		unit.health_attr.current_value,
-	], tick.log_color())
+	], def.log_color())
 
 
 func _log_periodic_heal(
 	unit: BattleUnit,
-	tick: PeriodicStatusTickExecution,
+	def: CombatEffectDef,
 	amount: float,
-	spec: GameplayEffectSpec
+	spec: CombatEffectSpec
 ) -> void:
 	if amount <= 0.0:
 		return
@@ -211,30 +211,30 @@ func _log_periodic_heal(
 		amount,
 		old_value,
 		unit.health_attr.current_value,
-	], tick.log_color())
+	], def.log_color())
 
 
-func _on_active_effect_added(active_effect: ActiveGameplayEffect, unit: BattleUnit) -> void:
+func _on_active_effect_added(active_effect: ActiveCombatEffect, unit: BattleUnit) -> void:
 	var def := active_effect.get_effect_def()
-	if unit.is_dead or def == null or def.policy == GameplayEffect.DurationPolicy.INSTANT or def is PassiveEffect:
+	if unit.is_dead or def == null or def.policy == CombatEffectDef.Policy.INSTANT or def is PassiveEffect:
 		return
 	if _has_suppressed_state_log(active_effect):
 		return
-	var duration_text := "持续" if def.policy == GameplayEffect.DurationPolicy.INFINITE else "%.1f 秒" % active_effect.time_remaining
+	var duration_text := "持续" if def.policy == CombatEffectDef.Policy.INFINITE else "%.1f 秒" % active_effect.time_remaining
 	var effect_name := CombatNames.effect_name(active_effect.spec)
 	_log("%s 获得状态【%s】（%s）" % [unit.unit_name, effect_name, duration_text], GameColors.status_color(effect_name))
 
 
-func _on_active_effect_removed(active_effect: ActiveGameplayEffect, unit: BattleUnit) -> void:
+func _on_active_effect_removed(active_effect: ActiveCombatEffect, unit: BattleUnit) -> void:
 	var def := active_effect.get_effect_def()
-	if unit.is_dead or def == null or def.policy == GameplayEffect.DurationPolicy.INSTANT or def is PassiveEffect:
+	if unit.is_dead or def == null or def.policy == CombatEffectDef.Policy.INSTANT or def is PassiveEffect:
 		return
 	if _has_suppressed_state_log(active_effect):
 		return
 	_log("%s 的状态【%s】结束" % [unit.unit_name, CombatNames.effect_name(active_effect.spec)], "gray")
 
 
-func _has_suppressed_state_log(active_effect: ActiveGameplayEffect) -> bool:
+func _has_suppressed_state_log(active_effect: ActiveCombatEffect) -> bool:
 	return (
 		active_effect != null
 		and active_effect.spec != null

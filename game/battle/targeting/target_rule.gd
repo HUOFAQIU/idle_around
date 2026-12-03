@@ -33,7 +33,7 @@ func max_range_distance() -> float:
 	return max_range
 
 
-func resolve(caster_asc: AbilitySystemComponent, battle: BattleManager) -> Array:
+func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
 	var groups: Array = []
 	if caster_asc == null or battle == null:
 		return groups

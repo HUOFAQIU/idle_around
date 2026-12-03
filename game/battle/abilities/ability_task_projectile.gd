@@ -1,9 +1,12 @@
-class_name AbilityTask_Projectile extends AbilityTask
+class_name AbilityTask_Projectile
+extends RefCounted
 
 signal projectile_landed(hit_unit: BattleUnit)
+signal finished(hit_count: int)
 
-var _hit_count : int = 0
-var _pending : int = 0
+var _hit_count: int = 0
+var _pending: int = 0
+var _active_projectiles: Array[SoulProjectile] = []
 
 
 func execute(
@@ -11,14 +14,13 @@ func execute(
 	targets: Array[BattleUnit],
 	speed: float = SoulProjectile.DEFAULT_SPEED
 ) -> void:
-	if is_aborted:
-		return
 	if caster == null or caster.battle == null or targets.is_empty():
-		finish_task(0)
+		finished.emit(0)
 		return
 
 	_hit_count = 0
 	_pending = 0
+	_active_projectiles.clear()
 
 	for target in targets:
 		if target == null:
@@ -27,10 +29,11 @@ func execute(
 		projectile.setup(caster, target.position, speed)
 		projectile.finished.connect(_on_projectile_finished)
 		caster.battle.add_projectile(projectile)
+		_active_projectiles.append(projectile)
 		_pending += 1
 
 	if _pending == 0:
-		finish_task(0)
+		finished.emit(0)
 
 
 func _on_projectile_finished(_projectile: SoulProjectile, hit_unit: BattleUnit) -> void:
@@ -38,5 +41,6 @@ func _on_projectile_finished(_projectile: SoulProjectile, hit_unit: BattleUnit) 
 		_hit_count += 1
 	projectile_landed.emit(hit_unit)
 	_pending -= 1
-	if _pending <= 0 and not is_aborted:
-		finish_task(_hit_count)
+	if _pending <= 0:
+		_active_projectiles.clear()
+		finished.emit(_hit_count)

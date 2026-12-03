@@ -163,7 +163,7 @@ func bind_unit(unit: BattleUnit) -> void:
 	_binder.bind_unit(unit)
 
 
-func bind_ability(ability: GameplayAbility, unit: BattleUnit, runtime: SoulRuntime) -> void:
+func bind_ability(ability: CombatAbility, unit: BattleUnit, runtime: SoulRuntime) -> void:
 	_binder.bind_ability(ability, unit, runtime)
 
 

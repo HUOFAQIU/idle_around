@@ -60,7 +60,7 @@ func bind_unit(unit: BattleUnit) -> void:
 	}, CombatTelemetrySchema.DETAIL)
 
 
-func bind_ability(ability: GameplayAbility, unit: BattleUnit, runtime: SoulRuntime) -> void:
+func bind_ability(ability: CombatAbility, unit: BattleUnit, runtime: SoulRuntime) -> void:
 	if ability == null or not is_instance_valid(ability):
 		return
 	if unit != null and not bool(_is_detailed_fn.call(unit)):
@@ -113,7 +113,7 @@ func _on_attribute_changed(
 	attribute_name: String,
 	old_value: float,
 	new_value: float,
-	spec: GameplayEffectSpec,
+	spec: CombatEffectSpec,
 	unit: BattleUnit
 ) -> void:
 	var fields := _spec_fields(spec)
@@ -126,8 +126,8 @@ func _on_attribute_changed(
 
 
 func _on_effect_applied_to_target(
-	target_asc: AbilitySystemComponent,
-	spec: GameplayEffectSpec,
+	target_asc: CombatComponent,
+	spec: CombatEffectSpec,
 	source_unit: BattleUnit
 ) -> void:
 	var fields := _spec_fields(spec)
@@ -138,8 +138,8 @@ func _on_effect_applied_to_target(
 
 
 func _on_effect_received(
-	source_asc: AbilitySystemComponent,
-	spec: GameplayEffectSpec,
+	source_asc: CombatComponent,
+	spec: CombatEffectSpec,
 	target_unit: BattleUnit
 ) -> void:
 	if spec == null:
@@ -161,7 +161,7 @@ func _on_effect_received(
 	)
 
 
-func _on_active_effect_added(active_effect: ActiveGameplayEffect, unit: BattleUnit) -> void:
+func _on_active_effect_added(active_effect: ActiveCombatEffect, unit: BattleUnit) -> void:
 	if active_effect == null or active_effect.spec == null:
 		return
 	var spec := active_effect.spec
@@ -184,7 +184,7 @@ func _on_active_effect_added(active_effect: ActiveGameplayEffect, unit: BattleUn
 	)
 
 
-func _on_active_effect_removed(active_effect: ActiveGameplayEffect, unit: BattleUnit) -> void:
+func _on_active_effect_removed(active_effect: ActiveCombatEffect, unit: BattleUnit) -> void:
 	if active_effect == null or active_effect.spec == null:
 		return
 	var spec := active_effect.spec
@@ -202,8 +202,8 @@ func _on_active_effect_removed(active_effect: ActiveGameplayEffect, unit: Battle
 
 
 func _on_periodic_effect_ticked(
-	_active_effect: ActiveGameplayEffect,
-	spec: GameplayEffectSpec,
+	_active_effect: ActiveCombatEffect,
+	spec: CombatEffectSpec,
 	unit: BattleUnit
 ) -> void:
 	if spec == null:
@@ -218,7 +218,7 @@ func _on_periodic_effect_ticked(
 	_record_fn.call(CombatTelemetrySchema.EFFECT, "tick", fields, CombatTelemetrySchema.DETAIL)
 
 
-func _on_ability_granted(ability: GameplayAbility, unit: BattleUnit) -> void:
+func _on_ability_granted(ability: CombatAbility, unit: BattleUnit) -> void:
 	_record_fn.call(CombatTelemetrySchema.CAST, "granted", {
 		"actor_unit": unit,
 		"ability": CombatNames.ability_name(ability),
@@ -226,7 +226,7 @@ func _on_ability_granted(ability: GameplayAbility, unit: BattleUnit) -> void:
 	}, CombatTelemetrySchema.DETAIL)
 
 
-func _on_ability_removed(ability: GameplayAbility, unit: BattleUnit) -> void:
+func _on_ability_removed(ability: CombatAbility, unit: BattleUnit) -> void:
 	_record_fn.call(CombatTelemetrySchema.CAST, "removed", {
 		"actor_unit": unit,
 		"ability": CombatNames.ability_name(ability),
@@ -235,7 +235,7 @@ func _on_ability_removed(ability: GameplayAbility, unit: BattleUnit) -> void:
 
 
 func _on_ability_activation_failed(
-	ability: GameplayAbility,
+	ability: CombatAbility,
 	reason: int,
 	payload: Dictionary,
 	unit: BattleUnit
@@ -268,7 +268,7 @@ func _on_gameplay_event_received(
 
 
 func _on_ability_became_ready(
-	ability: GameplayAbility,
+	ability: CombatAbility,
 	unit: BattleUnit,
 	runtime: SoulRuntime
 ) -> void:
@@ -285,7 +285,7 @@ func _on_ability_charge_added(
 	old_seconds: float,
 	new_seconds: float,
 	trace: CombatTrace,
-	ability: GameplayAbility,
+	ability: CombatAbility,
 	unit: BattleUnit,
 	runtime: SoulRuntime
 ) -> void:
@@ -308,7 +308,7 @@ func _on_ability_status_applied(
 	status_name: String,
 	seconds: float,
 	trace: CombatTrace,
-	ability: GameplayAbility,
+	ability: CombatAbility,
 	unit: BattleUnit,
 	runtime: SoulRuntime
 ) -> void:
@@ -327,7 +327,7 @@ func _on_ability_status_applied(
 
 func _on_ability_status_expired(
 	status_name: String,
-	ability: GameplayAbility,
+	ability: CombatAbility,
 	unit: BattleUnit,
 	runtime: SoulRuntime
 ) -> void:
@@ -341,7 +341,7 @@ func _on_ability_status_expired(
 	)
 
 
-func _spec_fields(spec: GameplayEffectSpec) -> Dictionary:
+func _spec_fields(spec: CombatEffectSpec) -> Dictionary:
 	var fields: Dictionary = {}
 	if spec == null:
 		return fields
@@ -355,21 +355,17 @@ func _spec_fields(spec: GameplayEffectSpec) -> Dictionary:
 	return fields
 
 
-func _trace_of_spec(spec: GameplayEffectSpec) -> CombatTrace:
-	if spec == null or not (spec.context is SoulEffectContext):
+func _trace_of_spec(spec: CombatEffectSpec) -> CombatTrace:
+	if spec == null:
 		return null
-	return (spec.context as SoulEffectContext).trace
+	return spec.trace
 
 
-func _source_unit(spec: GameplayEffectSpec) -> BattleUnit:
-	if spec == null or spec.context == null:
+func _source_unit(spec: CombatEffectSpec) -> BattleUnit:
+	if spec == null:
 		return null
-	var instigator: Variant = spec.context.instigator
-	if is_instance_valid(instigator) and instigator is BattleUnit:
-		return instigator as BattleUnit
-	var causer: Variant = spec.context.causer
-	if is_instance_valid(causer) and causer is BattleUnit:
-		return causer as BattleUnit
+	if is_instance_valid(spec.source_unit) and spec.source_unit is BattleUnit:
+		return spec.source_unit as BattleUnit
 	return null
 
 
@@ -382,7 +378,7 @@ func _event_importance(target: BattleUnit, _source: BattleUnit) -> String:
 
 
 func _ability_event_fields(
-	ability: GameplayAbility,
+	ability: CombatAbility,
 	unit: BattleUnit,
 	runtime: SoulRuntime
 ) -> Dictionary:
@@ -412,7 +408,7 @@ func _string_array(values: Array) -> Array[String]:
 	return result
 
 
-func _policy_name(effect: GameplayEffect) -> String:
+func _policy_name(effect: CombatEffectDef) -> String:
 	if effect == null:
 		return "?"
 	var names: Array[String] = ["INSTANT", "DURATION", "INFINITE", "TURN_BASED"]
@@ -440,8 +436,8 @@ func _payload_summary(payload: Variant) -> String:
 			var value: Variant = payload[key]
 			if value is BattleUnit:
 				value = (value as BattleUnit).unit_name
-			elif value is GameplayAbility:
-				value = CombatNames.ability_name(value as GameplayAbility)
+			elif value is CombatAbility:
+				value = CombatNames.ability_name(value as CombatAbility)
 			elif value is SoulData:
 				value = (value as SoulData).item_name
 			elif value is CombatTrace:
@@ -452,7 +448,7 @@ func _payload_summary(payload: Variant) -> String:
 				value = (value as Node).name
 			parts.append("%s=%s" % [key, str(value)])
 		return ", ".join(parts)
-	if payload is GameplayEffectSpec:
+	if payload is CombatEffectSpec:
 		return CombatNames.effect_name(payload)
 	if payload is CombatTrace:
 		return "trace#%d" % payload.id

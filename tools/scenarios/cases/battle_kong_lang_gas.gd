@@ -53,9 +53,9 @@ func run(ctx: ScenarioContext) -> void:
 
 	var enemy := battle.enemies[0]
 	ctx.equal(
-		enemy.asc.process_mode,
-		Node.PROCESS_MODE_DISABLED,
-		"射程外且无持续效果时怪物 ASC 自动休眠"
+		enemy.is_physics_processing(),
+		false,
+		"射程外且无持续效果时怪物自动休眠"
 	)
 
 	enemy.position = battle.player.position + Vector2(20.0, 0.0)

@@ -2,15 +2,15 @@ extends RefCounted
 
 const COMMON = preload("res://scripts/test_api/common.gd")
 
-const BURN_APPLY : GameplayEffect = preload("res://base_mods/core/effects/burn_apply.tres")
-const BURN_TICK : GameplayEffect = preload("res://base_mods/core/effects/burn_tick.tres")
-const POISON_APPLY : GameplayEffect = preload("res://base_mods/core/effects/poison_apply.tres")
-const POISON_TICK : GameplayEffect = preload("res://base_mods/core/effects/poison_tick.tres")
-const REGEN_APPLY : GameplayEffect = preload("res://base_mods/core/effects/regen_apply.tres")
-const REGEN_TICK : GameplayEffect = preload("res://base_mods/core/effects/regen_tick.tres")
-const FREEZE_UNIT : GameplayEffect = preload("res://base_mods/core/effects/freeze_unit.tres")
-const SWIFT_UNIT : GameplayEffect = preload("res://base_mods/core/effects/swift_unit.tres")
-const SLUGGISH_UNIT : GameplayEffect = preload("res://base_mods/core/effects/sluggish_unit.tres")
+const BURN_APPLY : CombatEffectDef = preload("res://base_mods/core/effects/burn_apply.tres")
+const BURN_TICK : CombatEffectDef = preload("res://base_mods/core/effects/burn_tick.tres")
+const POISON_APPLY : CombatEffectDef = preload("res://base_mods/core/effects/poison_apply.tres")
+const POISON_TICK : CombatEffectDef = preload("res://base_mods/core/effects/poison_tick.tres")
+const REGEN_APPLY : CombatEffectDef = preload("res://base_mods/core/effects/regen_apply.tres")
+const REGEN_TICK : CombatEffectDef = preload("res://base_mods/core/effects/regen_tick.tres")
+const FREEZE_UNIT : CombatEffectDef = preload("res://base_mods/core/effects/freeze_unit.tres")
+const SWIFT_UNIT : CombatEffectDef = preload("res://base_mods/core/effects/swift_unit.tres")
+const SLUGGISH_UNIT : CombatEffectDef = preload("res://base_mods/core/effects/sluggish_unit.tres")
 
 static func start_battle(map_id : StringName = MapCatalog.FOREST_MAP_ID) -> bool:
 	var window := _battle_window()
@@ -54,9 +54,7 @@ static func apply_freeze(target : String = "player", seconds : float = 1.0) -> b
 	var unit: BattleUnit = COMMON.find_unit(target)
 	if unit == null or unit.asc == null or seconds <= 0.0:
 		return false
-	var context := GameplayEffectContext.new(unit, unit)
-	context.target_data.append_node(unit)
-	var spec := GameplayEffectSpec.new(FREEZE_UNIT, context)
+	var spec := CombatEffectSpec.new(FREEZE_UNIT, unit)
 	spec.duration = seconds
 	unit.asc.apply_effect_spec(spec)
 	unit.notify_freeze_applied(unit)
@@ -136,13 +134,13 @@ static func damage_unit(target : String = "player", amount : float = 1.0) -> boo
 	amount = floorf(amount)
 	if unit == null or unit.asc == null or amount <= 0.0:
 		return false
-	var effect := GameplayEffect.new()
-	effect.policy = GameplayEffect.DurationPolicy.INSTANT
-	var modifier := GameplayEffectModifier.new()
+	var effect := CombatEffectDef.new()
+	effect.policy = CombatEffectDef.Policy.INSTANT
+	var modifier := CombatStatModifier.new()
 	modifier.attribute_name = "health"
-	modifier.operation = GameplayEffectModifier.Operation.ADD
+	modifier.operation = CombatStatModifier.Operation.ADD
 	modifier.magnitude = -amount
-	var modifiers : Array[GameplayEffectModifier] = [modifier]
+	var modifiers : Array[CombatStatModifier] = [modifier]
 	effect.modifiers = modifiers
 	unit.asc.apply_gameplay_effect(effect, unit.asc)
 	return true
@@ -247,21 +245,19 @@ static func get_fps_text() -> String:
 
 
 static func _apply_movement_status(
-	effect : GameplayEffect, target : String, seconds : float
+	effect : CombatEffectDef, target : String, seconds : float
 ) -> bool:
 	var unit: BattleUnit = COMMON.find_unit(target)
 	if unit == null or unit.asc == null or seconds <= 0.0:
 		return false
-	var context := GameplayEffectContext.new(unit, unit)
-	context.target_data.append_node(unit)
-	var spec := GameplayEffectSpec.new(effect, context)
+	var spec := CombatEffectSpec.new(effect, unit)
 	spec.duration = seconds
 	unit.asc.apply_effect_spec(spec)
 	return true
 
 
 static func _apply_dot(
-	apply : GameplayEffect, tick : GameplayEffect, target : String
+	apply : CombatEffectDef, tick : CombatEffectDef, target : String
 ) -> bool:
 	var unit: BattleUnit = COMMON.find_unit(target)
 	if unit == null or unit.asc == null:

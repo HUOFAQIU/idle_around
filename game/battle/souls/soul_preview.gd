@@ -149,7 +149,7 @@ static func _passive_damage_bonus(board_souls: Array[SoulData]) -> float:
 				if (
 					modifier != null
 					and modifier.attribute_name == "damage_bonus"
-					and modifier.operation == GameplayEffectModifier.Operation.ADD
+					and modifier.operation == CombatStatModifier.Operation.ADD
 				):
 					bonus += modifier.magnitude
 	return maxf(bonus, 0.0)

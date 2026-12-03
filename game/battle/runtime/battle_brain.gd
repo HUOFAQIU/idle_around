@@ -7,7 +7,7 @@ const FROZEN_TAG : StringName = ChargedAbility.FROZEN_TAG
 const MAX_PENDING_ACTIVATIONS_PER_FRAME : int = 64
 
 var unit: BattleUnit
-var abilities: Array[GameplayAbility] = []
+var abilities: Array[CombatAbility] = []
 
 var _pending_activations: Array[ChargedAbility] = []
 var _pending_traces: Dictionary = {}
@@ -17,7 +17,7 @@ var _deferred_units: int = 0
 var _work_dirty: bool = true
 
 
-func add_ability(ability: GameplayAbility) -> void:
+func add_ability(ability: CombatAbility) -> void:
 	_flush_deferred_units()
 	ability.owner_asc = unit.asc
 	unit.asc.grant_ability(ability)

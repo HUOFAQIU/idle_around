@@ -164,8 +164,8 @@ static func _launch_action_projectiles(
 	battle: BattleManager,
 	trace: CombatTrace,
 	ability_name: String,
-	effect: GameplayEffect,
-	tick_effect: GameplayEffect,
+	effect: CombatEffectDef,
+	tick_effect: CombatEffectDef,
 	magnitude: float,
 	duration: float,
 	crit_multiplier: float,
@@ -180,7 +180,6 @@ static func _launch_action_projectiles(
 	if flat_targets.is_empty():
 		return false
 	var task := AbilityTask_Projectile.new()
-	owner_unit.add_child(task)
 	task.projectile_landed.connect(
 		_on_action_projectile_landed.bind(
 			owner_unit, source_runtime, battle, trace, ability_name,
@@ -196,8 +195,8 @@ static func _apply_unit_effect_pair(
 	source_runtime: SoulRuntime,
 	target: BattleUnit,
 	ability_name: String,
-	effect: GameplayEffect,
-	tick_effect: GameplayEffect,
+	effect: CombatEffectDef,
+	tick_effect: CombatEffectDef,
 	magnitude: float,
 	duration: float,
 	crit_multiplier: float,
@@ -224,8 +223,8 @@ static func _on_action_projectile_landed(
 	battle: BattleManager,
 	trace: CombatTrace,
 	ability_name: String,
-	effect: GameplayEffect,
-	tick_effect: GameplayEffect,
+	effect: CombatEffectDef,
+	tick_effect: CombatEffectDef,
 	magnitude: float,
 	duration: float,
 	crit_multiplier: float,
@@ -353,7 +352,7 @@ static func _uses_magnitude(verb: SoulAction.Verb) -> bool:
 	)
 
 
-static func _companion_tick_effect(verb: SoulAction.Verb) -> GameplayEffect:
+static func _companion_tick_effect(verb: SoulAction.Verb) -> CombatEffectDef:
 	if (
 		verb != SoulAction.Verb.APPLY_BURN
 		and verb != SoulAction.Verb.APPLY_POISON
@@ -361,22 +360,24 @@ static func _companion_tick_effect(verb: SoulAction.Verb) -> GameplayEffect:
 	):
 		return null
 	if _tick_cache.has(verb):
-		return _tick_cache[verb] as GameplayEffect
+		return _tick_cache[verb] as CombatEffectDef
 
-	var tick := GameplayEffect.new()
-	tick.stacking_policy = GameplayEffect.StackingPolicy.REFRESH_DURATION
-	tick.policy = GameplayEffect.DurationPolicy.INFINITE
+	var tick := CombatEffectDef.new()
+	tick.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
+	tick.policy = CombatEffectDef.Policy.INFINITE
 	tick.max_stacks = 1
+	tick.base_amount = 1.0
 	match verb:
 		SoulAction.Verb.APPLY_BURN:
+			tick.kind = CombatEffectDef.Kind.BURN_TICK
 			tick.period = 0.5
+			tick.decay_rate = 0.03
 			var cues: Array[StringName] = [GameplayTags.Cue_Status_Burn]
 			tick.persistent_cue_tags = cues
 			var tags: Array[StringName] = [GameplayTags.State_Burning]
 			tick.granted_tags = tags
-			var execs: Array[GameplayExecutionCalculation] = [BurnTickExecution.new()]
-			tick.executions = execs
 		SoulAction.Verb.APPLY_POISON:
+			tick.kind = CombatEffectDef.Kind.POISON_TICK
 			tick.period = 1.0
 			var app_cues: Array[StringName] = [GameplayTags.Cue_Combat_PoisonApply]
 			tick.application_cue_tags = app_cues
@@ -384,58 +385,46 @@ static func _companion_tick_effect(verb: SoulAction.Verb) -> GameplayEffect:
 			tick.persistent_cue_tags = cues
 			var tags: Array[StringName] = [GameplayTags.State_Poisoned]
 			tick.granted_tags = tags
-			var execs: Array[GameplayExecutionCalculation] = [PoisonTickExecution.new()]
-			tick.executions = execs
 		SoulAction.Verb.APPLY_REGEN:
+			tick.kind = CombatEffectDef.Kind.REGEN_TICK
 			tick.period = 1.0
-			var execs: Array[GameplayExecutionCalculation] = [RegenTickExecution.new()]
-			tick.executions = execs
 
 	_tick_cache[verb] = tick
 	return tick
 
 
-static func _effect_for_action(action: SoulAction) -> GameplayEffect:
+static func _effect_for_action(action: SoulAction) -> CombatEffectDef:
 	if action.verb == SoulAction.Verb.GRANT_UNIT_EFFECT:
 		return action.custom_effect
 	if _effect_cache.has(action.verb):
-		return _effect_cache[action.verb] as GameplayEffect
+		return _effect_cache[action.verb] as CombatEffectDef
 
-	var effect := GameplayEffect.new()
+	var effect := CombatEffectDef.new()
 	match action.verb:
 		SoulAction.Verb.DEAL_DAMAGE:
-			effect.policy = GameplayEffect.DurationPolicy.INSTANT
-			var execs: Array[GameplayExecutionCalculation] = [SoulDamageExecution.new()]
-			effect.executions = execs
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.DEAL_DAMAGE
 		SoulAction.Verb.GAIN_SHIELD:
-			effect.policy = GameplayEffect.DurationPolicy.INSTANT
-			var execs: Array[GameplayExecutionCalculation] = [ShieldExecution.new()]
-			effect.executions = execs
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.GAIN_SHIELD
 		SoulAction.Verb.HEAL:
-			effect.policy = GameplayEffect.DurationPolicy.INSTANT
-			var execs: Array[GameplayExecutionCalculation] = [HealExecution.new()]
-			effect.executions = execs
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.HEAL
 		SoulAction.Verb.APPLY_BURN:
-			effect.policy = GameplayEffect.DurationPolicy.INSTANT
-			var exec := StatusApplyExecution.new()
-			exec.attribute_name = "burn"
-			var execs: Array[GameplayExecutionCalculation] = [exec]
-			effect.executions = execs
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
+			effect.attribute_name = "burn"
 		SoulAction.Verb.APPLY_POISON:
-			effect.policy = GameplayEffect.DurationPolicy.INSTANT
-			var exec := StatusApplyExecution.new()
-			exec.attribute_name = "poison"
-			var execs: Array[GameplayExecutionCalculation] = [exec]
-			effect.executions = execs
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
+			effect.attribute_name = "poison"
 		SoulAction.Verb.APPLY_REGEN:
-			effect.policy = GameplayEffect.DurationPolicy.INSTANT
-			var exec := StatusApplyExecution.new()
-			exec.attribute_name = "regen"
-			var execs: Array[GameplayExecutionCalculation] = [exec]
-			effect.executions = execs
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
+			effect.attribute_name = "regen"
 		SoulAction.Verb.FREEZE_UNIT:
-			effect.policy = GameplayEffect.DurationPolicy.DURATION
-			effect.stacking_policy = GameplayEffect.StackingPolicy.REFRESH_DURATION
+			effect.policy = CombatEffectDef.Policy.DURATION
+			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
 			effect.duration = 1.0
 			effect.max_stacks = 1
 			var cues: Array[StringName] = [GameplayTags.Cue_Status_Freeze]
@@ -443,30 +432,30 @@ static func _effect_for_action(action: SoulAction) -> GameplayEffect:
 			var tags: Array[StringName] = [GameplayTags.State_Frozen]
 			effect.granted_tags = tags
 		SoulAction.Verb.APPLY_SWIFT:
-			effect.policy = GameplayEffect.DurationPolicy.DURATION
-			effect.stacking_policy = GameplayEffect.StackingPolicy.REFRESH_DURATION
+			effect.policy = CombatEffectDef.Policy.DURATION
+			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
 			effect.duration = 1.0
 			effect.max_stacks = 1
 			var tags: Array[StringName] = [GameplayTags.State_Swift]
 			effect.granted_tags = tags
-			var mod := GameplayEffectModifier.new()
+			var mod := CombatStatModifier.new()
 			mod.attribute_name = "move_speed"
-			mod.operation = GameplayEffectModifier.Operation.PERCENT_ADD
+			mod.operation = CombatStatModifier.Operation.PERCENT_ADD
 			mod.magnitude = 0.5
-			var mods: Array[GameplayEffectModifier] = [mod]
+			var mods: Array[CombatStatModifier] = [mod]
 			effect.modifiers = mods
 		SoulAction.Verb.APPLY_SLUGGISH:
-			effect.policy = GameplayEffect.DurationPolicy.DURATION
-			effect.stacking_policy = GameplayEffect.StackingPolicy.REFRESH_DURATION
+			effect.policy = CombatEffectDef.Policy.DURATION
+			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
 			effect.duration = 1.0
 			effect.max_stacks = 1
 			var tags: Array[StringName] = [GameplayTags.State_Sluggish]
 			effect.granted_tags = tags
-			var mod := GameplayEffectModifier.new()
+			var mod := CombatStatModifier.new()
 			mod.attribute_name = "move_speed"
-			mod.operation = GameplayEffectModifier.Operation.PERCENT_ADD
+			mod.operation = CombatStatModifier.Operation.PERCENT_ADD
 			mod.magnitude = -0.5
-			var mods: Array[GameplayEffectModifier] = [mod]
+			var mods: Array[CombatStatModifier] = [mod]
 			effect.modifiers = mods
 		_:
 			return null

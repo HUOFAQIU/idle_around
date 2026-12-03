@@ -74,6 +74,7 @@ paths = ["game/battle/targeting/"]
 reads = [
 	"game/battle/runtime/",
 	"game/battle/abilities/",
+	"game/battle/core/",
 	"game/content/",
 	"godot_gas/",
 	"addons/",
@@ -85,6 +86,7 @@ paths = ["game/battle/executions/"]
 reads = [
 	"game/battle/runtime/",
 	"game/battle/abilities/",
+	"game/battle/core/",
 	"game/battle/souls/",
 	"game/content/",
 	"game/inventory/",
@@ -128,7 +130,6 @@ reads = [
 [autoload]
 ModLoader = "scripts/mod/mod_loader.gd"
 GBIS = "game/inventory/grid_base_inventory_system/core/grid_base_inventory_system.gd"
-GameplayCueManager = "addons/GodotGAS/managers/gameplay_cue_manager.gd"
 ModCueRegistrar = "scripts/mod/mod_cue_registrar.gd"
 CollectionDB = "scripts/state/collection_db.gd"
 CombatTelemetry = "scripts/debug/combat_telemetry.gd"

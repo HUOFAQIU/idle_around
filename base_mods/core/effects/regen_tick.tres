@@ -1,17 +1,12 @@
-[gd_resource type="Resource" script_class="GameplayEffect" format=3 uid="uid://bvfgu7w8dkpmg"]
+[gd_resource type="Resource" script_class="CombatEffectDef" format=3 uid="uid://bvfgu7w8dkpmg"]
 
-[ext_resource type="Script" uid="uid://c81papidngxvg" path="res://addons/GodotGAS/effects/gameplay_effect.gd" id="1_effect"]
-[ext_resource type="Script" uid="uid://b7ovihaaijli7" path="res://addons/GodotGAS/effects/gameplay_execution_calculation.gd" id="2_execution"]
-[ext_resource type="Script" uid="uid://bcow77l0bnh0s" path="res://addons/GodotGAS/effects/gameplay_effect_modifier.gd" id="3_3yykp"]
-[ext_resource type="Script" uid="uid://cgokhd1tvkwqu" path="res://game/battle/executions/regen_tick_execution.gd" id="3_regen_execution"]
-
-[sub_resource type="Resource" id="Resource_execution_regen"]
-script = ExtResource("3_regen_execution")
+[ext_resource type="Script" path="res://game/content/effects/combat_effect_def.gd" id="1_def"]
 
 [resource]
-script = ExtResource("1_effect")
-stacking_policy = 1
+script = ExtResource("1_def")
 policy = 2
+stacking_policy = 1
+kind = 7
 period = 1.0
 max_stacks = 1
-executions = Array[ExtResource("2_execution")]([SubResource("Resource_execution_regen")])
+base_amount = 1.0

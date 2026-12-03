@@ -76,26 +76,22 @@ static func unit_detail(unit: BattleUnit, battle: BattleManager = null) -> Dicti
 	return result
 
 
-static func attributes(asc: AbilitySystemComponent) -> Dictionary:
+static func attributes(asc: CombatComponent) -> Dictionary:
 	var result: Dictionary = {}
 	if asc == null:
 		return result
-	for attribute_set in asc.attribute_sets:
-		if attribute_set == null:
-			continue
-		for prop in attribute_set.get_property_list():
-			if prop.class_name != &"AttributeData":
-				continue
-			var attr: AttributeData = attribute_set.get(prop.name)
-			if attr != null:
-				result[prop.name] = {
-					"base": attr.base_value,
-					"current": attr.current_value,
-				}
+	var all_attrs := asc.get_all_attributes()
+	for attr_name in all_attrs.keys():
+		var attr := all_attrs[attr_name] as CombatAttr
+		if attr != null:
+			result[attr_name] = {
+				"base": attr.base_value,
+				"current": attr.current_value,
+			}
 	return result
 
 
-static func tags(asc: AbilitySystemComponent) -> Dictionary:
+static func tags(asc: CombatComponent) -> Dictionary:
 	if asc == null:
 		return {}
 	var result: Dictionary = {}
@@ -104,14 +100,14 @@ static func tags(asc: AbilitySystemComponent) -> Dictionary:
 	return result
 
 
-static func effects(asc: AbilitySystemComponent) -> Array:
+static func effects(asc: CombatComponent) -> Array:
 	var result: Array = []
 	if asc == null:
 		return result
 	for active_effect in asc._active_effects:
 		if active_effect == null:
 			continue
-		var spec: GameplayEffectSpec = active_effect.spec
+		var spec: CombatEffectSpec = active_effect.spec
 		var effect_def := active_effect.get_effect_def()
 		if effect_def == null:
 			continue
@@ -154,7 +150,6 @@ static func abilities(unit: BattleUnit) -> Array:
 			),
 			"active": ability.is_active,
 			"trigger_event": String(ability.trigger_event_tag),
-			"has_activation_query": ability.activation_query != null,
 			"cooldown": charged.cooldown if charged != null else 0.0,
 			"charge_ratio": charged.charge_ratio() if charged != null else 0.0,
 			"charge_seconds": charged.charge_seconds() if charged != null else 0.0,
@@ -217,14 +212,14 @@ static func triggers(unit: BattleUnit) -> Array:
 	return result
 
 
-static func _attr_value(asc: AbilitySystemComponent, attribute_name: String) -> float:
+static func _attr_value(asc: CombatComponent, attribute_name: String) -> float:
 	if asc == null:
 		return 0.0
 	var attr := asc.get_attribute(attribute_name)
 	return attr.current_value if attr != null else 0.0
 
 
-static func _has_tag(asc: AbilitySystemComponent, tag: StringName) -> bool:
+static func _has_tag(asc: CombatComponent, tag: StringName) -> bool:
 	return asc != null and asc.has_tag(tag)
 
 
@@ -247,10 +242,7 @@ static func _string_array(values: Array) -> Array[String]:
 	return result
 
 
-static func _trace_ids(spec: GameplayEffectSpec) -> Dictionary:
-	if spec == null or not (spec.context is SoulEffectContext):
+static func _trace_ids(spec: CombatEffectSpec) -> Dictionary:
+	if spec == null or spec.trace == null:
 		return {}
-	var trace := (spec.context as SoulEffectContext).trace
-	if trace == null:
-		return {}
-	return {"trace_id": trace.id, "root_trace_id": trace.root_id}
+	return {"trace_id": spec.trace.id, "root_trace_id": spec.trace.root_id}

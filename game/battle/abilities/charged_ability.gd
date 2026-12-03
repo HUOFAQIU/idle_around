@@ -1,4 +1,4 @@
-class_name ChargedAbility extends GameplayAbility
+class_name ChargedAbility extends CombatAbility
 
 signal became_ready
 signal charge_added(seconds: float, old_seconds: float, new_seconds: float, trace: CombatTrace)

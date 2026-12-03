@@ -34,6 +34,7 @@
 | 遥测事件、快照接口与启动耗时打点 | `架构/调试与遥测.md` | `scripts/debug/`、`game/battle/runtime/battle_event_bus.gd` |
 | AI 测试接口与命令控制台 | `指南/AI测试接口.md`、`指南/命令控制台.md` | `scripts/test_api/`、`scripts/commands/` |
 | 提交前检查、Lint 规则、注释清理与情景回归测试 | `指南/代码检查.md` | `tools/check.sh`、`tools/lint/`、`tools/compile_check/`、`tools/scenarios/`、`tools/git-hooks/` |
+| 全模块功能验收、手工/指令/自动化测试清单与压测基线 | `指南/游戏测试清单.md` | `tools/scenarios/`、`scripts/commands/`、`scripts/test_api/` |
 | 模块边界、依赖层表与临时例外清单 | `架构/边界与seam.md` | `tools/lint/boundaries.toml`、`tools/lint/allowlist.toml` |
 | 变更契约（Spec）、架构决策（ADR）与需求拷问 | `spec/README.md`、`adr/README.md` | `.claude/skills/grill/` |
 | 文档写作约定、文档头规范与低 Token 检索协议 | `指南/文档规范.md` | `tools/lint/index_meta.py`、`CLAUDE.md`、`.claude/`、`tools/claude_hook.py` |

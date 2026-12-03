@@ -1,17 +1,24 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://dlwslmrwuv7j8"]
+[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://dorkn8oeo0x1c"]
 
 [ext_resource type="Texture2D" uid="uid://bu2oavraab4ci" path="res://base_mods/core/monsters/blue_slime/blue_slime_icon.png" id="1_icon"]
 [ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
 [ext_resource type="ArrayMesh" uid="uid://b5283x6lwv8mc" path="res://base_mods/core/monsters/blue_slime/blue_slime.res" id="3_mesh3d"]
-[ext_resource type="Resource" uid="uid://bghrdh2ds30xt" path="res://base_mods/core/monsters/blue_slime/blue_slime_anim.tres" id="4_anim"]
+[ext_resource type="Resource" uid="uid://su0o1i0bnnhd" path="res://base_mods/core/monsters/blue_slime/blue_slime_anim.tres" id="4_anim"]
 [ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_yfmq2"]
+[ext_resource type="Resource" uid="uid://bm5wocg6a6yv0" path="res://base_mods/core/souls/kong_lang/kong_lang_soul.tres" id="6_250n2"]
+
+[sub_resource type="Resource" id="Resource_ije1e"]
+script = ExtResource("5_yfmq2")
+soul = ExtResource("6_250n2")
 
 [resource]
 script = ExtResource("2_data")
+content_id = &"blue_slime_monster"
 display_name = "蓝史莱姆"
 icon = ExtResource("1_icon")
 health_per_level = 70.0
 body_radius = 5.8
+soul_entries = Array[ExtResource("5_yfmq2")]([SubResource("Resource_ije1e")])
 mesh_3d = ExtResource("3_mesh3d")
 visual_scale = 1.1
 hit_height = 0.54

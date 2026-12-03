@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="SoulData" format=3 uid="uid://dmfhvwdxdwf5c"]
+
+[ext_resource type="Script" uid="uid://du2cqnjcn1war" path="res://game/content/souls/soul_ability.gd" id="1_6y45l"]
+[ext_resource type="Script" uid="uid://bx8ngp0ky5w3k" path="res://game/content/souls/soul_action.gd" id="2_1k5j4"]
+[ext_resource type="Script" uid="uid://bpg5imd4m1eft" path="res://game/content/souls/board_prereq.gd" id="3_vbbh1"]
+[ext_resource type="Script" uid="uid://ngfv43k2x2vl" path="res://game/content/souls/soul_aura.gd" id="4_78xje"]
+[ext_resource type="Texture2D" uid="uid://b2jwyjfc2bhge" path="res://assets/textures/soul_large.png" id="5_jvop2"]
+[ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="6_4lkok"]
+[ext_resource type="Script" uid="uid://bbcxwqb4ef1cg" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd" id="7_uippt"]
+
+[sub_resource type="Resource" id="Resource_5lmqf"]
+script = ExtResource("2_1k5j4")
+amount_attr = &"damage"
+unit_target_mode = 8
+max_range = 32.0
+
+[sub_resource type="Resource" id="Resource_hl1y6"]
+script = ExtResource("1_6y45l")
+ability_name = "默认攻击"
+triggers = Array[StringName]([&"Event.Combat.SelfUsed"])
+actions = Array[ExtResource("2_1k5j4")]([SubResource("Resource_5lmqf")])
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_53rco"]
+shader = ExtResource("6_4lkok")
+shader_parameter/line_color = Color(0.54902, 0.85098, 1, 1)
+shader_parameter/band_width = 0.16
+shader_parameter/intensity = 1.0
+shader_parameter/enable = 0.0
+shader_parameter/progress = 0.0
+shader_parameter/freeze = 0.0
+shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
+
+[resource]
+script = ExtResource("7_uippt")
+base_attributes = {
+&"cooldown_max": 4.0,
+&"damage": 25.0,
+&"range": 32.0
+}
+abilities = Array[ExtResource("1_6y45l")]([SubResource("Resource_hl1y6")])
+tooltip_blocks = Array[String](["( {cooldown} 秒 )
+> 对血量百分比最低的目标造成 {damage} 点伤害"])
+tags = Array[StringName]([&"Soul.tags.Large", &"Soul.tags.Damage"])
+emotion_ranges = {
+&"cooldown": Vector2(5, 2.5),
+&"damage": Vector2(15, 45)
+}
+item_name = "母狼"
+category = "SOUL"
+icon = ExtResource("5_jvop2")
+columns = 3
+rows = 2
+material = SubResource("ShaderMaterial_53rco")

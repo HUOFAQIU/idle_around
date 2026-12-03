@@ -30,7 +30,10 @@ var brain: BattleBrain
 var monster_data: MonsterData
 var level: int = 1
 var tier: int = MonsterData.Tier.MOB
+var is_friend: bool = false
 var movement_style: int = MonsterData.MovementStyle.CHASE
+var attack_ai: int = MonsterData.AttackAI.NEAREST
+var ai_target: BattleUnit
 var attack_range: float = 0.0
 var position: Vector2 = Vector2.ZERO
 var move_trigger_anchor: Vector2 = Vector2.ZERO
@@ -89,6 +92,7 @@ static func create_headless(p_team: Team) -> BattleUnit:
 	unit.body_radius = 6.0 if p_team == Team.PLAYER else 8.0
 	unit.asc = CombatComponent.new(unit, p_team == Team.PLAYER)
 	unit.brain = BattleBrain.new()
+	unit.brain.unit = unit
 	return unit
 
 
@@ -208,6 +212,7 @@ func cache_monster_visuals(data: MonsterData) -> void:
 		return
 	body_radius = data.body_radius
 	movement_style = data.movement_style
+	attack_ai = data.attack_ai
 	visual_scale = data.visual_scale
 	hit_height = data.hit_height
 	debris_color = data.debris_color
@@ -326,6 +331,8 @@ func is_unit_frozen() -> bool:
 
 
 func health_percent() -> float:
+	if health_attr == null or max_health_attr == null:
+		return 1.0
 	return health_attr.current_value / maxf(max_health_attr.current_value, 0.001)
 
 
@@ -391,6 +398,8 @@ func recycle_to_pool() -> void:
 	souls.clear()
 	drops.clear()
 	monster_data = null
+	is_friend = false
+	ai_target = null
 	batch_key = ""
 	batch_id = -1
 	velocity = Vector2.ZERO

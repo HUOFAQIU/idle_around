@@ -96,6 +96,12 @@ func flush_pending_activations() -> void:
 			_pending_activations.clear()
 			_pending_traces.clear()
 			return
+	if unit.is_friend and unit.attack_ai != MonsterData.AttackAI.SUPPORT_PLAYER:
+		var target := unit.ai_target
+		if target == null or not is_instance_valid(target) or target.is_dead or not unit.is_in_attack_range(target):
+			_pending_activations.clear()
+			_pending_traces.clear()
+			return
 	if unit.asc == null or unit.asc.has_tag(FROZEN_TAG):
 		_pending_activations.clear()
 		_pending_traces.clear()

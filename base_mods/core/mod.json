@@ -170,10 +170,6 @@
       {
         "id": "forest_map",
         "path": "maps/forest/forest_map.tres"
-      },
-      {
-        "id": "frost_ruins_map",
-        "path": "maps/frost_ruins/frost_ruins_map.tres"
       }
     ],
     "items": [],

@@ -6,7 +6,7 @@
 [ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
 [ext_resource type="Script" uid="uid://bent64cc4nry0" path="res://game/content/souls/passive_soul_data.gd" id="3_soul"]
 [ext_resource type="Resource" uid="uid://mu3qnrt7fqs3" path="res://base_mods/core/souls/jian_shen_fang/jian_shen_fang_effect.tres" id="4_effect"]
-[ext_resource type="Script" path="res://game/content/effects/combat_effect_def.gd" id="5_effect_script"]
+[ext_resource type="Script" uid="uid://qpancortfrav" path="res://game/content/effects/combat_effect_def.gd" id="5_effect_script"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_shader")

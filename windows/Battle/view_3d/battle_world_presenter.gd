@@ -109,6 +109,14 @@ func step_unit_visuals(battle: BattleManager, dt: float, paused: bool) -> void:
 		if u.swing > 0.0:
 			u.swing = maxf(0.0, u.swing - dt * u.attack_anim_speed)
 		_step_unit_locomotion_anim(u, dt)
+	for u in battle.players:
+		if u == null or u == p or not u.is_friend or u.is_dead:
+			continue
+		if u.flash > 0.0:
+			u.flash = maxf(0.0, u.flash - dt * u.flash_decay)
+		if u.swing > 0.0:
+			u.swing = maxf(0.0, u.swing - dt * u.attack_anim_speed)
+		_step_unit_locomotion_anim(u, dt)
 
 func render_frame(battle: BattleManager, dt: float) -> void:
 	_renderer.begin_frame()
@@ -118,34 +126,14 @@ func render_frame(battle: BattleManager, dt: float) -> void:
 			if _player_batch_dirty:
 				_sync_player_batch()
 			_renderer.push_unit(_player_batch_key, logic_to_3d(p.position), p.yaw, _player_visual_scale, p.anim_phase, 0.0, p.flash, 0.0)
+		for u in battle.players:
+			if u == null or u == p or not u.is_friend or u.is_dead:
+				continue
+			_render_monster_unit(u)
 		for u in battle.enemies:
 			if u == null or u.is_dead:
 				continue
-			if u.batch_id < 0:
-				if u.batch_key.is_empty():
-					u.batch_key = _ensure_monster_batch(u.monster_data)
-				if u.batch_key.is_empty():
-					continue
-				u.batch_id = _renderer.get_batch_id(u.batch_key)
-				if u.batch_id < 0:
-					continue
-			var x3 := u.position.x * LOGIC_TO_3D_SCALE
-			var z3 := u.position.y * LOGIC_TO_3D_SCALE
-			if u.ground_y_dirty:
-				u.cached_ground_y = height_at(x3, z3)
-				u.ground_y_dirty = false
-			_renderer.push_unit_fast(
-				u.batch_id,
-				x3,
-				u.cached_ground_y,
-				z3,
-				u.yaw,
-				u.visual_scale,
-				u.anim_phase,
-				u.swing,
-				u.flash,
-				u.move_blend
-			)
+			_render_monster_unit(u)
 	_renderer.flush()
 
 	var projs: Array = battle.projectiles if battle != null else []
@@ -291,3 +279,30 @@ func _step_unit_locomotion_anim(u: BattleUnit, dt: float) -> void:
 			u.anim_phase = fposmod(u.anim_phase + dt * 3.0, TAU)
 	else:
 		u.anim_phase = fposmod(u.anim_phase + dt * 3.0, TAU)
+
+func _render_monster_unit(u: BattleUnit) -> void:
+	if u.batch_id < 0:
+		if u.batch_key.is_empty():
+			u.batch_key = _ensure_monster_batch(u.monster_data)
+		if u.batch_key.is_empty():
+			return
+		u.batch_id = _renderer.get_batch_id(u.batch_key)
+		if u.batch_id < 0:
+			return
+	var x3 := u.position.x * LOGIC_TO_3D_SCALE
+	var z3 := u.position.y * LOGIC_TO_3D_SCALE
+	if u.ground_y_dirty:
+		u.cached_ground_y = height_at(x3, z3)
+		u.ground_y_dirty = false
+	_renderer.push_unit_fast(
+		u.batch_id,
+		x3,
+		u.cached_ground_y,
+		z3,
+		u.yaw,
+		u.visual_scale,
+		u.anim_phase,
+		u.swing,
+		u.flash,
+		u.move_blend
+	)

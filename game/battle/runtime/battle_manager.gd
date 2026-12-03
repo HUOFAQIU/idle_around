@@ -66,7 +66,7 @@ func add_unit(unit: BattleUnit) -> void:
 		unit.moved.connect(_on_unit_moved)
 	if is_running:
 		unit.brain.begin_charge()
-	if unit.team == BattleUnit.Team.ENEMY and unit.brain != null:
+	if (unit.team == BattleUnit.Team.ENEMY or (unit.is_friend and unit.attack_ai != MonsterData.AttackAI.SUPPORT_PLAYER)) and unit.brain != null:
 		unit.brain.set_physics_process(false)
 	if clock != null and unit.asc != null:
 		unit.asc.manual_time = clock.manual
@@ -138,6 +138,8 @@ func advance(delta: float) -> void:
 	if clock == null or clock.manual or cur_frame != _last_crowd_frame:
 		_last_crowd_frame = cur_frame
 		_motion.step_enemies(self, registry.enemies, player, spatial, delta)
+		if registry.players.size() > 1:
+			_motion.step_friends(self, registry.players, registry.enemies, player, spatial, delta)
 	_tick_count += 1
 	_flush_brain_activations()
 

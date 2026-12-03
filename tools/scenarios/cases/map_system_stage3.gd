@@ -57,11 +57,6 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.check(MapBoard.is_stone_unlocked(&"quantity_stone") and MapBoard.is_stone_unlocked(&"haste_stone"), "存档恢复后应保留已解锁修饰石")
 	ctx.equal(MapBoard.get_stone_slot(2), &"quantity_stone", "存档恢复后应保留插槽装配")
 
-	var frost_ruins := MapCatalog.get_map(&"frost_ruins_map")
-	ctx.check(frost_ruins != null, "第二张地图 frost_ruins_map 应已注册加载")
-	if frost_ruins != null:
-		ctx.check(frost_ruins.collect_problems().is_empty(), "frost_ruins_map 校验应无错误")
-		ctx.check(frost_ruins.stage_preset != null and not frost_ruins.stage_preset.grass_enabled, "frost_ruins_map 应挂载关闭草坪的舞台预设")
 
 	var inv_scene := load("res://windows/Inventory/inventory_window.tscn") as PackedScene
 	ctx.check(inv_scene != null, "inventory_window.tscn 应加载成功")

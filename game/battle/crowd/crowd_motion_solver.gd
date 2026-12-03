@@ -209,3 +209,104 @@ func _clamp_unit_outside_player(
 	if after_d2 < min_dist * min_dist:
 		var push_dir := after / sqrt(after_d2) if after_d2 > 0.0001 else fallback_dir
 		unit.position = player_pos + push_dir * min_dist
+
+
+const FRIEND_GUARD_RADIUS: float = 120.0
+const FRIEND_FOLLOW_DIST: float = 28.0
+
+
+func step_friends(
+	battle: BattleManager,
+	players: Array[BattleUnit],
+	enemies: Array[BattleUnit],
+	player: BattleUnit,
+	spatial: UnitSpatialIndex,
+	delta: float
+) -> void:
+	if player == null or player.is_dead:
+		return
+	var player_pos := player.position
+	for unit in players:
+		if unit == null or unit == player or not unit.is_friend or unit.is_dead:
+			continue
+		var target := _pick_friend_target(unit, enemies, player_pos)
+		unit.ai_target = target
+		if unit.attack_ai == MonsterData.AttackAI.SUPPORT_PLAYER:
+			if unit.brain != null and not unit.brain.is_physics_processing():
+				unit.ensure_soul_abilities_loaded()
+				if not unit.brain.abilities.is_empty():
+					unit.brain.set_physics_process(true)
+					unit.sync_asc_processing()
+			_follow_anchor(battle, unit, player_pos, FRIEND_FOLLOW_DIST, delta, spatial)
+			continue
+		if target == null:
+			if unit.brain != null and unit.brain.is_physics_processing():
+				unit.brain.set_physics_process(false)
+				unit.sync_asc_processing()
+			_follow_anchor(battle, unit, player_pos, FRIEND_FOLLOW_DIST, delta, spatial)
+			continue
+		_update_enemy_steering(battle, unit, target, target.position, spatial)
+		_integrate_enemy_motion(battle, unit, delta, target.position, target.body_radius, spatial)
+
+
+func _pick_friend_target(unit: BattleUnit, enemies: Array[BattleUnit], player_pos: Vector2) -> BattleUnit:
+	if unit.attack_ai == MonsterData.AttackAI.SUPPORT_PLAYER:
+		return null
+	var best: BattleUnit = null
+	var best_score: float = INF
+	var best_tier: int = -1
+	var guard_r2 := FRIEND_GUARD_RADIUS * FRIEND_GUARD_RADIUS
+	for e in enemies:
+		if e == null or e.is_dead:
+			continue
+		if unit.attack_ai == MonsterData.AttackAI.GUARD_PLAYER:
+			if player_pos.distance_squared_to(e.position) > guard_r2:
+				continue
+		var d2 := unit.position.distance_squared_to(e.position)
+		match unit.attack_ai:
+			MonsterData.AttackAI.LOWEST_HP:
+				var hp_pct := e.health_percent()
+				if best == null or hp_pct < best_score - 0.001 or (absf(hp_pct - best_score) <= 0.001 and d2 < unit.position.distance_squared_to(best.position)):
+					best = e
+					best_score = hp_pct
+			MonsterData.AttackAI.HIGHEST_TIER:
+				if best == null or e.tier > best_tier or (e.tier == best_tier and d2 < best_score):
+					best = e
+					best_tier = e.tier
+					best_score = d2
+			_:
+				if d2 < best_score:
+					best = e
+					best_score = d2
+	return best
+
+
+func _follow_anchor(
+	battle: BattleManager,
+	unit: BattleUnit,
+	anchor: Vector2,
+	desired_dist: float,
+	delta: float,
+	spatial: UnitSpatialIndex
+) -> void:
+	if unit.is_unit_frozen():
+		unit.velocity = Vector2.ZERO
+		unit.is_moving = false
+		return
+	var to_anchor := anchor - unit.position
+	var dist := to_anchor.length()
+	if dist <= desired_dist:
+		unit.velocity = Vector2.ZERO
+		unit.is_moving = false
+		return
+	var dir := to_anchor / dist
+	unit.yaw = atan2(dir.x, dir.y)
+	var speed := unit.get_move_speed()
+	var step_dist := minf(speed * delta, dist - desired_dist)
+	unit.velocity = dir * speed
+	unit.position += dir * step_dist
+	unit.ground_y_dirty = true
+	unit.is_moving = true
+	unit.anim_phase += delta * speed * 0.28 * unit.move_phase_scale
+	spatial.update(unit)
+	_emit_move_if_crossed(battle, unit)

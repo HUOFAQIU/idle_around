@@ -1,5 +1,11 @@
 class_name MonsterData extends Resource
 
+enum UnitKind {
+	ENEMY,
+	FRIEND,
+	BOTH,
+}
+
 enum Tier {
 	MOB,
 	ELITE,
@@ -12,6 +18,14 @@ enum MovementStyle {
 	HOLD_RANGE,
 }
 
+enum AttackAI {
+	NEAREST,
+	LOWEST_HP,
+	HIGHEST_TIER,
+	GUARD_PLAYER,
+	SUPPORT_PLAYER,
+}
+
 ## 运行期稳定 ID：由 ModLoader 从 manifest 写入（core 沿用原 ID）。
 ## 由 ModLoader 写入；不要在资源里手填。
 @export_storage var content_id: StringName = &""
@@ -21,6 +35,8 @@ enum MovementStyle {
 ## 图鉴图标，也用作战斗贴图（推荐 AtlasTexture）
 @export var icon: Texture2D
 
+## 单位阵营类型：敌方 / 伙伴（Friend）/ 通用
+@export var unit_kind: UnitKind = UnitKind.ENEMY
 ## 怪物阶位：小怪 / 精英 / 首领
 @export var tier: Tier = Tier.MOB
 ## 每级最大生命值（实际血量 = health_per_level * 等级）
@@ -31,6 +47,8 @@ enum MovementStyle {
 @export_range(2.0, 128.0, 0.5) var body_radius: float = 8.0
 ## 移动策略：直追 / 绕圈游走 / 保持射程
 @export var movement_style: MovementStyle = MovementStyle.CHASE
+## 攻击与选敌 AI：最近目标 / 优先残血 / 优先高阶 / 护卫主角 / 辅助主角
+@export var attack_ai: AttackAI = AttackAI.NEAREST
 ## 携带的魂灵与各自的掉落几率；战斗时按列表顺序生成虚拟魂灵栏
 @export var soul_entries: Array[MonsterSoulEntry] = []
 ## 除魂灵栏之外的专属掉落表（如 Boss 专属掉落或材料）
@@ -54,6 +72,14 @@ func soul_list() -> Array[SoulData]:
 		if entry != null and entry.soul != null:
 			result.append(entry.soul)
 	return result
+
+
+func max_soul_range() -> float:
+	var best := 0.0
+	for entry in soul_entries:
+		if entry != null and entry.soul != null:
+			best = maxf(best, entry.soul.max_range())
+	return best
 
 
 func drop_entries() -> Array[DropEntry]:

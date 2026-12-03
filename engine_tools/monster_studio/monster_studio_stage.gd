@@ -1,0 +1,504 @@
+class_name MonsterStudioStage
+extends RefCounted
+
+enum AnimMode {
+	IDLE,
+	MOVE,
+	ATTACK_LOOP,
+	SINGLE_ATTACK,
+	MANUAL_ATTACK,
+}
+
+const ARENA_SCENE: PackedScene = preload("res://windows/Battle/scenes/battle_arena.tscn")
+const UNIT_SHADER: Shader = preload("res://windows/Battle/shaders/lit_unit.gdshader")
+const TEX_ALBEDO_DIRT: Texture2D = preload("res://windows/Battle/assets/textures/albedo_00_dirt.png")
+const FALLBACK_DUMMY_MONSTER: MonsterData = preload("res://base_mods/core/monsters/green_slime/green_slime_monster.tres")
+const WHITE_COLOR := Color(1.0, 1.0, 1.0, 1.0)
+const SWARM_OFFSETS: Array[Vector2] = [
+	Vector2(0.0, 0.0),
+	Vector2(-1.6, -1.2),
+	Vector2(1.5, -1.3),
+	Vector2(-1.5, 1.4),
+	Vector2(1.7, 1.2),
+]
+
+const DEATH_RESPAWN_DELAY: float = 1.1
+
+var _view: BattleView3D
+var _fx := BattleFxPool.new()
+var _sfx := BattleSfxPool.new()
+
+var _unit_mmi: MultiMeshInstance3D
+var _unit_mm: MultiMesh
+var _unit_mat: ShaderMaterial
+var _unit_buf := PackedFloat32Array()
+
+var _dummy_mmi: MultiMeshInstance3D
+var _dummy_mm: MultiMesh
+var _dummy_buf := PackedFloat32Array()
+var _dummy_flash: float = 0.0
+var _dummy_pos := Vector3(2.8, 0.0, 0.0)
+
+var _guide_mi: MeshInstance3D
+var _guide_mesh: ImmediateMesh
+var _guide_mat: StandardMaterial3D
+
+var _monster: MonsterData
+var _fallback_anim := UnitAnimConfig.new()
+var _anim_mode: AnimMode = AnimMode.IDLE
+var _time_scale: float = 1.0
+var _swarm_mode: bool = false
+var _show_guides: bool = true
+var _show_dummy: bool = true
+var _yaw_degrees: float = 0.0
+var _view_h: float = 10.0
+
+var _phase: float = 0.0
+var _swing: float = 0.0
+var _atk_wait: float = 0.0
+var _manual_u: float = 0.52
+var _prev_u: float = 0.0
+var _flash: float = 0.0
+var _dragging: bool = false
+var _last_impact_triggered: bool = false
+var _preview_visible: bool = true
+var _dead_timer: float = 0.0
+var _respawn_pop: float = 1.0
+var _shake_mag: float = 0.0
+var _shake_elapsed: float = 0.0
+
+
+func setup(host: Control) -> void:
+	var arena := ARENA_SCENE.instantiate() as Control
+	arena.set_script(null)
+	arena.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for child in arena.get_children():
+		if child.name != "BattleView3D":
+			arena.remove_child(child)
+			child.free()
+	var view_node := arena.get_node("BattleView3D") as BattleView3D
+	var sim_node := view_node.get_node_or_null("SubViewport/World/BattleSim")
+	if sim_node != null:
+		sim_node.get_parent().remove_child(sim_node)
+		sim_node.free()
+	host.add_child(arena)
+	_view = view_node
+	_view.initialize()
+	_view.sync_active(true)
+	_fx.init(_view.get_world_root())
+	_sfx.init(_view.get_world_root(), [], 4)
+	_setup_unit_meshes()
+	_setup_guides()
+
+
+func _setup_unit_meshes() -> void:
+	var world := _view.get_world_root()
+	_unit_mat = ShaderMaterial.new()
+	_unit_mat.shader = UNIT_SHADER
+	var tex_arr := Texture2DArray.new()
+	var img := TEX_ALBEDO_DIRT.get_image()
+	if img != null:
+		tex_arr.create_from_images([img])
+		_unit_mat.set_shader_parameter("u_tex_a", tex_arr)
+
+	_unit_mm = MultiMesh.new()
+	_unit_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_unit_mm.use_colors = true
+	_unit_mm.use_custom_data = true
+	_unit_mm.instance_count = SWARM_OFFSETS.size()
+	_unit_mm.visible_instance_count = 1
+	_unit_buf.resize(SWARM_OFFSETS.size() * 20)
+
+	_unit_mmi = MultiMeshInstance3D.new()
+	_unit_mmi.name = "StudioMonsterPreview"
+	_unit_mmi.multimesh = _unit_mm
+	_unit_mmi.material_override = _unit_mat
+	_unit_mmi.extra_cull_margin = 16384.0
+	world.add_child(_unit_mmi)
+
+	_dummy_mm = MultiMesh.new()
+	_dummy_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_dummy_mm.use_custom_data = true
+	if FALLBACK_DUMMY_MONSTER != null and FALLBACK_DUMMY_MONSTER.mesh_3d != null:
+		_dummy_mm.mesh = FALLBACK_DUMMY_MONSTER.mesh_3d
+	_dummy_mm.instance_count = 1
+	_dummy_mm.visible_instance_count = 1
+	_dummy_buf.resize(16)
+
+	_dummy_mmi = MultiMeshInstance3D.new()
+	_dummy_mmi.name = "StudioTargetDummy"
+	_dummy_mmi.multimesh = _dummy_mm
+	_dummy_mmi.material_override = _view.get_unit_material()
+	_dummy_mmi.extra_cull_margin = 16384.0
+	world.add_child(_dummy_mmi)
+
+
+func _setup_guides() -> void:
+	_guide_mesh = ImmediateMesh.new()
+	_guide_mat = StandardMaterial3D.new()
+	_guide_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_guide_mat.vertex_color_use_as_albedo = true
+	_guide_mat.no_depth_test = true
+	_guide_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+
+	_guide_mi = MeshInstance3D.new()
+	_guide_mi.name = "StudioDebugGuides"
+	_guide_mi.mesh = _guide_mesh
+	_guide_mi.material_override = _guide_mat
+	_view.get_world_root().add_child(_guide_mi)
+
+
+func set_monster(monster: MonsterData) -> void:
+	_monster = monster
+	_swing = 0.0
+	_atk_wait = 0.0
+	_flash = 0.0
+	_dummy_flash = 0.0
+	_dead_timer = 0.0
+	_respawn_pop = 1.0
+	_shake_mag = 0.0
+	if _unit_mm == null:
+		return
+	var mesh := _monster.mesh_3d if _monster != null else null
+	_unit_mm.mesh = mesh
+	_unit_mmi.visible = _preview_visible and mesh != null
+	if mesh != null:
+		var surface_mat := mesh.surface_get_material(0) as StandardMaterial3D if mesh.get_surface_count() > 0 else null
+		var albedo_tex: Texture2D = surface_mat.albedo_texture if surface_mat != null else null
+		_unit_mat.set_shader_parameter("u_use_albedo_tex", albedo_tex != null)
+		if albedo_tex != null:
+			_unit_mat.set_shader_parameter("u_albedo_tex", albedo_tex)
+	refresh_visuals()
+
+
+func load_map(map_data: MapData) -> void:
+	if _view == null or map_data == null:
+		return
+	if map_data.stage_preset != null:
+		_view.load_stage(map_data.stage_preset)
+	var weather := map_data.effective_weather_preset()
+	if weather != null:
+		_view.set_weather_preset(weather)
+	refresh_visuals()
+
+
+func cycle_weather() -> String:
+	if _view == null:
+		return ""
+	_view.cycle_weather()
+	return _view.get_weather_label()
+
+
+func get_weather_label() -> String:
+	return _view.get_weather_label() if _view != null else ""
+
+
+func set_view_height(height: float) -> void:
+	_view_h = clampf(height, 4.5, 32.0)
+
+
+func set_anim_mode(mode: AnimMode) -> void:
+	_anim_mode = mode
+	if mode == AnimMode.SINGLE_ATTACK or mode == AnimMode.ATTACK_LOOP:
+		_swing = 1.0
+		_prev_u = 0.0
+		_atk_wait = 0.45
+
+
+func trigger_single_attack() -> void:
+	_anim_mode = AnimMode.SINGLE_ATTACK
+	_swing = 1.0
+	_prev_u = 0.0
+
+
+func set_manual_u(u: float) -> void:
+	_manual_u = clampf(u, 0.0, 1.0)
+	_anim_mode = AnimMode.MANUAL_ATTACK
+
+
+func set_time_scale(scale_val: float) -> void:
+	_time_scale = clampf(scale_val, 0.1, 2.0)
+
+
+func set_swarm_mode(enabled: bool) -> void:
+	_swarm_mode = enabled
+	if _unit_mm != null:
+		_unit_mm.visible_instance_count = SWARM_OFFSETS.size() if enabled else 1
+
+
+func set_guides_visible(enabled: bool) -> void:
+	_show_guides = enabled
+	if _guide_mi != null:
+		_guide_mi.visible = enabled
+
+
+func set_dummy_visible(enabled: bool) -> void:
+	_show_dummy = enabled
+	if _dummy_mmi != null:
+		_dummy_mmi.visible = enabled
+
+
+func trigger_hit_flash() -> void:
+	_flash = 1.0
+
+
+func trigger_shatter() -> void:
+	if _monster == null or _view == null:
+		return
+	_dead_timer = DEATH_RESPAWN_DELAY
+	_respawn_pop = 0.0
+	_flash = 0.0
+	_swing = 0.0
+	if _unit_mmi != null:
+		_unit_mmi.visible = false
+	var yaw := deg_to_rad(_yaw_degrees)
+	var default_knock := Vector3(-sin(yaw), 0.35, -cos(yaw)).normalized() * 2.4
+	var count := SWARM_OFFSETS.size() if _swarm_mode else 1
+	for i in range(count):
+		var ofs := SWARM_OFFSETS[i]
+		var pos := Vector3(ofs.x, _view.height_at(ofs.x, ofs.y) + _monster.hit_height * 0.45, ofs.y)
+		var knock := Vector3(ofs.x, 0.0, ofs.y).normalized() * 2.8 if ofs.length_squared() > 0.01 else default_knock
+		_fx.spawn_shatter(pos, _monster.visual_scale, _monster.debris_color, knock)
+	_sfx.play("kill", 0.42)
+	_shake_mag = minf(0.40, _shake_mag + 0.22)
+
+
+func active_anim_config() -> UnitAnimConfig:
+	if _monster != null and _monster.anim_config != null:
+		return _monster.anim_config
+	return _fallback_anim
+
+
+func current_attack_u() -> float:
+	if _anim_mode == AnimMode.MANUAL_ATTACK:
+		return _manual_u
+	if _swing <= 0.001:
+		return 0.0
+	return clampf(1.0 - _swing, 0.0, 1.0)
+
+
+func current_attack_phase_label() -> String:
+	var cfg := active_anim_config()
+	var u := current_attack_u()
+	if _anim_mode != AnimMode.MANUAL_ATTACK and _swing <= 0.001:
+		return "待机 / 间隔"
+	if absf(u - cfg.attack_impact_u) <= 0.03:
+		return "★ 命中帧 Impact (u=%.2f)" % u
+	if u < cfg.attack_windup:
+		return "蓄力 Windup (u=%.2f)" % u
+	if u <= cfg.attack_strike:
+		return "爆发 Strike (u=%.2f)" % u
+	return "收招 Recovery (u=%.2f)" % u
+
+
+func handle_viewport_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			_dragging = mb.pressed
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			_view_h = clampf(_view_h * 0.9, 4.5, 32.0)
+		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			_view_h = clampf(_view_h * 1.1, 4.5, 32.0)
+	elif event is InputEventMouseMotion and _dragging:
+		var mm := event as InputEventMouseMotion
+		_yaw_degrees = wrapf(_yaw_degrees + mm.relative.x * 0.65, -180.0, 180.0)
+
+
+func refresh_visuals() -> void:
+	if _unit_mat != null:
+		active_anim_config().apply_to_material(_unit_mat)
+	_rebuild_guides()
+
+
+func step(delta: float) -> void:
+	if _view == null:
+		return
+	var dt := minf(delta, 0.05) * _time_scale
+	var cfg := active_anim_config()
+	if _unit_mat != null:
+		cfg.apply_to_material(_unit_mat)
+
+	var mv := 0.0
+	_last_impact_triggered = false
+	match _anim_mode:
+		AnimMode.IDLE:
+			_phase += dt * 2.0
+			_swing = 0.0
+		AnimMode.MOVE:
+			var spd := _monster.move_speed * BattleWorldPresenter.LOGIC_TO_3D_SCALE if _monster != null else 1.5
+			_phase += dt * maxf(spd, 0.8) * cfg.move_phase_scale
+			_swing = 0.0
+			mv = 1.0
+		AnimMode.ATTACK_LOOP:
+			_phase += dt * 2.2
+			if _swing > 0.0:
+				_swing = maxf(0.0, _swing - dt * cfg.attack_speed)
+				_check_impact_crossing(cfg)
+			else:
+				_atk_wait -= dt
+				if _atk_wait <= 0.0:
+					_swing = 1.0
+					_prev_u = 0.0
+					_atk_wait = 0.50
+		AnimMode.SINGLE_ATTACK:
+			_phase += dt * 2.0
+			if _swing > 0.0:
+				_swing = maxf(0.0, _swing - dt * cfg.attack_speed)
+				_check_impact_crossing(cfg)
+		AnimMode.MANUAL_ATTACK:
+			_swing = clampf(1.0 - _manual_u, 0.0, 1.0)
+			if absf(_manual_u - cfg.attack_impact_u) <= 0.025 and _dummy_flash < 0.2:
+				_dummy_flash = 0.65
+
+	_flash = maxf(0.0, _flash - dt * cfg.flash_decay)
+	_dummy_flash = maxf(0.0, _dummy_flash - dt * 4.5)
+	if _dead_timer > 0.0:
+		_dead_timer = maxf(0.0, _dead_timer - dt)
+		if _dead_timer <= 0.0:
+			_respawn_pop = 0.15
+			if _unit_mmi != null:
+				_unit_mmi.visible = _preview_visible and (_unit_mm != null and _unit_mm.mesh != null)
+	elif _respawn_pop < 1.0:
+		_respawn_pop = minf(1.0, _respawn_pop + dt / 0.16)
+
+	_shake_elapsed += dt
+	_shake_mag = maxf(0.0, _shake_mag - dt * 3.2)
+	var sh := _shake_mag * _shake_mag * 0.22
+	var shake_offset := Vector2(sin(_shake_elapsed * 47.0), cos(_shake_elapsed * 53.0)) * sh if sh > 1e-5 else Vector2.ZERO
+
+	_push_unit_buffers(mv)
+	_push_dummy_buffer()
+	_fx.step(dt, _view.height_at)
+	_view.step_visuals(dt, false)
+	_view._rig.update_ortho_camera(_view_h, Vector3(0.0, 0.45, 0.0), shake_offset)
+	_view._rig.sync_frame_uniforms()
+
+
+func _check_impact_crossing(cfg: UnitAnimConfig) -> void:
+	var u := clampf(1.0 - _swing, 0.0, 1.0)
+	if _prev_u < cfg.attack_impact_u and u >= cfg.attack_impact_u:
+		_last_impact_triggered = true
+		_dummy_flash = 1.0
+		if _show_dummy:
+			var hit_pos := _dummy_pos + Vector3(0.0, 0.65, 0.0)
+			var col := Color(0.45, 0.95, 1.0, 1.0) if (_monster != null and _monster.unit_kind == MonsterData.UnitKind.FRIEND) else Color(1.0, 0.72, 0.35, 1.0)
+			_fx.spawn_sparks(hit_pos, 10, col, 4.2)
+	_prev_u = u
+
+
+func _push_unit_buffers(mv: float) -> void:
+	if _unit_mm == null or _unit_mm.mesh == null:
+		return
+	var pop_ease := 1.0 - pow(1.0 - clampf(_respawn_pop, 0.0, 1.0), 3.0)
+	var sc := (_monster.visual_scale if _monster != null else 1.0) * pop_ease
+	var yaw := deg_to_rad(_yaw_degrees)
+	var cy := cos(yaw) * sc
+	var sy := sin(yaw) * sc
+	var count := SWARM_OFFSETS.size() if _swarm_mode else 1
+	for i in range(count):
+		var ofs := SWARM_OFFSETS[i]
+		var py := _view.height_at(ofs.x, ofs.y)
+		var base := i * 20
+		_unit_buf[base + 0] = cy; _unit_buf[base + 1] = 0.0; _unit_buf[base + 2] = sy; _unit_buf[base + 3] = ofs.x
+		_unit_buf[base + 4] = 0.0; _unit_buf[base + 5] = sc; _unit_buf[base + 6] = 0.0; _unit_buf[base + 7] = py
+		_unit_buf[base + 8] = -sy; _unit_buf[base + 9] = 0.0; _unit_buf[base + 10] = cy; _unit_buf[base + 11] = ofs.y
+		_unit_buf[base + 12] = WHITE_COLOR.r; _unit_buf[base + 13] = WHITE_COLOR.g; _unit_buf[base + 14] = WHITE_COLOR.b; _unit_buf[base + 15] = WHITE_COLOR.a
+		_unit_buf[base + 16] = _phase + float(i) * 0.7
+		_unit_buf[base + 17] = _swing
+		_unit_buf[base + 18] = _flash
+		_unit_buf[base + 19] = mv
+	_unit_mm.buffer = _unit_buf
+
+
+func _push_dummy_buffer() -> void:
+	if _dummy_mm == null or _dummy_mm.mesh == null or not _show_dummy:
+		return
+	var body_r := _monster.body_radius * BattleWorldPresenter.LOGIC_TO_3D_SCALE if _monster != null else 0.8
+	var dist := maxf(2.2, body_r + 1.4)
+	var yaw := deg_to_rad(_yaw_degrees)
+	var dx := sin(yaw) * dist
+	var dz := cos(yaw) * dist
+	var dy := _view.height_at(dx, dz)
+	_dummy_pos = Vector3(dx, dy, dz)
+	var sc := 0.95
+	var f_yaw := yaw + PI
+	var cy := cos(f_yaw) * sc
+	var sy := sin(f_yaw) * sc
+	_dummy_buf[0] = cy; _dummy_buf[1] = 0.0; _dummy_buf[2] = sy; _dummy_buf[3] = dx
+	_dummy_buf[4] = 0.0; _dummy_buf[5] = sc; _dummy_buf[6] = 0.0; _dummy_buf[7] = dy
+	_dummy_buf[8] = -sy; _dummy_buf[9] = 0.0; _dummy_buf[10] = cy; _dummy_buf[11] = dz
+	_dummy_buf[12] = _phase * 0.6
+	_dummy_buf[13] = 0.0
+	_dummy_buf[14] = _dummy_flash
+	_dummy_buf[15] = 0.0
+	_dummy_mm.buffer = _dummy_buf
+
+
+func _rebuild_guides() -> void:
+	if _guide_mesh == null or _view == null:
+		return
+	_guide_mesh.clear_surfaces()
+	if not _show_guides or _monster == null:
+		return
+	_guide_mesh.surface_begin(Mesh.PRIMITIVE_LINES)
+
+	var body_r := _monster.body_radius * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+	var body_col := Color(0.35, 0.95, 0.55, 0.90) if _monster.unit_kind == MonsterData.UnitKind.FRIEND else Color(1.0, 0.45, 0.35, 0.90)
+	_draw_ground_circle(body_r, 36, body_col)
+
+	var max_rng := _monster.max_soul_range()
+	if max_rng > 0.0:
+		_draw_ground_circle(max_rng * BattleWorldPresenter.LOGIC_TO_3D_SCALE, 48, Color(0.40, 0.82, 1.0, 0.65))
+
+	var ground_y := _view.height_at(0.0, 0.0)
+	var hit_y := ground_y + _monster.hit_height
+	var hit_col := Color(1.0, 0.92, 0.35, 0.95)
+	_guide_mesh.surface_set_color(hit_col)
+	_guide_mesh.surface_add_vertex(Vector3(0.0, ground_y + 0.03, 0.0))
+	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, 0.0))
+	_guide_mesh.surface_add_vertex(Vector3(-0.35, hit_y, 0.0))
+	_guide_mesh.surface_add_vertex(Vector3(0.35, hit_y, 0.0))
+	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, -0.35))
+	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, 0.35))
+
+	_guide_mesh.surface_end()
+
+
+func _draw_ground_circle(radius: float, segs: int, col: Color) -> void:
+	_guide_mesh.surface_set_color(col)
+	for i in range(segs):
+		var a0 := TAU * float(i) / float(segs)
+		var a1 := TAU * float(i + 1) / float(segs)
+		var x0 := cos(a0) * radius
+		var z0 := sin(a0) * radius
+		var x1 := cos(a1) * radius
+		var z1 := sin(a1) * radius
+		_guide_mesh.surface_add_vertex(Vector3(x0, _view.height_at(x0, z0) + 0.04, z0))
+		_guide_mesh.surface_add_vertex(Vector3(x1, _view.height_at(x1, z1) + 0.04, z1))
+
+
+func get_view() -> BattleView3D:
+	return _view
+
+
+func get_view_height() -> float:
+	return _view_h
+
+
+func get_time_scale() -> float:
+	return _time_scale
+
+
+func set_preview_visible(visible_on: bool) -> void:
+	_preview_visible = visible_on
+	if not visible_on:
+		_dead_timer = 0.0
+		_respawn_pop = 1.0
+		_shake_mag = 0.0
+	if _unit_mmi != null:
+		_unit_mmi.visible = visible_on and _dead_timer <= 0.0 and (_unit_mm != null and _unit_mm.mesh != null)
+	if _dummy_mmi != null:
+		_dummy_mmi.visible = visible_on and _show_dummy
+	if _guide_mi != null:
+		_guide_mi.visible = visible_on and _show_guides

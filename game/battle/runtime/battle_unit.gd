@@ -48,6 +48,7 @@ var move_blend: float = 0.0
 var anim_state: int = AnimState.IDLE
 var hop_move_sync: bool = false
 var batch_key: String = ""
+var batch_id: int = -1
 var visual_scale: float = 1.0
 var hit_height: float = 0.6
 var debris_color: Color = Color(0.55, 0.52, 0.48, 1.0)
@@ -87,15 +88,17 @@ static func create_headless(p_team: Team) -> BattleUnit:
 	unit.team = p_team
 	unit.body_radius = 6.0 if p_team == Team.PLAYER else 8.0
 	unit.asc = CombatComponent.new(unit, p_team == Team.PLAYER)
-	var brain_node := BattleBrain.new()
-	brain_node.name = "BattleBrain"
-	unit.add_child(brain_node)
+	unit.brain = BattleBrain.new()
 	return unit
 
 
 func _physics_process(delta: float) -> void:
-	if asc != null and not asc.manual_time and not is_dead:
+	if is_dead:
+		return
+	if asc != null and not asc.manual_time:
 		asc.advance_time(delta)
+	if brain != null and brain.is_physics_processing() and battle != null and battle.clock != null and not battle.clock.manual:
+		brain.advance()
 
 
 func setup_from_scene(
@@ -111,7 +114,8 @@ func setup_from_scene(
 	_apply_passive_effects(passive_effects)
 	battle.events.unit_asc_ready.emit(self)
 
-	brain = get_node("BattleBrain")
+	if brain == null:
+		brain = BattleBrain.new()
 	brain.unit = self
 	if team == Team.ENEMY:
 		brain.set_physics_process(false)
@@ -263,7 +267,8 @@ func sync_asc_processing() -> void:
 	if team == Team.PLAYER:
 		set_physics_process(true)
 		return
-	set_physics_process(_active_effect_count > 0)
+	var brain_active := brain != null and brain.is_physics_processing()
+	set_physics_process(brain_active or _active_effect_count > 0)
 
 
 func _connect_asc() -> void:
@@ -387,6 +392,7 @@ func recycle_to_pool() -> void:
 	drops.clear()
 	monster_data = null
 	batch_key = ""
+	batch_id = -1
 	velocity = Vector2.ZERO
 	cached_sep = Vector2.ZERO
 	swing = 0.0

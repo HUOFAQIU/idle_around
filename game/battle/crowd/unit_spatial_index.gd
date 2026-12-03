@@ -1,6 +1,13 @@
-class_name UnitSpatialIndex extends RefCounted
+class_name UnitSpatialIndex
+extends RefCounted
 
 const BUCKET_PX: float = 36.0
+const INV_BUCKET_PX: float = 1.0 / BUCKET_PX
+const GRID_DIM: int = 64
+const GRID_CELLS: int = GRID_DIM * GRID_DIM
+const HALF_WORLD: float = float(GRID_DIM) * BUCKET_PX * 0.5
+const INITIAL_CAPACITY: int = 256
+
 const LARGE_RADIUS_THRESHOLD: float = 12.0
 const SOFT_RADIUS_RATIO: float = 1.0
 const PBD_COMPLIANCE: float = 0.45
@@ -8,84 +15,164 @@ const MASS_RATIO_THRESHOLD: float = 1.15
 const SMALL_ON_BIG_PUSH: float = 0.0
 const MASS_PUSH_MAX: float = 4.0
 const TANGENT_PART_STRENGTH: float = 1.45
-const NEIGHBOR_OFFSETS: Array[Vector2i] = [
-	Vector2i(0, 0),
-	Vector2i(1, 0),
-	Vector2i(-1, 0),
-	Vector2i(0, 1),
-	Vector2i(0, -1),
-	Vector2i(1, 1),
-	Vector2i(-1, 1),
-	Vector2i(1, -1),
-	Vector2i(-1, -1),
-]
 
-var _buckets: Dictionary = {}
-var _bucket_of_unit: Dictionary = {}
-var _large_units: Array[BattleUnit] = []
+var _units: Array[BattleUnit] = []
+var _px: PackedFloat32Array = PackedFloat32Array()
+var _py: PackedFloat32Array = PackedFloat32Array()
+var _pr: PackedFloat32Array = PackedFloat32Array()
+var _team: PackedByteArray = PackedByteArray()
+var _alive: PackedByteArray = PackedByteArray()
+var _uid_low: PackedInt32Array = PackedInt32Array()
+var _cell: PackedInt32Array = PackedInt32Array()
+var _next: PackedInt32Array = PackedInt32Array()
+var _cell_head: PackedInt32Array = PackedInt32Array()
+var _large_slots: PackedInt32Array = PackedInt32Array()
+
+var _slot_of_id: Dictionary = {}
+var _count: int = 0
+var _capacity: int = 0
 var _max_radius: float = 12.0
+var _grid_dirty: bool = true
+
+
+func _init() -> void:
+	_cell_head.resize(GRID_CELLS)
+	_cell_head.fill(-1)
+	_ensure_capacity(INITIAL_CAPACITY)
 
 
 func register(unit: BattleUnit) -> void:
-	var key := _bucket_key(unit.position)
-	var bucket: Array = _buckets.get(key, [])
-	bucket.append(unit)
-	_buckets[key] = bucket
-	_bucket_of_unit[unit.get_instance_id()] = key
-	if unit.body_radius >= LARGE_RADIUS_THRESHOLD and not _large_units.has(unit):
-		_large_units.append(unit)
+	if unit == null:
+		return
+	var id := unit.get_instance_id()
+	if _slot_of_id.has(id):
+		update(unit)
+		return
+	if _count >= _capacity:
+		_ensure_capacity(maxi(_capacity * 2, INITIAL_CAPACITY))
+	var slot := _count
+	_count += 1
+	_units[slot] = unit
+	_px[slot] = unit.position.x
+	_py[slot] = unit.position.y
+	_pr[slot] = unit.body_radius
+	_team[slot] = int(unit.team)
+	_alive[slot] = 0 if unit.is_dead else 1
+	_uid_low[slot] = id & 0x7FFFFFFF
+	_slot_of_id[id] = slot
+	if unit.body_radius >= LARGE_RADIUS_THRESHOLD:
+		_large_slots.append(slot)
 	if unit.body_radius > _max_radius:
 		_max_radius = unit.body_radius
+	if not _grid_dirty and _alive[slot] != 0:
+		var cx := clampi(int(floorf((unit.position.x + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+		var cy := clampi(int(floorf((unit.position.y + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+		var c := cy * GRID_DIM + cx
+		_cell[slot] = c
+		_next[slot] = _cell_head[c]
+		_cell_head[c] = slot
+	else:
+		_cell[slot] = -1
+		_next[slot] = -1
+		_grid_dirty = true
 
 
 func unregister(unit: BattleUnit) -> void:
-	var id := unit.get_instance_id()
-	if not _bucket_of_unit.has(id):
+	if unit == null:
 		return
-	var key: Vector2i = _bucket_of_unit[id]
-	_bucket_of_unit.erase(id)
-	var bucket: Array = _buckets.get(key, [])
-	bucket.erase(unit)
-	if bucket.is_empty():
-		_buckets.erase(key)
-	else:
-		_buckets[key] = bucket
-	var large_idx := _large_units.find(unit)
-	if large_idx >= 0:
-		_large_units.remove_at(large_idx)
-		_recompute_max_radius()
+	var id := unit.get_instance_id()
+	if not _slot_of_id.has(id):
+		return
+	var slot := int(_slot_of_id[id])
+	_slot_of_id.erase(id)
+	var last := _count - 1
+	_count = last
+	if slot != last:
+		var moved := _units[last]
+		_units[slot] = moved
+		_px[slot] = _px[last]
+		_py[slot] = _py[last]
+		_pr[slot] = _pr[last]
+		_team[slot] = _team[last]
+		_alive[slot] = _alive[last]
+		_uid_low[slot] = _uid_low[last]
+		if moved != null:
+			_slot_of_id[moved.get_instance_id()] = slot
+	_units[last] = null
+	_rebuild_large_slots()
+	_grid_dirty = true
 
 
 func update(unit: BattleUnit) -> void:
-	var id := unit.get_instance_id()
-	var new_key := _bucket_key(unit.position)
-	if _bucket_of_unit.get(id) == new_key:
+	if unit == null:
 		return
-	var old_key: Vector2i = _bucket_of_unit.get(id, new_key)
-	var old_bucket: Array = _buckets.get(old_key, [])
-	old_bucket.erase(unit)
-	if old_bucket.is_empty():
-		_buckets.erase(old_key)
-	else:
-		_buckets[old_key] = old_bucket
-	var new_bucket: Array = _buckets.get(new_key, [])
-	new_bucket.append(unit)
-	_buckets[new_key] = new_bucket
-	_bucket_of_unit[id] = new_key
+	var id := unit.get_instance_id()
+	if not _slot_of_id.has(id):
+		return
+	var slot := int(_slot_of_id[id])
+	var x := unit.position.x
+	var y := unit.position.y
+	_px[slot] = x
+	_py[slot] = y
+	_pr[slot] = unit.body_radius
+	_alive[slot] = 0 if unit.is_dead else 1
+	var cx := clampi(int(floorf((x + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+	var cy := clampi(int(floorf((y + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+	if cy * GRID_DIM + cx != _cell[slot]:
+		_grid_dirty = true
+
+
+func rebuild_grid() -> void:
+	_cell_head.fill(-1)
+	for i in _count:
+		var u := _units[i]
+		if u == null or u.is_dead:
+			_alive[i] = 0
+			_cell[i] = -1
+			_next[i] = -1
+			continue
+		var x := u.position.x
+		var y := u.position.y
+		_px[i] = x
+		_py[i] = y
+		_pr[i] = u.body_radius
+		_alive[i] = 1
+		var cx := clampi(int(floorf((x + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+		var cy := clampi(int(floorf((y + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+		var c := cy * GRID_DIM + cx
+		_cell[i] = c
+		_next[i] = _cell_head[c]
+		_cell_head[c] = i
+	_grid_dirty = false
 
 
 func near(pos: Vector2, radius: float) -> Array[BattleUnit]:
+	if _grid_dirty:
+		rebuild_grid()
 	var result: Array[BattleUnit] = []
-	var key_radius := int(ceil(radius / BUCKET_PX))
-	var center := _bucket_key(pos)
-	for bx in range(center.x - key_radius, center.x + key_radius + 1):
-		for by in range(center.y - key_radius, center.y + key_radius + 1):
-			var bucket = _buckets.get(Vector2i(bx, by))
-			if bucket == null:
-				continue
-			for unit in bucket:
-				if unit != null and not unit.is_dead and pos.distance_to(unit.position) <= radius:
-					result.append(unit)
+	var key_radius := int(ceil(radius * INV_BUCKET_PX))
+	var cx := clampi(int(floorf((pos.x + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+	var cy := clampi(int(floorf((pos.y + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+	var x0 := maxi(cx - key_radius, 0)
+	var x1 := mini(cx + key_radius, GRID_DIM - 1)
+	var y0 := maxi(cy - key_radius, 0)
+	var y1 := mini(cy + key_radius, GRID_DIM - 1)
+	var r2 := radius * radius
+	var qx := pos.x
+	var qy := pos.y
+	for gy in range(y0, y1 + 1):
+		var row := gy * GRID_DIM
+		for gx in range(x0, x1 + 1):
+			var i := _cell_head[row + gx]
+			while i != -1:
+				if _alive[i] != 0:
+					var dx := qx - _px[i]
+					var dy := qy - _py[i]
+					if dx * dx + dy * dy <= r2:
+						var u := _units[i]
+						if u != null and not u.is_dead:
+							result.append(u)
+				i = _next[i]
 	return result
 
 
@@ -97,18 +184,35 @@ func find_clear_spawn_pos(
 	rng: RandomNumberGenerator,
 	samples: int = 4
 ) -> Vector2:
+	if _grid_dirty:
+		rebuild_grid()
 	var best_pos := origin + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(min_dist, max_dist)
 	var best_overlap := INF
-	var check_r := maxf(unit_radius * 2.2, 16.0)
+	var check_r := maxf(unit_radius * 2.2, 16.0) + _max_radius
+	var key_r := int(ceil(check_r * INV_BUCKET_PX))
 	for _i in range(maxi(samples, 1)):
 		var r := rng.randf_range(min_dist, max_dist)
 		var cand := origin + Vector2.from_angle(rng.randf() * TAU) * r
+		var cx := clampi(int(floorf((cand.x + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+		var cy := clampi(int(floorf((cand.y + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+		var x0 := maxi(cx - key_r, 0)
+		var x1 := mini(cx + key_r, GRID_DIM - 1)
+		var y0 := maxi(cy - key_r, 0)
+		var y1 := mini(cy + key_r, GRID_DIM - 1)
 		var overlap := 0.0
-		for other in near(cand, check_r + _max_radius):
-			var min_d := unit_radius + other.body_radius
-			var d := cand.distance_to(other.position)
-			if d < min_d:
-				overlap += (min_d - d)
+		for gy in range(y0, y1 + 1):
+			var row := gy * GRID_DIM
+			for gx in range(x0, x1 + 1):
+				var j := _cell_head[row + gx]
+				while j != -1:
+					if _alive[j] != 0:
+						var min_d := unit_radius + _pr[j]
+						var dx := cand.x - _px[j]
+						var dy := cand.y - _py[j]
+						var d2 := dx * dx + dy * dy
+						if d2 < min_d * min_d:
+							overlap += min_d - sqrt(d2)
+					j = _next[j]
 		if overlap <= 0.001:
 			return cand
 		if overlap < best_overlap:
@@ -122,22 +226,14 @@ func max_radius() -> float:
 
 
 func clear() -> void:
-	_buckets.clear()
-	_bucket_of_unit.clear()
-	_large_units.clear()
+	for i in _count:
+		_units[i] = null
+	_count = 0
+	_slot_of_id.clear()
+	_large_slots.clear()
+	_cell_head.fill(-1)
 	_max_radius = 12.0
-
-
-func _recompute_max_radius() -> void:
-	var m := 12.0
-	for u in _large_units:
-		if u != null and is_instance_valid(u) and u.body_radius > m:
-			m = u.body_radius
-	_max_radius = m
-
-
-func _bucket_key(pos: Vector2) -> Vector2i:
-	return Vector2i(floori(pos.x / BUCKET_PX), floori(pos.y / BUCKET_PX))
+	_grid_dirty = false
 
 
 func compute_push_displacement(
@@ -148,88 +244,149 @@ func compute_push_displacement(
 	target_pos: Vector2 = Vector2.ZERO,
 	has_target: bool = false
 ) -> Vector2:
-	var push := Vector2.ZERO
-	var pos := unit.position
-	var team := unit.team
+	if unit == null:
+		return Vector2.ZERO
+	var my_slot := int(_slot_of_id.get(unit.get_instance_id(), -1))
+	var pos_x := unit.position.x
+	var pos_y := unit.position.y
 	var my_r := unit.body_radius
+	var inv_my_r := 1.0 / maxf(my_r, 0.1)
+	var team_b := int(unit.team)
+	var my_uid := unit.get_instance_id() & 0x7FFFFFFF
+	var tx := target_pos.x
+	var ty := target_pos.y
 	var max_sq := max_push * max_push
+
+	var push_x := 0.0
+	var push_y := 0.0
 	var hits := 0
 	var scanned := 0
 
-	for big in _large_units:
-		if big == unit or big == null or big.is_dead or big.team != team:
+	for k in _large_slots.size():
+		var j := _large_slots[k]
+		if j == my_slot or _alive[j] == 0 or _team[j] != team_b:
 			continue
-		var delta_p := _pair_push(unit, pos, my_r, big, target_pos, has_target)
-		if delta_p.length_squared() > 0.0:
-			push += delta_p
+		var dp := _pair_push_soa(my_uid, pos_x, pos_y, my_r, inv_my_r, j, tx, ty, has_target)
+		if dp.x != 0.0 or dp.y != 0.0:
+			push_x += dp.x
+			push_y += dp.y
 			hits += 1
 
-	var center := _bucket_key(pos)
-	for offset in NEIGHBOR_OFFSETS:
-		var bucket = _buckets.get(center + offset)
-		if bucket == null:
-			continue
-		for other in bucket:
-			if other == unit or other == null or other.is_dead or other.team != team:
-				continue
-			var other_u: BattleUnit = other
-			if other_u.body_radius >= LARGE_RADIUS_THRESHOLD:
-				continue
-			scanned += 1
-			var delta_p := _pair_push(unit, pos, my_r, other_u, target_pos, has_target)
-			if delta_p.length_squared() > 0.0:
-				push += delta_p
-				hits += 1
-				if hits >= max_hits:
-					if push.length_squared() > max_sq:
-						push = push.normalized() * max_push
-					return push
-			if scanned >= max_scan:
-				if push.length_squared() > max_sq:
-					push = push.normalized() * max_push
-				return push
+	var cx := clampi(int(floorf((pos_x + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+	var cy := clampi(int(floorf((pos_y + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
+	var x0 := maxi(cx - 1, 0)
+	var x1 := mini(cx + 1, GRID_DIM - 1)
+	var y0 := maxi(cy - 1, 0)
+	var y1 := mini(cy + 1, GRID_DIM - 1)
 
-	if push.length_squared() > max_sq:
-		push = push.normalized() * max_push
-	return push
+	for gy in range(y0, y1 + 1):
+		var row := gy * GRID_DIM
+		for gx in range(x0, x1 + 1):
+			var j := _cell_head[row + gx]
+			while j != -1:
+				if j != my_slot and _alive[j] != 0 and _team[j] == team_b and _pr[j] < LARGE_RADIUS_THRESHOLD:
+					scanned += 1
+					var dp := _pair_push_soa(my_uid, pos_x, pos_y, my_r, inv_my_r, j, tx, ty, has_target)
+					if dp.x != 0.0 or dp.y != 0.0:
+						push_x += dp.x
+						push_y += dp.y
+						hits += 1
+						if hits >= max_hits:
+							return _clamp_push(push_x, push_y, max_push, max_sq)
+					if scanned >= max_scan:
+						return _clamp_push(push_x, push_y, max_push, max_sq)
+				j = _next[j]
+
+	return _clamp_push(push_x, push_y, max_push, max_sq)
 
 
-func _pair_push(
-	unit: BattleUnit,
-	pos: Vector2,
+func _pair_push_soa(
+	my_uid: int,
+	pos_x: float,
+	pos_y: float,
 	my_r: float,
-	other: BattleUnit,
-	target_pos: Vector2,
+	inv_my_r: float,
+	j: int,
+	tx: float,
+	ty: float,
 	has_target: bool
 ) -> Vector2:
-	var other_r := other.body_radius
-	var ratio := other_r / maxf(my_r, 0.1)
+	var other_r := _pr[j]
+	var ratio := other_r * inv_my_r
 	if ratio <= 1.0 / MASS_RATIO_THRESHOLD and SMALL_ON_BIG_PUSH <= 0.001:
 		return Vector2.ZERO
 	var min_d := (my_r + other_r) * SOFT_RADIUS_RATIO
-	var other_pos := other.position
-	var diff := pos - other_pos
-	var d2 := diff.length_squared()
+	var ox := _px[j]
+	var oy := _py[j]
+	var dx := pos_x - ox
+	var dy := pos_y - oy
+	var d2 := dx * dx + dy * dy
 	if d2 >= min_d * min_d:
 		return Vector2.ZERO
-	var dir: Vector2
+	var dir_x: float
+	var dir_y: float
 	var d: float
 	if d2 <= 0.001:
-		var ang := float((unit.get_instance_id() * 73) % 360) * PI / 180.0
-		dir = Vector2.from_angle(ang)
+		var ang := float((my_uid * 73) % 360) * PI / 180.0
+		dir_x = cos(ang)
+		dir_y = sin(ang)
 		d = 0.01
 	else:
 		d = sqrt(d2)
-		dir = diff / d
+		var inv_d := 1.0 / d
+		dir_x = dx * inv_d
+		dir_y = dy * inv_d
 	var pen := min_d - d
 	var mass_w := SMALL_ON_BIG_PUSH if ratio <= 1.0 / MASS_RATIO_THRESHOLD else clampf(ratio * ratio, 1.0, MASS_PUSH_MAX)
-	var res := dir * pen * PBD_COMPLIANCE * mass_w
+	var scale := pen * PBD_COMPLIANCE * mass_w
+	var rx := dir_x * scale
+	var ry := dir_y * scale
 	if has_target and ratio >= MASS_RATIO_THRESHOLD:
-		var fwd := target_pos - other_pos
-		if fwd.length_squared() > 0.01:
-			fwd = fwd.normalized()
-			var cross_z := fwd.x * diff.y - fwd.y * diff.x
-			var side_sign := signf(cross_z) if absf(cross_z) >= 0.01 else (1.0 if (unit.get_instance_id() & 1) == 0 else -1.0)
-			var perp := Vector2(-fwd.y, fwd.x)
-			res += perp * side_sign * pen * PBD_COMPLIANCE * TANGENT_PART_STRENGTH * clampf(ratio, 1.0, 2.8)
-	return res
+		var fx := tx - ox
+		var fy := ty - oy
+		var f2 := fx * fx + fy * fy
+		if f2 > 0.01:
+			var inv_f := 1.0 / sqrt(f2)
+			fx *= inv_f
+			fy *= inv_f
+			var cross_z := fx * dy - fy * dx
+			var side_sign := signf(cross_z) if absf(cross_z) >= 0.01 else (1.0 if (my_uid & 1) == 0 else -1.0)
+			var ts := side_sign * pen * PBD_COMPLIANCE * TANGENT_PART_STRENGTH * clampf(ratio, 1.0, 2.8)
+			rx += (-fy) * ts
+			ry += fx * ts
+	return Vector2(rx, ry)
+
+
+func _clamp_push(px: float, py: float, max_push: float, max_sq: float) -> Vector2:
+	var sq := px * px + py * py
+	if sq > max_sq:
+		var inv := max_push / sqrt(sq)
+		return Vector2(px * inv, py * inv)
+	return Vector2(px, py)
+
+
+func _ensure_capacity(new_cap: int) -> void:
+	if new_cap <= _capacity:
+		return
+	_capacity = new_cap
+	_units.resize(new_cap)
+	_px.resize(new_cap)
+	_py.resize(new_cap)
+	_pr.resize(new_cap)
+	_team.resize(new_cap)
+	_alive.resize(new_cap)
+	_uid_low.resize(new_cap)
+	_cell.resize(new_cap)
+	_next.resize(new_cap)
+
+
+func _rebuild_large_slots() -> void:
+	_large_slots.clear()
+	var m := 12.0
+	for i in _count:
+		var r := _pr[i]
+		if r >= LARGE_RADIUS_THRESHOLD:
+			_large_slots.append(i)
+		if r > m:
+			m = r
+	_max_radius = m

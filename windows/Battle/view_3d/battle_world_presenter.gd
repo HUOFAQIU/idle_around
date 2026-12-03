@@ -121,13 +121,24 @@ func render_frame(battle: BattleManager, dt: float) -> void:
 		for u in battle.enemies:
 			if u == null or u.is_dead:
 				continue
-			if u.batch_key.is_empty():
-				u.batch_key = _ensure_monster_batch(u.monster_data)
-			if u.batch_key.is_empty():
-				continue
-			_renderer.push_unit(
-				u.batch_key,
-				unit_pos_3d(u),
+			if u.batch_id < 0:
+				if u.batch_key.is_empty():
+					u.batch_key = _ensure_monster_batch(u.monster_data)
+				if u.batch_key.is_empty():
+					continue
+				u.batch_id = _renderer.get_batch_id(u.batch_key)
+				if u.batch_id < 0:
+					continue
+			var x3 := u.position.x * LOGIC_TO_3D_SCALE
+			var z3 := u.position.y * LOGIC_TO_3D_SCALE
+			if u.ground_y_dirty:
+				u.cached_ground_y = height_at(x3, z3)
+				u.ground_y_dirty = false
+			_renderer.push_unit_fast(
+				u.batch_id,
+				x3,
+				u.cached_ground_y,
+				z3,
 				u.yaw,
 				u.visual_scale,
 				u.anim_phase,

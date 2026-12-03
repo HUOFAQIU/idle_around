@@ -26,6 +26,7 @@ func step_enemies(
 ) -> void:
 	if player == null or player.is_dead:
 		return
+	spatial.rebuild_grid()
 	var slices := maxi(
 		1,
 		int(ceil(float(enemies.size()) / float(MOVE_BUDGET_PER_FRAME)))
@@ -33,10 +34,11 @@ func step_enemies(
 	_move_slice = (_move_slice + 1) % slices
 	var player_pos := player.position
 	var player_r := player.body_radius
-	for unit in enemies:
+	for idx in enemies.size():
+		var unit := enemies[idx]
 		if unit == null or unit.is_dead:
 			continue
-		var run_heavy := slices == 1 or (unit.get_instance_id() % slices == _move_slice)
+		var run_heavy := slices == 1 or (idx % slices == _move_slice)
 		if run_heavy:
 			_update_enemy_steering(battle, unit, player, player_pos, spatial)
 		_integrate_enemy_motion(battle, unit, delta, player_pos, player_r, spatial)
@@ -55,13 +57,14 @@ func _update_enemy_steering(
 	var engage_dist := unit.engage_distance_to(player)
 	var in_range := distance <= engage_dist
 	var max_push := maxf(unit.body_radius * 0.85, 5.5)
-	var raw_push := spatial.compute_push_displacement(unit, 16, 48, max_push, player_pos, true)
+	var raw_push := spatial.compute_push_displacement(unit, 10, 24, max_push, player_pos, true)
 	unit.cached_sep = unit.cached_sep.lerp(raw_push, 0.65)
 	if in_range:
 		if not unit.brain.is_physics_processing():
 			unit.ensure_soul_abilities_loaded()
-			unit.brain.set_physics_process(true)
-			unit.sync_asc_processing()
+			if not unit.brain.abilities.is_empty():
+				unit.brain.set_physics_process(true)
+				unit.sync_asc_processing()
 			if CombatTelemetry.is_unit_detailed(unit):
 				battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "enemy_in_range", {
 					"actor_unit": unit,

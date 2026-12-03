@@ -34,6 +34,7 @@ var _tick_count: int = 0
 var _motion: CrowdMotionSolver = CrowdMotionSolver.new()
 var _trigger_listeners: Dictionary = {}
 var _dirty_brains: Array[BattleBrain] = []
+var _last_crowd_frame: int = -1
 var projectiles: Array[SoulProjectile] = []
 
 
@@ -133,7 +134,10 @@ func advance_projectiles(delta: float) -> void:
 func advance(delta: float) -> void:
 	if not is_running or player == null or player.is_dead:
 		return
-	_motion.step_enemies(self, registry.enemies, player, spatial, delta)
+	var cur_frame := Engine.get_process_frames()
+	if clock == null or clock.manual or cur_frame != _last_crowd_frame:
+		_last_crowd_frame = cur_frame
+		_motion.step_enemies(self, registry.enemies, player, spatial, delta)
 	_tick_count += 1
 	_flush_brain_activations()
 

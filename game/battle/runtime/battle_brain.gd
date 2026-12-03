@@ -1,7 +1,8 @@
 ## @meta_addon: GodotGAS
 ## @meta_license: MIT
 
-class_name BattleBrain extends Node
+class_name BattleBrain
+extends RefCounted
 
 const FROZEN_TAG : StringName = ChargedAbility.FROZEN_TAG
 const MAX_PENDING_ACTIVATIONS_PER_FRAME : int = 64
@@ -15,6 +16,7 @@ var _flushing : bool = false
 var _units_until_work: int = 0
 var _deferred_units: int = 0
 var _work_dirty: bool = true
+var _active: bool = true
 
 
 func add_ability(ability: CombatAbility) -> void:
@@ -132,12 +134,16 @@ func flush_pending_activations() -> void:
 	_flushing = false
 
 
-func _physics_process(_delta: float) -> void:
-	if unit == null or unit.battle == null or unit.battle.clock == null:
-		return
-	if unit.battle.clock.manual:
-		return
-	advance()
+func is_physics_processing() -> bool:
+	return _active
+
+
+func set_physics_process(enabled: bool) -> void:
+	_active = enabled
+
+
+func set_process(_enabled: bool) -> void:
+	pass
 
 
 func advance() -> void:

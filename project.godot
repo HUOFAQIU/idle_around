@@ -82,7 +82,7 @@ movie_writer/movie_file="U:/Godot_Project/idle_around/test.avi"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://engine_tools/kanban_tasks/plugin.cfg", "res://engine_tools/soul_studio/plugin.cfg", "res://engine_tools/vessel_studio/plugin.cfg", "res://addons/script-ide/plugin.cfg")
+enabled=PackedStringArray("res://engine_tools/kanban_tasks/plugin.cfg", "res://addons/script-ide/plugin.cfg")
 
 [file_customization]
 

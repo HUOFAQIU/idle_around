@@ -1,13 +1,13 @@
-[gd_resource type="Resource" script_class="SoulData" format=3 uid="uid://bm5wocg6a6yv0"]
+[gd_resource type="Resource" script_class="SoulData" format=3]
 
-[ext_resource type="Texture2D" uid="uid://b2jwyjfc2bhge" path="res://assets/textures/soul_large.png" id="1_icon"]
-[ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
-[ext_resource type="Script" uid="uid://bpg5imd4m1eft" path="res://game/content/souls/board_prereq.gd" id="3_nihnm"]
-[ext_resource type="Script" uid="uid://bbcxwqb4ef1cg" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd" id="3_soul"]
-[ext_resource type="Script" uid="uid://du2cqnjcn1war" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
-[ext_resource type="Script" uid="uid://bx8ngp0ky5w3k" path="res://game/content/souls/soul_action.gd" id="ext_action"]
-[ext_resource type="Script" uid="uid://ngfv43k2x2vl" path="res://game/content/souls/soul_aura.gd" id="ext_aura"]
-[ext_resource type="Script" uid="uid://dftlrchyw7rtj" path="res://game/content/souls/soul_filter.gd" id="ext_filter"]
+[ext_resource type="Texture2D" path="res://assets/textures/soul_large.png" id="1_icon"]
+[ext_resource type="Shader" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
+[ext_resource type="Script" path="res://game/content/souls/board_prereq.gd" id="3_nihnm"]
+[ext_resource type="Script" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd" id="3_soul"]
+[ext_resource type="Script" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
+[ext_resource type="Script" path="res://game/content/souls/soul_action.gd" id="ext_action"]
+[ext_resource type="Script" path="res://game/content/souls/soul_aura.gd" id="ext_aura"]
+[ext_resource type="Script" path="res://game/content/souls/soul_filter.gd" id="ext_filter"]
 
 [sub_resource type="Resource" id="Sub_Action_1"]
 script = ExtResource("ext_action")
@@ -49,7 +49,7 @@ base_attributes = {
 &"cooldown_max": 6.0,
 &"damage": 30.0,
 &"multicast": 2.0,
-&"range": 32.0
+&"range": 40.0
 }
 abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 auras = Array[ExtResource("ext_aura")]([SubResource("Sub_Aura_4")])
@@ -65,6 +65,7 @@ emotion_ranges = {
 &"cooldown": Vector2(4, 1),
 &"damage": Vector2(10, 100)
 }
+content_id = &"kong_lang_soul"
 item_name = "恐狼"
 category = "SOUL"
 icon = ExtResource("1_icon")

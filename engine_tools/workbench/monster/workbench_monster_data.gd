@@ -20,6 +20,13 @@ func reload_all() -> void:
 	_load_maps(content.get("maps", []))
 
 
+func reload_souls() -> void:
+	souls.clear()
+	var manifest := _read_manifest()
+	var content: Dictionary = manifest.get("content", {})
+	_load_souls(content.get("souls", []))
+
+
 func _read_manifest() -> Dictionary:
 	if not FileAccess.file_exists(CORE_MOD_JSON):
 		return {}
@@ -63,7 +70,9 @@ func _load_souls(raw_list: Variant) -> void:
 		var sid := String(d.get("id", ""))
 		var rel := String(d.get("path", ""))
 		var full_path := CORE_MOD_DIR + rel
-		var res := ResourceLoader.load(full_path) as SoulData
+		if not FileAccess.file_exists(full_path):
+			continue
+		var res := ResourceLoader.load(full_path, "", ResourceLoader.CACHE_MODE_REPLACE) as SoulData
 		if res == null:
 			continue
 		souls.append({

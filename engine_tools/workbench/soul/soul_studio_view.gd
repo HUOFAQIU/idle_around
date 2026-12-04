@@ -519,11 +519,7 @@ func _open_delete_dialog() -> void:
 		folder,
 	]
 	if not refs.is_empty():
-		msg += "
-
-警告：以下怪物资源仍引用了此魂灵，删除后请同步清理其 soul_entries：
-- %s" % "
-- ".join(refs)
+		msg += "\n\n警告：以下怪物或地图掉落资源仍引用了此魂灵，删除后请同步清理：\n- %s" % "\n- ".join(refs)
 	_delete_dialog.dialog_text = msg
 	_delete_dialog.popup_centered()
 

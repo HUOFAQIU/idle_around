@@ -3,26 +3,13 @@
 [ext_resource type="Script" path="res://game/content/items/loot_table.gd" id="1_table"]
 [ext_resource type="Script" path="res://game/content/items/loot_pool.gd" id="2_pool"]
 [ext_resource type="Script" path="res://game/content/items/loot_entry.gd" id="3_entry"]
-[ext_resource type="Resource" path="res://base_mods/core/souls/ka_fei/ka_fei_soul.tres" id="4_kafei"]
-[ext_resource type="Resource" path="res://base_mods/core/souls/jian_shen_fang/jian_shen_fang_soul.tres" id="5_jsf"]
-
-[sub_resource type="Resource" id="Resource_e_kafei"]
-script = ExtResource("3_entry")
-item = ExtResource("4_kafei")
-weight = 1.0
-
-[sub_resource type="Resource" id="Resource_e_jsf"]
-script = ExtResource("3_entry")
-item = ExtResource("5_jsf")
-weight = 1.0
-rarity_bonus = 1
 
 [sub_resource type="Resource" id="Resource_pool_elite"]
 script = ExtResource("2_pool")
 mode = 1
 rolls = Vector2i(1, 1)
 nothing_weight = 2.0
-entries = Array[ExtResource("3_entry")]([SubResource("Resource_e_kafei"), SubResource("Resource_e_jsf")])
+entries = Array[ExtResource("3_entry")]([])
 
 [resource]
 script = ExtResource("1_table")

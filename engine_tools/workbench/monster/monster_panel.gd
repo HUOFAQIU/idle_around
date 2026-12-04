@@ -307,6 +307,7 @@ func _build_left_panel() -> void:
 
 	_soul_add_opt = OptionButton.new()
 	_soul_add_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_soul_add_opt.pressed.connect(refresh_soul_dropdown)
 	add_row.add_child(_soul_add_opt)
 
 	var add_btn := Button.new()
@@ -651,6 +652,24 @@ func _add_slider_row(parent: Control, label_text: String, min_v: float, max_v: f
 		cb.call(v)
 	)
 	return [slider, val_lbl]
+
+
+func refresh_soul_dropdown() -> void:
+	if _data == null or _soul_add_opt == null:
+		return
+	var prev_id := ""
+	if _soul_add_opt.selected >= 0 and _soul_add_opt.selected < _data.souls.size():
+		prev_id = String(_data.souls[_soul_add_opt.selected].get("id", ""))
+	_data.reload_souls()
+	_soul_add_opt.clear()
+	var restore_idx := 0
+	for i in range(_data.souls.size()):
+		var entry := _data.souls[i]
+		_soul_add_opt.add_item(String(entry.get("label", "Soul")))
+		if not prev_id.is_empty() and String(entry.get("id", "")) == prev_id:
+			restore_idx = i
+	if _soul_add_opt.item_count > 0:
+		_soul_add_opt.select(restore_idx)
 
 
 func _populate_dropdowns() -> void:

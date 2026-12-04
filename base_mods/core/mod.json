@@ -24,44 +24,20 @@
         "path": "souls/chui_jian/chui_jian_soul.tres"
       },
       {
-        "id": "dao_huo_shu_soul",
-        "path": "souls/dao_huo_shu/dao_huo_shu_soul.tres"
-      },
-      {
-        "id": "dian_chi_soul",
-        "path": "souls/dian_chi/dian_chi_soul.tres"
-      },
-      {
         "id": "du_ya_soul",
         "path": "souls/du_ya/du_ya_soul.tres"
-      },
-      {
-        "id": "hua_liu_shen_soul",
-        "path": "souls/hua_liu_shen/hua_liu_shen_soul.tres"
-      },
-      {
-        "id": "jian_shen_fang_soul",
-        "path": "souls/jian_shen_fang/jian_shen_fang_soul.tres"
       },
       {
         "id": "jian_ya_soul",
         "path": "souls/jian_ya/jian_ya_soul.tres"
       },
       {
-        "id": "ka_fei_soul",
-        "path": "souls/ka_fei/ka_fei_soul.tres"
-      },
-      {
         "id": "kong_lang_soul",
         "path": "souls/kong_lang/kong_lang_soul.tres"
       },
       {
-        "id": "mian_bao_soul",
-        "path": "souls/mian_bao/mian_bao_soul.tres"
-      },
-      {
-        "id": "qiang_laishi_soul",
-        "path": "souls/qiang_laishi/qiang_laishi_soul.tres"
+        "id": "mu_lang_soul",
+        "path": "souls/mu_lang/mu_lang_soul.tres"
       },
       {
         "id": "sheng_suo_soul",
@@ -70,6 +46,10 @@
       {
         "id": "shi_tou_ren_soul",
         "path": "souls/shi_tou_ren/shi_tou_ren_soul.tres"
+      },
+      {
+        "id": "shu_zhi_soul",
+        "path": "souls/shu_zhi/shu_zhi_soul.tres"
       },
       {
         "id": "song_shu_soul",

@@ -316,6 +316,8 @@ func _switch_tab(mode: TabMode) -> void:
 			_monster_panel.reload_subjects()
 		elif mode == TabMode.SCANLINE:
 			_scanline_panel.reload_data()
+	elif mode == TabMode.MONSTER:
+		_monster_panel.refresh_soul_dropdown()
 
 	if mode == TabMode.SOUL and _soul_view.has_method("on_tab_shown"):
 		_soul_view.call("on_tab_shown")

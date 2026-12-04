@@ -279,24 +279,32 @@ static func _read_registered_soul_ids() -> Dictionary:
 static func find_soul_references(folder_name: String) -> Array[String]:
 	var refs: Array[String] = []
 	var needle := "souls/%s/" % folder_name
-	var monsters_dir := DirAccess.open("res://base_mods/core/monsters")
-	if monsters_dir == null:
-		return refs
-	monsters_dir.list_dir_begin()
-	var m_folder := monsters_dir.get_next()
-	while not m_folder.is_empty():
-		if not m_folder.begins_with(".") and monsters_dir.current_is_dir():
-			var m_path := "res://base_mods/core/monsters/%s/%s_monster.tres" % [m_folder, m_folder]
-			if FileAccess.file_exists(m_path):
-				var f := FileAccess.open(m_path, FileAccess.READ)
+	for root_dir in ["res://base_mods/core/monsters", "res://base_mods/core/maps"]:
+		_collect_tres_references(root_dir, needle, refs)
+	refs.sort()
+	return refs
+
+
+static func _collect_tres_references(dir_path: String, needle: String, out: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var item := dir.get_next()
+	while not item.is_empty():
+		if not item.begins_with("."):
+			var full := "%s/%s" % [dir_path, item]
+			if dir.current_is_dir():
+				_collect_tres_references(full, needle, out)
+			elif item.ends_with(".tres"):
+				var f := FileAccess.open(full, FileAccess.READ)
 				if f != null:
 					var content := f.get_as_text()
 					f.close()
 					if content.contains(needle):
-						refs.append(m_path)
-		m_folder = monsters_dir.get_next()
-	monsters_dir.list_dir_end()
-	return refs
+						out.append(full)
+		item = dir.get_next()
+	dir.list_dir_end()
 
 
 static func delete_soul(folder_name: String) -> Dictionary:

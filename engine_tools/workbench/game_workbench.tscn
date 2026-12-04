@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://yqvag1161si8"]
 
-[ext_resource type="Script" path="res://engine_tools/workbench/game_workbench.gd" id="1_workbench"]
+[ext_resource type="Script" uid="uid://b3j26tute6gjs" path="res://engine_tools/workbench/game_workbench.gd" id="1_workbench"]
 
-[node name="GameWorkbench" type="Control"]
+[node name="GameWorkbench" type="Control" unique_id=1408481207]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0

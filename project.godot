@@ -87,6 +87,7 @@ enabled=PackedStringArray("res://engine_tools/kanban_tasks/plugin.cfg", "res://a
 [file_customization]
 
 folder_colors={
+"res://base_mods/core/": "teal",
 "res://base_mods/core/souls/": "yellow",
 "res://main/": "red"
 }

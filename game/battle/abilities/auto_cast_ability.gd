@@ -53,6 +53,39 @@ func apply_soul_emotions() -> void:
 		cooldown = value
 
 
+func use_ring_mask() -> int:
+	return soul_data.use_ring_mask() if soul_data != null else 0
+
+
+func has_valid_ring_target() -> bool:
+	var mask := use_ring_mask()
+	if mask <= 0:
+		return true
+	var battle := _get_battle()
+	var owner_unit := owner_asc.get_parent() as BattleUnit if owner_asc != null else null
+	if battle == null or owner_unit == null:
+		return true
+	if owner_unit.team != BattleUnit.Team.PLAYER:
+		return true
+	var opposing := BattleUnit.opposing_team(owner_unit.team)
+	for enemy in battle.units_of_team(opposing):
+		if enemy == null or enemy.is_dead:
+			continue
+		var ring := NineRings.unit_ring_from_origin(owner_unit.position, enemy.position, enemy.body_radius)
+		if NineRings.mask_contains_ring(mask, ring):
+			return true
+	return false
+
+
+func spin_empty() -> void:
+	mark_activated()
+	reset_charge()
+	var battle := _get_battle()
+	if battle != null and CombatTelemetry.is_unit_detailed(owner_asc.get_parent() as BattleUnit if owner_asc != null else null):
+		var trace := CombatTrace.new("empty_spin:" + ability_name)
+		_record_cast("empty_spin", trace, {"detail": "使用范围内无目标，冷却空转"})
+
+
 func _activate_ability() -> bool:
 	var battle := _get_battle()
 	var trace := CombatTrace.new("cast:" + ability_name, _trace_from_payload(current_event_payload))

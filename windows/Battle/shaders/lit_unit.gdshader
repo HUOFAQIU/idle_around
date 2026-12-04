@@ -44,6 +44,8 @@ void vertex() {
 		anim_apply_wraith(phase, v, n);
 	} else if (pid > 6.5 && pid < 7.5) {
 		anim_apply_ahoge(piv, phase, mv, idle_w, v, n);
+	} else if (pid > 7.5 && pid < 8.5) {
+		anim_apply_pendant(piv, phase, mv, idle_w, v, n);
 	} else if (pid >= 11.0 && pid <= 13.5) {
 		anim_apply_quadruped(pid, piv, phase, swing, mv, idle_w, v, n);
 	} else if (pid > 19.5 && pid < 20.5) {

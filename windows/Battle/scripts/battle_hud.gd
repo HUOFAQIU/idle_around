@@ -38,6 +38,9 @@ var _last_weather: String = ""
 var _last_show_perf: int = -1
 var _last_banner: String = ""
 var _overlay_dirty: bool = true
+var _hovered_ring_mask: int = 0
+var _boss_banner_t: float = 0.0
+var _last_boss_absorb_text: String = ""
 
 @onready var overlay: Control = %WorldOverlay
 @onready var hud_root: Control = %HudRoot
@@ -87,6 +90,11 @@ func init_ui(main_ref: BattleArena, game_ref: BattleSim, view_ref: BattleView3D)
 
 	_sync_hud_layout()
 	resized.connect(_sync_hud_layout)
+	if GBIS != null:
+		if not GBIS.sig_item_focused.is_connected(_on_item_focused):
+			GBIS.sig_item_focused.connect(_on_item_focused)
+		if not GBIS.sig_item_focus_lost.is_connected(_on_item_focus_lost):
+			GBIS.sig_item_focus_lost.connect(_on_item_focus_lost)
 
 
 func _sync_hud_layout() -> void:
@@ -118,7 +126,7 @@ func update_perf_overlay(dt: float, fps: int, mons_n: int, kills_n: int, gpu_uni
 	perf_line2.text = "CPU Sim %.1fms · Batch %.1fms · VP %dx%d" % [_perf_sim_avg, _perf_batch_avg, vp_sz.x, vp_sz.y]
 
 
-func update_ui(_dt: float) -> void:
+func update_ui(dt: float) -> void:
 	var wave_text := _game.get_progress_label()
 	if wave_text != _last_wave_text:
 		_last_wave_text = wave_text
@@ -167,6 +175,13 @@ func update_ui(_dt: float) -> void:
 		_last_show_perf = perf_i
 		perf_btn.text = "PERF*" if show_perf else "PERF"
 
+	var absorb_text := _game.get_boss_absorb_banner()
+	if absorb_text != _last_boss_absorb_text:
+		_last_boss_absorb_text = absorb_text
+		_boss_banner_t = 3.5 if not absorb_text.is_empty() else 0.0
+	if _boss_banner_t > 0.0:
+		_boss_banner_t = maxf(0.0, _boss_banner_t - dt)
+
 	var banner := ""
 	if _game.soldier_dead:
 		banner = "SOLDIER FALLEN · RESPAWNING %.1fs" % maxf(0.0, _game.soldier_respawn_t)
@@ -174,6 +189,8 @@ func update_ui(_dt: float) -> void:
 		banner = "MAP CLEARED · RESTARTING %.1fs" % maxf(0.0, _game.map_clear_restart_t)
 	elif _main.paused:
 		banner = "PAUSED"
+	elif _boss_banner_t > 0.0 and not _last_boss_absorb_text.is_empty():
+		banner = _last_boss_absorb_text
 	if banner != _last_banner:
 		_last_banner = banner
 		banner_lbl.visible = not banner.is_empty()
@@ -208,10 +225,79 @@ func _draw_ground_ring(center: Vector3, radius: float, color: Color, width: floa
 	overlay.draw_polyline(pts, color, width, false)
 
 
+func _exit_tree() -> void:
+	if GBIS != null:
+		if GBIS.sig_item_focused.is_connected(_on_item_focused):
+			GBIS.sig_item_focused.disconnect(_on_item_focused)
+		if GBIS.sig_item_focus_lost.is_connected(_on_item_focus_lost):
+			GBIS.sig_item_focus_lost.disconnect(_on_item_focus_lost)
+
+
+func _on_item_focused(item_data: ItemData, _container_name: String) -> void:
+	var mask := 0
+	if item_data is SoulData:
+		mask = (item_data as SoulData).use_ring_mask()
+	if mask != _hovered_ring_mask:
+		_hovered_ring_mask = mask
+		_overlay_dirty = true
+		if overlay != null:
+			overlay.queue_redraw()
+
+
+func _on_item_focus_lost(_item_data: ItemData) -> void:
+	if _hovered_ring_mask != 0:
+		_hovered_ring_mask = 0
+		_overlay_dirty = true
+		if overlay != null:
+			overlay.queue_redraw()
+
+
+func _draw_ground_ring_band(center: Vector3, inner_r: float, outer_r: float, fill_col: Color, line_col: Color, width: float) -> void:
+	var segs := 36
+	var outer_pts := PackedVector2Array()
+	outer_pts.resize(segs + 1)
+	for i in range(segs + 1):
+		var ang := TAU * float(i) / float(segs)
+		var wp := Vector3(center.x + cos(ang) * outer_r, center.y + 0.05, center.z + sin(ang) * outer_r)
+		outer_pts[i] = _view_3d.world_to_screen(wp)
+	if inner_r <= 0.001:
+		overlay.draw_colored_polygon(outer_pts, fill_col)
+	else:
+		var inner_pts := PackedVector2Array()
+		inner_pts.resize(segs + 1)
+		for i in range(segs + 1):
+			var ang := TAU * float(i) / float(segs)
+			var wp := Vector3(center.x + cos(ang) * inner_r, center.y + 0.05, center.z + sin(ang) * inner_r)
+			inner_pts[i] = _view_3d.world_to_screen(wp)
+		for i in range(segs):
+			var quad := PackedVector2Array([inner_pts[i], outer_pts[i], outer_pts[i + 1], inner_pts[i + 1]])
+			overlay.draw_colored_polygon(quad, fill_col)
+		overlay.draw_polyline(inner_pts, line_col, width, false)
+	overlay.draw_polyline(outer_pts, line_col, width, false)
+
+
 func _on_overlay_draw() -> void:
 	if _game == null or _view_3d == null:
 		return
 	var s := float(ui_s)
+
+	if _hovered_ring_mask > 0:
+		var scale_3d := BattleSim.LOGIC_TO_3D_SCALE
+		var center_3d := _game.soldier_pos
+		var r := 1
+		while r <= NineRings.RING_COUNT:
+			if not NineRings.mask_contains_ring(_hovered_ring_mask, r):
+				r += 1
+				continue
+			var start_r := r
+			while r + 1 <= NineRings.RING_COUNT and NineRings.mask_contains_ring(_hovered_ring_mask, r + 1):
+				r += 1
+			var inner_m := NineRings.ring_inner_radius(start_r) * scale_3d
+			var outer_m := NineRings.ring_visual_outer_radius(r) * scale_3d
+			var fill_c := Color(0.28, 0.82, 1.0, 0.14) if r <= 3 else (Color(1.0, 0.84, 0.30, 0.13) if r <= 6 else Color(0.95, 0.48, 0.35, 0.12))
+			var line_c := Color(fill_c.r, fill_c.g, fill_c.b, 0.65)
+			_draw_ground_ring_band(center_3d, inner_m, outer_m, fill_c, line_c, maxf(1.2, s * 0.5))
+			r += 1
 
 	if CombatTelemetry.show_colliders:
 		for entry in _game.get_collider_entries():

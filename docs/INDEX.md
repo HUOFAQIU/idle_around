@@ -29,6 +29,7 @@
 | 构筑机制参考（大巴扎 Attribute / Ability / Aura / 过滤 / 附魔与 ICD） | `设计/构筑机制参考_大巴扎.md` | — |
 | 怪物设计、刷新距离、掉落与玩家/怪物属性池 | `设计/单位与属性.md` | `base_mods/core/monsters/`、`game/content/monsters/monster_data.gd`、`game/battle/core/combat_component.gd` |
 | 地图物品、05 面地图板、刷怪配额与战斗设计 | `设计/地图与战斗.md` | `game/content/map_*.gd`、`scripts/state/map_board.gd`、`main/Cube/Scripts/faces/map_board_content.gd`、`game/battle/runtime/map_run.gd` |
+| 九环使用范围、61 秒首领登场与吞噬转化规则 | `设计/九环与首领登场.md` | `game/battle/runtime/map_run.gd`、`game/battle/runtime/battle_unit.gd`、`game/battle/crowd/crowd_motion_solver.gd` |
 | 掉落系统（三层掉落表、权重保底、满仓保护与 3D 出货表现） | `设计/掉落系统.md` | `game/battle/runtime/loot_roller.gd`、`game/content/items/drop_entry.gd`、`game/content/monsters/monster_data.gd`、`game/content/maps/map_data.gd` |
 | 颜色与主题规范 | `架构/颜色与主题.md` | `scripts/config/game_colors.gd`、`scripts/config/game_color_catalog.gd` |
 | 遥测事件、快照接口与启动耗时打点 | `架构/调试与遥测.md` | `scripts/debug/`、`game/battle/runtime/battle_event_bus.gd` |

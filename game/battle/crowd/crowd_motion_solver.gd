@@ -96,7 +96,7 @@ func _integrate_enemy_motion(
 	var distance := sqrt(d2) if d2 > 0.0001 else 0.0
 	if distance > 0.001:
 		unit.yaw = atan2(to_player.x, to_player.y)
-	var engage_dist := unit.body_radius + player_r + (unit.attack_range if unit.attack_range > 0.0 else 1.5)
+	var engage_dist := unit.engage_distance_to(battle.player) if battle.player != null else (unit.body_radius + player_r + 1.5)
 	var stop_threshold := engage_dist if unit.is_moving else engage_dist + MOVE_RESUME_HYSTERESIS
 	var push_scale := clampf(delta * PUSH_APPLY_RATE, 0.0, 1.0)
 	if unit.is_unit_frozen():

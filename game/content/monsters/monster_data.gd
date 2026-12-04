@@ -47,6 +47,8 @@ enum AttackAI {
 @export_range(2.0, 128.0, 0.5) var body_radius: float = 8.0
 ## 移动策略：直追 / 绕圈游走 / 保持射程
 @export var movement_style: MovementStyle = MovementStyle.CHASE
+## 交战停步环（0 = 按携带魂灵自动推导或默认近一；1~9 对应 近一~远三）
+@export_range(0, 9, 1) var engage_ring: int = 0
 ## 攻击与选敌 AI：最近目标 / 优先残血 / 优先高阶 / 护卫主角 / 辅助主角
 @export var attack_ai: AttackAI = AttackAI.NEAREST
 ## 携带的魂灵与各自的掉落几率；战斗时按列表顺序生成虚拟魂灵栏
@@ -72,6 +74,16 @@ func soul_list() -> Array[SoulData]:
 		if entry != null and entry.soul != null:
 			result.append(entry.soul)
 	return result
+
+
+func effective_engage_ring() -> int:
+	if engage_ring > 0:
+		return clampi(engage_ring, 1, NineRings.RING_COUNT)
+	var best_ring := 0
+	for entry in soul_entries:
+		if entry != null and entry.soul != null:
+			best_ring = maxi(best_ring, NineRings.mask_highest_ring(entry.soul.use_ring_mask()))
+	return best_ring if best_ring > 0 else 1
 
 
 func max_soul_range() -> float:
@@ -106,4 +118,6 @@ func collect_problems() -> Array[String]:
 		problems.append("怪物 %s 的 health_per_level 必须大于 0：%s" % [content_id, health_per_level])
 	if move_speed < 0.0:
 		problems.append("怪物 %s 的 move_speed 不能为负：%s" % [content_id, move_speed])
+	if tier == Tier.BOSS and engage_ring > 3:
+		problems.append("首领 %s 的交战环不应超过近三（当前 %s）" % [content_id, NineRings.ring_name(engage_ring)])
 	return problems

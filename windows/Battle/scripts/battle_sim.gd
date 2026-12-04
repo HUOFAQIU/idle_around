@@ -118,8 +118,28 @@ func get_enemy_count() -> int:
 func get_progress_label() -> String:
 	if not _is_session_mode():
 		return "IDLE"
+	var phase := _session.get_map_phase()
+	if phase == MapRun.Phase.BOSS_PHASE:
+		var info := _session.get_boss_absorb_info()
+		var bonus := int(info.get("hp_bonus_pct", 0))
+		return "BOSS +%d%%" % bonus if bonus > 0 else "BOSS"
 	var progress := _session.get_map_progress()
-	return "%d/%d" % [progress.x, progress.y] if progress.y > 0 else "MAP"
+	var cd := int(ceilf(_session.get_boss_countdown()))
+	if progress.y > 0:
+		return "BOSS %ds · %d/%d" % [cd, progress.x, progress.y]
+	return "BOSS %ds" % cd
+
+
+func get_boss_absorb_banner() -> String:
+	if not _is_session_mode() or _session.get_map_phase() != MapRun.Phase.BOSS_PHASE:
+		return ""
+	var info := _session.get_boss_absorb_info()
+	var mobs := int(info.get("mobs", 0))
+	var elites := int(info.get("elites", 0))
+	var bonus := int(info.get("hp_bonus_pct", 0))
+	if mobs <= 0 and elites <= 0:
+		return ""
+	return "首领吞噬 小怪×%d 精英×%d · 生命+%d%%" % [mobs, elites, bonus]
 
 
 func get_collider_entries() -> Array[Dictionary]:

@@ -24,6 +24,8 @@ enum Camp {
 ## 选取范围：双方碰撞边缘之间不超过 max_range（逻辑距离）。0 = 不限。
 @export_range(0.0, 2000.0, 1.0) var max_range: float = 0.0
 
+var ring_mask: int = 0
+
 ## camp = ALLY 时是否允许选中自己（"治疗最残血的友方（含自己）"）
 @export var include_self: bool = false
 
@@ -53,7 +55,18 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
 
 	var candidates: Array = []
 	var team_units := battle.units_of_team(wanted_team)
-	if max_range <= 0.0 or team_units.size() <= 32:
+	var use_rings := ring_mask > 0 and camp == Camp.ENEMY and caster.team == BattleUnit.Team.PLAYER
+	if use_rings:
+		for unit in team_units:
+			if unit.is_dead:
+				continue
+			if unit == caster and not include_self:
+				continue
+			var ring := NineRings.unit_ring_from_origin(caster.position, unit.position, unit.body_radius)
+			if not NineRings.mask_contains_ring(ring_mask, ring):
+				continue
+			candidates.append(unit)
+	elif max_range <= 0.0 or team_units.size() <= 32:
 		for unit in team_units:
 			if unit.is_dead:
 				continue

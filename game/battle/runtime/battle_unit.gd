@@ -35,6 +35,10 @@ var movement_style: int = MonsterData.MovementStyle.CHASE
 var attack_ai: int = MonsterData.AttackAI.NEAREST
 var ai_target: BattleUnit
 var attack_range: float = 0.0
+var engage_ring: int = 1
+var absorbed_mob_count: int = 0
+var absorbed_elite_count: int = 0
+var absorbed_rarity_bonus: int = 0
 var position: Vector2 = Vector2.ZERO
 var move_trigger_anchor: Vector2 = Vector2.ZERO
 var global_position: Vector2:
@@ -312,14 +316,38 @@ func distance_to_unit(other: BattleUnit) -> float:
 	return position.distance_to(other.position)
 
 
+func compute_soul_engage_ring() -> int:
+	if monster_data != null:
+		return monster_data.effective_engage_ring()
+	var best_ring := 0
+	for soul in souls:
+		if soul != null:
+			best_ring = maxi(best_ring, NineRings.mask_highest_ring(soul.use_ring_mask()))
+	return best_ring if best_ring > 0 else 1
+
+
+func current_ring_to(other: BattleUnit) -> int:
+	if other == null:
+		return NineRings.RING_COUNT
+	return NineRings.unit_ring_from_origin(other.position, position, body_radius)
+
+
 func engage_distance_to(other: BattleUnit) -> float:
 	if other == null:
 		return 0.0
+	if team == Team.ENEMY and other.team == Team.PLAYER:
+		return NineRings.engage_center_distance_for_ring(engage_ring, body_radius, other.body_radius)
 	return body_radius + other.body_radius + (attack_range if attack_range > 0.0 else 1.5)
 
 
 func is_in_attack_range(other: BattleUnit) -> bool:
-	return other != null and distance_to_unit(other) <= engage_distance_to(other)
+	if other == null:
+		return false
+	if team == Team.ENEMY and other.team == Team.PLAYER:
+		var ring := current_ring_to(other)
+		if ring <= engage_ring:
+			return true
+	return distance_to_unit(other) <= engage_distance_to(other)
 
 
 func is_dying() -> bool:

@@ -210,6 +210,22 @@ func log_line(text: String, color: String = "white") -> void:
 	)
 
 
+func absorb_enemy_silent(unit: BattleUnit) -> void:
+	if unit == null or not is_instance_valid(unit) or unit == player:
+		return
+	unit.is_dead = true
+	unit.lifecycle = BattleUnit.LifecycleState.DEAD
+	if unit.brain != null:
+		unit.brain.set_physics_process(false)
+	spatial.unregister(unit)
+	registry.remove(unit)
+	if recycle_enemy.is_valid():
+		recycle_enemy.call_deferred(unit)
+	else:
+		unit.cleanup_asc()
+		unit.queue_free()
+
+
 func _on_unit_died(unit: BattleUnit) -> void:
 	if unit == player:
 		is_running = false

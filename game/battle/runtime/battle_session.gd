@@ -38,6 +38,7 @@ var _pending_spawns: Array[Dictionary] = []
 var session_state: SessionState = SessionState.STOPPED
 var _manual_time: bool = false
 var _map_kills: Dictionary = {}
+var _last_boss_absorb: Dictionary = {}
 var _enemy_pool: Array[BattleUnit] = []
 
 
@@ -109,6 +110,7 @@ func stop() -> void:
 	_pending_spawns.clear()
 	session_state = SessionState.STOPPED
 	_map_kills.clear()
+	_last_boss_absorb.clear()
 	battle_ended.emit()
 
 
@@ -144,6 +146,22 @@ func step_ticks(count: int) -> bool:
 		_advance_projectiles(delta)
 		battle.advance(delta)
 	return true
+
+
+func get_boss_countdown() -> float:
+	if _map_run == null:
+		return 0.0
+	return _map_run.boss_countdown_seconds()
+
+
+func get_map_phase() -> int:
+	if _map_run == null:
+		return MapRun.Phase.CLEARED
+	return _map_run.phase()
+
+
+func get_boss_absorb_info() -> Dictionary:
+	return _last_boss_absorb
 
 
 func get_map_progress() -> Vector2i:
@@ -219,9 +237,40 @@ func _physics_process(delta: float) -> void:
 func advance(delta: float) -> void:
 	if session_state != SessionState.RUNNING or battle == null or not battle.is_running or _map_run == null:
 		return
-	_enqueue_spawns(_map_run.advance(delta, battle.rng))
+	var alive_non_boss := _count_alive_non_boss_enemies() + _pending_spawns.size()
+	var due := _map_run.advance(delta, battle.rng, alive_non_boss)
+	for req in due:
+		if bool(req.get("is_boss", false)):
+			_pending_spawns.clear()
+			_announce_boss_spawn(req)
+			_spawn_enemy(req)
+		else:
+			_pending_spawns.append(req)
 	_drain_pending_spawns()
 	_check_map_finished()
+
+
+func _count_alive_non_boss_enemies() -> int:
+	if battle == null:
+		return 0
+	var count := 0
+	for enemy in battle.enemies:
+		if enemy != null and not enemy.is_dead and not enemy.is_test_spawn and enemy.tier != MonsterData.Tier.BOSS:
+			count += 1
+	return count
+
+
+func _announce_boss_spawn(req: Dictionary) -> void:
+	var boss_id := StringName(req.get("monster_id", &""))
+	var boss_data := ModLoader.get_monster(boss_id)
+	var boss_name := boss_data.display_name if boss_data != null and not boss_data.display_name.is_empty() else String(boss_id)
+	var boss_level := maxi(int(req.get("level", 1)), 1)
+	battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], "yellow")
+	battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_spawned", {
+		"monster_id": String(boss_id),
+		"display_name": boss_name,
+		"level": boss_level,
+	}, BattleEvent.IMPORTANCE_IMPORTANT)
 
 
 func _advance_projectiles(delta: float) -> void:
@@ -288,6 +337,34 @@ func _spawn_enemy(req: Dictionary) -> bool:
 	unit.drops = monster.drop_entries()
 	unit.souls = monster.soul_list()
 	unit.attack_range = unit.compute_soul_attack_range()
+	unit.engage_ring = unit.compute_soul_engage_ring()
+	unit.absorbed_mob_count = 0
+	unit.absorbed_elite_count = 0
+	unit.absorbed_rarity_bonus = 0
+	if bool(req.get("is_boss", false)):
+		var absorb := _absorb_remaining_enemies_for_boss()
+		unit.absorbed_mob_count = int(absorb["mobs"])
+		unit.absorbed_elite_count = int(absorb["elites"])
+		unit.absorbed_rarity_bonus = unit.absorbed_mob_count + unit.absorbed_elite_count * 10
+		var hp_bonus := float(unit.absorbed_mob_count) * NineRings.absorb_mob_hp_pct + float(unit.absorbed_elite_count) * NineRings.absorb_elite_hp_pct
+		if hp_bonus > 0.0:
+			unit.max_health = maxf(1.0, unit.max_health * (1.0 + hp_bonus))
+		_last_boss_absorb = {
+			"mobs": unit.absorbed_mob_count,
+			"elites": unit.absorbed_elite_count,
+			"hp_bonus_pct": int(roundf(hp_bonus * 100.0)),
+			"rarity_hook": unit.absorbed_rarity_bonus,
+		}
+		if unit.absorbed_mob_count > 0 or unit.absorbed_elite_count > 0:
+			battle.log_line(
+				"首领吞噬残余敌人：小怪×%d 精英×%d（生命 +%d%%）" % [
+					unit.absorbed_mob_count,
+					unit.absorbed_elite_count,
+					int(roundf(hp_bonus * 100.0)),
+				],
+				"yellow"
+			)
+			battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_absorbed", _last_boss_absorb.duplicate(), BattleEvent.IMPORTANCE_IMPORTANT)
 	unit.anim_phase = battle.rng.randf() * TAU
 	unit.is_test_spawn = is_test
 	if is_pooled:
@@ -323,11 +400,32 @@ func _recycle_enemy(unit: BattleUnit) -> void:
 
 
 func _place_spawned_enemy(unit: BattleUnit) -> void:
-	var min_r := spawn_radius_min_logic if spawn_radius_min_logic > 0.0 else DEFAULT_SPAWN_MIN_LOGIC
-	var max_r := spawn_radius_max_logic if spawn_radius_max_logic >= min_r else maxf(min_r, DEFAULT_SPAWN_MAX_LOGIC)
+	var min_r := spawn_radius_min_logic if spawn_radius_min_logic > 0.0 else (NineRings.base_radius + NineRings.ring_width() * 0.5)
+	var max_r := spawn_radius_max_logic if spawn_radius_max_logic >= min_r else maxf(min_r, NineRings.base_radius + NineRings.ring_width() * 2.0)
 	var origin: Vector2 = battle.player.position if battle.player != null else Vector2.ZERO
 	unit.position = battle.spatial.find_clear_spawn_pos(origin, min_r, max_r, unit.body_radius, battle.rng, 4)
 	unit.ground_y_dirty = true
+
+
+func _absorb_remaining_enemies_for_boss() -> Dictionary:
+	var mobs := 0
+	var elites := 0
+	if battle == null:
+		return {"mobs": 0, "elites": 0}
+	var to_absorb: Array[BattleUnit] = []
+	for enemy in battle.enemies:
+		if enemy == null or enemy.is_dead or enemy.is_test_spawn:
+			continue
+		if enemy.tier == MonsterData.Tier.BOSS:
+			continue
+		to_absorb.append(enemy)
+	for enemy in to_absorb:
+		if enemy.tier == MonsterData.Tier.ELITE:
+			elites += 1
+		else:
+			mobs += 1
+		battle.absorb_enemy_silent(enemy)
+	return {"mobs": mobs, "elites": elites}
 
 
 func _enqueue_spawns(requests: Array[Dictionary]) -> void:

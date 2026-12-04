@@ -203,6 +203,10 @@ func advance() -> void:
 			or not charged.can_activate_now()
 		):
 			continue
+		var auto_cast := ability as AutoCastAbility
+		if auto_cast != null and not auto_cast.has_valid_ring_target():
+			auto_cast.spin_empty()
+			continue
 		if unit.asc.can_activate_ability(ability):
 			@warning_ignore("missing_await")
 			ability.try_activate()

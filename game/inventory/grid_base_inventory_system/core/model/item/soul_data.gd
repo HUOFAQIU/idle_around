@@ -33,6 +33,12 @@ const SIZE_TAGS : Array[StringName] = [
 ## 实例情绪构成：情绪 ID → 整数百分比，合计 100；模板为空，由掉落时 roll 写入。
 @export var emotions: Dictionary = {}
 
+@export_group("九环使用范围")
+## 使用范围起始环（0 = 无环限制；1~9 对应 近一~远三）
+@export_range(0, 9, 1) var use_ring_min: int = 0
+## 使用范围结束环（0 = 同起始环或无环限制；1~9 对应 近一~远三）
+@export_range(0, 9, 1) var use_ring_max: int = 0
+
 
 func make_instance() -> ItemData:
 	var instance := super.make_instance() as SoulData
@@ -50,6 +56,21 @@ func max_range() -> float:
 			if act != null:
 				best = maxf(best, act.max_range)
 	return best
+
+
+func use_ring_mask() -> int:
+	if use_ring_min > 0 or use_ring_max > 0:
+		var lo := maxi(use_ring_min, 1)
+		var hi := maxi(use_ring_max, lo)
+		return NineRings.mask_from_range(lo, hi)
+	var legacy := max_range()
+	if legacy > 0.0:
+		return NineRings.mask_from_range(1, NineRings.legacy_range_to_max_ring(legacy))
+	return 0
+
+
+func use_ring_label() -> String:
+	return NineRings.format_mask(use_ring_mask())
 
 
 func size_tag() -> StringName:

@@ -81,7 +81,8 @@ static func _execute_unit_verb(
 		return false
 	var tick_effect := _companion_tick_effect(action.verb)
 
-	var groups := _resolve_unit_groups(action, owner_unit, attrs, battle, event_target)
+	var ring_mask := cast_ability.use_ring_mask() if cast_ability != null and cast_ability.has_method("use_ring_mask") else 0
+	var groups := _resolve_unit_groups(action, owner_unit, attrs, battle, event_target, ring_mask)
 	if groups.is_empty():
 		_append_reason(empty_reasons, "无匹配单位目标")
 		return false
@@ -301,7 +302,8 @@ static func _resolve_unit_groups(
 	owner_unit: BattleUnit,
 	attrs: SoulAttributes,
 	battle: BattleManager,
-	event_target: BattleUnit
+	event_target: BattleUnit,
+	ring_mask: int = 0
 ) -> Array:
 	var max_range := action.resolve_range(attrs)
 	if action.unit_target_mode == SoulAction.UnitTargetMode.EVENT_TARGET:
@@ -313,6 +315,7 @@ static func _resolve_unit_groups(
 	var rule := TargetRule.new()
 	rule.count = maxi(action.unit_count, 1)
 	rule.max_range = max_range
+	rule.ring_mask = ring_mask
 	rule.include_self = action.include_self
 	match action.unit_target_mode:
 		SoulAction.UnitTargetMode.SELF:

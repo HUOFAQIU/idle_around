@@ -111,8 +111,14 @@ func _activate_ability() -> bool:
 
 func _conditions_match(payload: Dictionary) -> bool:
 	var event_target := _event_target(payload)
-	if definition.max_range > 0.0 and event_target != null and event_target != owner_unit:
-		if owner_unit.distance_to_unit(event_target) > definition.max_range + owner_unit.body_radius + event_target.body_radius:
+	var ring_mask := source_runtime.soul.use_ring_mask() if (source_runtime != null and source_runtime.soul != null) else 0
+	if ring_mask > 0 and event_target != null and event_target != owner_unit:
+		var ring := (
+			NineRings.unit_ring_from_origin(event_target.position, owner_unit.position, owner_unit.body_radius)
+			if owner_unit.team == BattleUnit.Team.ENEMY and event_target.team == BattleUnit.Team.PLAYER
+			else NineRings.unit_ring_from_origin(owner_unit.position, event_target.position, event_target.body_radius)
+		)
+		if not NineRings.mask_contains_ring(ring_mask, ring):
 			return false
 
 	match trigger_event_tag:

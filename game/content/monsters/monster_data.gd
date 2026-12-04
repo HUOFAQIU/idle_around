@@ -45,7 +45,7 @@ enum AttackAI {
 @export_range(0.0, 1000.0, 0.1) var move_speed: float = 11.0
 ## 逻辑碰撞半径（像素，用于单位占位与防穿模）
 @export_range(2.0, 128.0, 0.5) var body_radius: float = 8.0
-## 移动策略：直追 / 绕圈游走 / 保持射程
+## 移动策略：直追 / 绕圈游走 / 保持交战环
 @export var movement_style: MovementStyle = MovementStyle.CHASE
 ## 交战停步环（0 = 按携带魂灵自动推导或默认近一；1~9 对应 近一~远三）
 @export_range(0, 9, 1) var engage_ring: int = 0
@@ -84,14 +84,6 @@ func effective_engage_ring() -> int:
 		if entry != null and entry.soul != null:
 			best_ring = maxi(best_ring, NineRings.mask_highest_ring(entry.soul.use_ring_mask()))
 	return best_ring if best_ring > 0 else 1
-
-
-func max_soul_range() -> float:
-	var best := 0.0
-	for entry in soul_entries:
-		if entry != null and entry.soul != null:
-			best = maxf(best, entry.soul.max_range())
-	return best
 
 
 func drop_entries() -> Array[DropEntry]:

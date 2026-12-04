@@ -3,6 +3,9 @@ extends RefCounted
 
 const RING_COUNT: int = 9
 const ALL_RINGS_MASK: int = 0x1FF
+const NEAR_RINGS_MASK: int = 0x007
+const MID_RINGS_MASK: int = 0x038
+const FAR_RINGS_MASK: int = 0x1C0
 const RING_NAMES: Array[String] = [
 	"近一", "近二", "近三",
 	"中一", "中二", "中三",
@@ -40,7 +43,7 @@ static func ring_visual_outer_radius(ring: int) -> float:
 
 static func ring_name(ring: int) -> String:
 	if ring < 1 or ring > RING_COUNT:
-		return "不限"
+		return "无限"
 	return RING_NAMES[ring - 1]
 
 
@@ -86,9 +89,23 @@ static func mask_highest_ring(mask: int) -> int:
 	return 0
 
 
+static func mask_outer_radius(mask: int) -> float:
+	var highest := mask_highest_ring(mask)
+	if highest <= 0:
+		return INF
+	return ring_outer_radius(highest)
+
+
+static func mask_visual_outer_radius(mask: int) -> float:
+	var highest := mask_highest_ring(mask)
+	if highest <= 0:
+		return 0.0
+	return ring_visual_outer_radius(highest)
+
+
 static func format_mask(mask: int) -> String:
 	if mask <= 0 or (mask & ALL_RINGS_MASK) == ALL_RINGS_MASK:
-		return "不限"
+		return "无限"
 	var parts: Array[String] = []
 	var r := 1
 	while r <= RING_COUNT:
@@ -99,17 +116,11 @@ static func format_mask(mask: int) -> String:
 		while r + 1 <= RING_COUNT and mask_contains_ring(mask, r + 1):
 			r += 1
 		if start_r == r:
-			parts.append(ring_name(start_r))
+			parts.append("( %s )" % ring_name(start_r))
 		else:
-			parts.append("%s~%s" % [ring_name(start_r), ring_name(r)])
+			parts.append("( %s，%s )" % [ring_name(start_r), ring_name(r)])
 		r += 1
 	return "、".join(parts)
-
-
-static func legacy_range_to_max_ring(legacy_range: float) -> int:
-	if legacy_range <= 0.0:
-		return 0
-	return ring_for_edge_distance(legacy_range + standard_player_radius)
 
 
 static func engage_center_distance_for_ring(

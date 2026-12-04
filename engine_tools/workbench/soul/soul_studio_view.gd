@@ -420,7 +420,7 @@ func _refresh_preview() -> void:
 	var vals: Dictionary = METRICS_SCRIPT.simulate_values(soul, _emotion_ratio)
 	_preview_rich.text = METRICS_SCRIPT.build_tooltip_bbcode(soul, vals, _emotion_ratio, size_tag)
 	_metrics_label.text = (
-		"占格: %dx%d (%d 格)\n当前冷却: %.2f 秒\n单次伤害: %.0f × %d\n总 DPS: %.1f  |  每格 DPS: %.2f\n最大射程: %.0f"
+		"占格: %dx%d (%d 格)\n当前冷却: %.2f 秒\n单次伤害: %.0f × %d\n总 DPS: %.1f  |  每格 DPS: %.2f\n使用范围: %s"
 		% [
 			soul.columns,
 			soul.rows,
@@ -430,12 +430,12 @@ func _refresh_preview() -> void:
 			int(vals["cast_times"]),
 			float(vals["dps"]),
 			float(vals["dps_per_cell"]),
-			float(vals["max_range"]),
+			String(vals["use_ring_label"]),
 		]
 	)
 
 	if _range_radar != null:
-		_range_radar.call("set_range_value", float(vals["max_range"]))
+		_range_radar.call("set_ring_mask", int(vals["use_ring_mask"]))
 
 	var errs: Array[String] = IO_SCRIPT.validate_soul(entry)
 	if errs.is_empty():

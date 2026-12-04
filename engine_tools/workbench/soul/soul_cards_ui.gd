@@ -318,19 +318,6 @@ static func _build_trigger_section(
 	opt_row.add_theme_constant_override("separation", 10)
 	v.add_child(opt_row)
 
-	var range_spin := SpinBox.new()
-	range_spin.prefix = "射程:"
-	range_spin.custom_minimum_size = Vector2(124, 0)
-	range_spin.min_value = 0.0
-	range_spin.max_value = 2000.0
-	range_spin.step = 2.0
-	range_spin.value = ab.max_range
-	range_spin.value_changed.connect(func(val: float) -> void:
-		ab.max_range = val
-		on_changed.call()
-	)
-	opt_row.add_child(range_spin)
-
 	if ab.triggers.has(GameplayTags.Event_Health_BelowPercent):
 		var thr_spin := SpinBox.new()
 		thr_spin.prefix = "血量阈值:"
@@ -577,19 +564,6 @@ static func _build_unit_action_fields(
 		on_changed.call()
 	)
 	row.add_child(u_cnt)
-
-	var rng := SpinBox.new()
-	rng.prefix = "射程:"
-	rng.custom_minimum_size = Vector2(124, 0)
-	rng.min_value = 0.0
-	rng.max_value = 2000.0
-	rng.step = 2.0
-	rng.value = act.max_range
-	rng.value_changed.connect(func(v: float) -> void:
-		act.max_range = v
-		on_changed.call()
-	)
-	row.add_child(rng)
 
 	var proj := SpinBox.new()
 	proj.prefix = "弹速:"

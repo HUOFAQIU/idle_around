@@ -67,6 +67,8 @@ static func populate_basic_tab(container: VBoxContainer, entry: Dictionary, on_c
 	)
 	grid.add_child(size_opt)
 
+	_build_use_rings_editor(container, entry, soul, on_changed)
+
 	_build_tag_editor(
 		container,
 		"语义类型（Soul.types.*）",
@@ -89,6 +91,82 @@ static func populate_basic_tab(container: VBoxContainer, entry: Dictionary, on_c
 	)
 
 	_build_attribute_table(container, entry, soul, on_changed)
+
+
+static func _build_use_rings_editor(
+	container: VBoxContainer,
+	entry: Dictionary,
+	soul: SoulData,
+	on_changed: Callable
+) -> void:
+	var card := CARDS_UI.make_card(Color(0.32, 0.84, 0.96, 1.0))
+	container.add_child(card)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 6)
+	card.add_child(box)
+
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	box.add_child(head)
+	head.add_child(CARDS_UI.make_badge("使用范围（use_rings）", Color(0.35, 0.86, 1.0, 1.0)))
+
+	var summary := Label.new()
+	summary.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary.text = "当前：%s" % soul.use_ring_label()
+	summary.modulate = Color(0.82, 0.92, 1.0, 1.0)
+	head.add_child(summary)
+
+	var preset_row := HBoxContainer.new()
+	preset_row.add_theme_constant_override("separation", 4)
+	box.add_child(preset_row)
+	for preset in [
+		["无限", 0],
+		["近环", NineRings.NEAR_RINGS_MASK],
+		["中环", NineRings.MID_RINGS_MASK],
+		["远环", NineRings.FAR_RINGS_MASK],
+		["近+中", NineRings.NEAR_RINGS_MASK | NineRings.MID_RINGS_MASK],
+	]:
+		var pb := Button.new()
+		pb.text = String(preset[0])
+		pb.focus_mode = Control.FOCUS_NONE
+		var p_mask: int = int(preset[1])
+		pb.pressed.connect(func() -> void:
+			soul.use_rings = p_mask
+			populate_basic_tab(container, entry, on_changed)
+			on_changed.call()
+		)
+		preset_row.add_child(pb)
+
+	var ring_row := HBoxContainer.new()
+	ring_row.add_theme_constant_override("separation", 4)
+	box.add_child(ring_row)
+	var cur_mask := soul.use_ring_mask()
+	for r in range(1, NineRings.RING_COUNT + 1):
+		var bit := 1 << (r - 1)
+		var btn := Button.new()
+		btn.text = NineRings.ring_name(r)
+		btn.toggle_mode = true
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.button_pressed = (cur_mask & bit) != 0
+		var tier_col := Color(0.35, 0.86, 1.0) if r <= 3 else (Color(1.0, 0.84, 0.35) if r <= 6 else Color(1.0, 0.54, 0.38))
+		btn.modulate = tier_col if btn.button_pressed else Color(0.75, 0.80, 0.88)
+		btn.toggled.connect(func(on: bool) -> void:
+			var next_mask := soul.use_ring_mask()
+			if on:
+				next_mask |= bit
+			else:
+				next_mask &= ~bit
+			if next_mask == NineRings.ALL_RINGS_MASK:
+				next_mask = 0
+			soul.use_rings = next_mask
+			summary.text = "当前：%s" % soul.use_ring_label()
+			btn.modulate = tier_col if on else Color(0.75, 0.80, 0.88)
+			if next_mask == 0 and on:
+				populate_basic_tab(container, entry, on_changed)
+			on_changed.call()
+		)
+		ring_row.add_child(btn)
 
 
 static func _build_attribute_table(

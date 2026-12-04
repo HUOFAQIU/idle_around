@@ -13,7 +13,6 @@ script = ExtResource("2_mpkgq")
 amount_attr = &"damage"
 flat_amount = 30.0
 unit_target_mode = 6
-max_range = 100.0
 hit_cue_tag = &"Cue.Combat.GroundSlam"
 
 [sub_resource type="Resource" id="Resource_sluggish"]
@@ -21,7 +20,6 @@ script = ExtResource("2_mpkgq")
 verb = 8
 flat_duration = 1.5
 unit_target_mode = 6
-max_range = 100.0
 
 [sub_resource type="Resource" id="Resource_sr010"]
 script = ExtResource("1_n0row")
@@ -43,8 +41,7 @@ shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 script = ExtResource("7_5tyja")
 base_attributes = {
 &"cooldown_max": 4.0,
-&"damage": 25.0,
-&"range": 100.0
+&"damage": 25.0
 }
 abilities = Array[ExtResource("1_n0row")]([SubResource("Resource_sr010")])
 tooltip_blocks = Array[String](["( {cooldown} 秒 )
@@ -54,6 +51,7 @@ emotion_ranges = {
 &"cooldown": Vector2(5, 2.5),
 &"damage": Vector2(15, 45)
 }
+use_rings = 63
 item_name = "石头人"
 category = "SOUL"
 icon = ExtResource("5_5c1hd")

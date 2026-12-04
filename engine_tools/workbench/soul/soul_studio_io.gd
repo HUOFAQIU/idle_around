@@ -116,8 +116,8 @@ static func create_new_soul(folder_name: String, display_name: String, size_tag:
 	soul.base_attributes = {
 		SoulAttrKeys.COOLDOWN_MAX: 4.0,
 		SoulAttrKeys.DAMAGE: 25.0,
-		SoulAttrKeys.RANGE: 32.0,
 	}
+	soul.use_rings = NineRings.NEAR_RINGS_MASK
 	soul.abilities = _build_default_abilities()
 	set_size_tag(soul, size_tag)
 	soul.tags.append(&"Soul.tags.Damage")
@@ -231,7 +231,6 @@ static func _build_default_abilities() -> Array[SoulAbility]:
 	act.amount_attr = SoulAttrKeys.DAMAGE
 	act.unit_target_mode = SoulAction.UnitTargetMode.LOWEST_HP_ENEMY
 	act.unit_count = 1
-	act.max_range = 32.0
 	var ab := SoulAbility.new()
 	ab.ability_name = "默认攻击"
 	var triggers: Array[StringName] = [SoulAbility.TRIGGER_ON_USE]

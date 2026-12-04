@@ -332,7 +332,7 @@ func _switch_tab(mode: TabMode) -> void:
 func _update_hint_text() -> void:
 	match _active_tab:
 		TabMode.MONSTER:
-			_hint_label.text = "左键拖动旋转 · 滚轮缩放镜头 · Space 单次攻击 · Ctrl+S 保存 · 红/绿环=碰撞半径 · 蓝环=魂灵射程 · 黄十字=受击高度 · 品红菱形=头顶最高点"
+			_hint_label.text = "左键拖动旋转 · 滚轮缩放镜头 · Space 单次攻击 · Ctrl+S 保存 · 红/绿环=碰撞半径 · 蓝环=交战环范围 · 黄十字=受击高度 · 品红菱形=头顶最高点"
 		TabMode.FX:
 			_hint_label.text = "1~9 触发对应 Cue · R 重播上次特效 · Space 挥砍 · 左键旋转 / 滚轮缩放 · 勾选「打在当前怪物身上」可直接核对受击高度落点"
 		TabMode.SCANLINE:

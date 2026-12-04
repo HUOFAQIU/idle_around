@@ -18,7 +18,6 @@ const SLOW: StringName = &"slow"
 const FREEZE: StringName = &"freeze"
 const SWIFT: StringName = &"swift"
 const SLUGGISH: StringName = &"sluggish"
-const RANGE: StringName = &"range"
 const SLOW_RESIST: StringName = &"slow_resist"
 const FREEZE_RESIST: StringName = &"freeze_resist"
 const CUSTOM_0: StringName = &"custom_0"
@@ -46,7 +45,6 @@ const ALL_KEYS: Array[StringName] = [
 	FREEZE,
 	SWIFT,
 	SLUGGISH,
-	RANGE,
 	SLOW_RESIST,
 	FREEZE_RESIST,
 	CUSTOM_0,
@@ -72,7 +70,6 @@ const DISPLAY_NAMES: Dictionary = {
 	FREEZE: "冻结",
 	SWIFT: "迅捷",
 	SLUGGISH: "迟缓",
-	RANGE: "射程",
 	SLOW_RESIST: "减速抗性",
 	FREEZE_RESIST: "冻结抗性",
 	CUSTOM_0: "自定义0",

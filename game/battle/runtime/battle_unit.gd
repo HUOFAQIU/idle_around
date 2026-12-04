@@ -34,7 +34,6 @@ var is_friend: bool = false
 var movement_style: int = MonsterData.MovementStyle.CHASE
 var attack_ai: int = MonsterData.AttackAI.NEAREST
 var ai_target: BattleUnit
-var attack_range: float = 0.0
 var engage_ring: int = 1
 var absorbed_mob_count: int = 0
 var absorbed_elite_count: int = 0
@@ -302,14 +301,6 @@ func _on_active_effect_removed(_active_effect: ActiveCombatEffect) -> void:
 	sync_asc_processing()
 
 
-func compute_soul_attack_range() -> float:
-	var max_r := 0.0
-	for soul in souls:
-		if soul != null:
-			max_r = maxf(max_r, soul.max_range())
-	return max_r
-
-
 func distance_to_unit(other: BattleUnit) -> float:
 	if other == null:
 		return INF
@@ -335,18 +326,14 @@ func current_ring_to(other: BattleUnit) -> int:
 func engage_distance_to(other: BattleUnit) -> float:
 	if other == null:
 		return 0.0
-	if team == Team.ENEMY and other.team == Team.PLAYER:
-		return NineRings.engage_center_distance_for_ring(engage_ring, body_radius, other.body_radius)
-	return body_radius + other.body_radius + (attack_range if attack_range > 0.0 else 1.5)
+	return NineRings.engage_center_distance_for_ring(engage_ring, body_radius, other.body_radius)
 
 
 func is_in_attack_range(other: BattleUnit) -> bool:
 	if other == null:
 		return false
-	if team == Team.ENEMY and other.team == Team.PLAYER:
-		var ring := current_ring_to(other)
-		if ring <= engage_ring:
-			return true
+	if current_ring_to(other) <= engage_ring:
+		return true
 	return distance_to_unit(other) <= engage_distance_to(other)
 
 

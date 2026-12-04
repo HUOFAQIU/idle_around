@@ -336,7 +336,6 @@ func _spawn_enemy(req: Dictionary) -> bool:
 	unit.move_speed = maxf(0.0, monster.move_speed * maxf(spd_mult, 0.05))
 	unit.drops = monster.drop_entries()
 	unit.souls = monster.soul_list()
-	unit.attack_range = unit.compute_soul_attack_range()
 	unit.engage_ring = unit.compute_soul_engage_ring()
 	unit.absorbed_mob_count = 0
 	unit.absorbed_elite_count = 0

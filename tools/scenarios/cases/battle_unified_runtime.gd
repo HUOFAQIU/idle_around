@@ -51,13 +51,11 @@ func run(ctx: ScenarioContext) -> void:
 	drill_dmg.verb = SoulAction.Verb.DEAL_DAMAGE
 	drill_dmg.amount_attr = SoulAttrKeys.DAMAGE
 	drill_dmg.unit_target_mode = SoulAction.UnitTargetMode.NEAREST_ENEMY
-	drill_dmg.max_range = 200.0
 
 	var drill_poison := SoulAction.new()
 	drill_poison.verb = SoulAction.Verb.APPLY_POISON
 	drill_poison.amount_attr = SoulAttrKeys.POISON
 	drill_poison.unit_target_mode = SoulAction.UnitTargetMode.NEAREST_ENEMY
-	drill_poison.max_range = 200.0
 
 	var drill_use := SoulAbility.new()
 	drill_use.ability_name = "电钻突刺"

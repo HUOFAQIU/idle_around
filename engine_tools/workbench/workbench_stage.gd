@@ -591,9 +591,12 @@ func _rebuild_guides() -> void:
 	_draw_ground_circle(body_r, 36, body_col)
 
 	if _monster != null:
-		var max_rng := _monster.max_soul_range()
-		if max_rng > 0.0:
-			_draw_ground_circle(max_rng * BattleWorldPresenter.LOGIC_TO_3D_SCALE, 48, Color(0.40, 0.82, 1.0, 0.72))
+		var engage_r := _monster.effective_engage_ring()
+		var outer_r := NineRings.ring_visual_outer_radius(engage_r) * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+		_draw_ground_circle(outer_r, 48, Color(0.40, 0.82, 1.0, 0.72))
+		var inner_r := NineRings.ring_inner_radius(engage_r) * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+		if inner_r > 0.05:
+			_draw_ground_circle(inner_r, 40, Color(0.40, 0.82, 1.0, 0.35))
 
 	var ground_y := _view.height_at(0.0, 0.0)
 	var hit_y := ground_y + _current_hit_height()

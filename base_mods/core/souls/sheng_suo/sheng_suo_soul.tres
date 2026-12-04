@@ -13,7 +13,6 @@ script = ExtResource("ext_action")
 verb = 8
 duration_attr = &"sluggish"
 unit_target_mode = 8
-max_range = 100.0
 
 [sub_resource type="Resource" id="Sub_Ability_2"]
 script = ExtResource("ext_ability")
@@ -34,13 +33,13 @@ shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 script = ExtResource("3_soul")
 base_attributes = {
 &"cooldown_max": 4.0,
-&"range": 100.0,
 &"sluggish": 2.0
 }
 abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 tooltip_blocks = Array[String](["( {cooldown} 秒 )
 > 迟缓一个怪物 {effect_duration} 秒"])
 tags = Array[StringName]([&"Soul.tags.Small", &"Soul.tags.Slow"])
+use_rings = 63
 item_name = "绳索"
 category = "SOUL"
 icon = ExtResource("1_icon")

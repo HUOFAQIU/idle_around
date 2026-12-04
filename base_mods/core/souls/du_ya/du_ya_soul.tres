@@ -12,14 +12,12 @@
 script = ExtResource("ext_action")
 amount_attr = &"damage"
 unit_target_mode = 8
-max_range = 10.0
 
 [sub_resource type="Resource" id="Sub_Action_2"]
 script = ExtResource("ext_action")
 verb = 2
 amount_attr = &"poison"
 unit_target_mode = 8
-max_range = 10.0
 
 [sub_resource type="Resource" id="Sub_Ability_3"]
 script = ExtResource("ext_ability")
@@ -48,12 +46,12 @@ shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 script = ExtResource("3_soul")
 base_attributes = {
 &"cooldown_max": 3.0,
-&"damage": 5.0,
-&"range": 10.0
+&"damage": 5.0
 }
 abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_3")])
 auras = Array[ExtResource("ext_aura")]([SubResource("Sub_Aura_4")])
 tags = Array[StringName]([&"Soul.tags.Small", &"Soul.tags.Damage", &"Soul.tags.Poison"])
+use_rings = 3
 item_name = "毒牙"
 category = "SOUL"
 icon = ExtResource("1_icon")

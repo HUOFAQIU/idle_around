@@ -81,21 +81,25 @@ static func _execute_unit_verb(
 		return false
 	var tick_effect := _companion_tick_effect(action.verb)
 
-	var ring_mask := cast_ability.use_ring_mask() if cast_ability != null and cast_ability.has_method("use_ring_mask") else 0
-	var groups := _resolve_unit_groups(action, owner_unit, attrs, battle, event_target, ring_mask)
+	var ring_mask := 0
+	if cast_ability != null and cast_ability.has_method("use_ring_mask"):
+		ring_mask = cast_ability.use_ring_mask()
+	elif source_runtime != null and source_runtime.soul != null:
+		ring_mask = source_runtime.soul.use_ring_mask()
+	var groups := _resolve_unit_groups(action, owner_unit, battle, event_target, ring_mask)
 	if groups.is_empty():
 		_append_reason(empty_reasons, "无匹配单位目标")
 		return false
 
 	var amount := action.resolve_amount(attrs)
 	var duration := action.resolve_duration(attrs)
-	var action_range := action.resolve_range(attrs)
+	var ring_radius := NineRings.mask_visual_outer_radius(ring_mask)
 	var magnitude := amount if _uses_magnitude(action.verb) else -1.0
 
 	if action.projectile_speed > 0.0 and cast_ability != null:
 		return _launch_action_projectiles(
 			action, groups, owner_unit, source_runtime, battle, trace,
-			ability_name, effect, tick_effect, magnitude, duration, crit_multiplier, cast_ability, action_range
+			ability_name, effect, tick_effect, magnitude, duration, crit_multiplier, cast_ability, ring_radius
 		)
 
 	var hit := false
@@ -109,7 +113,7 @@ static func _execute_unit_verb(
 				group_crit = cast_ability.roll_crit(battle)
 			_apply_unit_effect_pair(
 				owner_unit, source_runtime, target, ability_name, effect, tick_effect,
-				magnitude, duration, group_crit, trace, action.hit_cue_tag, cast_ability, action.get_instance_id(), action_range
+				magnitude, duration, group_crit, trace, action.hit_cue_tag, cast_ability, action.get_instance_id(), ring_radius
 			)
 			hit = true
 	return hit
@@ -171,7 +175,7 @@ static func _launch_action_projectiles(
 	duration: float,
 	crit_multiplier: float,
 	cast_ability: AutoCastAbility,
-	action_range: float = 0.0
+	ring_radius: float = 0.0
 ) -> bool:
 	var flat_targets: Array[BattleUnit] = []
 	for group in groups:
@@ -184,7 +188,7 @@ static func _launch_action_projectiles(
 	task.projectile_landed.connect(
 		_on_action_projectile_landed.bind(
 			owner_unit, source_runtime, battle, trace, ability_name,
-			effect, tick_effect, magnitude, duration, crit_multiplier, action.hit_cue_tag, cast_ability, action_range
+			effect, tick_effect, magnitude, duration, crit_multiplier, action.hit_cue_tag, cast_ability, ring_radius
 		)
 	)
 	task.execute(owner_unit, flat_targets, action.projectile_speed)
@@ -205,7 +209,7 @@ static func _apply_unit_effect_pair(
 	hit_cue_tag: StringName,
 	cast_ability: AutoCastAbility,
 	cue_key: int,
-	action_range: float = 0.0
+	ring_radius: float = 0.0
 ) -> void:
 	AbilityEffectApplier.apply_one(
 		owner_unit.asc, ability_name, 1.0, source_runtime, effect, target, crit_multiplier, trace, magnitude, duration
@@ -214,7 +218,7 @@ static func _apply_unit_effect_pair(
 		AbilityEffectApplier.apply_one(
 			owner_unit.asc, ability_name, 1.0, source_runtime, tick_effect, target, 1.0, trace, -1.0, 0.0
 		)
-	_emit_hit_cue(owner_unit, target, hit_cue_tag, cast_ability, cue_key, action_range)
+	_emit_hit_cue(owner_unit, target, hit_cue_tag, cast_ability, cue_key, ring_radius)
 
 
 static func _on_action_projectile_landed(
@@ -231,7 +235,7 @@ static func _on_action_projectile_landed(
 	crit_multiplier: float,
 	hit_cue_tag: StringName,
 	cast_ability: AutoCastAbility,
-	action_range: float = 0.0
+	ring_radius: float = 0.0
 ) -> void:
 	if hit_unit == null or not is_instance_valid(hit_unit) or hit_unit.is_dead:
 		return
@@ -262,7 +266,7 @@ static func _on_action_projectile_landed(
 			-1.0,
 			0.0
 		)
-	_emit_hit_cue(owner_unit, hit_unit, hit_cue_tag, cast_ability, effect.get_instance_id(), action_range)
+	_emit_hit_cue(owner_unit, hit_unit, hit_cue_tag, cast_ability, effect.get_instance_id(), ring_radius)
 
 
 static func _resolve_soul_targets(
@@ -300,21 +304,25 @@ static func _resolve_soul_targets(
 static func _resolve_unit_groups(
 	action: SoulAction,
 	owner_unit: BattleUnit,
-	attrs: SoulAttributes,
 	battle: BattleManager,
 	event_target: BattleUnit,
 	ring_mask: int = 0
 ) -> Array:
-	var max_range := action.resolve_range(attrs)
 	if action.unit_target_mode == SoulAction.UnitTargetMode.EVENT_TARGET:
 		if event_target != null and is_instance_valid(event_target) and not event_target.is_dead:
-			if max_range <= 0.0 or owner_unit.distance_to_unit(event_target) <= max_range + owner_unit.body_radius + event_target.body_radius:
+			if ring_mask <= 0:
+				return [[event_target]]
+			var ring := (
+				NineRings.unit_ring_from_origin(event_target.position, owner_unit.position, owner_unit.body_radius)
+				if owner_unit.team == BattleUnit.Team.ENEMY and event_target.team == BattleUnit.Team.PLAYER
+				else NineRings.unit_ring_from_origin(owner_unit.position, event_target.position, event_target.body_radius)
+			)
+			if NineRings.mask_contains_ring(ring_mask, ring):
 				return [[event_target]]
 		return []
 
 	var rule := TargetRule.new()
 	rule.count = maxi(action.unit_count, 1)
-	rule.max_range = max_range
 	rule.ring_mask = ring_mask
 	rule.include_self = action.include_self
 	match action.unit_target_mode:
@@ -478,12 +486,12 @@ static func _emit_hit_cue(
 	hit_cue_tag: StringName,
 	cast_ability: AutoCastAbility,
 	cue_key: int,
-	action_range: float = 0.0
+	ring_radius: float = 0.0
 ) -> void:
 	if hit_cue_tag == &"":
 		return
 	if cast_ability != null:
-		cast_ability.play_hit_cue(hit_cue_tag, target, cue_key, action_range)
+		cast_ability.play_hit_cue(hit_cue_tag, target, cue_key, ring_radius)
 		return
 	if target == null or not is_instance_valid(target) or target.asc == null:
 		return
@@ -493,5 +501,5 @@ static func _emit_hit_cue(
 			"target_unit": target,
 			"cue_tag": String(hit_cue_tag),
 			"direction": 1.0,
-			"range": action_range,
+			"ring_radius": ring_radius,
 		})

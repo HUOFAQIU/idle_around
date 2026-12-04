@@ -14,7 +14,19 @@ const FRIEND_COLOR := Color(0.45, 0.90, 1.0, 1.0)
 
 const UNIT_KIND_LABELS: Array[String] = ["Enemy (敌方)", "Friend (伙伴)", "Both (通用)"]
 const TIER_LABELS: Array[String] = ["Mob (小怪)", "Elite (精英)", "Boss (首领)"]
-const MOVE_STYLE_LABELS: Array[String] = ["Chase (直追)", "Orbit (绕圈)", "Hold Range (保持射程)"]
+const MOVE_STYLE_LABELS: Array[String] = ["Chase (直追)", "Orbit (绕圈)", "Hold Ring (保持交战环)"]
+const ENGAGE_RING_LABELS: Array[String] = [
+	"自动推导（按魂灵最高环）",
+	"1 · 近一",
+	"2 · 近二",
+	"3 · 近三",
+	"4 · 中一",
+	"5 · 中二",
+	"6 · 中三",
+	"7 · 远一",
+	"8 · 远二",
+	"9 · 远三",
+]
 const ATTACK_AI_LABELS: Array[String] = [
 	"Nearest (最近目标)",
 	"Lowest HP (优先残血)",
@@ -49,6 +61,7 @@ var _hp_spin: SpinBox
 var _speed_spin: SpinBox
 var _radius_spin: SpinBox
 var _move_opt: OptionButton
+var _engage_ring_opt: OptionButton
 var _ai_opt: OptionButton
 
 var _soul_add_opt: OptionButton
@@ -289,6 +302,13 @@ func _build_left_panel() -> void:
 		if _syncing_ui or current_monster() == null:
 			return
 		current_monster().movement_style = idx as MonsterData.MovementStyle
+		_mark_dirty()
+	)
+	_engage_ring_opt = _add_option_row(_monster_only_box, "交战环", ENGAGE_RING_LABELS, func(idx: int) -> void:
+		if _syncing_ui or current_monster() == null:
+			return
+		current_monster().engage_ring = idx
+		_stage.refresh_visuals()
 		_mark_dirty()
 	)
 	_ai_opt = _add_option_row(_monster_only_box, "攻击 AI", ATTACK_AI_LABELS, func(idx: int) -> void:
@@ -754,6 +774,7 @@ func _sync_ui_from_monster() -> void:
 	_speed_spin.value = m.move_speed
 	_radius_spin.value = m.body_radius
 	_move_opt.select(int(m.movement_style))
+	_engage_ring_opt.select(clampi(m.engage_ring, 0, NineRings.RING_COUNT))
 	_ai_opt.select(int(m.attack_ai))
 
 	_scale_slider.value = m.visual_scale

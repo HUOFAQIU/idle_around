@@ -50,8 +50,8 @@ func run(ctx: ScenarioContext) -> void:
 	e2.body_radius = 6.0
 
 	e0.position = Vector2(20.0, 0.0)
-	e1.position = Vector2(30.0, 0.0)
-	e2.position = Vector2(-18.0, 0.0)
+	e1.position = Vector2(75.0, 0.0)
+	e2.position = Vector2(-38.0, 0.0)
 	battle.spatial.update(e0)
 	battle.spatial.update(e1)
 	battle.spatial.update(e2)
@@ -59,17 +59,25 @@ func run(ctx: ScenarioContext) -> void:
 	var range_rule := TargetRule.new()
 	range_rule.mode = TargetRule.Mode.ALL
 	range_rule.camp = TargetRule.Camp.ENEMY
-	range_rule.max_range = 10.0
+	range_rule.ring_mask = NineRings.mask_from_range(1, 2)
 	var batches := range_rule.resolve(player.asc, battle)
 	var in_range_units: Array = batches[0] if not batches.is_empty() else []
-	ctx.check(in_range_units.has(e0) and in_range_units.has(e2), "贴边射程命中中心距超出但边缘在内的目标")
-	ctx.check(not in_range_units.has(e1), "贴边射程过滤掉边缘仍超出射程的目标")
+	ctx.check(in_range_units.has(e0) and in_range_units.has(e2), "九环使用范围命中近一~近二内目标")
+	ctx.check(not in_range_units.has(e1), "九环使用范围过滤掉中一环目标")
+
+	var combo_rule := TargetRule.new()
+	combo_rule.mode = TargetRule.Mode.ALL
+	combo_rule.camp = TargetRule.Camp.ENEMY
+	combo_rule.ring_mask = (1 << 0) | (1 << 3)
+	var combo_batches := combo_rule.resolve(player.asc, battle)
+	var combo_units: Array = combo_batches[0] if not combo_batches.is_empty() else []
+	ctx.check(combo_units.has(e0) and combo_units.has(e1) and not combo_units.has(e2), "九环组合掩码支持非连续环带筛选")
 
 	var low_rule := TargetRule.new()
 	low_rule.mode = TargetRule.Mode.LOWEST_HP_PERCENT
 	low_rule.count = 1
 	low_rule.camp = TargetRule.Camp.ENEMY
-	low_rule.max_range = 100.0
+	low_rule.ring_mask = 0
 
 	e1.health_attr.base_value = e1.max_health * 0.4
 	e1.health_attr.current_value = e1.max_health * 0.4
@@ -90,6 +98,20 @@ func run(ctx: ScenarioContext) -> void:
 			var picked: BattleUnit = tie_batches[0][0]
 			seen_ids[picked.get_instance_id()] = true
 	ctx.check(seen_ids.size() >= 2, "同血量百分比候选目标通过随机打散而非固定锁定首只")
+
+	var tip_soul := SoulData.new()
+	tip_soul.item_name = "范围提示测试"
+	tip_soul.tags = [&"Soul.tags.Small"]
+	tip_soul.use_rings = 0
+	var tip_plain := SoulTooltip.build(tip_soul, TooltipText.Format.PLAIN)
+	ctx.check(tip_plain.contains("使用范围：无限"), "未配置环带时 Tooltip 显示使用范围：无限")
+	ctx.check(not tip_plain.contains("暴击率"), "暴击率为 0 时 Tooltip 不显示暴击率行")
+
+	tip_soul.use_rings = NineRings.NEAR_RINGS_MASK
+	tip_soul.base_attributes = {SoulAttrKeys.CRIT_CHANCE: 25.0}
+	var tip_crit := SoulTooltip.build(tip_soul, TooltipText.Format.PLAIN)
+	ctx.check(tip_crit.contains("使用范围：( 近一，近三 )"), "配置近环时 Tooltip 显示使用范围：( 近一，近三 )")
+	ctx.check(tip_crit.contains("暴击率：25 %"), "暴击率大于 0 时 Tooltip 显示暴击率：25 %")
 
 	session.stop()
 	host.queue_free()

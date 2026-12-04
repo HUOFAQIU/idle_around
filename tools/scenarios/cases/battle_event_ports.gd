@@ -25,7 +25,6 @@ func run(ctx: ScenarioContext) -> void:
 	dmg_act.verb = SoulAction.Verb.DEAL_DAMAGE
 	dmg_act.amount_attr = SoulAttrKeys.DAMAGE
 	dmg_act.unit_target_mode = SoulAction.UnitTargetMode.LOWEST_HP_ENEMY
-	dmg_act.max_range = 100.0
 	var active_ab := SoulAbility.new()
 	active_ab.ability_name = "端口攻击"
 	var active_triggers: Array[StringName] = [SoulAbility.TRIGGER_ON_USE]

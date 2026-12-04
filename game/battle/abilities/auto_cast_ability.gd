@@ -245,7 +245,7 @@ func roll_crit(battle: BattleManager) -> float:
 	)
 
 
-func play_hit_cue(tag: StringName, target: BattleUnit, step_key: int, action_range: float = 0.0) -> void:
+func play_hit_cue(tag: StringName, target: BattleUnit, step_key: int, ring_radius: float = 0.0) -> void:
 	if tag.is_empty():
 		return
 	if target == null or not is_instance_valid(target) or target.asc == null:
@@ -260,7 +260,7 @@ func play_hit_cue(tag: StringName, target: BattleUnit, step_key: int, action_ran
 			"target_unit": target,
 			"cue_tag": String(tag),
 			"direction": direction,
-			"range": action_range,
+			"ring_radius": ring_radius,
 		}, BattleEvent.IMPORTANCE_DETAIL)
 
 

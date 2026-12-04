@@ -13,14 +13,12 @@
 script = ExtResource("ext_action")
 amount_attr = &"damage"
 unit_target_mode = 0
-max_range = 200.0
 hit_cue_tag = &"Cue.Combat.Lightning"
 
 [sub_resource type="Resource" id="Sub_Ability_2"]
 script = ExtResource("ext_ability")
 triggers = Array[StringName]([&"Event.Combat.FreezeApplied", &"Event.Combat.SlowApplied", &"Event.Combat.SluggishApplied"])
 actions = Array[ExtResource("ext_action")]([SubResource("Sub_Action_1")])
-max_range = 200.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_scan"]
 shader = ExtResource("2_shader")
@@ -35,8 +33,7 @@ shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 [resource]
 script = ExtResource("3_soul")
 base_attributes = {
-&"damage": 50.0,
-&"range": 200.0
+&"damage": 50.0
 }
 abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 tooltip_blocks = Array[String](["- 触发冻结、减速或迟缓时，造成 50 伤害"])

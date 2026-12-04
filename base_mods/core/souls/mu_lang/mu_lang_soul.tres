@@ -12,7 +12,6 @@
 script = ExtResource("2_1k5j4")
 amount_attr = &"damage"
 unit_target_mode = 8
-max_range = 32.0
 
 [sub_resource type="Resource" id="Resource_hl1y6"]
 script = ExtResource("1_6y45l")
@@ -34,8 +33,7 @@ shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 script = ExtResource("7_uippt")
 base_attributes = {
 &"cooldown_max": 4.0,
-&"damage": 25.0,
-&"range": 32.0
+&"damage": 25.0
 }
 abilities = Array[ExtResource("1_6y45l")]([SubResource("Resource_hl1y6")])
 tooltip_blocks = Array[String](["( {cooldown} 秒 )
@@ -45,6 +43,7 @@ emotion_ranges = {
 &"cooldown": Vector2(5, 2.5),
 &"damage": Vector2(15, 45)
 }
+use_rings = 7
 item_name = "母狼"
 category = "SOUL"
 icon = ExtResource("5_jvop2")

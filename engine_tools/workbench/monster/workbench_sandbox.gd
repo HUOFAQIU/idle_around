@@ -192,7 +192,7 @@ func _spawn_monster_unit(
 	unit.cache_monster_visuals(data)
 	if grant_souls:
 		unit.souls = data.soul_list()
-		unit.attack_range = unit.compute_soul_attack_range()
+		unit.engage_ring = unit.compute_soul_engage_ring()
 	_battle.add_child(unit)
 	unit.setup_from_scene(_battle)
 	if grant_souls and not unit.souls.is_empty():

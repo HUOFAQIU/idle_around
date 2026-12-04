@@ -22,8 +22,8 @@ const DEFAULT_SPARK_COLOR := Color(2.4, 1.7, 0.6, 1.0)
 @export var spark_color: Color = DEFAULT_SPARK_COLOR
 ## 基础半径（米）
 @export_range(0.1, 30.0, 0.05) var radius: float = 1.2
-## 是否根据动作实际逻辑射程动态换算半径
-@export var use_action_range: bool = false
+## 是否根据魂灵使用范围最高环动态换算半径
+@export var use_ring_radius: bool = false
 ## 特效持续时间（秒）
 @export_range(0.05, 5.0, 0.02) var duration: float = 0.36
 ## 光环上升高度（米）

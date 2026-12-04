@@ -116,8 +116,6 @@ const EVENT_SPECS: Array[Dictionary] = [
 @export var ignore_dot: bool = true
 ## 每场战斗只触发一次
 @export var once_per_battle: bool = false
-## 触发判定最大距离（连续逻辑距离，贴边判定）；0 = 不限
-@export_range(0.0, 2000.0, 1.0) var max_range: float = 0.0
 
 
 func is_active_use() -> bool:

@@ -109,9 +109,9 @@ func _on_hit_cue(event: BattleEvent) -> void:
 				var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
 				var origin3: Vector3 = _to_3d.call(origin_unit.position) if origin_unit != null else pos3
 				var slam_radius := cue_def.radius
-				var action_range := float(event.fields.get("range", 0.0))
-				if cue_def.use_action_range and action_range > 0.0:
-					slam_radius = maxf(action_range * BattleSim.LOGIC_TO_3D_SCALE, 1.5)
+				var ring_radius := float(event.fields.get("ring_radius", 0.0))
+				if cue_def.use_ring_radius and ring_radius > 0.0:
+					slam_radius = maxf(ring_radius * BattleSim.LOGIC_TO_3D_SCALE, 1.5)
 				_fx.spawn_ground_slam(origin3, slam_radius)
 				_trigger_cue_shake(cue_def)
 				_play_cue_sfx(cue_def)

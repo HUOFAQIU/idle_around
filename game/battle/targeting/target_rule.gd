@@ -21,18 +21,11 @@ enum Camp {
 @export var count: int = 1
 @export var camp: Camp = Camp.ENEMY
 
-## 选取范围：双方碰撞边缘之间不超过 max_range（逻辑距离）。0 = 不限。
-@export_range(0.0, 2000.0, 1.0) var max_range: float = 0.0
-
-var ring_mask: int = 0
+## 九环使用范围掩码（0 = 无限）
+@export_flags("近一", "近二", "近三", "中一", "中二", "中三", "远一", "远二", "远三") var ring_mask: int = 0
 
 ## camp = ALLY 时是否允许选中自己（"治疗最残血的友方（含自己）"）
 @export var include_self: bool = false
-
-
-
-func max_range_distance() -> float:
-	return max_range
 
 
 func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
@@ -55,38 +48,31 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
 
 	var candidates: Array = []
 	var team_units := battle.units_of_team(wanted_team)
-	var use_rings := ring_mask > 0 and camp == Camp.ENEMY and caster.team == BattleUnit.Team.PLAYER
-	if use_rings:
+	var use_rings := ring_mask > 0 and camp == Camp.ENEMY
+	if not use_rings:
 		for unit in team_units:
 			if unit.is_dead:
 				continue
 			if unit == caster and not include_self:
 				continue
-			var ring := NineRings.unit_ring_from_origin(caster.position, unit.position, unit.body_radius)
-			if not NineRings.mask_contains_ring(ring_mask, ring):
-				continue
-			candidates.append(unit)
-	elif max_range <= 0.0 or team_units.size() <= 32:
-		for unit in team_units:
-			if unit.is_dead:
-				continue
-			if unit == caster and not include_self:
-				continue
-			if max_range > 0.0:
-				var reach := max_range + caster.body_radius + unit.body_radius
-				if caster.position.distance_squared_to(unit.position) > reach * reach:
-					continue
 			candidates.append(unit)
 	else:
-		var query_r := max_range + caster.body_radius + battle.spatial.max_radius()
-		var source := battle.units_near(caster.position, query_r)
+		var outer_r := NineRings.mask_outer_radius(ring_mask)
+		var source: Array = team_units
+		if is_finite(outer_r) and team_units.size() > 32:
+			var query_r := outer_r + caster.body_radius + battle.spatial.max_radius()
+			source = battle.units_near(caster.position, query_r)
 		for unit in source:
 			if unit.is_dead or unit.team != wanted_team:
 				continue
 			if unit == caster and not include_self:
 				continue
-			var reach := max_range + caster.body_radius + unit.body_radius
-			if caster.position.distance_squared_to(unit.position) > reach * reach:
+			var ring := (
+				NineRings.unit_ring_from_origin(unit.position, caster.position, caster.body_radius)
+				if caster.team == BattleUnit.Team.ENEMY and unit.team == BattleUnit.Team.PLAYER
+				else NineRings.unit_ring_from_origin(caster.position, unit.position, unit.body_radius)
+			)
+			if not NineRings.mask_contains_ring(ring_mask, ring):
 				continue
 			candidates.append(unit)
 

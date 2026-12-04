@@ -55,10 +55,6 @@ enum ModifyOp {
 @export var unit_count: int = 1
 ## 友方目标模式时是否包含自己
 @export var include_self: bool = false
-## 射程（连续逻辑距离，贴边判定）；0 表示读 range_attr 或不限
-@export_range(0.0, 2000.0, 1.0) var max_range: float = 0.0
-## 可选射程属性键（当 max_range == 0 时读取）
-@export var range_attr: StringName = &""
 
 ## 魂灵类动词（加速/减速/冻结/充能/改属性）的魂灵过滤器
 @export var soul_filter: SoulFilter
@@ -101,11 +97,3 @@ func resolve_duration(attrs: Object) -> float:
 	if duration_attr != &"" and attrs != null and attrs.has_method("get_value"):
 		return maxf(float(attrs.call("get_value", duration_attr)), 0.0)
 	return maxf(flat_duration, 0.0)
-
-
-func resolve_range(attrs: Object) -> float:
-	if max_range > 0.0:
-		return max_range
-	if range_attr != &"" and attrs != null and attrs.has_method("get_value"):
-		return maxf(float(attrs.call("get_value", range_attr)), 0.0)
-	return 0.0

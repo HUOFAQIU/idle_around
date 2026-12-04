@@ -12,7 +12,8 @@ static func simulate_values(soul: SoulData, ratio: float) -> Dictionary:
 	var shield := _base_num(base, SoulAttrKeys.SHIELD, 0.0)
 	var heal := _base_num(base, SoulAttrKeys.HEAL, 0.0)
 	var crit := _base_num(base, SoulAttrKeys.CRIT_CHANCE, 0.0)
-	var max_range := _max_range(soul)
+	var use_ring_mask := soul.use_ring_mask() if soul != null else 0
+	var use_ring_label := soul.use_ring_label() if soul != null else "无限"
 
 	var cd_range := _range_of(soul, &"cooldown")
 	if cd_range != Vector2.INF:
@@ -48,7 +49,8 @@ static func simulate_values(soul: SoulData, ratio: float) -> Dictionary:
 		"shield": shield,
 		"heal": heal,
 		"crit": crit,
-		"max_range": max_range,
+		"use_ring_mask": use_ring_mask,
+		"use_ring_label": use_ring_label,
 		"cells": cells,
 		"dps": dps,
 		"dps_per_cell": dps_per_cell,
@@ -82,7 +84,7 @@ static func format_preview_tooltip(soul: SoulData, values: Dictionary) -> String
 		"{slow}": TooltipText.format_number(float(values.get("slow", 0.0))),
 		"{freeze}": TooltipText.format_number(float(values.get("freeze", 0.0))),
 		"{charge}": TooltipText.format_number(float(values.get("charge", 0.0))),
-		"{range}": TooltipText.format_number(float(values.get("max_range", 0.0))),
+		"{use_range}": String(values.get("use_ring_label", "无限")),
 		"{effect_duration}": TooltipText.format_number(float(values.get("effect_duration", 0.0))),
 	}
 	for key in replacements:
@@ -128,26 +130,6 @@ static func _first_bonus_per_soul(soul: SoulData) -> float:
 	return 0.0
 
 
-static func _max_range(soul: SoulData) -> float:
-	if soul == null:
-		return 0.0
-	var max_r := _base_num(soul.base_attributes, SoulAttrKeys.RANGE, 0.0)
-	for ab in soul.abilities:
-		if ab == null:
-			continue
-		var ab_r: Variant = ab.get("max_range")
-		if ab_r is float or ab_r is int:
-			max_r = maxf(max_r, float(ab_r))
-		var actions: Variant = ab.get("actions")
-		if actions is Array:
-			for act in actions:
-				if act is Object:
-					var act_r: Variant = (act as Object).get("max_range")
-					if act_r is float or act_r is int:
-						max_r = maxf(max_r, float(act_r))
-	return max_r
-
-
 static func build_tooltip_bbcode(
 	soul: SoulData,
 	values: Dictionary,
@@ -166,8 +148,10 @@ static func build_tooltip_bbcode(
 		lines.append("".join(header_parts))
 		lines.append("")
 
-	lines.append("暴击率，%s %%" % TooltipText.format_number(float(values.get("crit", 0.0))))
-	lines.append("攻击距离，%s" % TooltipText.format_number(float(values.get("max_range", 0.0))))
+	var crit_val := float(values.get("crit", 0.0))
+	if crit_val > 0.0:
+		lines.append("暴击率：%s %%" % TooltipText.format_number(crit_val))
+	lines.append("使用范围：%s" % String(values.get("use_ring_label", "无限")))
 	lines.append(TooltipText.SEPARATOR)
 
 	var blocks_text := format_preview_tooltip(soul, values)

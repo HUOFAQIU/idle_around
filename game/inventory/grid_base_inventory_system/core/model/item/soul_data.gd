@@ -33,11 +33,9 @@ const SIZE_TAGS : Array[StringName] = [
 ## 实例情绪构成：情绪 ID → 整数百分比，合计 100；模板为空，由掉落时 roll 写入。
 @export var emotions: Dictionary = {}
 
-@export_group("九环使用范围")
-## 使用范围起始环（0 = 无环限制；1~9 对应 近一~远三）
-@export_range(0, 9, 1) var use_ring_min: int = 0
-## 使用范围结束环（0 = 同起始环或无环限制；1~9 对应 近一~远三）
-@export_range(0, 9, 1) var use_ring_max: int = 0
+@export_group("使用范围")
+## 九环使用范围位掩码（0 = 无限；勾选近一~远三任意组合）
+@export_flags("近一", "近二", "近三", "中一", "中二", "中三", "远一", "远二", "远三") var use_rings: int = 0
 
 
 func make_instance() -> ItemData:
@@ -46,27 +44,8 @@ func make_instance() -> ItemData:
 	return instance
 
 
-func max_range() -> float:
-	var best := float(base_attributes.get(SoulAttrKeys.RANGE, base_attributes.get(String(SoulAttrKeys.RANGE), 0.0)))
-	for ab in abilities:
-		if ab == null:
-			continue
-		best = maxf(best, ab.max_range)
-		for act in ab.actions:
-			if act != null:
-				best = maxf(best, act.max_range)
-	return best
-
-
 func use_ring_mask() -> int:
-	if use_ring_min > 0 or use_ring_max > 0:
-		var lo := maxi(use_ring_min, 1)
-		var hi := maxi(use_ring_max, lo)
-		return NineRings.mask_from_range(lo, hi)
-	var legacy := max_range()
-	if legacy > 0.0:
-		return NineRings.mask_from_range(1, NineRings.legacy_range_to_max_ring(legacy))
-	return 0
+	return use_rings & NineRings.ALL_RINGS_MASK
 
 
 func use_ring_label() -> String:
@@ -104,8 +83,6 @@ func collect_problems() -> Array[String]:
 		if ab == null:
 			problems.append("魂灵 %s 的第 %d 条能力为空" % [content_id, ab_no])
 			continue
-		if ab.max_range < 0.0:
-			problems.append("魂灵 %s 的能力 max_range 不能为负：%.1f" % [content_id, ab.max_range])
 		if ab.triggers.is_empty():
 			problems.append("魂灵 %s 的第 %d 条能力缺少触发事件" % [content_id, ab_no])
 		for tag in ab.triggers:
@@ -120,8 +97,6 @@ func collect_problems() -> Array[String]:
 			if act == null:
 				problems.append("魂灵 %s 的第 %d 条能力包含空动作" % [content_id, ab_no])
 				continue
-			if act.max_range < 0.0:
-				problems.append("魂灵 %s 的动作 max_range 不能为负：%.1f" % [content_id, act.max_range])
 			if act.unit_count < 0 or act.soul_count < 0:
 				problems.append("魂灵 %s 的动作目标数不能为负" % content_id)
 			_collect_filter_problems(problems, act.soul_filter, content_id)

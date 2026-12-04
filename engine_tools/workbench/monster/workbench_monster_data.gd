@@ -226,9 +226,7 @@ func format_soul_summary(soul: SoulData) -> String:
 	var dmg := _read_attr(soul, SoulAttrKeys.DAMAGE)
 	if dmg > 0.0:
 		parts.append("伤害 %.0f" % dmg)
-	var rng := soul.max_range()
-	if rng > 0.0:
-		parts.append("射程 %.0f" % rng)
+	parts.append("范围 %s" % soul.use_ring_label())
 	if parts.is_empty():
 		parts.append("被动/增益")
 	return " · ".join(parts)

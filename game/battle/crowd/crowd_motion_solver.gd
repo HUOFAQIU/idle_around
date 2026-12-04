@@ -181,7 +181,7 @@ func _integrate_in_range_motion(
 		return
 	if (
 		style == MonsterData.MovementStyle.HOLD_RANGE
-		and unit.attack_range > 0.0
+		and unit.engage_ring > 1
 		and distance < engage_dist * HOLD_RETREAT_RATIO
 	):
 		var speed := unit.get_move_speed() * HOLD_RETREAT_SPEED_RATIO

@@ -80,7 +80,7 @@ func _test_attributes_emotion_seeding(ctx: ScenarioContext) -> void:
 		SoulEmotion.CAST_TIMES: 100,
 	}
 	var attrs := SoulAttributes.new()
-	attrs.seed_from_soul(soul, {SoulAttrKeys.RANGE: 120.0})
+	attrs.seed_from_soul(soul, {SoulAttrKeys.SHIELD: 25.0})
 	ctx.check(
 		is_equal_approx(attrs.get_value(SoulAttrKeys.DAMAGE), 20.0),
 		"情绪伤害 50%% 应为 20，实际=%.2f" % attrs.get_value(SoulAttrKeys.DAMAGE)
@@ -94,8 +94,8 @@ func _test_attributes_emotion_seeding(ctx: ScenarioContext) -> void:
 		"情绪多重触发 100%% 应为 3，实际=%d" % attrs.get_int(SoulAttrKeys.MULTICAST)
 	)
 	ctx.check(
-		is_equal_approx(attrs.get_value(SoulAttrKeys.RANGE), 120.0),
-		"模板默认射程应保留 120，实际=%.2f" % attrs.get_value(SoulAttrKeys.RANGE)
+		is_equal_approx(attrs.get_value(SoulAttrKeys.SHIELD), 25.0),
+		"未被情绪覆盖的模板基础护盾应保留 25，实际=%.2f" % attrs.get_value(SoulAttrKeys.SHIELD)
 	)
 
 

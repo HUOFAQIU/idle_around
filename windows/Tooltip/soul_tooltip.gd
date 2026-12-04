@@ -6,6 +6,7 @@ const CAST_TIMES_PLACEHOLDER : String = "{cast_times}"
 const DAMAGE_PLACEHOLDER : String = "{damage}"
 const DAMAGE_PER_SOUL_PLACEHOLDER : String = "{damage_per_soul}"
 const EFFECT_DURATION_PLACEHOLDER : String = "{effect_duration}"
+const USE_RANGE_PLACEHOLDER : String = "{use_range}"
 
 
 static func build(
@@ -26,8 +27,10 @@ static func build(
 	if not header.is_empty():
 		lines.append(header)
 		lines.append("")
-	lines.append("暴击率，%s %%" % TooltipText.format_number(resolved.value(SoulAttrKeys.CRIT_CHANCE, 0.0)))
-	lines.append("攻击距离，%s" % TooltipText.format_number(soul.max_range()))
+	var crit := resolved.value(SoulAttrKeys.CRIT_CHANCE, 0.0)
+	if crit > 0.0:
+		lines.append("暴击率：%s %%" % TooltipText.format_number(crit))
+	lines.append("使用范围：%s" % soul.use_ring_label())
 	lines.append(TooltipText.SEPARATOR)
 	for i in blocks.size():
 		if i > 0:
@@ -49,6 +52,7 @@ static func _collect_blocks(soul: SoulData, preview: SoulPreview) -> PackedStrin
 	var damage_text := _damage_text(preview)
 	var per_soul_text := TooltipText.format_number(preview.bonus_per_matching_soul(soul))
 	var effect_duration := _effect_duration_text(soul, preview)
+	var use_range_text := soul.use_ring_label()
 	for block in soul.tooltip_blocks:
 		if block.is_empty():
 			continue
@@ -59,6 +63,7 @@ static func _collect_blocks(soul: SoulData, preview: SoulPreview) -> PackedStrin
 			.replace(DAMAGE_PLACEHOLDER, damage_text)
 			.replace(DAMAGE_PER_SOUL_PLACEHOLDER, per_soul_text)
 			.replace(EFFECT_DURATION_PLACEHOLDER, effect_duration)
+			.replace(USE_RANGE_PLACEHOLDER, use_range_text)
 		)
 	return blocks
 

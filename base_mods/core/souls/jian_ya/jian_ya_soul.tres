@@ -12,7 +12,6 @@
 script = ExtResource("ext_action")
 amount_attr = &"damage"
 unit_target_mode = 8
-max_range = 10.0
 
 [sub_resource type="Resource" id="Sub_Ability_2"]
 script = ExtResource("ext_ability")
@@ -33,11 +32,11 @@ shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 script = ExtResource("3_hwmqp")
 base_attributes = {
 &"cooldown_max": 3.0,
-&"damage": 10.0,
-&"range": 10.0
+&"damage": 10.0
 }
 abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 tags = Array[StringName]([&"Soul.tags.Small", &"Soul.tags.Damage"])
+use_rings = 3
 item_name = "尖牙"
 category = "SOUL"
 icon = ExtResource("1_icon")

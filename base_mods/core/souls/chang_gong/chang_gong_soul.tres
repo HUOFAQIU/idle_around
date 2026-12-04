@@ -13,7 +13,6 @@ script = ExtResource("ext_action")
 amount_attr = &"damage"
 unit_target_mode = 8
 unit_count = 3
-max_range = 360.0
 projectile_speed = 420.0
 
 [sub_resource type="Resource" id="Sub_Ability_2"]
@@ -35,8 +34,7 @@ shader_parameter/freeze_color = Color(0.58, 0.86, 1, 1)
 script = ExtResource("3_yhsl3")
 base_attributes = {
 &"cooldown_max": 4.0,
-&"damage": 50.0,
-&"range": 360.0
+&"damage": 50.0
 }
 abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 tags = Array[StringName]([&"Soul.tags.Large", &"Soul.tags.Damage", &"Soul.tags.DamageReference"])

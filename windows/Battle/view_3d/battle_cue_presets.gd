@@ -6,6 +6,12 @@ const FX_BURN := Color(2.4, 0.85, 0.22, 0.95)
 const FX_HEAL := Color(0.45, 2.2, 0.85, 0.90)
 const CORE_CUE_PATHS: Dictionary = {
 	"Cue.Combat.ClawSlash": "res://base_mods/core/cues/claw_slash.tres",
+	"Cue.Combat.WolfSlash": "res://base_mods/core/cues/wolf_slash.tres",
+	"Cue.Combat.FangBite": "res://base_mods/core/cues/fang_bite.tres",
+	"Cue.Combat.VenomBite": "res://base_mods/core/cues/venom_bite.tres",
+	"Cue.Combat.WoodStrike": "res://base_mods/core/cues/wood_strike.tres",
+	"Cue.Combat.ArrowHit": "res://base_mods/core/cues/arrow_hit.tres",
+	"Cue.Combat.Snare": "res://base_mods/core/cues/snare.tres",
 	"Cue.Combat.GroundSlam": "res://base_mods/core/cues/ground_slam.tres",
 	"Cue.Combat.Lightning": "res://base_mods/core/cues/lightning.tres",
 	"Cue.Combat.PoisonApply": "res://base_mods/core/cues/poison_apply.tres",

@@ -146,6 +146,10 @@ func set_player_lamp_state(world_pos: Vector3, flame_active: bool, light_active:
 	_lamp_fx.set_state(world_pos, flame_active, light_active)
 
 
+func pulse_player_lamp(tint: Color, strength: float = 0.45) -> void:
+	_lamp_fx.trigger_pulse(tint, strength)
+
+
 func set_weather_preset(preset: WeatherPreset) -> void:
 	_weather_ctrl.set_preset(preset)
 

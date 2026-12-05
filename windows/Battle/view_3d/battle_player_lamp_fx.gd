@@ -22,6 +22,8 @@ var _flame_active: bool = false
 var _light_active: bool = false
 var _world_pos := Vector3.ZERO
 var _time: float = 0.0
+var _pulse_energy: float = 0.0
+var _pulse_tint := LAMP_LIGHT_COLOR
 var _pos_arr := PackedVector3Array([Vector3.ZERO])
 var _col_arr := PackedVector3Array([LAMP_SCATTER_COLOR])
 var _last_light_count: int = -1
@@ -77,10 +79,27 @@ func set_state(world_pos: Vector3, flame_active: bool, light_active: bool) -> vo
 	_flame_active = flame_active
 	_light_active = light_active
 
+
+func trigger_pulse(tint: Color, strength: float = 0.45) -> void:
+	_pulse_energy = minf(0.55, maxf(_pulse_energy, clampf(strength, 0.15, 0.55)))
+	var peak := maxf(maxf(tint.r, maxf(tint.g, tint.b)), 1.0)
+	_pulse_tint = Color.BLACK.lerp(tint, 1.0 / peak)
+	_pulse_tint.a = 1.0
+
+
 func update(rdt: float, paused: bool, mist_mat: ShaderMaterial, weather_ctrl: BattleWeatherController) -> void:
 	if not paused and (_flame_active or _light_active):
 		_time += rdt
+		if _pulse_energy > 0.0:
+			_pulse_energy = maxf(0.0, _pulse_energy - rdt * 2.5)
 	var flick := 1.0 + 0.08 * sin(_time * 7.3) + 0.05 * sin(_time * 13.7)
+	var pulse_boost := 1.0 + _pulse_energy * 0.90
+	var tint_w := clampf(_pulse_energy * 0.75, 0.0, 0.48)
+	var tint_v := Vector3(_pulse_tint.r, _pulse_tint.g, _pulse_tint.b)
+	var flame_col := LAMP_FLAME_COLOR.lerp(tint_v, tint_w)
+	var halo_col := LAMP_HALO_COLOR.lerp(tint_v, tint_w)
+	var light_col := LAMP_LIGHT_COLOR.lerp(_pulse_tint, tint_w)
+	var scatter_col := LAMP_SCATTER_COLOR.lerp(tint_v * 1.6, tint_w)
 	var toward_cam := Vector3(
 		sin(PIXEL_RIG.CAM_YAW) * cos(PIXEL_RIG.CAM_ELEV),
 		sin(PIXEL_RIG.CAM_ELEV),
@@ -91,20 +110,25 @@ func update(rdt: float, paused: bool, mist_mat: ShaderMaterial, weather_ctrl: Ba
 		_flame.visible = _flame_active
 		if _flame_active:
 			_flame.position = _world_pos + Vector3(0.0, 0.06, 0.0) + toward_cam * 0.36
+			_flame.scale = Vector3.ONE * (1.0 + _pulse_energy * 0.32)
 			if _flame_mat != null:
-				_flame_mat.set_shader_parameter("u_intensity", 0.92 * flick)
+				_flame_mat.set_shader_parameter("u_col", flame_col)
+				_flame_mat.set_shader_parameter("u_intensity", 0.92 * flick * pulse_boost)
 
 	if _light != null:
 		_light.visible = _light_active
 		if _light_active:
 			_light.position = _world_pos
-			_light.light_energy = LAMP_LIGHT_BASE_ENERGY * flick
+			_light.light_color = light_col
+			_light.light_energy = LAMP_LIGHT_BASE_ENERGY * flick * pulse_boost
 	if _halo != null:
 		_halo.visible = _light_active
 		if _light_active:
 			_halo.position = _world_pos + toward_cam * 0.38
+			_halo.scale = Vector3.ONE * (1.0 + _pulse_energy * 0.42)
 			if _halo_mat != null:
-				_halo_mat.set_shader_parameter("u_intensity", 0.55 * flick)
+				_halo_mat.set_shader_parameter("u_col", halo_col)
+				_halo_mat.set_shader_parameter("u_intensity", 0.55 * flick * pulse_boost)
 
 	var cnt := 1 if _light_active else 0
 	if cnt == 0 and _last_light_count == 0:
@@ -112,7 +136,7 @@ func update(rdt: float, paused: bool, mist_mat: ShaderMaterial, weather_ctrl: Ba
 	_last_light_count = cnt
 	if _light_active:
 		_pos_arr[0] = _world_pos
-		_col_arr[0] = LAMP_SCATTER_COLOR * flick
+		_col_arr[0] = scatter_col * flick * pulse_boost
 	if mist_mat != null:
 		mist_mat.set_shader_parameter("u_light_pos", _pos_arr)
 		mist_mat.set_shader_parameter("u_light_col", _col_arr)

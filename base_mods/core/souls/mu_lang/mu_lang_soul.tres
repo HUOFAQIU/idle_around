@@ -12,6 +12,7 @@
 script = ExtResource("2_1k5j4")
 amount_attr = &"damage"
 unit_target_mode = 8
+hit_cue_tag = &"Cue.Combat.WolfSlash"
 
 [sub_resource type="Resource" id="Resource_hl1y6"]
 script = ExtResource("1_6y45l")

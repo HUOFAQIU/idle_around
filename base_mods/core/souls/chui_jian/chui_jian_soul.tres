@@ -13,6 +13,8 @@ script = ExtResource("ext_action")
 amount_attr = &"damage"
 unit_target_mode = 8
 projectile_speed = 420.0
+projectile_color = Color(0.36, 0.96, 0.44, 1)
+hit_cue_tag = &"Cue.Combat.PoisonApply"
 
 [sub_resource type="Resource" id="Sub_Action_2"]
 script = ExtResource("ext_action")
@@ -20,6 +22,7 @@ verb = 2
 amount_attr = &"poison"
 unit_target_mode = 8
 projectile_speed = 420.0
+projectile_color = Color(0.36, 0.96, 0.44, 1)
 
 [sub_resource type="Resource" id="Sub_Ability_3"]
 script = ExtResource("ext_ability")

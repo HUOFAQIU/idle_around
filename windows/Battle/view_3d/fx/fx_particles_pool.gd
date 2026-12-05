@@ -2,8 +2,9 @@ class_name FxParticlesPool
 extends RefCounted
 
 const MAX_DEBRIS := 260
-const MAX_SPARKS := 260
+const MAX_SPARKS := 320
 const MAX_PUFFS := 160
+const MAX_STREAKS := 24
 const SPARK_SHADER := preload("res://windows/Battle/shaders/fx_spark_3d.gdshader")
 const PUFF_SHADER := preload("res://windows/Battle/shaders/fx_puff_3d.gdshader")
 const GRASS_CHUNK_COLOR := Color(0.46, 0.74, 0.28, 1.0)
@@ -17,6 +18,7 @@ var _sparks_mm: MultiMesh
 var _sparks_mat: ShaderMaterial
 var _sparks_buf := PackedFloat32Array()
 var _sparks: Array[Dictionary] = []
+var _streaks: Array[Dictionary] = []
 
 var _puffs_mm: MultiMesh
 var _puffs_mat: ShaderMaterial
@@ -59,6 +61,7 @@ func get_puff_material() -> ShaderMaterial:
 func clear() -> void:
 	_debris.clear()
 	_sparks.clear()
+	_streaks.clear()
 	_puffs.clear()
 	if _debris_mm != null:
 		_debris_mm.visible_instance_count = 0
@@ -99,6 +102,69 @@ func spawn_status_particles(pos: Vector3, count: int, col: Color, rise_speed: fl
 			"sz": randf_range(0.85, 1.35),
 			"grav": 1.2,
 		})
+
+
+func spawn_wisp_streak(
+	from_pos: Vector3,
+	to_pos: Vector3,
+	col: Color,
+	dur: float = 0.12,
+	scale_val: float = 1.0
+) -> void:
+	if _streaks.size() >= MAX_STREAKS:
+		_streaks.remove_at(0)
+	var delta := to_pos - from_pos
+	var dist := delta.length()
+	var side := Vector3(-delta.z, 0.0, delta.x)
+	if side.length_squared() > 0.0001:
+		side = side.normalized()
+	else:
+		side = Vector3.RIGHT
+	var arc_h := clampf(dist * 0.16, 0.24, 0.85)
+	var curve_side := randf_range(-0.38, 0.38) * clampf(dist * 0.25, 0.25, 1.0)
+	var mid := (from_pos + to_pos) * 0.5 + Vector3(0.0, arc_h, 0.0) + side * curve_side
+	_streaks.append({
+		"a": from_pos,
+		"m": mid,
+		"b": to_pos,
+		"col": col,
+		"t": 0.0,
+		"dur": clampf(dur, 0.07, 0.26),
+		"sc": clampf(scale_val, 0.6, 1.6),
+	})
+
+
+func spawn_cast_motes(origin_pos: Vector3, col: Color, count: int = 4) -> void:
+	for _i in range(count):
+		if _sparks.size() >= MAX_SPARKS:
+			break
+		var ang := randf() * TAU
+		var rad := randf_range(0.14, 0.42)
+		var ofs := Vector3(cos(ang) * rad, randf_range(-0.08, 0.22), sin(ang) * rad)
+		var vel := Vector3(cos(ang) * 0.45, randf_range(1.25, 2.25), sin(ang) * 0.45)
+		_sparks.append({
+			"p": origin_pos + ofs,
+			"v": vel,
+			"col": col,
+			"t": 0.0,
+			"dur": randf_range(0.24, 0.42),
+			"sz": randf_range(0.65, 1.05),
+			"grav": 0.8,
+		})
+
+
+func spawn_trail_dot(pos: Vector3, col: Color) -> void:
+	if _sparks.size() >= MAX_SPARKS:
+		return
+	_sparks.append({
+		"p": pos,
+		"v": Vector3(randf_range(-0.18, 0.18), randf_range(0.05, 0.25), randf_range(-0.18, 0.18)),
+		"col": col,
+		"t": 0.0,
+		"dur": 0.16,
+		"sz": 0.52,
+		"grav": 0.25,
+	})
 
 
 func spawn_shatter(pos: Vector3, sc: float, col: Color, dir: Vector3) -> void:
@@ -286,6 +352,34 @@ func step_sparks_begin(dt: float) -> int:
 		var s := float(sp["sz"]) * clampf(0.45 + fade * 0.85, 0.2, 1.3)
 		var alpha := clampf(fade * 1.35, 0.0, 1.0)
 		sc = write_spark(sc, p, s, sp["col"] as Color, alpha)
+	sc = _step_streaks(dt, sc)
+	return sc
+
+
+func _step_streaks(dt: float, sc: int) -> int:
+	for i in range(_streaks.size() - 1, -1, -1):
+		var st := _streaks[i]
+		st["t"] = float(st["t"]) + dt
+		var dur := float(st["dur"])
+		var life_u := float(st["t"]) / dur
+		if life_u >= 1.35:
+			_streaks.remove_at(i)
+			continue
+		var a: Vector3 = st["a"]
+		var m: Vector3 = st["m"]
+		var b: Vector3 = st["b"]
+		var col: Color = st["col"]
+		var base_sz := float(st["sc"])
+		for k in range(5):
+			var u := life_u - float(k) * 0.09
+			if u < 0.0 or u > 1.0:
+				continue
+			var inv := 1.0 - u
+			var pos := a * (inv * inv) + m * (2.0 * inv * u) + b * (u * u)
+			var tail_w := 1.0 - float(k) * 0.18
+			var sz := base_sz * lerpf(1.25, 0.45, float(k) / 4.0)
+			var alpha := clampf(tail_w * (1.0 - maxf(0.0, life_u - 0.85) * 2.0), 0.0, 1.0)
+			sc = write_spark(sc, pos, sz, col, alpha)
 	return sc
 
 

@@ -32,6 +32,9 @@ func _process(delta: float) -> void:
 	view_3d.set_camera_shake(game.shake_offset)
 	var lamp := game.get_player_lamp_light_state()
 	view_3d.set_player_lamp_state(lamp["pos"] as Vector3, bool(lamp["flame"]), bool(lamp["light"]))
+	var lamp_pulse := game.consume_player_lamp_pulse()
+	if not lamp_pulse.is_empty():
+		view_3d.pulse_player_lamp(lamp_pulse["tint"] as Color, float(lamp_pulse["strength"]))
 	view_3d.step_visuals(rdt, paused)
 
 	ui.update_ui(rdt)

@@ -4,7 +4,6 @@ extends Control
 signal status_changed(msg: String, is_warn: bool)
 
 const StudioStage := preload("res://engine_tools/workbench/workbench_stage.gd")
-const SpiritDebuggerScript := preload("res://engine_tools/workbench/fx/fx_spirit_debugger.gd")
 
 const PANEL_BG := Color(0.08, 0.10, 0.13, 0.88)
 const PANEL_BORDER := Color(0.30, 0.36, 0.44, 0.92)
@@ -27,19 +26,12 @@ var _cue_value_labels: Dictionary = {}
 var _cue_defaults: Dictionary = {}
 var _shader_entries: Array[Dictionary] = []
 var _cue_tags: Array[String] = []
-var _spirit_debugger := SpiritDebuggerScript.new()
 
 
 func setup(stage: StudioStage) -> void:
 	_stage = stage
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_spirit_debugger.setup(stage, func(msg: String, is_warn: bool) -> void:
-		status_changed.emit(msg, is_warn)
-	, func(action: Callable) -> void:
-		_last_action = action
-		_loop_timer = 0.0
-	)
 	_build_left_panel()
 	_build_right_panel()
 	if not _cue_tags.is_empty():
@@ -61,9 +53,6 @@ func handle_shortcut(ke: InputEventKey) -> bool:
 		return false
 	if ke.keycode == KEY_R and _last_action.is_valid():
 		_last_action.call()
-		return true
-	if ke.keycode == KEY_F:
-		_spirit_debugger.trigger_current()
 		return true
 	var num_idx := -1
 	if ke.keycode >= KEY_1 and ke.keycode <= KEY_9:
@@ -184,8 +173,6 @@ func _build_left_panel() -> void:
 	loot_btn.pressed.connect(_trigger_loot)
 	extra_row.add_child(loot_btn)
 
-	_spirit_debugger.build_left_section(vbox)
-
 
 func _build_right_panel() -> void:
 	var panel := PanelContainer.new()
@@ -276,8 +263,6 @@ func _build_right_panel() -> void:
 	reset_sh_btn.text = "还原 Shader 参数"
 	reset_sh_btn.pressed.connect(_reset_shader_params)
 	vbox.add_child(reset_sh_btn)
-
-	_spirit_debugger.build_right_section(vbox)
 
 
 func _snapshot_cue_defaults(tag: String, cue_def: BattleCueDef) -> void:

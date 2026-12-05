@@ -166,6 +166,10 @@ func get_player_lamp_light_state() -> Dictionary:
 	return _presenter.get_player_lamp_light_state(_active_battle())
 
 
+func consume_player_lamp_pulse() -> Dictionary:
+	return _presenter.consume_player_lamp_pulse()
+
+
 func reset_run(silent: bool = false) -> void:
 	_presenter.reset_visuals(silent)
 	map_clear_restart_t = 0.0

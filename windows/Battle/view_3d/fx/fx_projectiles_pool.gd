@@ -5,6 +5,7 @@ const MAX_PROJECTILES := 96
 
 var _proj_mm: MultiMesh
 var _proj_buf := PackedFloat32Array()
+var _trail_tick: int = 0
 
 
 func init(owner: Node3D) -> void:
@@ -22,9 +23,11 @@ func clear() -> void:
 		_proj_mm.visible_instance_count = 0
 
 
-func sync(nodes: Array, to_3d_fn: Callable) -> void:
+func sync(nodes: Array, to_3d_fn: Callable, particles: FxParticlesPool = null) -> void:
 	if _proj_mm == null:
 		return
+	_trail_tick += 1
+	var emit_trail := particles != null and (_trail_tick % 2 == 0)
 	var pc := 0
 	for node in nodes:
 		if pc >= MAX_PROJECTILES:
@@ -46,6 +49,8 @@ func sync(nodes: Array, to_3d_fn: Callable) -> void:
 		_proj_buf[off + 8] = -sy; _proj_buf[off + 9] = 0.0; _proj_buf[off + 10] = cy; _proj_buf[off + 11] = pos3.z
 		var col := proj.modulate
 		_proj_buf[off + 12] = col.r * 1.8; _proj_buf[off + 13] = col.g * 1.8; _proj_buf[off + 14] = col.b * 1.8; _proj_buf[off + 15] = 1.0
+		if emit_trail:
+			particles.spawn_trail_dot(pos3, col * 1.6)
 		pc += 1
 	_proj_mm.visible_instance_count = pc
 	if pc > 0:

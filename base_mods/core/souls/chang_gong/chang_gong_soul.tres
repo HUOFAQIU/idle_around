@@ -14,6 +14,7 @@ amount_attr = &"damage"
 unit_target_mode = 8
 unit_count = 3
 projectile_speed = 420.0
+hit_cue_tag = &"Cue.Combat.ArrowHit"
 
 [sub_resource type="Resource" id="Sub_Ability_2"]
 script = ExtResource("ext_ability")

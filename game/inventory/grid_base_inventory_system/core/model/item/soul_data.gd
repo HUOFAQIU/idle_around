@@ -37,14 +37,6 @@ const SIZE_TAGS : Array[StringName] = [
 ## 九环使用范围位掩码（0 = 无限；勾选近一~远三任意组合）
 @export_flags("近一", "近二", "近三", "中一", "中二", "中三", "远一", "远二", "远三") var use_rings: int = 0
 
-@export_group("灵体表现")
-## 释放时从主角身上浮现的 3D 灵体模型（留空时使用默认灵体虚影）
-@export var spirit_mesh: Mesh
-## 灵体主色调
-@export var spirit_color: Color = Color(0.14, 0.90, 0.78, 1.0)
-## 灵体缩放倍率
-@export_range(0.2, 4.0, 0.05) var spirit_scale: float = 1.35
-
 
 func make_instance() -> ItemData:
 	var instance := super.make_instance() as SoulData

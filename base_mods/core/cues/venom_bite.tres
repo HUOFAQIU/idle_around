@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+
+[resource]
+script = ExtResource("1_cue")
+display_name = "毒牙啮咬"
+kind = 1
+color = Color(0.36, 0.96, 0.44, 1)
+spark_color = Color(0.65, 2.2, 0.55, 1)
+radius = 0.92
+spark_count = 5
+spark_speed = 3.6
+sfx_name = "hit"
+sfx_volume = 0.46

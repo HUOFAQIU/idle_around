@@ -11,11 +11,13 @@ uniform float u_glow = 1.0;
 varying float v_life;
 varying float v_dir;
 varying float v_tilt;
+varying vec4 v_col;
 
 void vertex() {
 	v_life = INSTANCE_CUSTOM.x;
 	v_dir = INSTANCE_CUSTOM.y;
 	v_tilt = INSTANCE_CUSTOM.z;
+	v_col = COLOR;
 	float sc = max(INSTANCE_CUSTOM.w, 0.25);
 
 	vec3 world_pos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -92,9 +94,11 @@ void fragment() {
 		discard;
 	}
 
-	vec3 hot_core = vec3(1.0, 0.99, 0.94);
-	vec3 mid_col = mix(vec3(1.0, 0.76, 0.34), vec3(1.0, 0.90, 0.58), best_t * 0.65 + best_center * 0.35);
-	vec3 halo_col = vec3(0.98, 0.48, 0.16);
+	float peak = max(max(v_col.r, max(v_col.g, v_col.b)), 1.0);
+	vec3 base_c = clamp(v_col.rgb / peak, vec3(0.05), vec3(1.0));
+	vec3 hot_core = mix(base_c, vec3(1.0, 0.99, 0.95), 0.88);
+	vec3 mid_col = mix(base_c, mix(base_c, vec3(1.0, 0.97, 0.90), 0.42), best_t * 0.65 + best_center * 0.35);
+	vec3 halo_col = base_c * base_c * 0.92;
 
 	vec3 col = mix(halo_col, mid_col, body_mask);
 	col = mix(col, hot_core, core_mask * 0.92);

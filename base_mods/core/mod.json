@@ -114,6 +114,30 @@
         "scene": "cues/claw_slash.tres"
       },
       {
+        "tag": "Cue.Combat.WolfSlash",
+        "scene": "cues/wolf_slash.tres"
+      },
+      {
+        "tag": "Cue.Combat.FangBite",
+        "scene": "cues/fang_bite.tres"
+      },
+      {
+        "tag": "Cue.Combat.VenomBite",
+        "scene": "cues/venom_bite.tres"
+      },
+      {
+        "tag": "Cue.Combat.WoodStrike",
+        "scene": "cues/wood_strike.tres"
+      },
+      {
+        "tag": "Cue.Combat.ArrowHit",
+        "scene": "cues/arrow_hit.tres"
+      },
+      {
+        "tag": "Cue.Combat.Snare",
+        "scene": "cues/snare.tres"
+      },
+      {
         "tag": "Cue.Combat.GroundSlam",
         "scene": "cues/ground_slam.tres"
       },

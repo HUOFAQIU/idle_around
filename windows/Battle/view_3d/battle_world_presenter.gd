@@ -3,6 +3,7 @@ extends RefCounted
 
 const INITIAL_BATCH_CAP := 64
 const LOGIC_TO_3D_SCALE := 0.095
+const DEFAULT_CAST_TINT := Color(1.0, 0.78, 0.36, 1.0)
 
 var shake_mag: float = 0.0
 var shake_offset := Vector2.ZERO
@@ -21,6 +22,9 @@ var _player_visual_scale: float = 1.22
 var _player_mesh_top: float = 1.35
 var _player_profile: PlayerProfile
 var _player_batch_dirty: bool = true
+var _player_cast_pulse: float = 0.0
+var _pending_lamp_pulse: float = 0.0
+var _pending_lamp_tint := DEFAULT_CAST_TINT
 
 func init(owner: Node3D, mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> void:
 	_height_fn = height_fn
@@ -39,6 +43,8 @@ func clear_fx() -> void:
 	_fx.clear()
 	shake_mag = 0.0
 	shake_offset = Vector2.ZERO
+	_player_cast_pulse = 0.0
+	_pending_lamp_pulse = 0.0
 
 func reset_visuals(silent: bool) -> void:
 	clear_fx()
@@ -54,6 +60,33 @@ func play_ui_click() -> void:
 func add_camera_shake(amount: float, cap: float) -> void:
 	shake_mag = minf(cap, shake_mag + amount)
 
+func trigger_player_cast_feedback(tint: Color, strength: float = 0.42) -> void:
+	var clamped := clampf(strength, 0.18, 0.55)
+	_player_cast_pulse = maxf(_player_cast_pulse, clamped)
+	_pending_lamp_pulse = maxf(_pending_lamp_pulse, clamped)
+	_pending_lamp_tint = tint
+
+
+func consume_player_lamp_pulse() -> Dictionary:
+	if _pending_lamp_pulse <= 0.001:
+		return {}
+	var res := {
+		"strength": _pending_lamp_pulse,
+		"tint": _pending_lamp_tint,
+	}
+	_pending_lamp_pulse = 0.0
+	return res
+
+
+func get_player_cast_origin(battle: BattleManager) -> Vector3:
+	var lamp := get_player_lamp_light_state(battle)
+	if bool(lamp.get("flame", false)) or bool(lamp.get("light", false)):
+		return lamp["pos"] as Vector3
+	if battle != null and battle.player != null:
+		return logic_to_3d(battle.player.position) + Vector3(0.0, 0.95, 0.0)
+	return Vector3(0.0, 0.95, 0.0)
+
+
 func create_bridge(battle: BattleManager, on_enemy_killed: Callable) -> Battle3DBridge:
 	damage_numbers.clear()
 	return Battle3DBridge.new(
@@ -63,7 +96,9 @@ func create_bridge(battle: BattleManager, on_enemy_killed: Callable) -> Battle3D
 		logic_to_3d,
 		add_camera_shake,
 		on_enemy_killed,
-		damage_numbers
+		damage_numbers,
+		trigger_player_cast_feedback,
+		get_player_cast_origin.bind(battle)
 	)
 
 func height_at(x: float, z: float) -> float:
@@ -99,6 +134,8 @@ func step_unit_visuals(battle: BattleManager, dt: float, paused: bool) -> void:
 		p.flash = maxf(0.0, p.flash - dt * 5.0)
 		p.swing = 0.0
 		p.anim_phase = fposmod(p.anim_phase + dt * 2.8, TAU)
+		if _player_cast_pulse > 0.0:
+			_player_cast_pulse = maxf(0.0, _player_cast_pulse - dt * 2.6)
 	if paused:
 		return
 	for u in battle.enemies:
@@ -125,7 +162,8 @@ func render_frame(battle: BattleManager, dt: float) -> void:
 		if p != null and not p.is_dead:
 			if _player_batch_dirty:
 				_sync_player_batch()
-			_renderer.push_unit(_player_batch_key, logic_to_3d(p.position), p.yaw, _player_visual_scale, p.anim_phase, 0.0, p.flash, 0.0)
+			var cast_mv := (2.0 + _player_cast_pulse * 0.58) if _player_cast_pulse > 0.005 else 0.0
+			_renderer.push_unit(_player_batch_key, logic_to_3d(p.position), p.yaw, _player_visual_scale, p.anim_phase, 0.0, p.flash, cast_mv)
 		for u in battle.players:
 			if u == null or u == p or not u.is_friend or u.is_dead:
 				continue

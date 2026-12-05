@@ -12,6 +12,7 @@
 script = ExtResource("ext_action")
 amount_attr = &"damage"
 unit_target_mode = 8
+hit_cue_tag = &"Cue.Combat.FangBite"
 
 [sub_resource type="Resource" id="Sub_Ability_2"]
 script = ExtResource("ext_ability")

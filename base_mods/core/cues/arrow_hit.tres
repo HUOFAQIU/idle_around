@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+
+[resource]
+script = ExtResource("1_cue")
+display_name = "箭矢命中"
+kind = 0
+color = Color(2.2, 1.85, 0.95, 0.92)
+spark_color = Color(2.4, 2.0, 1.1, 1)
+radius = 0.85
+duration = 0.24
+rise = 0.12
+spark_count = 5
+spark_speed = 4.0
+sfx_name = "hit"
+sfx_volume = 0.46
+budget_group = "arrow"
+budget_max = 10

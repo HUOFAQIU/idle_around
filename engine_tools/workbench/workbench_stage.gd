@@ -39,7 +39,6 @@ var _dummy_mm: MultiMesh
 var _dummy_buf := PackedFloat32Array()
 var _dummy_flash: float = 0.0
 var _dummy_pos := Vector3(2.8, 0.0, 0.0)
-var _dummy_dist_override: float = 0.0
 
 var _guide_mi: MeshInstance3D
 var _guide_mesh: ImmediateMesh
@@ -48,6 +47,7 @@ var _guide_mat: StandardMaterial3D
 var _monster: MonsterData
 var _player_profile: PlayerProfile
 var _player_is_lamp: bool = false
+var _player_cast_pulse: float = 0.0
 var _fallback_anim := UnitAnimConfig.new()
 var _anim_mode: AnimMode = AnimMode.IDLE
 var _time_scale: float = 1.0
@@ -187,6 +187,7 @@ func _reset_subject_motion() -> void:
 	_dead_timer = 0.0
 	_respawn_pop = 1.0
 	_shake_mag = 0.0
+	_player_cast_pulse = 0.0
 
 
 func _apply_subject_mesh(mesh: Mesh) -> void:
@@ -331,12 +332,25 @@ func trigger_cue_demo(tag: String, on_subject: bool = false) -> String:
 	if on_subject:
 		_flash = 0.9
 	else:
-		_swing = 1.0
+		if is_player_mode():
+			_player_cast_pulse = 0.48
+		else:
+			_swing = 1.0
 		_dummy_flash = 0.9
+		var cast_tint := cue_def.spark_color if cue_def.color.is_equal_approx(WHITE_COLOR) else cue_def.color
+		if _player_is_lamp and _view != null:
+			_view.pulse_player_lamp(cast_tint, 0.48)
+		var cast_origin := _current_cast_origin(origin3)
+		var is_self_status := (tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield")
+		if is_self_status or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT:
+			_fx.spawn_cast_motes(cast_origin, cast_tint * 1.35, 4)
+		else:
+			_fx.spawn_wisp_streak(cast_origin, hit_pos, cast_tint * 1.45, 0.12, 1.05)
 	match cue_def.kind:
 		BattleCueDef.Kind.CLAW_SLASH:
 			_slash_dir = -_slash_dir
-			_fx.spawn_claw_slash(hit_pos, _slash_dir, clampf(_current_visual_scale() * 1.45, 1.35, 2.2))
+			var rad_mult := clampf(cue_def.radius / 1.2, 0.60, 1.65)
+			_fx.spawn_claw_slash(hit_pos, _slash_dir, clampf(_current_visual_scale() * 1.45 * rad_mult, 1.0, 2.4), cue_def.color)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.GROUND_SLAM:
 			_fx.spawn_ground_slam(target_pos, cue_def.radius)
@@ -355,35 +369,6 @@ func trigger_cue_demo(tag: String, on_subject: bool = false) -> String:
 	if cue_def.shake_amount > 0.0:
 		add_shake(cue_def.shake_amount, cue_def.shake_cap)
 	return cue_def.display_name if not cue_def.display_name.is_empty() else tag
-
-
-func set_dummy_distance(dist: float) -> void:
-	_dummy_dist_override = maxf(0.0, dist)
-
-
-func trigger_spirit_demo(
-	soul: SoulData,
-	style: FxSpiritsPool.Style,
-	color_override: Color,
-	scale_override: float,
-	mesh_override: Mesh = null,
-	use_default_mesh: bool = false
-) -> String:
-	if _view == null:
-		return ""
-	var origin3 := Vector3(0.0, _view.height_at(0.0, 0.0), 0.0)
-	var yaw := deg_to_rad(_yaw_degrees)
-	var dist := _dummy_dist_override if _dummy_dist_override > 0.1 else maxf(2.2, _current_body_radius_3d() + 1.4)
-	var tx := sin(yaw) * dist
-	var tz := cos(yaw) * dist
-	var target3 := origin3 if style == FxSpiritsPool.Style.SELF else Vector3(tx, _view.height_at(tx, tz), tz)
-	var mesh: Mesh = null
-	if not use_default_mesh:
-		mesh = mesh_override if mesh_override != null else _fx.resolve_spirit_mesh(soul)
-	_fx.spawn_spirit(origin3, target3, mesh, color_override, scale_override, style)
-	if style != FxSpiritsPool.Style.SELF:
-		_dummy_flash = 0.75
-	return soul.item_name if soul != null and not soul.item_name.is_empty() else "默认灵影"
 
 
 func trigger_loot_demo() -> void:
@@ -487,6 +472,11 @@ func step(delta: float) -> void:
 
 	_flash = maxf(0.0, _flash - dt * cfg.flash_decay)
 	_dummy_flash = maxf(0.0, _dummy_flash - dt * 4.5)
+	if _player_cast_pulse > 0.0:
+		_player_cast_pulse = maxf(0.0, _player_cast_pulse - dt * 2.6)
+	if _player_is_lamp and _view != null:
+		var lamp_origin := _current_cast_origin(Vector3(0.0, _view.height_at(0.0, 0.0), 0.0))
+		_view.set_player_lamp_state(lamp_origin, true, true)
 	if _dead_timer > 0.0:
 		_dead_timer = maxf(0.0, _dead_timer - dt)
 		if _dead_timer <= 0.0:
@@ -540,6 +530,21 @@ func _check_impact_crossing(cfg: UnitAnimConfig) -> void:
 	_prev_u = u
 
 
+func _current_cast_origin(origin3: Vector3) -> Vector3:
+	if _player_is_lamp and _player_profile != null:
+		var yaw := deg_to_rad(_yaw_degrees)
+		var cy := cos(yaw)
+		var sy := sin(yaw)
+		var lo := _player_profile.coal_lamp_local_offset
+		var off := Vector3(
+			lo.x * cy + lo.z * sy,
+			lo.y,
+			-lo.x * sy + lo.z * cy
+		) * _player_profile.visual_scale
+		return origin3 + off
+	return origin3 + Vector3(0.0, maxf(_current_hit_height(), 0.9), 0.0)
+
+
 func _current_visual_scale() -> float:
 	if _monster != null:
 		return _monster.visual_scale
@@ -569,6 +574,7 @@ func _push_unit_buffers(mv: float) -> void:
 	var cy := cos(yaw) * sc
 	var sy := sin(yaw) * sc
 	var count := SWARM_OFFSETS.size() if (_swarm_mode and not is_player_mode()) else 1
+	var eff_mv := (2.0 + _player_cast_pulse * 0.58) if (is_player_mode() and _player_cast_pulse > 0.005) else mv
 	for i in range(count):
 		var ofs := SWARM_OFFSETS[i]
 		var py := _view.height_at(ofs.x, ofs.y)
@@ -580,7 +586,7 @@ func _push_unit_buffers(mv: float) -> void:
 		_unit_buf[base + 16] = _phase + float(i) * 0.7
 		_unit_buf[base + 17] = _swing
 		_unit_buf[base + 18] = _flash
-		_unit_buf[base + 19] = mv
+		_unit_buf[base + 19] = eff_mv
 	_unit_mm.buffer = _unit_buf
 
 
@@ -588,7 +594,7 @@ func _push_dummy_buffer() -> void:
 	if _dummy_mm == null or _dummy_mm.mesh == null or not _show_dummy:
 		return
 	var body_r := _current_body_radius_3d()
-	var dist := _dummy_dist_override if _dummy_dist_override > 0.1 else maxf(2.2, body_r + 1.4)
+	var dist := maxf(2.2, body_r + 1.4)
 	var yaw := deg_to_rad(_yaw_degrees)
 	var dx := sin(yaw) * dist
 	var dz := cos(yaw) * dist

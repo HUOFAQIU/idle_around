@@ -13,6 +13,7 @@ script = ExtResource("ext_action")
 verb = 8
 duration_attr = &"sluggish"
 unit_target_mode = 8
+hit_cue_tag = &"Cue.Combat.Snare"
 
 [sub_resource type="Resource" id="Sub_Ability_2"]
 script = ExtResource("ext_ability")

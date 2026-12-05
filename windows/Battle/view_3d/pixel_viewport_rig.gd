@@ -8,8 +8,8 @@ const MAX_IH := 620
 const MAX_PIX := 690000.0
 
 const PASS_PRIORITY_DOF: int = -20
-const PASS_PRIORITY_AO: int = 110
-const PASS_PRIORITY_MIST: int = 111
+const PASS_PRIORITY_AO: int = 125
+const PASS_PRIORITY_MIST: int = 126
 
 const POST_SHADER_PATH := "res://windows/Battle/shaders/post_process.gdshader"
 const AO_SHADER_PATH := "res://windows/Battle/shaders/atmo_ao.gdshader"

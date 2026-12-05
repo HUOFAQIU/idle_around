@@ -8,6 +8,15 @@ const LOOT_SOUL := Color(0.55, 2.15, 1.95, 0.92)
 const LOOT_GOLD := Color(2.55, 1.85, 0.45, 0.95)
 const LOOT_BOSS := Color(2.20, 0.95, 2.60, 0.96)
 const CLEAR_COLOR := Color(0, 0, 0, 0)
+const PURE_WHITE := Color(1.0, 1.0, 1.0, 1.0)
+const CAST_DEFAULT := Color(0.45, 0.95, 0.88, 1.0)
+const CAST_POISON := Color(0.36, 0.98, 0.46, 1.0)
+const CAST_BURN := Color(1.0, 0.56, 0.22, 1.0)
+const CAST_FREEZE := Color(0.45, 0.86, 1.0, 1.0)
+const CAST_HEAL := Color(0.42, 0.98, 0.62, 1.0)
+const CAST_SLOW := Color(0.68, 0.62, 1.0, 1.0)
+const CAST_HASTE := Color(1.0, 0.86, 0.36, 1.0)
+const CAST_WEAPON := Color(0.55, 0.90, 1.0, 1.0)
 
 const MAX_PLAYER_HIT_FX_PER_FRAME: int = 2
 const MAX_ENEMY_HIT_FX_PER_FRAME: int = 8
@@ -15,6 +24,7 @@ const MAX_STATUS_FX_PER_FRAME: int = 10
 const MAX_KILL_FX_PER_FRAME: int = 8
 const MAX_KILL_SFX_PER_FRAME: int = 3
 const MAX_LOOT_FX_PER_FRAME: int = 6
+const MAX_CAST_STREAKS_PER_FRAME: int = 3
 
 var _battle: BattleManager
 var _fx: BattleFxPool
@@ -23,14 +33,17 @@ var _dmg_nums: BattleDamageNumbers
 var _to_3d: Callable
 var _add_shake: Callable
 var _on_enemy_killed: Callable
+var _on_player_cast: Callable
+var _get_cast_origin: Callable
 var _fx_frame: int = -1
 var _player_hit_fx_count: int = 0
 var _enemy_hit_fx_count: int = 0
 var _kill_fx_count: int = 0
 var _kill_sfx_count: int = 0
 var _loot_fx_count: int = 0
+var _cast_streak_count: int = 0
+var _cast_fx_keys: Dictionary = {}
 var _cue_budget_counts: Dictionary = {}
-var _spirit_frame_keys: Dictionary = {}
 
 
 func _init(
@@ -40,7 +53,9 @@ func _init(
 	to_3d: Callable,
 	add_shake: Callable,
 	on_enemy_killed: Callable,
-	dmg_nums: BattleDamageNumbers = null
+	dmg_nums: BattleDamageNumbers = null,
+	on_player_cast: Callable = Callable(),
+	get_cast_origin: Callable = Callable()
 ) -> void:
 	_battle = battle
 	_fx = fx
@@ -49,6 +64,8 @@ func _init(
 	_add_shake = add_shake
 	_on_enemy_killed = on_enemy_killed
 	_dmg_nums = dmg_nums
+	_on_player_cast = on_player_cast
+	_get_cast_origin = get_cast_origin
 	if _battle == null:
 		return
 	_battle.events.unit_asc_ready.connect(_on_unit_asc_ready)
@@ -69,8 +86,8 @@ func _on_event(event: BattleEvent) -> void:
 		return
 	if event.category == BattleEvent.CATEGORY_CUE and event.type == "hit_cue":
 		_on_hit_cue(event)
-	elif event.category == BattleEvent.CATEGORY_CUE and event.type == "spirit_cast":
-		_on_spirit_cast(event)
+	elif event.category == BattleEvent.CATEGORY_CUE and event.type == "cast_fx":
+		_on_cast_fx(event)
 	elif event.category == BattleEvent.CATEGORY_BATTLE and event.type == "drop":
 		_on_drop(event)
 	elif event.category == BattleEvent.CATEGORY_CAST and event.type == "release":
@@ -104,7 +121,8 @@ func _on_hit_cue(event: BattleEvent) -> void:
 	match cue_def.kind:
 		BattleCueDef.Kind.CLAW_SLASH:
 			var dir := float(event.fields.get("direction", 1.0))
-			_fx.spawn_claw_slash(hit_pos, dir, clampf(sc * 1.45, 1.35, 2.2))
+			var rad_mult := clampf(cue_def.radius / 1.2, 0.60, 1.65)
+			_fx.spawn_claw_slash(hit_pos, dir, clampf(sc * 1.45 * rad_mult, 1.0, 2.4), cue_def.color)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 			_play_cue_sfx(cue_def)
 		BattleCueDef.Kind.GROUND_SLAM:
@@ -131,10 +149,11 @@ func _on_hit_cue(event: BattleEvent) -> void:
 					_trigger_cue_shake(cue_def)
 					_play_cue_sfx(cue_def)
 		BattleCueDef.Kind.RING_PARTICLES:
-			_play_cue_style(pos3, hit_pos, sc, cue_def)
+			if _play_cue_style(pos3, hit_pos, sc, cue_def):
+				_play_cue_sfx(cue_def)
 
 
-func _on_spirit_cast(event: BattleEvent) -> void:
+func _on_cast_fx(event: BattleEvent) -> void:
 	var actor := event.fields.get("actor_unit") as BattleUnit
 	if actor == null or not is_instance_valid(actor) or actor.team != BattleUnit.Team.PLAYER:
 		return
@@ -145,35 +164,66 @@ func _on_spirit_cast(event: BattleEvent) -> void:
 		var delta := target.position - actor.position
 		if delta.length_squared() > 0.001:
 			actor.yaw = atan2(delta.x, delta.y)
-	var style_name := String(event.fields.get("spirit_style", "melee"))
-	var style := FxSpiritsPool.Style.MELEE
-	match style_name:
-		"aoe":
-			style = FxSpiritsPool.Style.AOE
-		"ranged":
-			style = FxSpiritsPool.Style.RANGED
-		"self":
-			style = FxSpiritsPool.Style.SELF
-	_maybe_spawn_player_spirit(actor, target, event.fields.get("soul_data") as SoulData, style)
 
-
-func _maybe_spawn_player_spirit(
-	actor: BattleUnit,
-	target: BattleUnit,
-	soul: SoulData,
-	style: FxSpiritsPool.Style = FxSpiritsPool.Style.MELEE
-) -> void:
 	_reset_frame_fx_budget()
+	var soul := event.fields.get("soul_data") as SoulData
 	var key := soul.get_instance_id() if soul != null else 0
-	if _spirit_frame_keys.has(key):
+	if _cast_fx_keys.has(key):
 		return
-	_spirit_frame_keys[key] = true
-	var origin3: Vector3 = _to_3d.call(actor.position)
-	var target3: Vector3 = _to_3d.call(target.position)
-	var mesh: Mesh = _fx.resolve_spirit_mesh(soul)
-	var col: Color = FxSpiritsPool.resolve_color_for_soul(soul)
-	var sc: float = soul.spirit_scale if soul != null else 1.35
-	_fx.spawn_spirit(origin3, target3, mesh, col, sc, style)
+	_cast_fx_keys[key] = true
+
+	var kind := String(event.fields.get("cast_kind", "melee"))
+	var cue_tag := String(event.fields.get("cue_tag", ""))
+	var raw_tint: Variant = event.fields.get("tint", CLEAR_COLOR)
+	var fallback_tint := raw_tint as Color if raw_tint is Color else CLEAR_COLOR
+	var tint := _resolve_cast_color(soul, cue_tag, fallback_tint)
+	var is_large := soul != null and soul.tags.has(&"Soul.tags.Large")
+	var strength := 0.50 if (kind == "aoe" or is_large) else 0.36
+	if _on_player_cast.is_valid():
+		_on_player_cast.call(tint, strength)
+
+	var origin3: Vector3 = (
+		_get_cast_origin.call()
+		if _get_cast_origin.is_valid()
+		else (_to_3d.call(actor.position) + Vector3(0.0, 0.95, 0.0))
+	)
+	if kind == "melee" and target != actor and cue_tag != "Cue.Combat.Lightning":
+		if _cast_streak_count < MAX_CAST_STREAKS_PER_FRAME:
+			_cast_streak_count += 1
+			var hh := target.monster_data.hit_height if target.monster_data != null else 0.75
+			var hit_pos: Vector3 = _to_3d.call(target.position) + Vector3(0.0, hh, 0.0)
+			_fx.spawn_wisp_streak(origin3, hit_pos, tint * 1.45, 0.11, 1.15 if is_large else 0.92)
+	elif kind == "ranged":
+		_fx.spawn_cast_motes(origin3, tint * 1.35, 3)
+	else:
+		_fx.spawn_cast_motes(origin3, tint * 1.35, 5 if kind == "aoe" else 4)
+
+
+func _resolve_cast_color(soul: SoulData, cue_tag: String, fallback_tint: Color) -> Color:
+	if fallback_tint.a > 0.05:
+		return fallback_tint
+	if not cue_tag.is_empty():
+		var cue_def := BattleCuePresets.get_def(cue_tag)
+		if cue_def != null:
+			if not cue_def.color.is_equal_approx(PURE_WHITE):
+				return cue_def.color
+			return cue_def.spark_color
+	if soul != null:
+		if soul.tags.has(&"Soul.tags.Poison"):
+			return CAST_POISON
+		if soul.tags.has(&"Soul.tags.Burn"):
+			return CAST_BURN
+		if soul.tags.has(&"Soul.tags.Freeze"):
+			return CAST_FREEZE
+		if soul.tags.has(&"Soul.tags.Heal"):
+			return CAST_HEAL
+		if soul.tags.has(&"Soul.tags.Slow"):
+			return CAST_SLOW
+		if soul.tags.has(&"Soul.tags.Haste"):
+			return CAST_HASTE
+		if soul.types.has(&"Soul.types.Weapon"):
+			return CAST_WEAPON
+	return CAST_DEFAULT
 
 
 func _play_cue_sfx(cue_def: BattleCueDef) -> void:
@@ -196,14 +246,15 @@ func _consume_budget(group: String, max_count: int) -> bool:
 	return true
 
 
-func _play_cue_style(pos3: Vector3, hit_pos: Vector3, sc: float, cue_def: BattleCueDef) -> void:
+func _play_cue_style(pos3: Vector3, hit_pos: Vector3, sc: float, cue_def: BattleCueDef) -> bool:
 	if cue_def == null:
-		return
+		return false
 	if not _consume_budget(cue_def.budget_group, cue_def.budget_max):
-		return
+		return false
 	var rad := cue_def.radius * clampf(sc, 0.8, 3.5)
 	_fx.spawn_ring(pos3, cue_def.color, rad, cue_def.duration, 0.16, cue_def.rise)
 	_fx.spawn_status_particles(hit_pos, cue_def.spark_count, cue_def.color, 1.9)
+	return true
 
 
 func _reset_frame_fx_budget() -> void:
@@ -213,9 +264,10 @@ func _reset_frame_fx_budget() -> void:
 		_player_hit_fx_count = 0
 		_enemy_hit_fx_count = 0
 		_kill_fx_count = 0
-		_spirit_frame_keys.clear()
 		_kill_sfx_count = 0
 		_loot_fx_count = 0
+		_cast_streak_count = 0
+		_cast_fx_keys.clear()
 		_cue_budget_counts.clear()
 
 

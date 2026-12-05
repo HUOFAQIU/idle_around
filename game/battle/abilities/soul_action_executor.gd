@@ -1,6 +1,8 @@
 class_name SoulActionExecutor
 extends RefCounted
 
+const CLEAR_COLOR := Color(0.0, 0.0, 0.0, 0.0)
+
 static var _effect_cache: Dictionary = {}
 static var _tick_cache: Dictionary = {}
 
@@ -58,7 +60,7 @@ static func _execute_soul_verb(
 	if need_aura_recompute and owner_unit.soul_loadout != null:
 		owner_unit.soul_loadout.recompute_auras()
 	if hit:
-		_emit_spirit_cast(owner_unit, owner_unit, source_runtime, "self")
+		_emit_cast_fx(owner_unit, owner_unit, source_runtime, "self", &"")
 	else:
 		_append_reason(empty_reasons, "魂灵目标免疫或不可生效")
 	return hit
@@ -122,12 +124,12 @@ static func _execute_unit_verb(
 			)
 			hit = true
 	if hit and first_target != null:
-		var style := "melee"
+		var kind := "melee"
 		if first_target == owner_unit:
-			style = "self"
+			kind = "self"
 		elif action.unit_target_mode == SoulAction.UnitTargetMode.ALL_ENEMIES:
-			style = "aoe"
-		_emit_spirit_cast(owner_unit, first_target, source_runtime, style)
+			kind = "aoe"
+		_emit_cast_fx(owner_unit, first_target, source_runtime, kind, action.hit_cue_tag)
 	return hit
 
 
@@ -203,8 +205,8 @@ static func _launch_action_projectiles(
 			effect, tick_effect, magnitude, duration, crit_multiplier, action.hit_cue_tag, cast_ability, ring_radius
 		)
 	)
-	task.execute(owner_unit, flat_targets, action.projectile_speed)
-	_emit_spirit_cast(owner_unit, flat_targets[0], source_runtime, "ranged")
+	task.execute(owner_unit, flat_targets, action.projectile_speed, action.projectile_color)
+	_emit_cast_fx(owner_unit, flat_targets[0], source_runtime, "ranged", action.hit_cue_tag, action.projectile_color)
 	return true
 
 
@@ -231,7 +233,7 @@ static func _apply_unit_effect_pair(
 		AbilityEffectApplier.apply_one(
 			owner_unit.asc, ability_name, 1.0, source_runtime, tick_effect, target, 1.0, trace, -1.0, 0.0
 		)
-	_emit_hit_cue(owner_unit, source_runtime, target, hit_cue_tag, cast_ability, cue_key, ring_radius)
+	_emit_hit_cue(owner_unit, target, hit_cue_tag, cast_ability, cue_key, ring_radius)
 
 
 static func _on_action_projectile_landed(
@@ -279,7 +281,7 @@ static func _on_action_projectile_landed(
 			-1.0,
 			0.0
 		)
-	_emit_hit_cue(owner_unit, source_runtime, hit_unit, hit_cue_tag, cast_ability, effect.get_instance_id(), ring_radius)
+	_emit_hit_cue(owner_unit, hit_unit, hit_cue_tag, cast_ability, effect.get_instance_id(), ring_radius)
 
 
 static func _resolve_soul_targets(
@@ -493,27 +495,30 @@ static func _append_reason(reasons: Array[String], text: String) -> void:
 		reasons.append(text)
 
 
-static func _emit_spirit_cast(
+static func _emit_cast_fx(
 	owner_unit: BattleUnit,
 	target: BattleUnit,
 	source_runtime: SoulRuntime,
-	style: String
+	kind: String,
+	hit_cue_tag: StringName,
+	tint: Color = CLEAR_COLOR
 ) -> void:
 	if owner_unit == null or not is_instance_valid(owner_unit) or owner_unit.team != BattleUnit.Team.PLAYER:
 		return
 	if owner_unit.battle == null:
 		return
-	owner_unit.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "spirit_cast", {
+	owner_unit.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "cast_fx", {
 		"actor_unit": owner_unit,
 		"target_unit": target if target != null and is_instance_valid(target) else owner_unit,
 		"soul_data": source_runtime.soul if source_runtime != null else null,
-		"spirit_style": style,
+		"cast_kind": kind,
+		"cue_tag": String(hit_cue_tag),
+		"tint": tint,
 	}, BattleEvent.IMPORTANCE_DETAIL)
 
 
 static func _emit_hit_cue(
 	owner_unit: BattleUnit,
-	source_runtime: SoulRuntime,
 	target: BattleUnit,
 	hit_cue_tag: StringName,
 	cast_ability: AutoCastAbility,
@@ -531,8 +536,7 @@ static func _emit_hit_cue(
 		owner_unit.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "hit_cue", {
 			"actor_unit": owner_unit,
 			"target_unit": target,
-			"soul_data": source_runtime.soul if source_runtime != null else null,
 			"cue_tag": String(hit_cue_tag),
 			"direction": 1.0,
 			"ring_radius": ring_radius,
-		}, BattleEvent.IMPORTANCE_DETAIL)
+		})

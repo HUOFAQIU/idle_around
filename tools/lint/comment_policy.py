@@ -1,9 +1,10 @@
 """首方代码允许保留的注释：Inspector 文档、来源标注、生成文件，以及单行 # why:/# invariant: 契约标注。"""
 
+from collections.abc import Iterable
 import re
 
 from config import load_config
-from lexer import iter_comments
+from lexer import Comment, iter_comments
 
 EXPORT_ANNOTATION = re.compile(r"^\s*@export")
 EXPORT_NON_PROPERTY = re.compile(r"^\s*@export_(?:group|subgroup|category)\b")
@@ -23,7 +24,9 @@ def is_generated(
 
 
 def allowed_comment_lines(
-    source: str, max_contract_len: int | None = None
+    source: str,
+    max_contract_len: int | None = None,
+    comments: Iterable[Comment] | None = None,
 ) -> set[int]:
     limit = (
         max_contract_len if max_contract_len is not None else MAX_CONTRACT_LEN
@@ -39,7 +42,8 @@ def allowed_comment_lines(
             allowed.add(cursor + 1)
             cursor -= 1
 
-    for comment in iter_comments(source):
+    scanned = comments if comments is not None else iter_comments(source)
+    for comment in scanned:
         if PROVENANCE.match(comment.text):
             allowed.add(comment.line)
             continue
@@ -48,7 +52,8 @@ def allowed_comment_lines(
             continue
         prefix = lines[comment.line - 1][: comment.column - 1]
         if (
-            prefix.strip()
+            comment.text.startswith("##")
+            and prefix.strip()
             and EXPORT_ANNOTATION.match(prefix)
             and not EXPORT_NON_PROPERTY.match(prefix)
         ):

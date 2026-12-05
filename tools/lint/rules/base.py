@@ -20,5 +20,8 @@ class Rule:
     ) -> list[Diagnostic]:
         return self.check_context(FileContext(path, source, root))
 
+    def check_global(self) -> list[Diagnostic]:
+        return []
+
     def check_context(self, ctx: FileContext) -> list[Diagnostic]:
         raise NotImplementedError

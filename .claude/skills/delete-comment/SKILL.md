@@ -9,8 +9,8 @@ description: 清理首方 GDScript 注释，把决策迁入 docs/ 后用 no-comm
 
 ## 边界
 
-- 只处理首方 6 个目录：`scripts/`、`main/`、`game/`、`godot_gas/`、`windows/`、`engine_tools/modkit/`。
-- 不碰 `addons/`、`.godot/`、`base_mods/`、`mods/`。
+- 处理根目录以 `tools/lint/lint.toml` 的 `first_party_roots` 为准：`scripts/`、`main/`、`game/`、`godot_gas/`、`windows/`、`base_mods/`、`engine_tools/modkit/`、`tools/scenarios/`。
+- 不碰 `addons/`、`.godot/`、`engine_tools/kanban_tasks/`、`mods/`。
 - 保留四类注释，不迁移也不删除：
   - `@export` 及其变体（`@export_range` 等）正上方或行尾的 `##`（Godot Inspector 显示）。
   - `## @meta_addon` / `## @meta_author` / `## @meta_license` 来源标注。

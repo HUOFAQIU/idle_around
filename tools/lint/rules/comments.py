@@ -1,6 +1,6 @@
 """注释策略规则。"""
 
-from comment_policy import allowed_comment_lines, is_generated
+from comment_policy import MAX_CONTRACT_LEN, allowed_comment_lines, is_generated
 from config import LintConfig
 from context import FileContext
 from diagnostics import Diagnostic
@@ -25,9 +25,13 @@ class NoCommentsRule(Rule):
             return []
 
         limit = (
-            self._config.max_contract_len if self._config is not None else None
+            self._config.max_contract_len
+            if self._config is not None
+            else MAX_CONTRACT_LEN
         )
-        allowed = allowed_comment_lines(ctx.source, limit)
+        allowed = allowed_comment_lines(
+            ctx.source, limit, comments=ctx.comments
+        )
         findings: list[Diagnostic] = []
         for comment in ctx.comments:
             if comment.line in allowed:
@@ -39,7 +43,7 @@ class NoCommentsRule(Rule):
                     comment.column,
                     self.id,
                     "首方代码不写普通注释；长篇 why、边界、坑写进 docs/。"
-                    "仅 @export 的 Inspector 文档、@meta_* 来源标注、单行 # why:/# invariant:（≤120 字）和生成文件例外",
+                    f"仅 @export 的 Inspector 文档、@meta_* 来源标注、单行 # why:/# invariant:（≤{limit} 字）和生成文件例外",
                     self.severity,
                 )
             )

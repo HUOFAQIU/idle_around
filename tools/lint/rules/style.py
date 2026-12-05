@@ -48,12 +48,12 @@ class InlineColorRule(Rule):
 
     COLOR_LITERAL = re.compile(r"\bColor\(\s*(?:-?\d|[\"'])")
     DECLARATION = re.compile(
-        r"^\s*(?:static\s+)?(?:const|var|@export(?:\s+var)?|@onready\s+var)\b"
+        r"^\s*(?:static\s+)?(?:const|var|@export\w*(?:\([^)]*\))?(?:\s+var)?|@onready\s+var)\b"
     )
 
     def check_context(self, ctx: FileContext) -> list[Diagnostic]:
         findings: list[Diagnostic] = []
-        for line_number, line in ctx.code_lines:
+        for line_number, line in ctx.masked_code_lines:
             if not self.COLOR_LITERAL.search(line):
                 continue
             if self.DECLARATION.match(line):

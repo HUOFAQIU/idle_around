@@ -1,9 +1,13 @@
 """路径与文件读写边界规则。"""
 
 import re
-from pathlib import Path
 
-from config import DEFAULT_FILE_ACCESS_ALLOWED, LintConfig
+from config import (
+    DEFAULT_FILE_ACCESS_ALLOWED,
+    DEFAULT_MOD_PATH_FILES,
+    DEFAULT_MOD_PATH_PREFIXES,
+    LintConfig,
+)
 from context import FileContext
 from diagnostics import Diagnostic
 
@@ -19,10 +23,7 @@ class FileAccessBoundaryRule(Rule):
     severity = "error"
     extensions = frozenset({".gd"})
 
-    def __init__(
-        self, root: Path, config: LintConfig | None = None
-    ) -> None:
-        self.root = root
+    def __init__(self, config: LintConfig | None = None) -> None:
         self._allowed_prefixes = (
             config.file_access_allowed
             if config is not None
@@ -36,7 +37,7 @@ class FileAccessBoundaryRule(Rule):
             return []
 
         findings: list[Diagnostic] = []
-        for line_number, line in ctx.code_lines:
+        for line_number, line in ctx.masked_code_lines:
             if FILE_ACCESS.search(line):
                 findings.append(
                     Diagnostic(
@@ -57,7 +58,6 @@ class ModPathRule(Rule):
     severity = "error"
     extensions = frozenset({".gd"})
 
-    ALLOWED_FILE = "scripts/mod/mod_paths.gd"
     ROOT_LITERAL = re.compile(
         r"""["'](?:res://base_mods|user://mods|res://mods|user://mods\.cfg)["']"""
     )
@@ -72,12 +72,12 @@ class ModPathRule(Rule):
         self._allowed_files = (
             config.mod_path_allowed_files
             if config is not None
-            else frozenset({self.ALLOWED_FILE})
+            else DEFAULT_MOD_PATH_FILES
         )
         self._allowed_prefixes = (
             config.mod_path_allowed_prefixes
             if config is not None
-            else ("engine_tools/modkit/",)
+            else DEFAULT_MOD_PATH_PREFIXES
         )
 
     def check_context(self, ctx: FileContext) -> list[Diagnostic]:

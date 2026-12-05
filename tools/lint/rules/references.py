@@ -8,7 +8,7 @@ from diagnostics import Diagnostic
 from .base import Rule
 
 GD_LOAD = re.compile(
-    r"""\b(?:preload|load)\(\s*["']res://([^"'%{}]+)["']\s*\)""",
+    r"""\b(?:preload|load)\(\s*["']res://([^"'%{}]+)["']\s*(?:,|\))""",
     re.MULTILINE,
 )
 EXT_RESOURCE = re.compile(

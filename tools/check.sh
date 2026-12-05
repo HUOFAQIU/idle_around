@@ -157,6 +157,9 @@ case "${1:---all}" in
 		exec "$PYTHON_BIN" -X utf8 -I "$ROOT/tools/lint/runner.py" \
 			--root "$ROOT" "${args[@]}"
 		;;
+	--lint)
+		lint_all
+		;;
 	--staged)
 		lint_staged
 		compile_check
@@ -172,7 +175,7 @@ case "${1:---all}" in
 		scenario_check "$@"
 		;;
 	--help|-h)
-		echo "用法：tools/check.sh [--file <path>... | --staged | --all | --scenario <name>...]"
+		echo "用法：tools/check.sh [--file <path>... | --lint | --staged | --all | --scenario <name>...]"
 		;;
 	*)
 		echo "未知参数：$1" >&2

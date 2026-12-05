@@ -70,6 +70,10 @@ class NoCommentsRuleTest(unittest.TestCase):
         source = "@export var value: int ## 行尾说明\n"
         self.assertEqual(self.check(source), [])
 
+    def test_flags_inline_plain_comment_on_export(self) -> None:
+        source = "@export var value: int # 普通注释\n"
+        self.assertEqual(len(self.check(source)), 1)
+
     def test_allows_provenance(self) -> None:
         self.assertEqual(self.check("## @meta_license: MIT\n"), [])
 
@@ -124,7 +128,7 @@ class FileAccessBoundaryRuleTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.rule = FileAccessBoundaryRule(self.root)
+        self.rule = FileAccessBoundaryRule()
 
     def test_flags_outside_allowed_dirs(self) -> None:
         path = self.root / "scripts/example.gd"
@@ -151,6 +155,13 @@ class FileAccessBoundaryRuleTest(unittest.TestCase):
         path = self.root / "scripts/example.gd"
         findings = self.rule.check(
             path, "# FileAccess 只允许在存档层\n", self.root
+        )
+        self.assertEqual(findings, [])
+
+    def test_ignores_string_literal(self) -> None:
+        path = self.root / "scripts/example.gd"
+        findings = self.rule.check(
+            path, 'var msg := "FileAccess failed"\n', self.root
         )
         self.assertEqual(findings, [])
 
@@ -251,6 +262,30 @@ class InlineColorRuleTest(unittest.TestCase):
         )
         self.assertEqual(findings, [])
 
+    def test_allows_export_variant_default(self) -> None:
+        findings = self.rule.check(
+            Path("scripts/example.gd"),
+            '@export_color_no_alpha var accent: Color = Color("#4fb8ff")\n',
+            Path("."),
+        )
+        self.assertEqual(findings, [])
+
+    def test_flags_hex_color_in_assignment(self) -> None:
+        findings = self.rule.check(
+            Path("scripts/example.gd"),
+            'style.bg_color = Color("#4fb8ff")\n',
+            Path("."),
+        )
+        self.assertEqual(len(findings), 1)
+
+    def test_ignores_color_in_string_literal(self) -> None:
+        findings = self.rule.check(
+            Path("scripts/example.gd"),
+            'var msg := "Color(1, 0, 0)"\n',
+            Path("."),
+        )
+        self.assertEqual(findings, [])
+
 
 class DependencyBoundaryRuleTest(unittest.TestCase):
     CONFIG = """
@@ -268,9 +303,6 @@ reads = ["scripts/"]
 name = "script"
 paths = ["scripts/"]
 reads = []
-
-[autoload]
-Warehouse = "scripts/state/warehouse.gd"
 """
 
     def setUp(self) -> None:
@@ -366,20 +398,25 @@ Warehouse = "scripts/state/warehouse.gd"
         self.assertEqual(len(findings), 1)
         self.assertIn("2 处引用", findings[0].message)
 
-    def test_autoload_drift(self) -> None:
+    def test_rejects_legacy_autoload_section(self) -> None:
         self.config.write_text(
-            self.CONFIG.replace(
-                'Warehouse = "scripts/state/warehouse.gd"',
-                'Warehouse = "scripts/state/warehouse.gd"\n'
-                'MapBoard = "scripts/state/map_board.gd"',
-            ),
+            self.CONFIG + '\n[autoload]\nWarehouse = "scripts/state/warehouse.gd"\n',
             encoding="utf-8",
         )
         rule = DependencyBoundaryRule(self.root, self.config)
-        path = self.write("game/battle/a.gd", "")
-        findings = rule.check(path, "", self.root)
+        findings = rule.check_global()
         self.assertEqual(len(findings), 1)
-        self.assertIn("MapBoard", findings[0].message)
+        self.assertIn("[autoload]", findings[0].message)
+
+    def test_autoload_follows_project_godot_path(self) -> None:
+        (self.root / "project.godot").write_text(
+            '[autoload]\n\nWarehouse="*res://game/warehouse.gd"\n',
+            encoding="utf-8",
+        )
+        rule = DependencyBoundaryRule(self.root, self.config)
+        path = self.write("game/battle/a.gd", "Warehouse.add_item(null)\n")
+        findings = rule.check(path, "Warehouse.add_item(null)\n", self.root)
+        self.assertEqual(findings, [])
 
 
 if __name__ == "__main__":

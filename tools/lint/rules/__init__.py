@@ -20,7 +20,7 @@ def build_rules(
     return [
         NoCommentsRule(resolved),
         ResourceNameRule(),
-        FileAccessBoundaryRule(root, resolved),
+        FileAccessBoundaryRule(resolved),
         ModPathRule(resolved),
         InlineColorRule(),
         BrokenResPathRule(),

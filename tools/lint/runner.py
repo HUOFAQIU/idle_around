@@ -249,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
-    config = load_config()
+    config = _DEFAULT_CONFIG
     rules = build_rules(root, config)
 
     if args.list_rules:
@@ -267,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
         rules = [rule for rule in rules if rule.id in requested]
 
     files = _collect_files(root, args, config)
-    if not files:
+    if args.file and not files:
         if not args.quiet:
             print("没有需要检查的文件")
         if args.with_index_meta:
@@ -277,6 +277,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     diagnostics: list[Diagnostic] = []
+    for rule in rules:
+        diagnostics.extend(rule.check_global())
+
     for path in files:
         applicable = [rule for rule in rules if rule.applies_to(path)]
         if not applicable:
@@ -296,6 +299,14 @@ def main(argv: list[str] | None = None) -> int:
         root,
         report_unused=not (args.file or args.staged or args.rule),
     )
+    if not files and not diagnostics:
+        if not args.quiet:
+            print("没有需要检查的文件")
+        if args.with_index_meta:
+            import index_meta
+
+            return 0 if index_meta.main(["--root", str(root)]) == 0 else 1
+        return 0
     diagnostics.sort(
         key=lambda item: (
             str(item.path).lower(),

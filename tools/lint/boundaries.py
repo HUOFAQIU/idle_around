@@ -1,4 +1,4 @@
-"""依赖边界规则：层表与 autoload 映射见 boundaries.toml。"""
+"""依赖边界规则：层表见 boundaries.toml，autoload 直接从 project.godot 读取。"""
 
 import re
 import tomllib
@@ -50,8 +50,12 @@ class DependencyBoundaryRule(Rule):
         self._load()
         self._index_classes()
 
-    def check_context(self, ctx: FileContext) -> list[Diagnostic]:
+    def check_global(self) -> list[Diagnostic]:
         findings, self._pending = self._pending, []
+        return findings
+
+    def check_context(self, ctx: FileContext) -> list[Diagnostic]:
+        findings = self.check_global()
         relative = ctx.relative
         if relative is None:
             return findings
@@ -115,52 +119,47 @@ class DependencyBoundaryRule(Rule):
             reads = tuple(str(prefix) for prefix in item.get("reads", []))
             self.layers.append(Layer(name, paths, reads))
 
-        self.autoloads = {
-            str(name): str(target).removeprefix("res://")
-            for name, target in data.get("autoload", {}).items()
-        }
-        self._check_autoload_drift()
+        if "autoload" in data:
+            self._pending.append(
+                self._config_error(
+                    "boundaries.toml 不再维护 [autoload]，"
+                    "请删除该段（已直接从 project.godot 读取）"
+                )
+            )
+        self._load_project_autoloads()
 
-    def _check_autoload_drift(self) -> None:
+    def _load_project_autoloads(self) -> None:
         declared = self._project_autoloads()
         if declared is None:
             self._pending.append(
                 self._config_error(
                     "读不到 project.godot 的 [autoload] 段，"
-                    "无法校验 autoload 表"
+                    "无法加载 autoload 表"
                 )
             )
             return
-        missing = sorted(declared - set(self.autoloads))
-        extra = sorted(set(self.autoloads) - declared)
-        if missing:
-            self._pending.append(
-                self._config_error(
-                    "autoload 没写进层表：" + "、".join(missing)
-                )
-            )
-        if extra:
-            self._pending.append(
-                self._config_error(
-                    "层表里的 autoload 在 project.godot 里不存在："
-                    + "、".join(extra)
-                )
-            )
+        self.autoloads = declared
 
-    def _project_autoloads(self) -> set[str] | None:
+    def _project_autoloads(self) -> dict[str, str] | None:
         path = self.root / PROJECT_FILE
         if not path.is_file():
             return None
-        declared: set[str] = set()
+        declared: dict[str, str] = {}
         in_section = False
+        found_section = False
         for line in path.read_text(encoding="utf-8").splitlines():
             stripped = line.strip()
             if stripped.startswith("[") and stripped.endswith("]"):
                 in_section = stripped == "[autoload]"
+                if in_section:
+                    found_section = True
                 continue
             if in_section and "=" in stripped and not stripped.startswith(";"):
-                declared.add(stripped.split("=", 1)[0].strip())
-        return declared
+                name, raw_value = stripped.split("=", 1)
+                target = raw_value.strip().strip('"').lstrip("*")
+                target = target.removeprefix("res://")
+                declared[name.strip()] = target
+        return declared if found_section else None
 
     def _index_classes(self) -> None:
         for path in sorted(self.root.rglob("*.gd")):
@@ -240,12 +239,6 @@ class DependencyBoundaryRule(Rule):
                     best = layer.name
                     best_length = len(prefix)
         return best
-
-    def _relative(self, path: Path) -> str | None:
-        try:
-            return path.resolve().relative_to(self.root).as_posix()
-        except ValueError:
-            return None
 
     def _config_error(self, message: str) -> Diagnostic:
         return Diagnostic(

@@ -139,7 +139,7 @@ class ConfigPhase3Test(unittest.TestCase):
             )
             cfg = load_config(cfg_path)
             self.assertEqual(cfg.first_party_roots, ("scripts",))
-            rule = FileAccessBoundaryRule(root, cfg)
+            rule = FileAccessBoundaryRule(cfg)
             target = root / "game" / "custom" / "io.gd"
             target.parent.mkdir(parents=True)
             diags = rule.check(target, "var f := FileAccess.open('a', 1)\n", root)
@@ -162,13 +162,15 @@ class Phase4ReferencesAndCliTest(unittest.TestCase):
                 'const B = preload("res://scripts/deleted.gd")\n'
                 'const C = load("res://mods/ext_mod/a.tres")\n'
                 'const D = preload(\n\t"res://scripts/multiline_missing.gd"\n)\n'
+                'var e = ResourceLoader.load("res://scripts/multi_arg_missing.gd", "", ResourceLoader.CACHE_MODE_IGNORE)\n'
             )
             rule = BrokenResPathRule()
             diags = rule.check(gd, gd_src, root)
-            self.assertEqual(len(diags), 2)
+            self.assertEqual(len(diags), 3)
             self.assertIn("res://scripts/deleted.gd", diags[0].message)
             self.assertIn("res://scripts/multiline_missing.gd", diags[1].message)
             self.assertEqual(diags[1].line, 4)
+            self.assertIn("res://scripts/multi_arg_missing.gd", diags[2].message)
 
             tscn = root / "scripts" / "demo.tscn"
             tscn_src = (
@@ -183,6 +185,11 @@ class Phase4ReferencesAndCliTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             code = runner.main(["--root", tmp, "--rule", "does-not-exist", "--quiet"])
             self.assertEqual(code, 2)
+
+    def test_runner_reports_global_errors_when_no_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            code = runner.main(["--root", tmp, "--all", "--quiet"])
+            self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":

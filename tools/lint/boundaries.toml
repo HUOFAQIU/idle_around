@@ -1,7 +1,8 @@
 # 层表：谁可以读谁。
-# 同层永远放行；目标不属于任何层时默认放行（assets/、mods/、user://）。
+# 同层永远放行；目标不属于任何层时默认放行（addons/、assets/、mods/、user://）。
 # 层按最长前缀匹配，子层因此能从父目录里独立出来。
 # 目标写目录前缀（带 /）或具体文件；reads 写 "*" 表示全部放行。
+# autoload 映射直接从 project.godot 的 [autoload] 段读取，无需在此重复维护。
 
 [[layer]]
 name = "tools"
@@ -25,10 +26,7 @@ reads = [
 	"scripts/",
 	"game/",
 	"godot_gas/",
-	"addons/",
 	"base_mods/",
-	"assets/",
-	"main/panel_manager.gd",
 ]
 
 [[layer]]
@@ -37,9 +35,7 @@ paths = ["scripts/"]
 reads = [
 	"game/",
 	"godot_gas/",
-	"addons/",
 	"base_mods/",
-	"assets/",
 	"scripts/test_api/",
 ]
 
@@ -49,11 +45,7 @@ paths = ["game/content/"]
 reads = [
 	"game/inventory/",
 	"godot_gas/",
-	"addons/",
-	"assets/",
 	"scripts/config/game_colors.gd",
-	"scripts/debug/",
-	"scripts/save/",
 	"scripts/mod/",
 ]
 
@@ -64,7 +56,6 @@ reads = [
 	"game/battle/runtime/",
 	"game/content/",
 	"godot_gas/",
-	"addons/",
 	"scripts/debug/",
 ]
 
@@ -73,25 +64,8 @@ name = "battle-targeting"
 paths = ["game/battle/targeting/"]
 reads = [
 	"game/battle/runtime/",
-	"game/battle/abilities/",
 	"game/battle/core/",
 	"game/content/",
-	"godot_gas/",
-	"addons/",
-]
-
-[[layer]]
-name = "battle-executions"
-paths = ["game/battle/executions/"]
-reads = [
-	"game/battle/runtime/",
-	"game/battle/abilities/",
-	"game/battle/core/",
-	"game/battle/souls/",
-	"game/content/",
-	"game/inventory/",
-	"godot_gas/",
-	"addons/",
 ]
 
 [[layer]]
@@ -100,11 +74,8 @@ paths = ["game/"]
 reads = [
 	"game/battle/crowd/",
 	"game/battle/targeting/",
-	"game/battle/executions/",
 	"game/content/",
 	"godot_gas/",
-	"addons/",
-	"assets/",
 	"scripts/config/game_colors.gd",
 	"scripts/debug/",
 	"scripts/save/",
@@ -114,27 +85,12 @@ reads = [
 [[layer]]
 name = "gas"
 paths = ["godot_gas/"]
-reads = ["addons/"]
+reads = []
 
 [[layer]]
 name = "content"
 paths = ["base_mods/"]
 reads = [
 	"game/",
-	"godot_gas/",
-	"addons/",
-	"assets/",
 	"windows/Battle/scenes/meadow_map.tscn",
 ]
-
-[autoload]
-ModLoader = "scripts/mod/mod_loader.gd"
-GBIS = "game/inventory/grid_base_inventory_system/core/grid_base_inventory_system.gd"
-ModCueRegistrar = "scripts/mod/mod_cue_registrar.gd"
-CollectionDB = "scripts/state/collection_db.gd"
-CombatTelemetry = "scripts/debug/combat_telemetry.gd"
-SoulRuntimeDB = "game/battle/souls/soul_runtime_db.gd"
-Warehouse = "scripts/state/warehouse.gd"
-MapBoard = "scripts/state/map_board.gd"
-SaveManager = "scripts/save/save_manager.gd"
-GameFlow = "game/flow/game_flow.gd"

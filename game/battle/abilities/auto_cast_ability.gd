@@ -258,6 +258,7 @@ func play_hit_cue(tag: StringName, target: BattleUnit, step_key: int, ring_radiu
 		caster.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "hit_cue", {
 			"actor_unit": caster,
 			"target_unit": target,
+			"soul_data": soul_data,
 			"cue_tag": String(tag),
 			"direction": direction,
 			"ring_radius": ring_radius,

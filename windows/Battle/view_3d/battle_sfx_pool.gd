@@ -5,6 +5,17 @@ const AUDIO_DIRS: Array[String] = [
 	"res://windows/Battle/assets/audio/%s.wav",
 	"res://assets/audio/%s.wav",
 ]
+const DEFAULT_PRELOAD_SOUNDS: Array[String] = [
+	"sword",
+	"slam",
+	"zap",
+	"hit",
+	"clash",
+	"kill",
+	"loot",
+	"horn",
+	"ui_click",
+]
 
 var muted: bool = false
 var _streams: Dictionary = {}
@@ -15,12 +26,14 @@ var _last_play_ms: Dictionary = {}
 
 
 func init(owner: Node, sound_names: Array[String] = [], pool_size: int = 10) -> void:
-	for nm in sound_names:
+	var preload_list := sound_names if not sound_names.is_empty() else DEFAULT_PRELOAD_SOUNDS
+	for nm in preload_list:
 		_resolve_stream(nm)
 	for _i in range(pool_size):
 		var ap := AudioStreamPlayer.new()
 		owner.add_child(ap)
 		_players.append(ap)
+	_warmup_audio_device()
 
 
 func set_muted(v: bool) -> void:
@@ -43,15 +56,33 @@ func play(nm: String, vol: float = 0.6) -> void:
 	if stream == null:
 		return
 	var now := Time.get_ticks_msec()
-	var prev: int = int(_last_play_ms.get(nm, 0))
+	var prev: int = int(_last_play_ms.get(nm, -1000))
 	if now - prev < 65 and nm != "ui_click":
 		return
 	_last_play_ms[nm] = now
 	var ap := _players[_next_idx % _players.size()]
 	_next_idx += 1
+	if ap.playing:
+		ap.stop()
 	ap.stream = stream
 	ap.volume_db = linear_to_db(clampf(vol, 0.01, 1.0))
 	ap.pitch_scale = randf_range(0.92, 1.08)
+	ap.play()
+
+
+func _warmup_audio_device() -> void:
+	if _players.is_empty():
+		return
+	var silent := AudioStreamWAV.new()
+	silent.format = AudioStreamWAV.FORMAT_16_BITS
+	silent.mix_rate = 22050
+	silent.stereo = false
+	var buf := PackedByteArray()
+	buf.resize(4410)
+	silent.data = buf
+	var ap := _players[0]
+	ap.stream = silent
+	ap.volume_db = -80.0
 	ap.play()
 
 

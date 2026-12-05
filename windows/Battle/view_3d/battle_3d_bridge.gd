@@ -30,6 +30,7 @@ var _kill_fx_count: int = 0
 var _kill_sfx_count: int = 0
 var _loot_fx_count: int = 0
 var _cue_budget_counts: Dictionary = {}
+var _spirit_frame_keys: Dictionary = {}
 
 
 func _init(
@@ -68,6 +69,8 @@ func _on_event(event: BattleEvent) -> void:
 		return
 	if event.category == BattleEvent.CATEGORY_CUE and event.type == "hit_cue":
 		_on_hit_cue(event)
+	elif event.category == BattleEvent.CATEGORY_CUE and event.type == "spirit_cast":
+		_on_spirit_cast(event)
 	elif event.category == BattleEvent.CATEGORY_BATTLE and event.type == "drop":
 		_on_drop(event)
 	elif event.category == BattleEvent.CATEGORY_CAST and event.type == "release":
@@ -131,6 +134,48 @@ func _on_hit_cue(event: BattleEvent) -> void:
 			_play_cue_style(pos3, hit_pos, sc, cue_def)
 
 
+func _on_spirit_cast(event: BattleEvent) -> void:
+	var actor := event.fields.get("actor_unit") as BattleUnit
+	if actor == null or not is_instance_valid(actor) or actor.team != BattleUnit.Team.PLAYER:
+		return
+	var target := event.fields.get("target_unit") as BattleUnit
+	if target == null or not is_instance_valid(target):
+		target = actor
+	if target != actor:
+		var delta := target.position - actor.position
+		if delta.length_squared() > 0.001:
+			actor.yaw = atan2(delta.x, delta.y)
+	var style_name := String(event.fields.get("spirit_style", "melee"))
+	var style := FxSpiritsPool.Style.MELEE
+	match style_name:
+		"aoe":
+			style = FxSpiritsPool.Style.AOE
+		"ranged":
+			style = FxSpiritsPool.Style.RANGED
+		"self":
+			style = FxSpiritsPool.Style.SELF
+	_maybe_spawn_player_spirit(actor, target, event.fields.get("soul_data") as SoulData, style)
+
+
+func _maybe_spawn_player_spirit(
+	actor: BattleUnit,
+	target: BattleUnit,
+	soul: SoulData,
+	style: FxSpiritsPool.Style = FxSpiritsPool.Style.MELEE
+) -> void:
+	_reset_frame_fx_budget()
+	var key := soul.get_instance_id() if soul != null else 0
+	if _spirit_frame_keys.has(key):
+		return
+	_spirit_frame_keys[key] = true
+	var origin3: Vector3 = _to_3d.call(actor.position)
+	var target3: Vector3 = _to_3d.call(target.position)
+	var mesh: Mesh = _fx.resolve_spirit_mesh(soul)
+	var col: Color = FxSpiritsPool.resolve_color_for_soul(soul)
+	var sc: float = soul.spirit_scale if soul != null else 1.35
+	_fx.spawn_spirit(origin3, target3, mesh, col, sc, style)
+
+
 func _play_cue_sfx(cue_def: BattleCueDef) -> void:
 	if not cue_def.sfx_name.is_empty():
 		_sfx.play(cue_def.sfx_name, cue_def.sfx_volume)
@@ -168,6 +213,7 @@ func _reset_frame_fx_budget() -> void:
 		_player_hit_fx_count = 0
 		_enemy_hit_fx_count = 0
 		_kill_fx_count = 0
+		_spirit_frame_keys.clear()
 		_kill_sfx_count = 0
 		_loot_fx_count = 0
 		_cue_budget_counts.clear()

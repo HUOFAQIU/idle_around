@@ -12,6 +12,7 @@ var _slashes := FxSlashesPool.new()
 var _bolts := FxBoltsPool.new()
 var _loot := FxLootPool.new()
 var _projectiles := FxProjectilesPool.new()
+var _spirits := FxSpiritsPool.new()
 
 
 func init(owner: Node3D) -> void:
@@ -21,6 +22,7 @@ func init(owner: Node3D) -> void:
 	_bolts.init(owner)
 	_loot.init(owner)
 	_projectiles.init(owner)
+	_spirits.init(owner)
 
 
 func get_ring_material() -> ShaderMaterial:
@@ -46,6 +48,7 @@ func clear() -> void:
 	_bolts.clear()
 	_loot.clear()
 	_projectiles.clear()
+	_spirits.clear()
 
 
 func spawn_sparks(pos: Vector3, count: int, col: Color, spd: float = 3.8) -> void:
@@ -88,6 +91,21 @@ func spawn_bolt(
 	_bolts.spawn(a, b, col, dur, width, segs)
 
 
+func resolve_spirit_mesh(soul: SoulData) -> Mesh:
+	return _spirits.resolve_mesh_for_soul(soul)
+
+
+func spawn_spirit(
+	origin_pos: Vector3,
+	target_pos: Vector3,
+	mesh: Mesh = null,
+	col: Color = FxSpiritsPool.DEFAULT_COLOR,
+	scale_val: float = 1.35,
+	style: FxSpiritsPool.Style = FxSpiritsPool.Style.MELEE
+) -> void:
+	_spirits.spawn(origin_pos, target_pos, mesh, col, scale_val, style)
+
+
 func spawn_claw_slash(pos: Vector3, direction: float = 1.0, scale: float = 1.65) -> void:
 	_slashes.spawn(pos, direction, scale)
 
@@ -109,3 +127,4 @@ func step(dt: float, height_fn: Callable) -> void:
 	_bolts.step(dt)
 	_slashes.step(dt)
 	_rings.step(dt)
+	_spirits.step(dt)

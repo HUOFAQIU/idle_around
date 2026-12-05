@@ -39,6 +39,7 @@ var _dummy_mm: MultiMesh
 var _dummy_buf := PackedFloat32Array()
 var _dummy_flash: float = 0.0
 var _dummy_pos := Vector3(2.8, 0.0, 0.0)
+var _dummy_dist_override: float = 0.0
 
 var _guide_mi: MeshInstance3D
 var _guide_mesh: ImmediateMesh
@@ -91,7 +92,7 @@ func setup(host: Control) -> void:
 	_view.initialize()
 	_view.sync_active(true)
 	_fx.init(_view.get_world_root())
-	_sfx.init(_view.get_world_root(), [], 6)
+	_sfx.init(_view, [], 6)
 	_setup_unit_meshes()
 	_setup_guides()
 
@@ -356,6 +357,35 @@ func trigger_cue_demo(tag: String, on_subject: bool = false) -> String:
 	return cue_def.display_name if not cue_def.display_name.is_empty() else tag
 
 
+func set_dummy_distance(dist: float) -> void:
+	_dummy_dist_override = maxf(0.0, dist)
+
+
+func trigger_spirit_demo(
+	soul: SoulData,
+	style: FxSpiritsPool.Style,
+	color_override: Color,
+	scale_override: float,
+	mesh_override: Mesh = null,
+	use_default_mesh: bool = false
+) -> String:
+	if _view == null:
+		return ""
+	var origin3 := Vector3(0.0, _view.height_at(0.0, 0.0), 0.0)
+	var yaw := deg_to_rad(_yaw_degrees)
+	var dist := _dummy_dist_override if _dummy_dist_override > 0.1 else maxf(2.2, _current_body_radius_3d() + 1.4)
+	var tx := sin(yaw) * dist
+	var tz := cos(yaw) * dist
+	var target3 := origin3 if style == FxSpiritsPool.Style.SELF else Vector3(tx, _view.height_at(tx, tz), tz)
+	var mesh: Mesh = null
+	if not use_default_mesh:
+		mesh = mesh_override if mesh_override != null else _fx.resolve_spirit_mesh(soul)
+	_fx.spawn_spirit(origin3, target3, mesh, color_override, scale_override, style)
+	if style != FxSpiritsPool.Style.SELF:
+		_dummy_flash = 0.75
+	return soul.item_name if soul != null and not soul.item_name.is_empty() else "默认灵影"
+
+
 func trigger_loot_demo() -> void:
 	if _view == null:
 		return
@@ -558,7 +588,7 @@ func _push_dummy_buffer() -> void:
 	if _dummy_mm == null or _dummy_mm.mesh == null or not _show_dummy:
 		return
 	var body_r := _current_body_radius_3d()
-	var dist := maxf(2.2, body_r + 1.4)
+	var dist := _dummy_dist_override if _dummy_dist_override > 0.1 else maxf(2.2, body_r + 1.4)
 	var yaw := deg_to_rad(_yaw_degrees)
 	var dx := sin(yaw) * dist
 	var dz := cos(yaw) * dist

@@ -1,13 +1,13 @@
 [gd_resource type="Resource" script_class="PassiveSoulData" format=3 uid="uid://bldgh0mfoshtq"]
 
-[ext_resource type="Texture2D" uid="uid://b2jwyjfc2bhge" path="res://assets/textures/soul_large.png" id="1_icon"]
-[ext_resource type="Shader" uid="uid://b6r8m20va3wqi" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
-[ext_resource type="Script" uid="uid://bpg5imd4m1eft" path="res://game/content/souls/board_prereq.gd" id="3_4hp1w"]
-[ext_resource type="Script" uid="uid://qpancortfrav" path="res://game/content/effects/combat_effect_def.gd" id="3_30rp1"]
-[ext_resource type="Script" uid="uid://bent64cc4nry0" path="res://game/content/souls/passive_soul_data.gd" id="3_soul"]
-[ext_resource type="Script" uid="uid://ngfv43k2x2vl" path="res://game/content/souls/soul_aura.gd" id="4_o5g5l"]
-[ext_resource type="Script" uid="uid://du2cqnjcn1war" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
-[ext_resource type="Script" uid="uid://bx8ngp0ky5w3k" path="res://game/content/souls/soul_action.gd" id="ext_action"]
+[ext_resource type="Texture2D" path="res://assets/textures/soul_large.png" id="1_icon"]
+[ext_resource type="Shader" path="res://assets/shaders/soul_scanline.gdshader" id="2_shader"]
+[ext_resource type="Script" path="res://game/content/souls/board_prereq.gd" id="3_4hp1w"]
+[ext_resource type="Script" path="res://game/content/effects/combat_effect_def.gd" id="3_30rp1"]
+[ext_resource type="Script" path="res://game/content/souls/passive_soul_data.gd" id="3_soul"]
+[ext_resource type="Script" path="res://game/content/souls/soul_aura.gd" id="4_o5g5l"]
+[ext_resource type="Script" path="res://game/content/souls/soul_ability.gd" id="ext_ability"]
+[ext_resource type="Script" path="res://game/content/souls/soul_action.gd" id="ext_action"]
 
 [sub_resource type="Resource" id="Sub_Action_1"]
 script = ExtResource("ext_action")
@@ -39,6 +39,10 @@ abilities = Array[ExtResource("ext_ability")]([SubResource("Sub_Ability_2")])
 tooltip_blocks = Array[String](["- 触发冻结、减速或迟缓时，造成 50 伤害"])
 types = Array[StringName]([&"Soul.types.Weapon"])
 tags = Array[StringName]([&"Soul.tags.Large", &"Soul.tags.Damage", &"Soul.tags.DamageReference"])
+emotion_ranges = {
+&"damage": Vector2(10, 100)
+}
+content_id = &"bi_lei_zhen_soul"
 item_name = "避雷针"
 category = "SOUL"
 icon = ExtResource("1_icon")

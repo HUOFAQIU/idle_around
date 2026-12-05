@@ -10,7 +10,12 @@ var _entries: Array[Dictionary] = []
 var _selected_folder: String = ""
 var _size_filter: StringName = &""
 var _search_text: String = ""
-var _emotion_ratio: float = 0.7
+var _emotion_shares: Dictionary = {}
+var _emotion_slider_ids: Array[StringName] = []
+var _emotion_sliders: Dictionary = {}
+var _emotion_value_labels: Dictionary = {}
+var _emotion_sliders_built: bool = false
+var _syncing_emotion_sliders: bool = false
 
 var _search_edit: LineEdit
 var _list_box: VBoxContainer
@@ -22,7 +27,10 @@ var _emotions_box: VBoxContainer
 var _tooltip_box: VBoxContainer
 var _preview_icon: TextureRect
 var _preview_rich: RichTextLabel
-var _emotion_label: Label
+var _emotion_header_label: Label
+var _emotion_even_btn: Button
+var _emotion_zero_btn: Button
+var _emotion_sliders_box: VBoxContainer
 var _metrics_label: Label
 var _range_radar: Control
 var _validation_label: Label
@@ -196,14 +204,22 @@ func _build_right_preview(parent: Control) -> void:
 	panel.custom_minimum_size = Vector2(390, 0)
 	parent.add_child(panel)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+
 	var pad := MarginContainer.new()
+	pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pad.add_theme_constant_override("margin_left", 10)
 	pad.add_theme_constant_override("margin_right", 10)
 	pad.add_theme_constant_override("margin_top", 8)
 	pad.add_theme_constant_override("margin_bottom", 8)
-	panel.add_child(pad)
+	scroll.add_child(pad)
 
 	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 10)
 	pad.add_child(v)
 
@@ -243,21 +259,30 @@ func _build_right_preview(parent: Control) -> void:
 	_preview_rich.add_theme_font_size_override("normal_font_size", 14)
 	card_v.add_child(_preview_rich)
 
-	_emotion_label = Label.new()
-	_emotion_label.text = "情绪模拟滑条 (70%)"
-	v.add_child(_emotion_label)
+	var emo_head := HBoxContainer.new()
+	emo_head.add_theme_constant_override("separation", 6)
+	v.add_child(emo_head)
 
-	var slider := HSlider.new()
-	slider.min_value = 0.0
-	slider.max_value = 100.0
-	slider.step = 1.0
-	slider.value = 70.0
-	slider.value_changed.connect(func(val: float) -> void:
-		_emotion_ratio = val / 100.0
-		_emotion_label.text = "情绪模拟滑条 (%d%%)" % int(val)
-		_refresh_preview()
-	)
-	v.add_child(slider)
+	_emotion_header_label = Label.new()
+	_emotion_header_label.text = "情绪模拟"
+	_emotion_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	emo_head.add_child(_emotion_header_label)
+
+	_emotion_even_btn = Button.new()
+	_emotion_even_btn.text = "均分"
+	_emotion_even_btn.focus_mode = Control.FOCUS_NONE
+	_emotion_even_btn.pressed.connect(_on_emotion_even_pressed)
+	emo_head.add_child(_emotion_even_btn)
+
+	_emotion_zero_btn = Button.new()
+	_emotion_zero_btn.text = "归零"
+	_emotion_zero_btn.focus_mode = Control.FOCUS_NONE
+	_emotion_zero_btn.pressed.connect(_on_emotion_zero_pressed)
+	emo_head.add_child(_emotion_zero_btn)
+
+	_emotion_sliders_box = VBoxContainer.new()
+	_emotion_sliders_box.add_theme_constant_override("separation", 6)
+	v.add_child(_emotion_sliders_box)
 
 	v.add_child(HSeparator.new())
 	var m_head := Label.new()
@@ -402,6 +427,9 @@ func _load_selected_into_tabs() -> void:
 	var entry := _current_entry()
 	if entry.is_empty():
 		return
+	_emotion_shares.clear()
+	_emotion_slider_ids.clear()
+	_emotion_sliders_built = false
 	TABS_SCRIPT.populate_basic_tab(_basic_box, entry, _refresh_preview)
 	TABS_SCRIPT.populate_steps_tab(_steps_box, entry, _refresh_preview)
 	TABS_SCRIPT.populate_triggers_tab(_triggers_box, entry, _refresh_preview)
@@ -416,9 +444,10 @@ func _refresh_preview() -> void:
 		return
 	var soul := entry["soul"] as SoulData
 	_preview_icon.texture = soul.icon
+	_sync_emotion_sliders(soul)
 	var size_tag: StringName = IO_SCRIPT.get_size_tag(soul)
-	var vals: Dictionary = METRICS_SCRIPT.simulate_values(soul, _emotion_ratio)
-	_preview_rich.text = METRICS_SCRIPT.build_tooltip_bbcode(soul, vals, _emotion_ratio, size_tag)
+	var vals: Dictionary = METRICS_SCRIPT.simulate_values(soul, _emotion_shares)
+	_preview_rich.text = METRICS_SCRIPT.build_tooltip_bbcode(soul, vals, _emotion_shares, size_tag)
 	_metrics_label.text = (
 		"占格: %dx%d (%d 格)\n当前冷却: %.2f 秒\n单次伤害: %.0f × %d\n总 DPS: %.1f  |  每格 DPS: %.2f\n使用范围: %s"
 		% [
@@ -444,6 +473,107 @@ func _refresh_preview() -> void:
 	else:
 		_validation_label.text = "✗ 发现 %d 项问题：\n- %s" % [errs.size(), "\n- ".join(errs)]
 		_validation_label.modulate = Color(0.95, 0.45, 0.45)
+
+
+func _sync_emotion_sliders(soul: SoulData) -> void:
+	var emo_ids: Array[StringName] = METRICS_SCRIPT.declared_emotion_ids(soul)
+	if not _emotion_sliders_built or emo_ids != _emotion_slider_ids:
+		if _emotion_slider_ids.is_empty() and _emotion_shares.is_empty():
+			_emotion_shares = METRICS_SCRIPT.default_emotion_shares(emo_ids)
+		else:
+			_emotion_shares = METRICS_SCRIPT.sync_emotion_shares(_emotion_shares, emo_ids)
+		_emotion_slider_ids = emo_ids
+		_emotion_sliders_built = true
+		_rebuild_emotion_sliders(emo_ids)
+
+	var has_emotions := not emo_ids.is_empty()
+	_emotion_even_btn.visible = has_emotions
+	_emotion_zero_btn.visible = has_emotions
+	if not has_emotions:
+		_emotion_header_label.text = "情绪模拟（无情绪区间）"
+		return
+
+	var used: int = METRICS_SCRIPT.total_share(_emotion_shares, emo_ids)
+	var free := maxi(METRICS_SCRIPT.MAX_EMOTION_TOTAL - used, 0)
+	_emotion_header_label.text = "情绪模拟（已分配 %d%% · 剩余 %d%%）" % [used, free]
+
+	_syncing_emotion_sliders = true
+	for emo_id in emo_ids:
+		var pct: int = METRICS_SCRIPT.share_of(_emotion_shares, emo_id)
+		var slider := _emotion_sliders.get(emo_id) as HSlider
+		if slider != null and not is_equal_approx(slider.value, float(pct)):
+			slider.set_value_no_signal(float(pct))
+		var val_lbl := _emotion_value_labels.get(emo_id) as Label
+		if val_lbl != null:
+			var sim_v: float = METRICS_SCRIPT.simulated_emotion_value(
+				soul, emo_id, _emotion_shares
+			)
+			val_lbl.text = "%d%% (%s)" % [pct, TooltipText.format_number(sim_v)]
+	_syncing_emotion_sliders = false
+
+
+func _rebuild_emotion_sliders(emo_ids: Array[StringName]) -> void:
+	for child in _emotion_sliders_box.get_children():
+		_emotion_sliders_box.remove_child(child)
+		child.queue_free()
+	_emotion_sliders.clear()
+	_emotion_value_labels.clear()
+
+	if emo_ids.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "（当前魂灵未配置情绪区间）"
+		empty_lbl.modulate = Color(0.65, 0.70, 0.78)
+		_emotion_sliders_box.add_child(empty_lbl)
+		return
+
+	for emo_id in emo_ids:
+		var item_box := VBoxContainer.new()
+		item_box.add_theme_constant_override("separation", 2)
+		_emotion_sliders_box.add_child(item_box)
+
+		var row := HBoxContainer.new()
+		item_box.add_child(row)
+
+		var name_lbl := Label.new()
+		name_lbl.text = SoulEmotion.display_name(emo_id)
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(name_lbl)
+
+		var val_lbl := Label.new()
+		val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		val_lbl.modulate = Color(0.80, 0.88, 0.96)
+		row.add_child(val_lbl)
+		_emotion_value_labels[emo_id] = val_lbl
+
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = float(METRICS_SCRIPT.MAX_EMOTION_TOTAL)
+		slider.step = 1.0
+		slider.value = float(METRICS_SCRIPT.share_of(_emotion_shares, emo_id))
+		slider.value_changed.connect(_on_emotion_slider_changed.bind(emo_id))
+		item_box.add_child(slider)
+		_emotion_sliders[emo_id] = slider
+
+
+func _on_emotion_slider_changed(val: float, emo_id: StringName) -> void:
+	if _syncing_emotion_sliders:
+		return
+	_emotion_shares = METRICS_SCRIPT.set_emotion_share(
+		_emotion_shares, _emotion_slider_ids, emo_id, int(round(val))
+	)
+	_refresh_preview()
+
+
+func _on_emotion_even_pressed() -> void:
+	_emotion_shares = METRICS_SCRIPT.default_emotion_shares(_emotion_slider_ids)
+	_refresh_preview()
+
+
+func _on_emotion_zero_pressed() -> void:
+	_emotion_shares.clear()
+	for emo_id in _emotion_slider_ids:
+		_emotion_shares[emo_id] = 0
+	_refresh_preview()
 
 
 func _open_create_dialog() -> void:

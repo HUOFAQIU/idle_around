@@ -101,9 +101,11 @@ static func save_vessel_entry(entry: Dictionary) -> Dictionary:
 	var vessel_path := String(entry.get("path", ""))
 	if vessel == null or vessel_path.is_empty():
 		return {"ok": false, "error": "未选中有效魂器"}
+	var prev_uid := _read_tres_uid(vessel_path)
 	var err := ResourceSaver.save(vessel, vessel_path)
 	if err != OK:
 		return {"ok": false, "error": "保存魂器资源失败（%d）" % err}
+	_restore_tres_uid(vessel_path, prev_uid)
 	return {"ok": true}
 
 
@@ -255,3 +257,44 @@ static func _read_registered_vessel_ids() -> Dictionary:
 				if not vid.is_empty():
 					result[vid] = true
 	return result
+
+
+static func _read_tres_uid(res_path: String) -> String:
+	var file := FileAccess.open(res_path, FileAccess.READ)
+	if file == null:
+		return ""
+	var header := file.get_line()
+	file.close()
+	var rx := RegEx.new()
+	rx.compile('uid="(uid://[^"]+)"')
+	var m := rx.search(header)
+	return m.get_string(1) if m != null else ""
+
+
+static func _restore_tres_uid(res_path: String, uid_text: String) -> void:
+	if uid_text.is_empty():
+		return
+	var file := FileAccess.open(res_path, FileAccess.READ)
+	if file == null:
+		return
+	var text := file.get_as_text()
+	file.close()
+	var nl := text.find("\n")
+	var header := text.substr(0, nl) if nl >= 0 else text
+	var rest := text.substr(nl) if nl >= 0 else ""
+	if not header.begins_with("[gd_resource ") or header.contains(' uid="'):
+		return
+	var close_idx := header.rfind("]")
+	if close_idx < 0:
+		return
+	var patched := (
+		header.substr(0, close_idx)
+		+ (' uid="%s"' % uid_text)
+		+ header.substr(close_idx)
+		+ rest
+	)
+	var out := FileAccess.open(res_path, FileAccess.WRITE)
+	if out == null:
+		return
+	out.store_string(patched)
+	out.close()

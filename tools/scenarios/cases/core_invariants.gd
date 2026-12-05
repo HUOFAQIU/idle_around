@@ -1,0 +1,146 @@
+extends ScenarioCase
+
+
+func case_name() -> StringName:
+	return &"core_invariants"
+
+
+func needs_main_scene() -> bool:
+	return false
+
+
+func run(ctx: ScenarioContext) -> void:
+	_test_clean_startup_state(ctx)
+	_test_mod_and_content_validators(ctx)
+	_test_color_catalog_validator(ctx)
+	_test_vessel_tooltip_does_not_mutate_template(ctx)
+	_test_collect_combat_slots_order(ctx)
+	_test_headless_battle_unit_setup(ctx)
+
+
+func _test_clean_startup_state(ctx: ScenarioContext) -> void:
+	ctx.check(
+		SaveManager.get_active_slot() == -1,
+		"干净启动时 SaveManager 不应激活槽位，实际=%d" % SaveManager.get_active_slot()
+	)
+	ctx.check(
+		GameFlow.get_state() == GameFlow.State.NO_SESSION,
+		"干净启动时 GameFlow 应为 NO_SESSION，实际=%d" % GameFlow.get_state()
+	)
+
+
+func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
+	var mod_errors := ModLoader.get_errors()
+	ctx.check(
+		mod_errors.is_empty(),
+		"ModLoader 启动不应报错：%s" % "; ".join(PackedStringArray(mod_errors))
+	)
+	var core_errors := CoreContentValidator.validate()
+	ctx.check(
+		core_errors.is_empty(),
+		"CoreContentValidator 不应报错：%s" % "; ".join(PackedStringArray(core_errors))
+	)
+	for soul_id in ModLoader.get_soul_ids():
+		var soul := ModLoader.get_soul(soul_id)
+		var problems := soul.collect_problems() if soul != null else ["空魂灵"]
+		ctx.check(
+			problems.is_empty(),
+			"魂灵 %s 校验失败：%s" % [soul_id, "; ".join(PackedStringArray(problems))]
+		)
+	for vessel_id in ModLoader.get_vessel_ids():
+		var vessel := ModLoader.get_vessel(vessel_id)
+		var problems := vessel.collect_problems() if vessel != null else ["空魂器"]
+		ctx.check(
+			problems.is_empty(),
+			"魂器 %s 校验失败：%s" % [vessel_id, "; ".join(PackedStringArray(problems))]
+		)
+	for monster_id in ModLoader.get_monster_ids():
+		var monster := ModLoader.get_monster(monster_id)
+		var problems := monster.collect_problems() if monster != null else ["空怪物"]
+		ctx.check(
+			problems.is_empty(),
+			"怪物 %s 校验失败：%s" % [monster_id, "; ".join(PackedStringArray(problems))]
+		)
+
+
+func _test_color_catalog_validator(ctx: ScenarioContext) -> void:
+	var errors := GameColorCatalog.validate()
+	ctx.check(
+		errors.is_empty(),
+		"GameColorCatalog 校验失败：%s" % "; ".join(PackedStringArray(errors))
+	)
+
+
+func _test_vessel_tooltip_does_not_mutate_template(ctx: ScenarioContext) -> void:
+	var template := SoulVesselData.new()
+	template.item_name = "模板魂器"
+	template.container_columns = 2
+	template.container_rows = 2
+	var blocks: Array[String] = ["只读测试"]
+	template.tooltip_blocks = blocks
+	ctx.check(template.contents == null, "新模板 contents 初始应为 null")
+	var rendered := VesselTooltip.build(template)
+	ctx.check(not rendered.is_empty(), "VesselTooltip.build 应返回非空文案")
+	ctx.check(
+		template.contents == null,
+		"VesselTooltip.build 不得触发 ensure_contents() 污染模板"
+	)
+
+
+func _test_collect_combat_slots_order(ctx: ScenarioContext) -> void:
+	var equip := ContainerData.new("test_equip", 6, 4, ["VESSEL"])
+	var v_right := _make_vessel("右魂器", "COMBAT", 3, 2)
+	var v_left := _make_vessel("左魂器", "COMBAT", 3, 2)
+	var v_tool := _make_vessel("工具魂器", "TOOL", 2, 2)
+
+	var s_right_b := _make_soul("右B")
+	var s_right_a := _make_soul("右A")
+	v_right.ensure_contents().try_add_to_grid(s_right_b, Vector2i(2, 0))
+	v_right.ensure_contents().try_add_to_grid(s_right_a, Vector2i(0, 0))
+
+	var s_left := _make_soul("左A")
+	v_left.ensure_contents().try_add_to_grid(s_left, Vector2i(0, 0))
+
+	var s_tool := _make_soul("工具魂")
+	v_tool.ensure_contents().try_add_to_grid(s_tool, Vector2i(0, 0))
+
+	equip.try_add_to_grid(v_right, Vector2i(2, 0))
+	equip.try_add_to_grid(v_left, Vector2i(0, 0))
+	equip.try_add_to_grid(v_tool, Vector2i(4, 0))
+
+	var slots := SoulVesselData.collect_combat_slots(equip)
+	var names := PackedStringArray()
+	for slot in slots:
+		names.append(slot.soul.item_name)
+	ctx.check(
+		names == PackedStringArray(["左A", "右A", "右B"]),
+		"collect_combat_slots 应按 (x, y) 排魂器与魂灵并跳过 TOOL，实际=%s" % ", ".join(names)
+	)
+
+
+func _test_headless_battle_unit_setup(ctx: ScenarioContext) -> void:
+	var unit := BattleUnit.create_headless(BattleUnit.Team.PLAYER)
+	ctx.check(unit.asc != null, "BattleUnit.create_headless 应初始化 CombatComponent")
+	ctx.check(unit.brain != null, "BattleUnit.create_headless 应初始化 BattleBrain")
+	unit.free()
+
+
+func _make_vessel(v_name: String, kind: String, cols: int, rows: int) -> SoulVesselData:
+	var vessel := SoulVesselData.new()
+	vessel.item_name = v_name
+	vessel.category = "VESSEL"
+	vessel.vessel_kind = kind
+	vessel.columns = 2
+	vessel.rows = 2
+	vessel.container_columns = cols
+	vessel.container_rows = rows
+	return vessel
+
+
+func _make_soul(s_name: String) -> SoulData:
+	var soul := SoulData.new()
+	soul.item_name = s_name
+	soul.category = "SOUL"
+	soul.columns = 1
+	soul.rows = 2
+	return soul

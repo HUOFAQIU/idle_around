@@ -215,9 +215,11 @@ def check_index(
     index_path = doc_root / "INDEX.md"
     errors: list[str] = []
 
-    if not index_path.is_file():
+    docs = iter_docs(doc_root)
+
+    if docs and not index_path.is_file():
         errors.append("docs/INDEX.md: 缺少文档入口文件")
-    else:
+    elif index_path.is_file():
         for line_no, ref in read_route_refs(index_path):
             if not is_repo_relative(ref):
                 errors.append(f"docs/INDEX.md:{line_no}: 路由目标必须是仓库相对路径：{ref}")
@@ -233,7 +235,7 @@ def check_index(
             if not target.exists():
                 errors.append(f"docs/INDEX.md:{line_no}: 代码入口不存在：{ref}")
 
-    for path in iter_docs(doc_root):
+    for path in docs:
         rel = path.relative_to(doc_root).as_posix()
         rel_label = f"docs/{rel}"
         header = read_header(path)

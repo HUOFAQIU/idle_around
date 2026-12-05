@@ -110,6 +110,7 @@ func collect_problems() -> Array[String]:
 		problems.append("怪物 %s 的 health_per_level 必须大于 0：%s" % [content_id, health_per_level])
 	if move_speed < 0.0:
 		problems.append("怪物 %s 的 move_speed 不能为负：%s" % [content_id, move_speed])
-	if tier == Tier.BOSS and engage_ring > 3:
-		problems.append("首领 %s 的交战环不应超过近三（当前 %s）" % [content_id, NineRings.ring_name(engage_ring)])
+	var eff_ring := effective_engage_ring()
+	if tier == Tier.BOSS and eff_ring > 3:
+		problems.append("首领 %s 的有效交战环不应超过近三（当前 %s）" % [content_id, NineRings.ring_name(eff_ring)])
 	return problems

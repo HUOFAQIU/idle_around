@@ -14,7 +14,9 @@ from rules import (
     InlineColorRule,
     ModPathRule,
     NoCommentsRule,
+    ProjectInvariantsRule,
     ResourceNameRule,
+    build_rules,
 )
 
 
@@ -417,6 +419,67 @@ reads = []
         path = self.write("game/battle/a.gd", "Warehouse.add_item(null)\n")
         findings = rule.check(path, "Warehouse.add_item(null)\n", self.root)
         self.assertEqual(findings, [])
+
+
+class ProjectInvariantsRuleTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.rule = ProjectInvariantsRule(self.root)
+
+    def write(self, relative: str, source: str) -> Path:
+        path = self.root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source, encoding="utf-8")
+        return path
+
+    def check(self, relative: str, source: str) -> list:
+        path = self.write(relative, source)
+        return self.rule.check(path, source, self.root)
+
+    def test_flags_create_timer_in_battle(self) -> None:
+        self.assertEqual(len(self.check("game/battle/a.gd", "get_tree().create_timer(1.0)\n")), 1)
+        self.assertEqual(self.check("windows/a.gd", "get_tree().create_timer(1.0)\n"), [])
+
+    def test_flags_direct_save_load_slot_outside_game_flow(self) -> None:
+        self.assertEqual(len(self.check("windows/a.gd", "SaveManager.load_slot(0)\n")), 1)
+        self.assertEqual(self.check("game/flow/game_flow.gd", "SaveManager.load_slot(0)\n"), [])
+        self.assertEqual(self.check("scripts/test_api/save.gd", "SaveManager.load_slot(0)\n"), [])
+
+    def test_flags_ensure_contents_in_tooltip(self) -> None:
+        self.assertEqual(len(self.check("windows/Tooltip/a.gd", "vessel.ensure_contents()\n")), 1)
+        self.assertEqual(self.check("game/a.gd", "vessel.ensure_contents()\n"), [])
+
+    def test_flags_bare_editor_interface_but_allows_engine_singleton(self) -> None:
+        self.assertEqual(len(self.check("scripts/a.gd", "EditorInterface.get_base_control()\n")), 1)
+        self.assertEqual(
+            self.check("scripts/a.gd", 'var ed = Engine.get_singleton("EditorInterface")\n'),
+            [],
+        )
+
+    def test_flags_extends_addons_path(self) -> None:
+        self.assertEqual(
+            len(self.check("scripts/a.gd", 'extends "res://addons/foo/bar.gd"\n')),
+            1,
+        )
+
+    def test_global_checks_autoload_order_and_scenario_registration(self) -> None:
+        self.write(
+            "project.godot",
+            '[autoload]\nModCueRegistrar="*res://scripts/a.gd"\nModLoader="*res://scripts/b.gd"\n',
+        )
+        self.write("tools/scenarios/cases/unregistered.gd", "extends ScenarioCase\n")
+        self.write("tools/scenarios/run.gd", "const CASES: Array[GDScript] = []\n")
+        findings = self.rule.check_global()
+        messages = [f.message for f in findings]
+        self.assertTrue(any("ModLoader" in m for m in messages))
+        self.assertTrue(any("unregistered.gd" in m for m in messages))
+
+    def test_rule_budget_stays_within_limit(self) -> None:
+        repo_root = Path(__file__).resolve().parents[3]
+        rules = build_rules(repo_root)
+        self.assertLessEqual(len(rules), 10)
 
 
 if __name__ == "__main__":

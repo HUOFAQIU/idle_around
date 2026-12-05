@@ -6,6 +6,7 @@ from config import LintConfig, load_config
 
 from .base import Rule
 from .comments import NoCommentsRule
+from .invariants import ProjectInvariantsRule
 from .paths import FILE_ACCESS_ALLOWED, FileAccessBoundaryRule, ModPathRule
 from .references import BrokenResPathRule
 from .style import InlineColorRule, ResourceNameRule
@@ -25,6 +26,7 @@ def build_rules(
         InlineColorRule(),
         BrokenResPathRule(),
         DependencyBoundaryRule(root),
+        ProjectInvariantsRule(root),
     ]
 
 
@@ -35,6 +37,7 @@ __all__ = [
     "InlineColorRule",
     "ModPathRule",
     "NoCommentsRule",
+    "ProjectInvariantsRule",
     "ResourceNameRule",
     "Rule",
     "build_rules",

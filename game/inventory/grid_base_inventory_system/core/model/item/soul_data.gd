@@ -72,6 +72,18 @@ func collect_problems() -> Array[String]:
 			size_count += 1
 	if size_count != 1:
 		problems.append("魂灵 %s 必须且只能带一个尺寸标签（Small/Medium/Large）：实际 %d 个" % [content_id, size_count])
+	else:
+		var st := size_tag()
+		var expected_cols := 1 if st == &"Soul.tags.Small" else (2 if st == &"Soul.tags.Medium" else 3)
+		if columns != expected_cols or rows != 2:
+			problems.append("魂灵 %s 的占格 %dx%d 与尺寸标签 %s 不匹配（应为 %dx2）" % [content_id, columns, rows, st, expected_cols])
+	for raw_emo in emotion_ranges:
+		var emo_id := StringName(String(raw_emo))
+		if not SoulEmotion.is_valid(emo_id):
+			problems.append("魂灵 %s 的 emotion_ranges 包含未知情绪键：%s" % [content_id, emo_id])
+	for block in tooltip_blocks:
+		if block.contains("[color") or block.contains("[/color]") or block.contains("\u001b"):
+			problems.append("魂灵 %s 的 tooltip_blocks 应为纯文本+占位符，禁止写死 BBCode/ANSI" % content_id)
 	for raw_key in base_attributes:
 		var attr_key := StringName(String(raw_key))
 		if not SoulAttrKeys.is_known(attr_key):

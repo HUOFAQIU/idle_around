@@ -161,4 +161,12 @@ func collect_problems() -> Array[String]:
 			problems.append("魂器 %s 的 vessel_auras 列表里有空项" % content_id)
 			continue
 		SoulData.collect_aura_problems(problems, aura, content_id)
+	for ab in granted_abilities:
+		if ab == null:
+			problems.append("魂器 %s 的 granted_abilities 列表里有空项" % content_id)
+			continue
+		if ab.triggers.is_empty():
+			problems.append("魂器 %s 的 granted_abilities 缺少触发事件" % content_id)
+		if ab.actions.is_empty():
+			problems.append("魂器 %s 的 granted_abilities 缺少动作" % content_id)
 	return problems

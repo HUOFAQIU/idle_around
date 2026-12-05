@@ -124,6 +124,16 @@ static func validate() -> Array[String]:
 	for name in color_constants:
 		if not primary_keys.has(_color_key(String(color_constants[name]))):
 			problems.append("Color 常量 %s 没有对应的字符串颜色常量" % name)
+	var status_map: Dictionary = constants.get("STATUS", {})
+	var pattern_str := String(constants.get("STATUS_PATTERN", ""))
+	if not status_map.is_empty() and not pattern_str.is_empty():
+		var rx := RegEx.new()
+		if rx.compile(pattern_str) == OK:
+			for label in status_map:
+				var word := String(label)
+				var m := rx.search(word)
+				if m == null or m.get_string() != word:
+					problems.append("STATUS_PATTERN 未完整匹配状态词「%s」（长词须排在短词前）" % word)
 	return problems
 
 

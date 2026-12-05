@@ -148,6 +148,15 @@ class IndexMetaTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("actually_missing.gd", errors[0])
 
+    def test_empty_docs_dir_without_index_passes(self) -> None:
+        self.assertEqual(check_index(self.root), [])
+
+    def test_docs_present_without_index_fails(self) -> None:
+        self.write_doc("架构/foo.md")
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("缺少文档入口文件", errors[0])
+
 
 if __name__ == "__main__":
     unittest.main()

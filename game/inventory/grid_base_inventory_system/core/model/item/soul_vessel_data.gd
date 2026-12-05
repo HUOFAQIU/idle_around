@@ -14,6 +14,10 @@ class_name SoulVesselData
 @export var vessel_auras: Array[SoulAura] = []
 ## 容器级附魔能力（为本魂器内每颗魂灵动态追加的 SoulAbility）
 @export var granted_abilities: Array[SoulAbility] = []
+## 漂浮在角色身旁的 3D 模型（可选；为空时不在战场显示）
+@export var mesh_3d: Mesh
+## 3D 魂器模型缩放系数（默认 1.0，对应约 0.60 米标准漂浮高度）
+@export_range(0.2, 3.0, 0.05) var visual_scale: float = 1.0
 
 var contents: ContainerData
 

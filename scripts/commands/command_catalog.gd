@@ -162,7 +162,7 @@ static func _build_entries() -> Dictionary:
 		},
 		"save.new": {
 			"usage": "save.new [character_id]",
-			"summary": "新游戏并占第一个空槽；默认小煤灯",
+			"summary": "新游戏并占第一个空槽；默认小修女",
 			"handler": Callable(SAVE, "new_game"),
 			"complete": [Callable(COMPLETERS, "character_ids")],
 		},

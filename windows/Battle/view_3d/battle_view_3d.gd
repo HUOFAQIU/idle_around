@@ -5,7 +5,6 @@ const BASE_VIEW_H := 25.0
 const MISSING_LAYER_FILL := Color(0.5, 0.5, 0.5, 1.0)
 const DEFAULT_MEADOW_PATH := "res://windows/Battle/scenes/meadow_map.tscn"
 const PIXEL_RIG := preload("res://windows/Battle/view_3d/pixel_viewport_rig.gd")
-const LAMP_FX := preload("res://windows/Battle/view_3d/battle_player_lamp_fx.gd")
 
 @export_group("Weather Presets")
 ## 可循环切换的天气预设列表（拖入 WeatherPreset .tres 资源即可扩展）
@@ -46,7 +45,6 @@ var _tex_albedo: Texture2DArray
 var _tex_height: Texture2DArray
 
 var _rig = PIXEL_RIG.new()
-var _lamp_fx = LAMP_FX.new()
 var _grass_sys := BattleGrassSystem.new()
 var _weather_ctrl := BattleWeatherController.new()
 
@@ -70,7 +68,6 @@ func initialize() -> void:
 
 	_grass_sys.setup(world, height_at, grass_spacing, grass_blade_size, dirt_clearing_radius)
 	_init_weather_controller()
-	_lamp_fx.setup(world)
 	_on_view_resized()
 	resized.connect(_on_view_resized)
 	sync_active(is_visible_in_tree())
@@ -87,7 +84,6 @@ func step_visuals(rdt: float, paused: bool) -> void:
 	_screen_fade = minf(1.0, _screen_fade + rdt * 1.45)
 	_rig.sync_frame_uniforms()
 	_weather_ctrl.update(rdt, paused, _screen_fade)
-	_lamp_fx.update(rdt, paused, _rig.mist_mat, _weather_ctrl)
 
 
 func get_unit_material() -> ShaderMaterial:
@@ -140,14 +136,6 @@ func set_trample_targets(targets: Array[Vector4]) -> void:
 
 func set_camera_shake(offset: Vector2) -> void:
 	_shake_offset = offset
-
-
-func set_player_lamp_state(world_pos: Vector3, flame_active: bool, light_active: bool) -> void:
-	_lamp_fx.set_state(world_pos, flame_active, light_active)
-
-
-func pulse_player_lamp(tint: Color, strength: float = 0.45) -> void:
-	_lamp_fx.trigger_pulse(tint, strength)
 
 
 func set_weather_preset(preset: WeatherPreset) -> void:

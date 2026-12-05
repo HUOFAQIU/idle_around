@@ -727,7 +727,7 @@ func select_subject(idx: int) -> void:
 	var s := _subject_entries[idx]
 	if String(s.get("kind", "")) == "player":
 		var ch := s.get("char_def") as CharacterDefinition
-		_stage.set_player_profile(ch.profile, ch.id == &"small_coal_lamp")
+		_stage.set_player_profile(ch.profile)
 		_sync_ui_from_player(ch)
 		_mark_dirty(false)
 		status_changed.emit("已载入主角 %s" % ch.display_name, false)

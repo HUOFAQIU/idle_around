@@ -18,7 +18,7 @@ static func load_save_slot_direct(slot: int) -> bool:
 	return SaveManager.load_slot(slot)
 
 
-static func new_game(character_id: StringName = &"small_coal_lamp") -> bool:
+static func new_game(character_id: StringName = &"little_nun") -> bool:
 	GameFlow.request_new_game()
 	if GameFlow.get_state() != GameFlow.State.CHARACTER_SELECT:
 		return false
@@ -116,7 +116,7 @@ static func check_save_pipeline() -> Dictionary:
 	storage.seed(4, {
 		SaveDocument.KEY_VERSION: 2,
 		SaveDocument.KEY_PLAY_TIME: 9.0,
-		SaveDocument.KEY_PLAYER: {"character_id": &"small_coal_lamp"},
+		SaveDocument.KEY_PLAYER: {"character_id": &"little_nun"},
 	})
 	var migrated: SaveLoadResult = pipeline.load(4)
 	_check(checks, "v2 自动迁移到最新",

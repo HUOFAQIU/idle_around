@@ -507,10 +507,16 @@ static func _emit_cast_fx(
 		return
 	if owner_unit.battle == null:
 		return
+	var vessel: SoulVesselData = (
+		source_runtime.slot.vessel
+		if source_runtime != null and source_runtime.slot != null
+		else null
+	)
 	owner_unit.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "cast_fx", {
 		"actor_unit": owner_unit,
 		"target_unit": target if target != null and is_instance_valid(target) else owner_unit,
 		"soul_data": source_runtime.soul if source_runtime != null else null,
+		"vessel": vessel,
 		"cast_kind": kind,
 		"cue_tag": String(hit_cue_tag),
 		"tint": tint,

@@ -13,8 +13,8 @@ const KEY_COLLECTION: String = "collection"
 const KEY_MAP_BOARD: String = "map_board"
 const KEY_ORPHANED: String = "orphaned"
 
-const DEFAULT_CHARACTER_ID: StringName = &"small_coal_lamp"
-const DEFAULT_CHARACTER_NAME: String = "小煤灯"
+const DEFAULT_CHARACTER_ID: StringName = &"little_nun"
+const DEFAULT_CHARACTER_NAME: String = "小修女"
 
 
 static func empty() -> Dictionary:

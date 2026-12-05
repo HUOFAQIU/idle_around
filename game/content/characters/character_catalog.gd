@@ -1,8 +1,6 @@
 class_name CharacterCatalog
 extends RefCounted
 
-const SMALL_COAL_LAMP: CharacterDefinition = preload(
-		"res://game/content/characters/characters/small_coal_lamp.tres")
 const LITTLE_NUN: CharacterDefinition = preload(
 		"res://game/content/characters/characters/little_nun.tres")
 const RABBIT: CharacterDefinition = preload(
@@ -13,7 +11,6 @@ const WOLF_WARRIOR: CharacterDefinition = preload(
 
 static func all() -> Array[CharacterDefinition]:
 	var result: Array[CharacterDefinition] = [
-		SMALL_COAL_LAMP,
 		LITTLE_NUN,
 		RABBIT,
 		WOLF_WARRIOR,
@@ -29,4 +26,4 @@ static func get_by_id(character_id: StringName) -> CharacterDefinition:
 
 
 static func default_character() -> CharacterDefinition:
-	return SMALL_COAL_LAMP
+	return LITTLE_NUN

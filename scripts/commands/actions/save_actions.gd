@@ -7,7 +7,7 @@ const USAGE_LOAD := "save.load <slot>"
 
 
 static func new_game(args: PackedStringArray) -> Dictionary:
-	var character_id: StringName = &"small_coal_lamp"
+	var character_id: StringName = &"little_nun"
 	if not args.is_empty():
 		character_id = StringName(args[0])
 	if not SAVE.new_game(character_id):

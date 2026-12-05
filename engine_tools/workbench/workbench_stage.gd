@@ -46,7 +46,6 @@ var _guide_mat: StandardMaterial3D
 
 var _monster: MonsterData
 var _player_profile: PlayerProfile
-var _player_is_lamp: bool = false
 var _player_cast_pulse: float = 0.0
 var _fallback_anim := UnitAnimConfig.new()
 var _anim_mode: AnimMode = AnimMode.IDLE
@@ -156,24 +155,17 @@ func _setup_guides() -> void:
 
 func set_monster(monster: MonsterData) -> void:
 	_player_profile = null
-	_player_is_lamp = false
 	_monster = monster
 	_reset_subject_motion()
-	if _view != null:
-		_view.set_player_lamp_state(Vector3.ZERO, false, false)
 	var mesh := _monster.mesh_3d if _monster != null else null
 	_apply_subject_mesh(mesh)
 	refresh_visuals()
 
 
-func set_player_profile(profile: PlayerProfile, is_lamp: bool = false) -> void:
+func set_player_profile(profile: PlayerProfile) -> void:
 	_monster = null
 	_player_profile = profile
-	_player_is_lamp = is_lamp
 	_reset_subject_motion()
-	if _view != null:
-		var py := _view.height_at(0.0, 0.0)
-		_view.set_player_lamp_state(Vector3(0.0, py, 0.0), is_lamp, is_lamp)
 	var mesh := _player_profile.mesh_3d if _player_profile != null else null
 	_apply_subject_mesh(mesh)
 	refresh_visuals()
@@ -338,8 +330,6 @@ func trigger_cue_demo(tag: String, on_subject: bool = false) -> String:
 			_swing = 1.0
 		_dummy_flash = 0.9
 		var cast_tint := cue_def.spark_color if cue_def.color.is_equal_approx(WHITE_COLOR) else cue_def.color
-		if _player_is_lamp and _view != null:
-			_view.pulse_player_lamp(cast_tint, 0.48)
 		var cast_origin := _current_cast_origin(origin3)
 		var is_self_status := (tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield")
 		if is_self_status or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT:
@@ -474,9 +464,6 @@ func step(delta: float) -> void:
 	_dummy_flash = maxf(0.0, _dummy_flash - dt * 4.5)
 	if _player_cast_pulse > 0.0:
 		_player_cast_pulse = maxf(0.0, _player_cast_pulse - dt * 2.6)
-	if _player_is_lamp and _view != null:
-		var lamp_origin := _current_cast_origin(Vector3(0.0, _view.height_at(0.0, 0.0), 0.0))
-		_view.set_player_lamp_state(lamp_origin, true, true)
 	if _dead_timer > 0.0:
 		_dead_timer = maxf(0.0, _dead_timer - dt)
 		if _dead_timer <= 0.0:
@@ -531,17 +518,6 @@ func _check_impact_crossing(cfg: UnitAnimConfig) -> void:
 
 
 func _current_cast_origin(origin3: Vector3) -> Vector3:
-	if _player_is_lamp and _player_profile != null:
-		var yaw := deg_to_rad(_yaw_degrees)
-		var cy := cos(yaw)
-		var sy := sin(yaw)
-		var lo := _player_profile.coal_lamp_local_offset
-		var off := Vector3(
-			lo.x * cy + lo.z * sy,
-			lo.y,
-			-lo.x * sy + lo.z * cy
-		) * _player_profile.visual_scale
-		return origin3 + off
 	return origin3 + Vector3(0.0, maxf(_current_hit_height(), 0.9), 0.0)
 
 

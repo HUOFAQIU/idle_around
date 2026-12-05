@@ -172,6 +172,7 @@ func _on_cast_fx(event: BattleEvent) -> void:
 		return
 	_cast_fx_keys[key] = true
 
+	var vessel := event.fields.get("vessel") as SoulVesselData
 	var kind := String(event.fields.get("cast_kind", "melee"))
 	var cue_tag := String(event.fields.get("cue_tag", ""))
 	var raw_tint: Variant = event.fields.get("tint", CLEAR_COLOR)
@@ -180,10 +181,10 @@ func _on_cast_fx(event: BattleEvent) -> void:
 	var is_large := soul != null and soul.tags.has(&"Soul.tags.Large")
 	var strength := 0.50 if (kind == "aoe" or is_large) else 0.36
 	if _on_player_cast.is_valid():
-		_on_player_cast.call(tint, strength)
+		_on_player_cast.call(tint, strength, vessel)
 
 	var origin3: Vector3 = (
-		_get_cast_origin.call()
+		_get_cast_origin.call(vessel)
 		if _get_cast_origin.is_valid()
 		else (_to_3d.call(actor.position) + Vector3(0.0, 0.95, 0.0))
 	)

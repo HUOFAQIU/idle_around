@@ -102,8 +102,12 @@ static func _emotion_lines(soul: SoulData) -> PackedStringArray:
 	var value_columns := 0
 	for id in ids:
 		var label := SoulEmotion.display_name(id)
-		if not SoulEmotionValues.is_effective(soul, id):
-			label = TooltipText.DIM_PREFIX + label
+		var prefix := (
+			TooltipText.ACTIVE_PREFIX
+			if SoulEmotionValues.declared(soul, id)
+			else TooltipText.INACTIVE_PREFIX
+		)
+		label = prefix + label
 		var value := "%d%%" % SoulEmotionValues.share(soul, id)
 		labels.append(label)
 		values.append(value)

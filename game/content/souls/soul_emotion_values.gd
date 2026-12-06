@@ -54,3 +54,21 @@ static func cast_times(soul: SoulData) -> int:
 	var ratio := float(share(soul, SoulEmotion.CAST_TIMES)) / 100.0
 	var index := mini(int(floorf(ratio * float(steps) + 0.0001)), steps)
 	return low + index
+
+
+static func stepped_value_for_share(span: Vector2, pct: int) -> int:
+	var start_val := roundi(span.x)
+	var end_val := roundi(span.y)
+	if start_val == end_val:
+		return start_val
+	var steps := absi(end_val - start_val)
+	var ratio := float(clampi(pct, 0, 100)) / 100.0
+	var index := mini(int(floorf(ratio * float(steps) + 0.0001)), steps)
+	return start_val + (index if end_val > start_val else -index)
+
+
+static func stepped_int(soul: SoulData, id: StringName) -> int:
+	if not declared(soul, id):
+		return 0
+	var span := SoulEmotion.dict_get(soul.emotion_ranges, id, Vector2.ZERO) as Vector2
+	return stepped_value_for_share(span, share(soul, id))

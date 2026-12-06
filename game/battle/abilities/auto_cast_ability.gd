@@ -106,6 +106,44 @@ func _activate_ability() -> bool:
 	return await _run_releases(battle, trace, total)
 
 
+func trigger_free_use(parent_trace: CombatTrace = null) -> bool:
+	var battle := _get_battle()
+	var caster := _caster_unit()
+	if (
+		soul_data == null
+		or not soul_data.is_active_soul()
+		or battle == null
+		or not battle.is_running
+		or caster == null
+		or caster.is_dead
+	):
+		return false
+	var trace := (
+		parent_trace.child("free_use:" + ability_name)
+		if parent_trace != null
+		else CombatTrace.new("free_use:" + ability_name)
+	)
+	if soul_runtime != null:
+		soul_runtime.add_counter("activations")
+		soul_runtime.set_counter_timestamp("last_activation_t", battle.elapsed_seconds())
+	_record_cast("activate", trace, {
+		"cooldown": effective_cooldown(),
+		"cast_times": 1,
+		"free_use": true,
+	})
+	_notify_soul_used(trace)
+	if soul_runtime != null:
+		soul_runtime.add_counter("releases")
+	_record_cast("release", trace, {
+		"release_index": 1,
+		"release_count": 1,
+	})
+	var result := _release_once(battle, trace)
+	if result == ReleaseResult.EMPTY:
+		_log_empty_activation(battle, trace, 1, _last_empty_reasons)
+	return result != ReleaseResult.STOPPED and result != ReleaseResult.CANCELLED
+
+
 func _run_releases(battle: BattleManager, trace: CombatTrace, total: int) -> bool:
 	var hit_any := false
 	for index in total:

@@ -75,6 +75,8 @@ static func simulated_emotion_value(
 	var r := _range_of(soul, emo_id)
 	if r == Vector2.INF:
 		return 0.0
+	if emo_id == SoulEmotion.CAST_TIMES or (soul != null and soul.stepped_emotions().has(emo_id)):
+		return float(SoulEmotionValues.stepped_value_for_share(r, share_of(emotion_shares, emo_id)))
 	return lerpf(r.x, r.y, float(share_of(emotion_shares, emo_id)) / float(MAX_EMOTION_TOTAL))
 
 
@@ -119,7 +121,8 @@ static func build_tooltip_bbcode(
 	soul: SoulData,
 	values: Dictionary,
 	emotion_shares: Dictionary,
-	_size_tag: StringName
+	_size_tag: StringName,
+	is_rolled: bool = false
 ) -> String:
 	var sim_soul := values.get("sim_soul", soul) as SoulData
 	if sim_soul == null:
@@ -132,6 +135,15 @@ static func build_tooltip_bbcode(
 	if emo_ids.is_empty():
 		return title_bb + body_bb
 	var used := total_share(emotion_shares, emo_ids)
+	if is_rolled:
+		var total_all := 0
+		for raw_k in emotion_shares:
+			total_all += maxi(int(emotion_shares[raw_k]), 0)
+		var rolled_note := (
+			"\n[color=#8fa3bf]模拟掉落（%s · 已配 %d%% / 杂情绪 %d%%）[/color]"
+			% [SoulEmotion.rarity_name(SoulEmotion.DEFAULT_RARITY), used, maxi(total_all - used, 0)]
+		)
+		return title_bb + body_bb + rolled_note
 	var free := maxi(MAX_EMOTION_TOTAL - used, 0)
 	var note := "\n[color=#8fa3bf]情绪分配模拟：%d%% / 剩余 %d%%[/color]" % [used, free]
 	return title_bb + body_bb + note

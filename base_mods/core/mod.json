@@ -16,6 +16,10 @@
         "path": "souls/bi_lei_zhen/bi_lei_zhen_soul.gd"
       },
       {
+        "id": "bing_cha_ji_soul",
+        "path": "souls/bing_cha_ji/bing_cha_ji_soul.gd"
+      },
+      {
         "id": "chang_gong_soul",
         "path": "souls/chang_gong/chang_gong_soul.gd"
       },

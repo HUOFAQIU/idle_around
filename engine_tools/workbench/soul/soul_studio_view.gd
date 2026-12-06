@@ -4,12 +4,14 @@ extends Control
 const IO_SCRIPT = preload("res://engine_tools/workbench/soul/soul_studio_io.gd")
 const METRICS_SCRIPT = preload("res://engine_tools/workbench/soul/soul_studio_metrics.gd")
 const RADAR_SCRIPT = preload("res://engine_tools/workbench/soul/soul_range_radar.gd")
+const DRAFT_EDITOR_SCRIPT = preload("res://engine_tools/workbench/soul/soul_tooltip_draft_editor.gd")
 
 const BG_COLOR := Color(0.118, 0.137, 0.176, 1.0)
 const SUB_COLOR := Color(0.7, 0.76, 0.86, 1.0)
 const MUTED_COLOR := Color(0.65, 0.70, 0.78, 1.0)
 const VALUE_COLOR := Color(0.80, 0.88, 0.96, 1.0)
 const OK_COLOR := Color(0.45, 0.9, 0.55, 1.0)
+const DRAFT_OK_COLOR := Color(0.55, 0.88, 1.0, 1.0)
 const ERR_COLOR := Color(0.95, 0.45, 0.45, 1.0)
 const BTN_BG_NORMAL := Color(0.18, 0.20, 0.23, 0.90)
 const BTN_BG_HOVER := Color(0.24, 0.27, 0.32, 0.95)
@@ -20,7 +22,10 @@ var _entries: Array[Dictionary] = []
 var _selected_folder: String = ""
 var _size_filter: StringName = &""
 var _search_text: String = ""
+var _preview_draft_mode: bool = false
 var _emotion_shares: Dictionary = {}
+var _rolled_emotion_shares: Dictionary = {}
+var _roll_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _emotion_slider_ids: Array[StringName] = []
 var _emotion_sliders: Dictionary = {}
 var _emotion_value_labels: Dictionary = {}
@@ -32,9 +37,13 @@ var _list_box: VBoxContainer
 var _count_label: Label
 var _summary_label: RichTextLabel
 var _code_view: CodeEdit
+var _draft_editor: PanelContainer
+var _preview_mode_label: Label
+var _preview_mode_btn: Button
 var _preview_icon: TextureRect
 var _preview_rich: RichTextLabel
 var _emotion_header_label: Label
+var _emotion_roll_btn: Button
 var _emotion_even_btn: Button
 var _emotion_zero_btn: Button
 var _emotion_sliders_box: VBoxContainer
@@ -45,6 +54,7 @@ var _status_label: Label
 
 
 func _ready() -> void:
+	_roll_rng.randomize()
 	_build_ui()
 	_reload_souls()
 
@@ -90,7 +100,7 @@ func _build_ui() -> void:
 
 func _build_left_sidebar(parent: Control) -> void:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(250, 0)
+	panel.custom_minimum_size = Vector2(240, 0)
 	parent.add_child(panel)
 
 	var pad := MarginContainer.new()
@@ -160,11 +170,17 @@ func _build_left_sidebar(parent: Control) -> void:
 
 
 func _build_center_inspector(parent: Control) -> void:
+	var center_split := HSplitContainer.new()
+	center_split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center_split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	center_split.custom_minimum_size = Vector2(640, 0)
+	parent.add_child(center_split)
+
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.custom_minimum_size = Vector2(520, 0)
-	parent.add_child(panel)
+	panel.custom_minimum_size = Vector2(280, 0)
+	center_split.add_child(panel)
 
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_left", 10)
@@ -178,7 +194,7 @@ func _build_center_inspector(parent: Control) -> void:
 	pad.add_child(v)
 
 	var head := Label.new()
-	head.text = "脚本定义与结构摘要（只读预览）"
+	head.text = "脚本定义与结构摘要（只读参考）"
 	head.add_theme_font_size_override("font_size", 15)
 	v.add_child(head)
 
@@ -199,10 +215,19 @@ func _build_center_inspector(parent: Control) -> void:
 	_code_view.gutters_draw_line_numbers = true
 	v.add_child(_code_view)
 
+	_draft_editor = DRAFT_EDITOR_SCRIPT.new() as PanelContainer
+	_draft_editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_draft_editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_draft_editor.custom_minimum_size = Vector2(350, 0)
+	center_split.add_child(_draft_editor)
+	_draft_editor.draft_changed.connect(_on_draft_changed)
+	_draft_editor.load_selected_requested.connect(_on_load_selected_into_draft)
+	_draft_editor.copy_requested.connect(_on_draft_copied)
+
 
 func _build_right_preview(parent: Control) -> void:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(390, 0)
+	panel.custom_minimum_size = Vector2(380, 0)
 	parent.add_child(panel)
 
 	var scroll := ScrollContainer.new()
@@ -224,10 +249,21 @@ func _build_right_preview(parent: Control) -> void:
 	v.add_theme_constant_override("separation", 10)
 	pad.add_child(v)
 
-	var head := Label.new()
-	head.text = "实时预览"
-	head.add_theme_font_size_override("font_size", 16)
-	v.add_child(head)
+	var head_row := HBoxContainer.new()
+	head_row.add_theme_constant_override("separation", 6)
+	v.add_child(head_row)
+
+	_preview_mode_label = Label.new()
+	_preview_mode_label.text = "实时预览"
+	_preview_mode_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preview_mode_label.add_theme_font_size_override("font_size", 16)
+	head_row.add_child(_preview_mode_label)
+
+	_preview_mode_btn = Button.new()
+	_preview_mode_btn.text = "看当前草稿"
+	_preview_mode_btn.focus_mode = Control.FOCUS_NONE
+	_preview_mode_btn.pressed.connect(_on_toggle_preview_mode)
+	head_row.add_child(_preview_mode_btn)
 
 	var card := PanelContainer.new()
 	var tip_style := StyleBoxFlat.new()
@@ -268,6 +304,12 @@ func _build_right_preview(parent: Control) -> void:
 	_emotion_header_label.text = "情绪模拟"
 	_emotion_header_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	emo_head.add_child(_emotion_header_label)
+
+	_emotion_roll_btn = Button.new()
+	_emotion_roll_btn.text = "模拟掉落"
+	_emotion_roll_btn.focus_mode = Control.FOCUS_NONE
+	_emotion_roll_btn.pressed.connect(_on_emotion_roll_pressed)
+	emo_head.add_child(_emotion_roll_btn)
 
 	_emotion_even_btn = Button.new()
 	_emotion_even_btn.text = "均分"
@@ -310,7 +352,7 @@ func _build_bottom_bar(parent: Control) -> void:
 
 	_status_label = Label.new()
 	_status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_status_label.text = "魂灵以 *_soul.gd 定义；在此预览 Tooltip、模拟情绪与自检"
+	_status_label.text = "左侧浏览魂灵库 · 中右编写 Tooltip 草稿并实时预览 · 点「复制给 AI」即可发给 AI 核对落地"
 	bar.add_child(_status_label)
 
 	var reload_btn := Button.new()
@@ -381,7 +423,9 @@ func _load_selected() -> void:
 		return
 	var soul := entry["soul"] as SoulData
 	var path := String(entry.get("path", ""))
+	_preview_draft_mode = false
 	_emotion_shares.clear()
+	_rolled_emotion_shares.clear()
 	_emotion_slider_ids.clear()
 	_emotion_sliders_built = false
 
@@ -409,16 +453,73 @@ func _load_selected() -> void:
 	_refresh_preview()
 
 
-func _refresh_preview() -> void:
+func _on_draft_changed() -> void:
+	if _preview_rich == null:
+		return
+	_rolled_emotion_shares.clear()
+	_preview_draft_mode = true
+	_refresh_preview()
+
+
+func _on_toggle_preview_mode() -> void:
+	_preview_draft_mode = not _preview_draft_mode
+	_emotion_shares.clear()
+	_rolled_emotion_shares.clear()
+	_emotion_slider_ids.clear()
+	_emotion_sliders_built = false
+	_refresh_preview()
+
+
+func _on_load_selected_into_draft() -> void:
 	var entry := _current_entry()
 	if entry.is_empty():
+		if _status_label != null:
+			_status_label.text = "当前没有选中的魂灵可载入"
 		return
 	var soul := entry["soul"] as SoulData
+	_emotion_shares.clear()
+	_rolled_emotion_shares.clear()
+	_emotion_slider_ids.clear()
+	_emotion_sliders_built = false
+	_draft_editor.call("load_from_soul", soul)
+	if _status_label != null:
+		_status_label.text = "已将「%s」载入 Tooltip 草稿区" % soul.item_name
+
+
+func _on_draft_copied(_text: String) -> void:
+	if _status_label != null:
+		_status_label.text = "已复制 Tooltip 草稿到剪贴板，直接粘贴发给 AI 即可"
+
+
+func _refresh_preview() -> void:
+	if _preview_rich == null:
+		return
+	var soul: SoulData = null
+	var entry := _current_entry()
+	if _preview_draft_mode and _draft_editor != null:
+		soul = _draft_editor.call("build_preview_soul") as SoulData
+		_preview_mode_label.text = "实时预览（草稿）"
+		_preview_mode_btn.text = "看选中魂灵"
+		_preview_mode_btn.disabled = entry.is_empty()
+	else:
+		if entry.is_empty():
+			return
+		soul = entry["soul"] as SoulData
+		_preview_mode_label.text = "实时预览（魂灵库）"
+		_preview_mode_btn.text = "看当前草稿"
+		_preview_mode_btn.disabled = false
+
+	if soul == null:
+		return
 	_preview_icon.texture = soul.icon
 	_sync_emotion_sliders(soul)
+	var is_rolled := not _rolled_emotion_shares.is_empty()
+	var active_shares := _rolled_emotion_shares if is_rolled else _emotion_shares
 	var size_tag: StringName = IO_SCRIPT.get_size_tag(soul)
-	var vals: Dictionary = METRICS_SCRIPT.simulate_values(soul, _emotion_shares)
-	_preview_rich.text = METRICS_SCRIPT.build_tooltip_bbcode(soul, vals, _emotion_shares, size_tag)
+	var vals: Dictionary = METRICS_SCRIPT.simulate_values(soul, active_shares)
+	_preview_rich.text = METRICS_SCRIPT.build_tooltip_bbcode(
+		soul, vals, active_shares, size_tag, is_rolled
+	)
 	_metrics_label.text = (
 		"占格: %dx%d (%d 格)\n当前冷却: %.2f 秒\n单次伤害: %.0f × %d\n总 DPS: %.1f  |  每格 DPS: %.2f\n使用范围: %s"
 		% [
@@ -437,13 +538,22 @@ func _refresh_preview() -> void:
 	if _range_radar != null:
 		_range_radar.call("set_ring_mask", int(vals["use_ring_mask"]))
 
-	var errs: Array[String] = IO_SCRIPT.validate_soul(entry)
-	if errs.is_empty():
-		_validation_label.text = "✓ 校验通过（0 错误）"
-		_validation_label.modulate = OK_COLOR
+	if _preview_draft_mode and _draft_editor != null:
+		var parse_errs: Array = _draft_editor.call("get_parse_errors")
+		if parse_errs.is_empty():
+			_validation_label.text = "✓ 草稿格式正常 · 点「复制给 AI」即可发给 AI 核对落地"
+			_validation_label.modulate = DRAFT_OK_COLOR
+		else:
+			_validation_label.text = "✗ 草稿解析提示：\n- %s" % "\n- ".join(PackedStringArray(parse_errs))
+			_validation_label.modulate = ERR_COLOR
 	else:
-		_validation_label.text = "✗ 发现 %d 项问题：\n- %s" % [errs.size(), "\n- ".join(errs)]
-		_validation_label.modulate = ERR_COLOR
+		var errs: Array[String] = IO_SCRIPT.validate_soul(entry)
+		if errs.is_empty():
+			_validation_label.text = "✓ 校验通过（0 错误）"
+			_validation_label.modulate = OK_COLOR
+		else:
+			_validation_label.text = "✗ 发现 %d 项问题：\n- %s" % [errs.size(), "\n- ".join(errs)]
+			_validation_label.modulate = ERR_COLOR
 
 
 func _sync_emotion_sliders(soul: SoulData) -> void:
@@ -458,26 +568,31 @@ func _sync_emotion_sliders(soul: SoulData) -> void:
 		_rebuild_emotion_sliders(emo_ids)
 
 	var has_emotions := not emo_ids.is_empty()
+	_emotion_roll_btn.visible = has_emotions
 	_emotion_even_btn.visible = has_emotions
 	_emotion_zero_btn.visible = has_emotions
 	if not has_emotions:
 		_emotion_header_label.text = "情绪模拟（无情绪区间）"
 		return
 
-	var used: int = METRICS_SCRIPT.total_share(_emotion_shares, emo_ids)
+	var is_rolled := not _rolled_emotion_shares.is_empty()
+	var active_shares := _rolled_emotion_shares if is_rolled else _emotion_shares
+	var used: int = METRICS_SCRIPT.total_share(active_shares, emo_ids)
 	var free := maxi(METRICS_SCRIPT.MAX_EMOTION_TOTAL - used, 0)
-	_emotion_header_label.text = "情绪模拟（已分配 %d%% · 剩余 %d%%）" % [used, free]
+	_emotion_header_label.text = (
+		"情绪（模拟掉落）" if is_rolled else ("情绪（%d%% / 余%d%%）" % [used, free])
+	)
 
 	_syncing_emotion_sliders = true
 	for emo_id in emo_ids:
-		var pct: int = METRICS_SCRIPT.share_of(_emotion_shares, emo_id)
+		var pct: int = METRICS_SCRIPT.share_of(active_shares, emo_id)
 		var slider := _emotion_sliders.get(emo_id) as HSlider
 		if slider != null and not is_equal_approx(slider.value, float(pct)):
 			slider.set_value_no_signal(float(pct))
 		var val_lbl := _emotion_value_labels.get(emo_id) as Label
 		if val_lbl != null:
 			var sim_v: float = METRICS_SCRIPT.simulated_emotion_value(
-				soul, emo_id, _emotion_shares
+				soul, emo_id, active_shares
 			)
 			val_lbl.text = "%d%% (%s)" % [pct, TooltipText.format_number(sim_v)]
 	_syncing_emotion_sliders = false
@@ -529,18 +644,39 @@ func _rebuild_emotion_sliders(emo_ids: Array[StringName]) -> void:
 func _on_emotion_slider_changed(val: float, emo_id: StringName) -> void:
 	if _syncing_emotion_sliders:
 		return
+	_rolled_emotion_shares.clear()
 	_emotion_shares = METRICS_SCRIPT.set_emotion_share(
 		_emotion_shares, _emotion_slider_ids, emo_id, int(round(val))
 	)
 	_refresh_preview()
 
 
+func _on_emotion_roll_pressed() -> void:
+	var soul: SoulData = null
+	if _preview_draft_mode and _draft_editor != null:
+		soul = _draft_editor.call("build_preview_soul") as SoulData
+	else:
+		var entry := _current_entry()
+		if not entry.is_empty():
+			soul = entry["soul"] as SoulData
+	if soul == null or soul.emotion_ranges.is_empty():
+		return
+	var sim := soul.make_instance() as SoulData
+	SoulEmotionRoller.roll(sim, SoulEmotion.DEFAULT_RARITY, _roll_rng)
+	_rolled_emotion_shares = sim.emotions.duplicate()
+	for emo_id in _emotion_slider_ids:
+		_emotion_shares[emo_id] = int(SoulEmotion.dict_get(_rolled_emotion_shares, emo_id, 0))
+	_refresh_preview()
+
+
 func _on_emotion_even_pressed() -> void:
+	_rolled_emotion_shares.clear()
 	_emotion_shares = METRICS_SCRIPT.default_emotion_shares(_emotion_slider_ids)
 	_refresh_preview()
 
 
 func _on_emotion_zero_pressed() -> void:
+	_rolled_emotion_shares.clear()
 	_emotion_shares.clear()
 	for emo_id in _emotion_slider_ids:
 		_emotion_shares[emo_id] = 0

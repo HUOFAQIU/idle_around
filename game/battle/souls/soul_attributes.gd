@@ -134,6 +134,8 @@ func seed_from_soul(soul: SoulData, defaults: Dictionary = {}) -> void:
 				var casts := SoulEmotionValues.cast_times(soul)
 				if casts > 0:
 					_base[attr_key] = float(casts)
+			elif soul.stepped_emotions().has(emotion_id):
+				_base[attr_key] = float(SoulEmotionValues.stepped_int(soul, emotion_id))
 			else:
 				_base[attr_key] = SoulEmotionValues.value(soul, emotion_id)
 	if not _base.has(SoulAttrKeys.CRIT_MULTIPLIER):

@@ -169,6 +169,10 @@ func tooltip_vars(_preview: Variant) -> Dictionary:
 	return {}
 
 
+func stepped_emotions() -> Array[StringName]:
+	return []
+
+
 func passive_effects() -> Array[CombatEffectDef]:
 	return []
 

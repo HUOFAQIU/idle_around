@@ -129,6 +129,25 @@ func all_enemies() -> Array[BattleUnit]:
 	return _resolve_units(TargetRule.Camp.ENEMY, TargetRule.Mode.ALL, 1, false)
 
 
+func line_enemies(half_width: float = 24.0) -> Array[BattleUnit]:
+	var aim := nearest_enemy()
+	if aim == null or owner_unit == null:
+		return []
+	var origin := owner_unit.position
+	var delta := aim.position - origin
+	var dir := delta.normalized() if delta.length_squared() > 0.0001 else Vector2.RIGHT
+	var result: Array[BattleUnit] = []
+	for enemy in all_enemies():
+		var rel := enemy.position - origin
+		var proj := rel.dot(dir)
+		if proj >= -enemy.body_radius and absf(rel.cross(dir)) <= half_width + enemy.body_radius:
+			result.append(enemy)
+	result.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
+		return (a.position - origin).dot(dir) < (b.position - origin).dot(dir)
+	)
+	return result
+
+
 func lowest_hp_ally(include_self: bool = true) -> BattleUnit:
 	var list := _resolve_units(TargetRule.Camp.ALLY, TargetRule.Mode.LOWEST_HP_PERCENT, 1, include_self)
 	return list[0] if not list.is_empty() else null
@@ -360,6 +379,20 @@ func mul_soul_attr(targets: Variant, attr_key: StringName, ratio: float) -> bool
 		rt.attributes.add_mod_mul(attr_key, ratio)
 		return true
 	, true)
+
+
+func use_self_soul() -> bool:
+	var auto_ab := (
+		cast_ability
+		if cast_ability != null
+		else (source_runtime.ability as AutoCastAbility if source_runtime != null else null)
+	)
+	if auto_ab == null:
+		return false
+	var ok := auto_ab.trigger_free_use(trace)
+	if ok:
+		did_hit = true
+	return ok
 
 
 func _run_soul_action(

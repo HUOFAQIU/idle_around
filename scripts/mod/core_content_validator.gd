@@ -68,7 +68,7 @@ static func _validate_kind(content: Dictionary, spec: Dictionary, errors: Array[
 		errors.append("content.%s 必须是数组" % key)
 		return
 
-	var actual := _collect_files(dir, suffixes, errors)
+	var actual := _collect_files(dir, suffixes, errors, raw_entries.is_empty())
 	var declared_ids: Dictionary[String, bool] = {}
 	var declared_paths: Dictionary[String, bool] = {}
 	for raw_entry in raw_entries:
@@ -202,10 +202,16 @@ static func _resolve_path(root: String, raw_path: String) -> String:
 	return root.path_join(raw_path).simplify_path()
 
 
-static func _collect_files(dir: String, suffixes: Array[String], errors: Array[String]) -> Array[String]:
+static func _collect_files(
+	dir: String,
+	suffixes: Array[String],
+	errors: Array[String],
+	allow_missing: bool = false
+) -> Array[String]:
 	var result: Array[String] = []
 	if DirAccess.open(dir) == null:
-		errors.append("目录不存在：%s" % dir)
+		if not allow_missing:
+			errors.append("目录不存在：%s" % dir)
 		return result
 	_collect_files_recursive(dir, suffixes, result)
 	result.sort()

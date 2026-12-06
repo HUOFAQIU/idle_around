@@ -47,6 +47,21 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 			problems.is_empty(),
 			"魂灵 %s 校验失败：%s" % [soul_id, "; ".join(PackedStringArray(problems))]
 		)
+		if soul != null:
+			ctx.check(soul.icon != null, "魂灵 %s 必须配置 icon" % soul_id)
+			for soul_type in soul.types:
+				ctx.check(
+					SoulText.TYPE_NAMES.has(soul_type),
+					"魂灵 %s 的类型 %s 未在 SoulText.TYPE_NAMES 登记中文名" % [soul_id, soul_type]
+				)
+			if soul.material is ShaderMaterial:
+				var mat := soul.material as ShaderMaterial
+				var enable_val: Variant = mat.get_shader_parameter(&"enable")
+				if enable_val != null:
+					ctx.check(
+						is_zero_approx(float(enable_val)),
+						"魂灵 %s 扫描线材质默认 enable 应为 0.0，实际=%s" % [soul_id, str(enable_val)]
+					)
 	for vessel_id in ModLoader.get_vessel_ids():
 		var vessel := ModLoader.get_vessel(vessel_id)
 		var problems := vessel.collect_problems() if vessel != null else ["空魂器"]

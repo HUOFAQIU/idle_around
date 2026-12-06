@@ -11,8 +11,21 @@ var _vessel: SoulVesselData
 func _ready() -> void:
 	super()
 	title = "魂器"
-	GBIS.sig_item_activated.connect(_on_item_activated)
 	GBIS.sig_inv_item_removed.connect(_on_item_removed)
+
+
+func _exit_tree() -> void:
+	if GBIS.sig_inv_item_removed.is_connected(_on_item_removed):
+		GBIS.sig_inv_item_removed.disconnect(_on_item_removed)
+
+
+func get_vessel() -> SoulVesselData:
+	return _vessel
+
+
+func request_close() -> void:
+	super()
+	_vessel = null
 
 
 func open_for(vessel: SoulVesselData) -> void:
@@ -33,17 +46,11 @@ func open_for(vessel: SoulVesselData) -> void:
 func _on_item_removed(_inv_name: String, item_data: ItemData) -> void:
 	if item_data != _vessel:
 		return
-	hide()
-	_vessel = null
-
-
-func _on_item_activated(item_data: ItemData) -> void:
-	if item_data is SoulVesselData:
-		open_for(item_data as SoulVesselData)
+	request_close()
 
 
 func _fit_to_contents(contents: ContainerData) -> void:
-	var bounds := Vector2i(get_parent().get_viewport().get_visible_rect().size)
+	var bounds := _parent_viewport_size()
 	var want := Vector2i(
 		contents.columns * inventory_view.base_size + WINDOW_PADDING,
 		contents.rows * inventory_view.base_size + TITLE_BAR_HEIGHT + WINDOW_PADDING

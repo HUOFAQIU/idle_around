@@ -32,14 +32,14 @@ func stepped_emotions() -> Array[StringName]:
 
 
 func declared_cues() -> Array[StringName]:
-	return [&"Cue.Combat.ArrowHit"]
+	return [&"Cue.Combat.TridentThrust"]
 
 
 func on_use(ctx: SoulCombatCtx) -> void:
 	var targets := ctx.line_enemies(LINE_HALF_WIDTH)
 	if targets.is_empty():
 		return
-	ctx.deal_damage(targets, ctx.attr(&"damage"), &"Cue.Combat.ArrowHit")
+	ctx.deal_damage(targets, ctx.attr(&"damage"), &"Cue.Combat.TridentThrust")
 	ctx.freeze_unit(targets[0], FREEZE_DURATION)
 
 

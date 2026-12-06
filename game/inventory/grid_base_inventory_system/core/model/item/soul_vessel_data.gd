@@ -12,12 +12,24 @@ class_name SoulVesselData
 @export var tooltip_blocks: Array[String] = []
 ## 容器级属性加成（键见 SoulAttrKeys，如 &"damage": 10.0；作用于本魂器内全部魂灵）
 @export var stat_bonuses: Dictionary = {}
-## 漂浮在角色身旁的 3D 模型（可选；为空时不在战场显示）
-@export var mesh_3d: Mesh
+## 漂浮在角色身旁的 3D 模型路径（可选；为空时不在战场显示）
+@export_file("*.res", "*.tres", "*.mesh", "*.obj") var mesh_3d_path: String = ""
 ## 3D 魂器模型缩放系数（默认 1.0，对应约 0.60 米标准漂浮高度）
 @export_range(0.2, 3.0, 0.05) var visual_scale: float = 1.0
 
 var contents: ContainerData
+var _mesh_3d_cache: Mesh
+var _mesh_3d_loaded_path: String = ""
+
+
+func resolve_mesh_3d() -> Mesh:
+	if mesh_3d_path.is_empty():
+		return null
+	if _mesh_3d_cache != null and _mesh_3d_loaded_path == mesh_3d_path:
+		return _mesh_3d_cache
+	_mesh_3d_loaded_path = mesh_3d_path
+	_mesh_3d_cache = ResourceLoader.load(mesh_3d_path) as Mesh
+	return _mesh_3d_cache
 
 
 func make_instance() -> ItemData:

@@ -1,10 +1,9 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://dwp2txtq4fasx"]
 
-[ext_resource type="Texture2D" path="res://base_mods/core/monsters/blue_slime/blue_slime_icon.png" id="1_icon"]
-[ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="2_data"]
-[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/blue_slime/blue_slime.res" id="3_mesh3d"]
-[ext_resource type="Resource" path="res://base_mods/core/monsters/blue_slime/blue_slime_anim.tres" id="4_anim"]
-[ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="5_yfmq2"]
+[ext_resource type="Texture2D" uid="uid://bu2oavraab4ci" path="res://base_mods/core/monsters/blue_slime/blue_slime_icon.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
+[ext_resource type="Resource" uid="uid://di5ev81cfjx1j" path="res://base_mods/core/monsters/blue_slime/blue_slime_anim.tres" id="4_anim"]
+[ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_yfmq2"]
 
 [sub_resource type="Resource" id="Resource_yfmq2"]
 script = ExtResource("5_yfmq2")
@@ -18,6 +17,6 @@ icon = ExtResource("1_icon")
 health_per_level = 70.0
 body_radius = 5.8
 soul_entries = Array[ExtResource("5_yfmq2")]([SubResource("Resource_yfmq2")])
-mesh_3d = ExtResource("3_mesh3d")
+mesh_3d_path = "res://base_mods/core/monsters/blue_slime/blue_slime.res"
 debris_color = Color(0.24, 0.72, 0.98, 1)
 anim_config = ExtResource("4_anim")

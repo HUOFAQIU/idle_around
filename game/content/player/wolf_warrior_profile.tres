@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="PlayerProfile" format=3]
+[gd_resource type="Resource" script_class="PlayerProfile" format=3 uid="uid://2a86a6tjbb6x"]
 
 [ext_resource type="Script" uid="uid://sabo57a547ng" path="res://game/content/player/player_profile.gd" id="1_profile"]
-[ext_resource type="ArrayMesh" path="res://game/content/player/wolf_warrior.res" id="2_mesh"]
 
 [resource]
 script = ExtResource("1_profile")
 display_name = "狼女"
+max_health = 50000000.0
 body_radius = 12.0
-mesh_3d = ExtResource("2_mesh")
+mesh_3d_path = "res://game/content/player/wolf_warrior.res"
 visual_scale = 1.68

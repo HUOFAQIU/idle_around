@@ -4,8 +4,8 @@ extends Resource
 const DEFAULT_COVER_COLOR := Color(0.24, 0.42, 0.16, 1.0)
 const DEFAULT_COVER := Vector4(0.42, 0.66, 0.88, 0.60)
 
-## 3D 舞台场景（留空时沿用默认森林草坪舞台）
-@export var stage_scene: PackedScene
+## 3D 舞台场景路径（留空时沿用默认森林草坪舞台）
+@export_file("*.tscn", "*.scn") var stage_scene_path: String = ""
 ## 舞台默认天气预设（单张地图未覆写 weather_preset 时生效）
 @export var default_weather: WeatherPreset
 
@@ -26,8 +26,14 @@ const DEFAULT_COVER := Vector4(0.42, 0.66, 0.88, 0.60)
 @export var world_cover_color: Color = DEFAULT_COVER_COLOR
 
 
+func resolve_stage_scene() -> PackedScene:
+	if stage_scene_path.is_empty():
+		return null
+	return ResourceLoader.load(stage_scene_path) as PackedScene
+
+
 func collect_problems(problems: Array[String], label: String) -> void:
 	if grass_enabled and grass_spacing <= 0.0:
 		problems.append("%s：grass_spacing 必须大于 0" % label)
-	if stage_scene != null and not stage_scene.can_instantiate():
-		problems.append("%s：stage_scene 无法实例化" % label)
+	if not stage_scene_path.is_empty() and not ResourceLoader.exists(stage_scene_path):
+		problems.append("%s：stage_scene_path 不存在：%s" % [label, stage_scene_path])

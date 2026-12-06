@@ -138,6 +138,10 @@
         "scene": "cues/arrow_hit.tres"
       },
       {
+        "tag": "Cue.Combat.TridentThrust",
+        "scene": "cues/trident_thrust.tres"
+      },
+      {
         "tag": "Cue.Combat.Snare",
         "scene": "cues/snare.tres"
       },

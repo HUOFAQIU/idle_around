@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="2_entry"]
 [ext_resource type="Texture2D" path="res://base_mods/core/monsters/snake/snake_icon.png" id="6_icon"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="7_data"]
-[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/snake/snake.res" id="8_mesh3d"]
 [ext_resource type="Resource" path="res://base_mods/core/monsters/snake/snake_anim.tres" id="9_anim"]
 
 [sub_resource type="Resource" id="Resource_soul_duya"]
@@ -23,7 +22,7 @@ display_name = "蛇"
 icon = ExtResource("6_icon")
 body_radius = 5.0
 soul_entries = Array[ExtResource("2_entry")]([SubResource("Resource_soul_duya"), SubResource("Resource_soul_jianya")])
-mesh_3d = ExtResource("8_mesh3d")
+mesh_3d_path = "res://base_mods/core/monsters/snake/snake.res"
 visual_scale = 1.05
 hit_height = 0.48
 debris_color = Color(0.45, 0.64, 0.28, 1)

@@ -7,6 +7,7 @@ enum Kind {
 	CLAW_SLASH = 1,
 	GROUND_SLAM = 2,
 	LIGHTNING_BOLT = 3,
+	TRIDENT_THRUST = 4,
 }
 
 const DEFAULT_COLOR := Color(1.0, 1.0, 1.0, 1.0)

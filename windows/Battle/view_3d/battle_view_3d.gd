@@ -109,10 +109,9 @@ func height_at(x: float, z: float) -> float:
 
 
 func load_stage(preset: MapStagePreset) -> void:
-	var target_scene: PackedScene = preset.stage_scene if preset != null else null
-	var target_path := target_scene.resource_path if target_scene != null else DEFAULT_MEADOW_PATH
+	var target_path := preset.stage_scene_path if preset != null and not preset.stage_scene_path.is_empty() else DEFAULT_MEADOW_PATH
 	if target_path != _stage_scene_path:
-		var next_scene := target_scene if target_scene != null else (load(target_path) as PackedScene)
+		var next_scene := preset.resolve_stage_scene() if preset != null and not preset.stage_scene_path.is_empty() else (load(target_path) as PackedScene)
 		if next_scene != null:
 			if _stage_root != null and is_instance_valid(_stage_root):
 				world.remove_child(_stage_root)

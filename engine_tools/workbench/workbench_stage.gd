@@ -157,8 +157,9 @@ func _setup_unit_meshes() -> void:
 	_dummy_mm = MultiMesh.new()
 	_dummy_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_dummy_mm.use_custom_data = true
-	if FALLBACK_DUMMY_MONSTER != null and FALLBACK_DUMMY_MONSTER.mesh_3d != null:
-		_dummy_mm.mesh = FALLBACK_DUMMY_MONSTER.mesh_3d
+	var dummy_mesh := FALLBACK_DUMMY_MONSTER.resolve_mesh_3d() if FALLBACK_DUMMY_MONSTER != null else null
+	if dummy_mesh != null:
+		_dummy_mm.mesh = dummy_mesh
 	_dummy_mm.instance_count = 1
 	_dummy_mm.visible_instance_count = 1
 	_dummy_buf.resize(16)
@@ -192,7 +193,7 @@ func set_monster(monster: MonsterData) -> void:
 	_attached_vessel = null
 	_monster = monster
 	_reset_subject_motion()
-	var mesh := _monster.mesh_3d if _monster != null else null
+	var mesh := _monster.resolve_mesh_3d() if _monster != null else null
 	_apply_subject_mesh(mesh)
 	_sync_attached_vessel_mesh()
 	refresh_visuals()
@@ -202,7 +203,7 @@ func set_player_profile(profile: PlayerProfile) -> void:
 	_monster = null
 	_player_profile = profile
 	_reset_subject_motion()
-	var mesh := _player_profile.mesh_3d if _player_profile != null else null
+	var mesh := _player_profile.resolve_mesh_3d() if _player_profile != null else null
 	_apply_subject_mesh(mesh)
 	_sync_attached_vessel_mesh()
 	refresh_visuals()
@@ -216,7 +217,7 @@ func set_attached_vessel(vessel: SoulVesselData) -> void:
 func _sync_attached_vessel_mesh() -> void:
 	if _vessel_mm == null or _vessel_mmi == null:
 		return
-	var mesh: Mesh = _attached_vessel.mesh_3d if (is_player_mode() and _attached_vessel != null) else null
+	var mesh: Mesh = _attached_vessel.resolve_mesh_3d() if (is_player_mode() and _attached_vessel != null) else null
 	_vessel_mm.mesh = mesh
 	_vessel_mmi.visible = _preview_visible and mesh != null
 	if mesh != null:
@@ -411,7 +412,7 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 		var cast_tint := cue_def.spark_color if cue_def.color.is_equal_approx(WHITE_COLOR) else cue_def.color
 		var cast_origin := _current_cast_origin(origin3)
 		var is_self_status := (tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield")
-		if is_self_status or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT:
+		if is_self_status or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT or cue_def.kind == BattleCueDef.Kind.TRIDENT_THRUST:
 			_fx.spawn_cast_motes(cast_origin, cast_tint * 1.35, 4)
 		else:
 			_fx.spawn_wisp_streak(cast_origin, hit_pos, cast_tint * 1.45, 0.12, 1.05)
@@ -427,6 +428,11 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 		BattleCueDef.Kind.LIGHTNING_BOLT:
 			var cast_pos := (origin3 + Vector3(0.0, maxf(subject_hh, 1.15), 0.0)) if not on_subject else (_dummy_pos + Vector3(0.0, 1.15, 0.0))
 			_fx.spawn_bolt(cast_pos, hit_pos, cue_def.color, cue_def.duration)
+			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+		BattleCueDef.Kind.TRIDENT_THRUST:
+			var thrust_from := origin3 if not on_subject else _dummy_pos
+			var thrust_to := target_pos if not on_subject else origin3
+			_fx.spawn_trident_thrust(thrust_from, thrust_to, cue_def.radius, cue_def.color, cue_def.duration)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.RING_PARTICLES:
 			var ring_pos := origin3 if (on_subject or tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield") else target_pos
@@ -852,7 +858,7 @@ func get_sfx() -> BattleSfxPool:
 
 
 func get_mesh_top_height() -> float:
-	var mesh: Mesh = _monster.mesh_3d if _monster != null else (_player_profile.mesh_3d if _player_profile != null else null)
+	var mesh: Mesh = _monster.resolve_mesh_3d() if _monster != null else (_player_profile.resolve_mesh_3d() if _player_profile != null else null)
 	if mesh == null:
 		return 0.0
 	return maxf(0.0, mesh.get_aabb().end.y) * _current_visual_scale()

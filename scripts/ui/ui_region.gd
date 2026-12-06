@@ -11,6 +11,7 @@ static func build(
 		padding: float,
 		area: Rect2,
 		rect_padding: float = -1.0,
+		extra_polygons: Array[PackedVector2Array] = [],
 ) -> PackedVector2Array:
 	var shapes: Array[PackedVector2Array] = []
 	var anchor := Vector2.ZERO
@@ -33,6 +34,11 @@ static func build(
 			continue
 		shapes.append(_rect_polygon(rounded))
 
+	for poly in extra_polygons:
+		var clipped_extra := _clip_to_area(_clockwise(poly), area)
+		if clipped_extra.size() >= 3:
+			shapes.append(_clockwise(clipped_extra))
+
 	if shapes.is_empty():
 		return PackedVector2Array()
 	if shapes.size() == 1:
@@ -42,12 +48,26 @@ static func build(
 		anchor = _bounds_center(shapes[0])
 
 	var current := shapes[0]
+	var remaining: Array[PackedVector2Array] = []
 	for index in range(1, shapes.size()):
-		var center := _bounds_center(shapes[index])
-		var corridor := _corridor(anchor, center)
+		remaining.append(shapes[index])
+
+	while not remaining.is_empty():
+		var merged_any := true
+		while merged_any:
+			merged_any = false
+			for index in range(remaining.size() - 1, -1, -1):
+				if _overlaps(current, remaining[index]):
+					current = _union(current, _clockwise(remaining[index]))
+					remaining.remove_at(index)
+					merged_any = true
+		if remaining.is_empty():
+			break
+		var next_shape := remaining.pop_front() as PackedVector2Array
+		var corridor := _corridor(anchor, _bounds_center(next_shape))
 		if corridor.size() >= 3:
 			current = _union(current, _clockwise(corridor))
-		current = _union(current, _clockwise(shapes[index]))
+		current = _union(current, _clockwise(next_shape))
 
 	return _clockwise(current)
 
@@ -65,6 +85,11 @@ static func _union(first: PackedVector2Array, second: PackedVector2Array) -> Pac
 	if merged.size() >= 3:
 		return merged
 	return first
+
+
+static func _overlaps(first: PackedVector2Array, second: PackedVector2Array) -> bool:
+	var inter := _largest(Geometry2D.intersect_polygons(first, second))
+	return inter.size() >= 3 and absf(_signed_area(inter)) > 0.5
 
 
 static func _clip_to_area(polygon: PackedVector2Array, area: Rect2) -> PackedVector2Array:

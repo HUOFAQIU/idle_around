@@ -91,11 +91,15 @@ func _set_text(title_text: String, body_text: String) -> void:
 	reset_size()
 
 
-func _on_item_focused(item_data: ItemData, container_name: String) -> void:
+func show_item_tip(item_data: ItemData, container_name: String) -> void:
 	var body := ItemTooltipRegistry.build(
 		item_data, container_name, TooltipText.Format.PLAIN
 	)
 	show_tip(self, Layer.ITEM, item_data.tooltip_title(), body)
+
+
+func _on_item_focused(item_data: ItemData, container_name: String) -> void:
+	show_item_tip(item_data, container_name)
 
 
 func _on_item_focus_lost(_item_data: ItemData) -> void:

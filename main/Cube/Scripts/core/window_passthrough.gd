@@ -33,6 +33,7 @@ var _dirty: bool = true
 var _last_polygon := PackedVector2Array()
 var _last_rects: Array[Rect2] = []
 var _last_ui_rects: Array[Rect2] = []
+var _last_ui_polygons: Array[PackedVector2Array] = []
 var _last_viewport_size := Vector2i.ZERO
 var _last_window_size := Vector2i.ZERO
 var _last_cube_viewport_size := Vector2i.ZERO
@@ -112,8 +113,10 @@ func _process(_delta: float) -> void:
 		return
 
 	var ui_rects := _collect_ui_rects()
-	if ui_rects != _last_ui_rects:
+	var ui_polygons := _collect_ui_polygons()
+	if ui_rects != _last_ui_rects or ui_polygons != _last_ui_polygons:
 		_last_ui_rects = ui_rects
+		_last_ui_polygons = ui_polygons
 		_dirty = true
 
 	if not _dirty:
@@ -179,6 +182,12 @@ func _collect_ui_rects() -> Array[Rect2]:
 	return rects
 
 
+func _collect_ui_polygons() -> Array[PackedVector2Array]:
+	if _window_host != null:
+		return _window_host.get_passthrough_polygons()
+	return []
+
+
 func _append_clipped(rects: Array[Rect2], rect: Rect2, area: Rect2) -> void:
 	var clipped := rect.intersection(area)
 	if clipped.size.x > 0.0 and clipped.size.y > 0.0:
@@ -215,6 +224,7 @@ func _refresh_region() -> void:
 		base_polygon = _project_cube_hull(_camera)
 
 	_last_ui_rects = _collect_ui_rects()
+	_last_ui_polygons = _collect_ui_polygons()
 	_last_rects.clear()
 	_last_rects.append_array(_last_ui_rects)
 	if _hud != null:
@@ -228,6 +238,7 @@ func _refresh_region() -> void:
 			REGION_PADDING,
 			Rect2(Vector2.ZERO, viewport_size),
 			UI_REGION_PADDING,
+			_last_ui_polygons,
 	)
 	if region.size() < 3:
 		region = UiRegion.minimal_region()

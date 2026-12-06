@@ -2,7 +2,6 @@
 
 [ext_resource type="Texture2D" path="res://base_mods/core/monsters/slime_king/slime_king_icon.png" id="1_icon"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="2_data"]
-[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/slime_king/slime_king.res" id="3_mesh3d"]
 [ext_resource type="Resource" path="res://base_mods/core/monsters/slime_king/slime_king_anim.tres" id="4_anim"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="5_7ucqu"]
 
@@ -15,7 +14,7 @@ tier = 2
 health_per_level = 1000.0
 move_speed = 8.5
 body_radius = 29.0
-mesh_3d = ExtResource("3_mesh3d")
+mesh_3d_path = "res://base_mods/core/monsters/slime_king/slime_king.res"
 visual_scale = 5.8
 hit_height = 3.1
 debris_color = Color(0.2, 0.72, 1, 1)

@@ -2,7 +2,6 @@
 
 [ext_resource type="Texture2D" path="res://base_mods/core/monsters/mud_slime/mud_slime_icon.png" id="1_icon"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="2_data"]
-[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/mud_slime/mud_slime.res" id="3_mesh3d"]
 [ext_resource type="Resource" path="res://base_mods/core/monsters/mud_slime/mud_slime_anim.tres" id="4_anim"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="5_0ifou"]
 
@@ -13,7 +12,7 @@ display_name = "泥史莱姆"
 icon = ExtResource("1_icon")
 move_speed = 10.0
 body_radius = 5.8
-mesh_3d = ExtResource("3_mesh3d")
+mesh_3d_path = "res://base_mods/core/monsters/mud_slime/mud_slime.res"
 visual_scale = 1.1
 hit_height = 0.54
 debris_color = Color(0.54, 0.36, 0.2, 1)

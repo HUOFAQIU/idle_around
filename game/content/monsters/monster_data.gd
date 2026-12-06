@@ -56,8 +56,8 @@ enum AttackAI {
 ## 除魂灵栏之外的专属掉落表（如 Boss 专属掉落或材料）
 @export var extra_loot: LootTable
 @export_group("3D 表现")
-## 3D 战斗网格模型（支持官方与第三方 Mod 自包含）
-@export var mesh_3d: Mesh
+## 3D 战斗网格模型路径（支持官方与第三方 Mod 自包含）
+@export_file("*.res", "*.tres", "*.mesh", "*.obj") var mesh_3d_path: String = ""
 ## 3D 战斗缩放倍率
 @export_range(0.2, 4.0, 0.05) var visual_scale: float = 1.0
 ## 3D 受击特效与头顶血条高度（米）
@@ -66,6 +66,19 @@ enum AttackAI {
 @export var debris_color: Color = Color(0.55, 0.52, 0.48, 1.0)
 ## 3D GPU 动画配置（留空则使用默认参数）
 @export var anim_config: UnitAnimConfig
+
+var _mesh_3d_cache: Mesh
+var _mesh_3d_loaded_path: String = ""
+
+
+func resolve_mesh_3d() -> Mesh:
+	if mesh_3d_path.is_empty():
+		return null
+	if _mesh_3d_cache != null and _mesh_3d_loaded_path == mesh_3d_path:
+		return _mesh_3d_cache
+	_mesh_3d_loaded_path = mesh_3d_path
+	_mesh_3d_cache = ResourceLoader.load(mesh_3d_path) as Mesh
+	return _mesh_3d_cache
 
 
 func soul_list() -> Array[SoulData]:
@@ -117,6 +130,8 @@ func collect_problems() -> Array[String]:
 		problems.append("怪物 %s 的 health_per_level 必须大于 0：%s" % [content_id, health_per_level])
 	if move_speed < 0.0:
 		problems.append("怪物 %s 的 move_speed 不能为负：%s" % [content_id, move_speed])
+	if not mesh_3d_path.is_empty() and not ResourceLoader.exists(mesh_3d_path):
+		problems.append("怪物 %s 的 mesh_3d_path 不存在：%s" % [content_id, mesh_3d_path])
 	for entry in soul_entries:
 		if entry == null:
 			problems.append("怪物 %s 存在空 soul_entry" % content_id)

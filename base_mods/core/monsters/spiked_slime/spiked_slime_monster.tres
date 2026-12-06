@@ -2,7 +2,6 @@
 
 [ext_resource type="Texture2D" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_icon.png" id="1_icon"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="2_data"]
-[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/spiked_slime/spiked_slime.res" id="3_mesh3d"]
 [ext_resource type="Resource" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_anim.tres" id="4_anim"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="5_gu4ck"]
 
@@ -15,7 +14,7 @@ tier = 1
 health_per_level = 200.0
 move_speed = 10.0
 body_radius = 7.6
-mesh_3d = ExtResource("3_mesh3d")
+mesh_3d_path = "res://base_mods/core/monsters/spiked_slime/spiked_slime.res"
 visual_scale = 1.45
 hit_height = 0.82
 debris_color = Color(0.16, 0.52, 0.26, 1)

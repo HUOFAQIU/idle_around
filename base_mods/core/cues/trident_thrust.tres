@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+
+[resource]
+script = ExtResource("1_cue")
+display_name = "冰叉戟突刺"
+kind = 4
+color = Color(0.38, 0.92, 1, 1)
+spark_color = Color(0.68, 2.25, 2.6, 1)
+radius = 2.15
+use_ring_radius = true
+duration = 0.28
+rise = 0.16
+spark_count = 6
+spark_speed = 4.2
+sfx_name = "slash"
+sfx_volume = 0.56
+shake_amount = 0.12
+shake_cap = 0.32
+budget_group = "trident_thrust"
+budget_max = 1
+spark_budget_group = "status"
+spark_budget_max = 10

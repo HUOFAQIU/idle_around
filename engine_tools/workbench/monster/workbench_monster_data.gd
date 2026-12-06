@@ -299,8 +299,8 @@ func collect_audit_warnings(monster: MonsterData) -> Array[String]:
 	var warnings := monster.collect_problems()
 	if monster.icon == null:
 		warnings.append("缺少图鉴/战斗图标 (icon)")
-	if monster.mesh_3d == null:
-		warnings.append("缺少 3D 模型 (mesh_3d)")
+	if monster.mesh_3d_path.is_empty() or monster.resolve_mesh_3d() == null:
+		warnings.append("缺少 3D 模型 (mesh_3d_path)")
 	if monster.anim_config == null:
 		warnings.append("未绑定独立动画配置 (anim_config)，当前使用默认值")
 	if monster.soul_entries.is_empty():

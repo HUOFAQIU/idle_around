@@ -126,6 +126,15 @@ func find_item_view_by_grid(grid_id: Vector2i) -> ItemView:
 	return _grid_item_map.get(grid_id)
 
 
+func find_item_view_by_data(item_data: ItemData) -> ItemView:
+	if item_data == null:
+		return null
+	for item_view in _items:
+		if is_instance_valid(item_view) and item_view.data == item_data:
+			return item_view
+	return null
+
+
 func grid_hover(_grid_id: Vector2i) -> void:
 	pass
 

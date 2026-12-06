@@ -287,7 +287,7 @@ func _on_active_character_changed(_character: CharacterDefinition) -> void:
 func _sync_player_batch() -> void:
 	_player_batch_dirty = false
 	_player_profile = GameFlow.get_player_profile()
-	var mesh: Mesh = _player_profile.mesh_3d if _player_profile != null else null
+	var mesh: Mesh = _player_profile.resolve_mesh_3d() if _player_profile != null else null
 	_player_visual_scale = _player_profile.visual_scale if _player_profile != null else 1.18
 	if mesh == null:
 		mesh = load("res://windows/Battle/assets/models/footman_s.res") as Mesh
@@ -299,10 +299,11 @@ func _sync_player_batch() -> void:
 		_renderer.register_batch(key, mesh, 2)
 
 func _ensure_monster_batch(data: MonsterData) -> String:
-	if data != null and data.mesh_3d != null:
+	var mesh := data.resolve_mesh_3d() if data != null else null
+	if mesh != null:
 		var key := "monster:" + String(data.content_id)
 		if not _renderer.has_batch(key):
-			_renderer.register_batch(key, data.mesh_3d, INITIAL_BATCH_CAP, data.anim_config)
+			_renderer.register_batch(key, mesh, INITIAL_BATCH_CAP, data.anim_config)
 		return key
 	return ""
 
@@ -390,7 +391,7 @@ func _collect_equipped_visual_vessels() -> Array[SoulVesselData]:
 			raw.append(v)
 	var result: Array[SoulVesselData] = []
 	for vessel in raw:
-		if vessel != null and vessel.mesh_3d != null:
+		if vessel != null and vessel.resolve_mesh_3d() != null:
 			result.append(vessel)
 	return result
 
@@ -432,10 +433,11 @@ func _render_equipped_vessels(player: BattleUnit, player_pos: Vector3) -> void:
 
 
 func _ensure_vessel_batch(vessel: SoulVesselData) -> String:
-	if vessel == null or vessel.mesh_3d == null:
+	var mesh := vessel.resolve_mesh_3d() if vessel != null else null
+	if mesh == null:
 		return ""
-	var path := vessel.mesh_3d.resource_path
-	var key := "vessel:%s" % (path if not path.is_empty() else str(vessel.mesh_3d.get_instance_id()))
+	var path := mesh.resource_path
+	var key := "vessel:%s" % (path if not path.is_empty() else str(mesh.get_instance_id()))
 	if not _renderer.has_batch(key):
-		_renderer.register_batch(key, vessel.mesh_3d, 8)
+		_renderer.register_batch(key, mesh, 8)
 	return key

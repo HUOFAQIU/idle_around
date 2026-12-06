@@ -9,6 +9,7 @@ const SLAM_DUST_COLOR := Color(0.94, 0.78, 0.48, 0.95)
 var _particles := FxParticlesPool.new()
 var _rings := FxRingsPool.new()
 var _slashes := FxSlashesPool.new()
+var _thrusts := FxThrustsPool.new()
 var _bolts := FxBoltsPool.new()
 var _loot := FxLootPool.new()
 var _projectiles := FxProjectilesPool.new()
@@ -18,6 +19,7 @@ func init(owner: Node3D) -> void:
 	_particles.init(owner)
 	_rings.init(owner)
 	_slashes.init(owner)
+	_thrusts.init(owner)
 	_bolts.init(owner)
 	_loot.init(owner)
 	_projectiles.init(owner)
@@ -43,6 +45,7 @@ func clear() -> void:
 	_particles.clear()
 	_rings.clear()
 	_slashes.clear()
+	_thrusts.clear()
 	_bolts.clear()
 	_loot.clear()
 	_projectiles.clear()
@@ -102,6 +105,17 @@ func spawn_bolt(
 	_bolts.spawn(a, b, col, dur, width, segs)
 
 
+func spawn_trident_thrust(
+	from_pos: Vector3,
+	to_pos: Vector3,
+	width: float = 2.1,
+	col: Color = FxThrustsPool.DEFAULT_THRUST_COLOR,
+	dur: float = FxThrustsPool.DEFAULT_DURATION,
+	override_length: float = 0.0
+) -> void:
+	_thrusts.spawn(from_pos, to_pos, width, col, dur, override_length)
+
+
 func spawn_claw_slash(
 	pos: Vector3,
 	direction: float = 1.0,
@@ -127,4 +141,5 @@ func step(dt: float, height_fn: Callable) -> void:
 	_loot.step_beams(dt)
 	_bolts.step(dt)
 	_slashes.step(dt)
+	_thrusts.step(dt)
 	_rings.step(dt)

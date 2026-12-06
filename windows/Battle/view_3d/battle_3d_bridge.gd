@@ -148,6 +148,20 @@ func _on_hit_cue(event: BattleEvent) -> void:
 				if int(_cue_budget_counts.get(cue_def.budget_group, 0)) == 1:
 					_trigger_cue_shake(cue_def)
 					_play_cue_sfx(cue_def)
+		BattleCueDef.Kind.TRIDENT_THRUST:
+			if _consume_budget(cue_def.budget_group, cue_def.budget_max):
+				var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
+				var origin3: Vector3 = _to_3d.call(origin_unit.position) if origin_unit != null else pos3
+				var override_len := 0.0
+				var ring_radius := float(event.fields.get("ring_radius", 0.0))
+				if cue_def.use_ring_radius and ring_radius > 0.0:
+					override_len = maxf(ring_radius * BattleSim.LOGIC_TO_3D_SCALE, 2.8)
+				_fx.spawn_trident_thrust(origin3, pos3, cue_def.radius, cue_def.color, cue_def.duration, override_len)
+				_trigger_cue_shake(cue_def)
+				_play_cue_sfx(cue_def)
+			var spark_group := cue_def.spark_budget_group if not cue_def.spark_budget_group.is_empty() else "status"
+			if _consume_budget(spark_group, cue_def.spark_budget_max):
+				_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.RING_PARTICLES:
 			if _play_cue_style(pos3, hit_pos, sc, cue_def):
 				_play_cue_sfx(cue_def)

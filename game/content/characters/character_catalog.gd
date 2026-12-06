@@ -1,21 +1,22 @@
 class_name CharacterCatalog
 extends RefCounted
 
-const LITTLE_NUN: CharacterDefinition = preload(
-		"res://game/content/characters/characters/little_nun.tres")
-const RABBIT: CharacterDefinition = preload(
-		"res://game/content/characters/characters/rabbit.tres")
-const WOLF_WARRIOR: CharacterDefinition = preload(
-		"res://game/content/characters/characters/wolf_warrior.tres")
+const CHARACTER_PATHS: Array[String] = [
+	"res://game/content/characters/characters/little_nun.tres",
+	"res://game/content/characters/characters/rabbit.tres",
+	"res://game/content/characters/characters/wolf_warrior.tres",
+]
+
+static var _cache: Array[CharacterDefinition] = []
 
 
 static func all() -> Array[CharacterDefinition]:
-	var result: Array[CharacterDefinition] = [
-		LITTLE_NUN,
-		RABBIT,
-		WOLF_WARRIOR,
-	]
-	return result
+	if _cache.is_empty():
+		for path in CHARACTER_PATHS:
+			var character := ResourceLoader.load(path) as CharacterDefinition
+			if character != null:
+				_cache.append(character)
+	return _cache.duplicate()
 
 
 static func get_by_id(character_id: StringName) -> CharacterDefinition:
@@ -26,4 +27,5 @@ static func get_by_id(character_id: StringName) -> CharacterDefinition:
 
 
 static func default_character() -> CharacterDefinition:
-	return LITTLE_NUN
+	var characters := all()
+	return characters[0] if not characters.is_empty() else null

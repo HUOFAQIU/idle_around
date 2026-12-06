@@ -11,6 +11,7 @@ const CORE_CUE_PATHS: Dictionary = {
 	"Cue.Combat.VenomBite": "res://base_mods/core/cues/venom_bite.tres",
 	"Cue.Combat.WoodStrike": "res://base_mods/core/cues/wood_strike.tres",
 	"Cue.Combat.ArrowHit": "res://base_mods/core/cues/arrow_hit.tres",
+	"Cue.Combat.TridentThrust": "res://base_mods/core/cues/trident_thrust.tres",
 	"Cue.Combat.Snare": "res://base_mods/core/cues/snare.tres",
 	"Cue.Combat.GroundSlam": "res://base_mods/core/cues/ground_slam.tres",
 	"Cue.Combat.Lightning": "res://base_mods/core/cues/lightning.tres",

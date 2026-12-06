@@ -3,7 +3,6 @@
 [ext_resource type="Texture2D" path="res://base_mods/core/monsters/fu/fu_icon.png" id="2_icon"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="3_data"]
 [ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="4_mqurn"]
-[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/fu/fu.res" id="5_mesh3d"]
 [ext_resource type="Resource" path="res://base_mods/core/monsters/fu/fu_anim.tres" id="6_anim"]
 
 [resource]
@@ -15,7 +14,7 @@ tier = 1
 health_per_level = 1000.0
 move_speed = 8.0
 body_radius = 6.5
-mesh_3d = ExtResource("5_mesh3d")
+mesh_3d_path = "res://base_mods/core/monsters/fu/fu.res"
 visual_scale = 1.25
 hit_height = 0.85
 debris_color = Color(0.92, 0.47, 0.14, 1)

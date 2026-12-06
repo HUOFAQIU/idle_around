@@ -24,21 +24,29 @@ static func ring_width() -> float:
 	return maxf(base_radius, 8.0) / 8.0
 
 
+static func core_radius() -> float:
+	return ring_width()
+
+
+static func max_bounded_radius() -> float:
+	return core_radius() + maxf(base_radius, 8.0)
+
+
 static func ring_inner_radius(ring: int) -> float:
 	var r := clampi(ring, 1, RING_COUNT)
-	return float(r - 1) * ring_width()
+	return core_radius() + float(r - 1) * ring_width()
 
 
 static func ring_outer_radius(ring: int) -> float:
 	var r := clampi(ring, 1, RING_COUNT)
 	if r >= RING_COUNT:
 		return INF
-	return float(r) * ring_width()
+	return core_radius() + float(r) * ring_width()
 
 
 static func ring_visual_outer_radius(ring: int) -> float:
 	var r := clampi(ring, 1, RING_COUNT)
-	return float(r) * ring_width()
+	return core_radius() + float(r) * ring_width()
 
 
 static func ring_name(ring: int) -> String:
@@ -49,11 +57,13 @@ static func ring_name(ring: int) -> String:
 
 static func ring_for_edge_distance(edge_dist: float) -> int:
 	var dist := maxf(0.0, edge_dist)
-	if dist > base_radius:
-		return RING_COUNT
-	if dist <= 0.0:
+	var core := core_radius()
+	if dist <= core:
 		return 1
-	return clampi(int(ceilf(dist / ring_width())), 1, RING_COUNT - 1)
+	var rel := dist - core
+	if rel > base_radius:
+		return RING_COUNT
+	return clampi(int(ceilf(rel / ring_width())), 1, RING_COUNT - 1)
 
 
 static func unit_ring_from_origin(origin: Vector2, unit_pos: Vector2, unit_body_radius: float) -> int:
@@ -133,5 +143,5 @@ static func engage_center_distance_for_ring(
 	if r <= 1:
 		return min_contact
 	var d := ring_width()
-	var desired_edge := (float(r) - 0.35) * d
+	var desired_edge := core_radius() + (float(r) - 0.35) * d
 	return maxf(min_contact, desired_edge + maxf(enemy_radius, 0.0))

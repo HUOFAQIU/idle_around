@@ -1,13 +1,14 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://8qtj304xqi36"]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Texture2D" path="res://base_mods/core/monsters/mud_slime/mud_slime_icon.png" id="1_icon"]
-[ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
-[ext_resource type="ArrayMesh" uid="uid://bm8fvnur25nak" path="res://base_mods/core/monsters/mud_slime/mud_slime.res" id="3_mesh3d"]
-[ext_resource type="Resource" uid="uid://45kkenaek7qg" path="res://base_mods/core/monsters/mud_slime/mud_slime_anim.tres" id="4_anim"]
-[ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_0ifou"]
+[ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="2_data"]
+[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/mud_slime/mud_slime.res" id="3_mesh3d"]
+[ext_resource type="Resource" path="res://base_mods/core/monsters/mud_slime/mud_slime_anim.tres" id="4_anim"]
+[ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="5_0ifou"]
 
 [resource]
 script = ExtResource("2_data")
+content_id = &"mud_slime_monster"
 display_name = "泥史莱姆"
 icon = ExtResource("1_icon")
 move_speed = 10.0

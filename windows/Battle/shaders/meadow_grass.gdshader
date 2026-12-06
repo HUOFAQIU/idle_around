@@ -9,7 +9,7 @@ render_mode depth_prepass_alpha, depth_draw_opaque;
 
 group_uniforms colours_and_textures;
 uniform float u_rain = 0.0;
-uniform sampler2D albedo_texture : source_color, filter_nearest;
+uniform sampler2D albedo_texture : source_color, filter_linear, repeat_disable;
 uniform vec4 albedo1 : source_color = vec4(0.39, 0.54, 0.16, 1.0);
 
 uniform vec4 albedo2 : source_color = vec4(0.46, 0.59, 0.19, 1.0);
@@ -23,13 +23,13 @@ uniform float albedo3_threshold = 0.50;
 uniform sampler2D albedo3_noise : repeat_enable;
 
 uniform float accent_frequency1 = 0.004;
-uniform sampler2D accent_texture1 : source_color, filter_nearest;
+uniform sampler2D accent_texture1 : source_color, filter_linear, repeat_disable;
 uniform vec4 accent_albedo1 : source_color = vec4(0.56, 0.72, 0.18, 1.0);
 uniform float accent_height1 = 0.08;
 uniform float accent_scale1 = 1.05;
 
 uniform float accent_probability2 = 0.0022;
-uniform sampler2D accent_texture2 : source_color, filter_nearest;
+uniform sampler2D accent_texture2 : source_color, filter_linear, repeat_disable;
 uniform vec4 accent_albedo2 : source_color = vec4(0.88, 0.84, 0.48, 1.0);
 uniform float accent_height2 = 0.14;
 uniform float accent_scale2 = 1.02;

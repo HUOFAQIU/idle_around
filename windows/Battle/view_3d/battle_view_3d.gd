@@ -77,9 +77,13 @@ func sync_active(active: bool) -> void:
 	_rig.set_active(active)
 
 
-func step_visuals(rdt: float, paused: bool) -> void:
+func get_default_view_height() -> float:
 	var aspect := maxf(0.5, size.x / maxf(size.y, 1.0))
-	var view_h := maxf(BASE_VIEW_H, 42.0 / aspect)
+	return maxf(BASE_VIEW_H, 42.0 / aspect)
+
+
+func step_visuals(rdt: float, paused: bool) -> void:
+	var view_h := get_default_view_height()
 	_rig.update_ortho_camera(view_h, Vector3(0.0, 0.25, 0.0), _shake_offset)
 	_screen_fade = minf(1.0, _screen_fade + rdt * 1.45)
 	_rig.sync_frame_uniforms()

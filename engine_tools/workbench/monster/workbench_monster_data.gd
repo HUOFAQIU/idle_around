@@ -6,17 +6,20 @@ const CORE_MOD_JSON := "res://base_mods/core/mod.json"
 
 var monsters: Array[Dictionary] = []
 var souls: Array[Dictionary] = []
+var vessels: Array[Dictionary] = []
 var maps: Array[Dictionary] = []
 
 
 func reload_all() -> void:
 	monsters.clear()
 	souls.clear()
+	vessels.clear()
 	maps.clear()
 	var manifest := _read_manifest()
 	var content: Dictionary = manifest.get("content", {})
 	_load_monsters(content.get("monsters", []))
 	_load_souls(content.get("souls", []))
+	_load_vessels(content.get("vessels", []))
 	_load_maps(content.get("maps", []))
 
 
@@ -83,6 +86,32 @@ func _load_souls(raw_list: Variant) -> void:
 		})
 
 
+func _load_vessels(raw_list: Variant) -> void:
+	if not (raw_list is Array):
+		return
+	for item in raw_list as Array:
+		if not (item is Dictionary):
+			continue
+		var d := item as Dictionary
+		var vid := String(d.get("id", ""))
+		var rel := String(d.get("path", ""))
+		var full_path := CORE_MOD_DIR + rel
+		if not FileAccess.file_exists(full_path):
+			continue
+		var res := ResourceLoader.load(full_path, "", ResourceLoader.CACHE_MODE_REPLACE) as SoulVesselData
+		if res == null:
+			continue
+		if res.content_id == &"":
+			res.content_id = StringName(vid)
+		vessels.append({
+			"id": vid,
+			"rel_path": rel,
+			"path": full_path,
+			"resource": res,
+			"label": "%s (%s)" % [res.item_name if not res.item_name.is_empty() else vid, vid],
+		})
+
+
 func _load_maps(raw_list: Variant) -> void:
 	if not (raw_list is Array):
 		return
@@ -122,6 +151,17 @@ func save_monster(entry: Dictionary) -> Dictionary:
 	var err := ResourceSaver.save(monster, path)
 	if err != OK:
 		return {"ok": false, "message": "保存怪物资源失败 (err=%d)" % err}
+	return {"ok": true, "message": "已保存 %s" % path.get_file()}
+
+
+func save_vessel(entry: Dictionary) -> Dictionary:
+	var vessel := entry.get("resource") as SoulVesselData
+	var path := String(entry.get("path", ""))
+	if vessel == null or path.is_empty():
+		return {"ok": false, "message": "无效魂器资源"}
+	var err := ResourceSaver.save(vessel, path)
+	if err != OK:
+		return {"ok": false, "message": "保存魂器资源失败 (err=%d)" % err}
 	return {"ok": true, "message": "已保存 %s" % path.get_file()}
 
 

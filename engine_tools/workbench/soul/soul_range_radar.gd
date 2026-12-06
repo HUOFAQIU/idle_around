@@ -61,12 +61,12 @@ func _draw() -> void:
 
 	var radar_r := minf(size.y * 0.42, 58.0)
 	var center := Vector2(radar_r + 16.0, size.y * 0.5)
-	var step_px := radar_r / float(NineRings.RING_COUNT)
+	var step_px := radar_r / float(NineRings.RING_COUNT + 1)
 	var is_unlimited := _ring_mask <= 0 or _ring_mask == NineRings.ALL_RINGS_MASK
 
 	for r in range(NineRings.RING_COUNT, 0, -1):
-		var inner_r := float(r - 1) * step_px
-		var outer_r := float(r) * step_px
+		var inner_r := float(r) * step_px
+		var outer_r := float(r + 1) * step_px
 		var active := is_unlimited or NineRings.mask_contains_ring(_ring_mask, r)
 		var tc := _tier_color(r)
 		if active:
@@ -76,6 +76,7 @@ func _draw() -> void:
 		else:
 			draw_arc(center, outer_r, 0.0, TAU, 40, RING_IDLE_COLOR, 0.9, true)
 
+	draw_arc(center, step_px, 0.0, TAU, 36, Color(0.86, 0.92, 0.96, 0.50), 1.0, true)
 	draw_circle(center, 3.2, PLAYER_COLOR)
 
 	var fnt := get_theme_default_font()

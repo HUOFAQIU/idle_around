@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="UnitAnimConfig" format=3 uid="uid://45kkenaek7qg"]
+[gd_resource type="Resource" script_class="UnitAnimConfig" format=3]
 
-[ext_resource type="Script" uid="uid://dd7ov6uaakemf" path="res://game/content/monsters/unit_anim_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://game/content/monsters/unit_anim_config.gd" id="1_cfg"]
 
 [resource]
 script = ExtResource("1_cfg")

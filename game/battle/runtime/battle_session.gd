@@ -399,8 +399,8 @@ func _recycle_enemy(unit: BattleUnit) -> void:
 
 
 func _place_spawned_enemy(unit: BattleUnit) -> void:
-	var min_r := spawn_radius_min_logic if spawn_radius_min_logic > 0.0 else (NineRings.base_radius + NineRings.ring_width() * 0.5)
-	var max_r := spawn_radius_max_logic if spawn_radius_max_logic >= min_r else maxf(min_r, NineRings.base_radius + NineRings.ring_width() * 2.0)
+	var min_r := spawn_radius_min_logic if spawn_radius_min_logic > 0.0 else (NineRings.max_bounded_radius() + NineRings.ring_width() * 0.5)
+	var max_r := spawn_radius_max_logic if spawn_radius_max_logic >= min_r else maxf(min_r, NineRings.max_bounded_radius() + NineRings.ring_width() * 2.0)
 	var origin: Vector2 = battle.player.position if battle.player != null else Vector2.ZERO
 	unit.position = battle.spatial.find_clear_spawn_pos(origin, min_r, max_r, unit.body_radius, battle.rng, 4)
 	unit.ground_y_dirty = true

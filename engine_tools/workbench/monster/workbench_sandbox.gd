@@ -94,7 +94,7 @@ func stop() -> void:
 	_battle = null
 
 
-func step(delta: float, time_scale: float = 1.0, view_h: float = 14.0) -> void:
+func step(delta: float, time_scale: float = 1.0, view_h: float = BattleView3D.BASE_VIEW_H) -> void:
 	if not _active or _battle == null or _presenter == null or _view == null:
 		return
 	var dt := minf(delta, 0.05) * clampf(time_scale, 0.1, 2.0)

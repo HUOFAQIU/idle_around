@@ -1,13 +1,14 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://dra6gad8ttia0"]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Texture2D" path="res://base_mods/core/monsters/fu/fu_icon.png" id="2_icon"]
-[ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="3_data"]
-[ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="4_mqurn"]
-[ext_resource type="ArrayMesh" uid="uid://hen4d1171bmm" path="res://base_mods/core/monsters/fu/fu.res" id="5_mesh3d"]
-[ext_resource type="Resource" uid="uid://rhgbksvotsoy" path="res://base_mods/core/monsters/fu/fu_anim.tres" id="6_anim"]
+[ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="3_data"]
+[ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="4_mqurn"]
+[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/fu/fu.res" id="5_mesh3d"]
+[ext_resource type="Resource" path="res://base_mods/core/monsters/fu/fu_anim.tres" id="6_anim"]
 
 [resource]
 script = ExtResource("3_data")
+content_id = &"fu_monster"
 display_name = "蝮"
 icon = ExtResource("2_icon")
 tier = 1

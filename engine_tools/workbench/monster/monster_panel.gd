@@ -53,6 +53,11 @@ var _phase_label: Label
 
 var _monster_only_box: VBoxContainer
 var _player_info_lbl: Label
+var _player_vessel_section: VBoxContainer
+var _player_vessel_opt: OptionButton
+var _attached_vessel_scale_row: HBoxContainer
+var _attached_vessel_scale_slider: HSlider
+var _attached_vessel_scale_val: Label
 var _icon_rect: TextureRect
 var _name_edit: LineEdit
 var _kind_opt: OptionButton
@@ -234,6 +239,51 @@ func _build_left_panel() -> void:
 	_player_info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_player_info_lbl.add_theme_color_override("font_color", FRIEND_COLOR)
 	vbox.add_child(_player_info_lbl)
+
+	_player_vessel_section = VBoxContainer.new()
+	_player_vessel_section.visible = false
+	_player_vessel_section.add_theme_constant_override("separation", 6)
+	vbox.add_child(_player_vessel_section)
+
+	var pv_row := HBoxContainer.new()
+	pv_row.add_theme_constant_override("separation", 6)
+	_player_vessel_section.add_child(pv_row)
+	var pv_lbl := Label.new()
+	pv_lbl.text = "挂载魂器"
+	pv_lbl.custom_minimum_size = Vector2(72, 0)
+	pv_row.add_child(pv_lbl)
+	_player_vessel_opt = OptionButton.new()
+	_player_vessel_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_player_vessel_opt.item_selected.connect(_on_player_vessel_selected)
+	pv_row.add_child(_player_vessel_opt)
+
+	_attached_vessel_scale_row = HBoxContainer.new()
+	_attached_vessel_scale_row.visible = false
+	_attached_vessel_scale_row.add_theme_constant_override("separation", 6)
+	_player_vessel_section.add_child(_attached_vessel_scale_row)
+	var vs_lbl := Label.new()
+	vs_lbl.text = "魂器缩放"
+	vs_lbl.custom_minimum_size = Vector2(72, 0)
+	_attached_vessel_scale_row.add_child(vs_lbl)
+	_attached_vessel_scale_slider = HSlider.new()
+	_attached_vessel_scale_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_attached_vessel_scale_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_attached_vessel_scale_slider.min_value = 0.2
+	_attached_vessel_scale_slider.max_value = 3.0
+	_attached_vessel_scale_slider.step = 0.05
+	_attached_vessel_scale_slider.value = 1.0
+	_attached_vessel_scale_slider.value_changed.connect(_on_attached_vessel_scale_changed)
+	_attached_vessel_scale_row.add_child(_attached_vessel_scale_slider)
+	_attached_vessel_scale_val = Label.new()
+	_attached_vessel_scale_val.custom_minimum_size = Vector2(40, 0)
+	_attached_vessel_scale_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_attached_vessel_scale_val.text = "1.00"
+	_attached_vessel_scale_row.add_child(_attached_vessel_scale_val)
+	var vs_save_btn := Button.new()
+	vs_save_btn.text = "保存"
+	vs_save_btn.tooltip_text = "保存当前挂载魂器的 visual_scale 到 .tres"
+	vs_save_btn.pressed.connect(_on_save_attached_vessel_pressed)
+	_attached_vessel_scale_row.add_child(vs_save_btn)
 
 	_monster_only_box = VBoxContainer.new()
 	_monster_only_box.add_theme_constant_override("separation", 8)
@@ -699,6 +749,18 @@ func _populate_dropdowns() -> void:
 	_soul_add_opt.clear()
 	for s in _data.souls:
 		_soul_add_opt.add_item(String(s.get("label", "Soul")))
+	if _player_vessel_opt != null:
+		var prev_idx := _player_vessel_opt.selected
+		_player_vessel_opt.clear()
+		_player_vessel_opt.add_item("不挂载")
+		for v in _data.vessels:
+			_player_vessel_opt.add_item(String(v.get("label", "Vessel")))
+		if prev_idx >= 0 and prev_idx < _player_vessel_opt.item_count:
+			_player_vessel_opt.select(prev_idx)
+		elif _player_vessel_opt.item_count > 1:
+			_player_vessel_opt.select(1)
+		else:
+			_player_vessel_opt.select(0)
 
 
 func _format_subject_item(idx: int) -> String:
@@ -740,10 +802,64 @@ func select_subject(idx: int) -> void:
 		status_changed.emit("已载入 %s" % String(entry.get("id", "")), false)
 
 
+func _selected_attached_vessel_entry() -> Dictionary:
+	if _player_vessel_opt == null:
+		return {}
+	var sel := _player_vessel_opt.selected
+	if sel <= 0:
+		return {}
+	var v_idx := sel - 1
+	if v_idx >= 0 and v_idx < _data.vessels.size():
+		return _data.vessels[v_idx]
+	return {}
+
+
+func _on_player_vessel_selected(_idx: int) -> void:
+	_apply_selected_player_vessel()
+
+
+func _on_attached_vessel_scale_changed(v: float) -> void:
+	if _syncing_ui:
+		return
+	var entry := _selected_attached_vessel_entry()
+	var vessel := entry.get("resource") as SoulVesselData
+	if vessel == null:
+		return
+	vessel.visual_scale = v
+	if _attached_vessel_scale_val != null:
+		_attached_vessel_scale_val.text = "%.2f" % v
+
+
+func _on_save_attached_vessel_pressed() -> void:
+	var entry := _selected_attached_vessel_entry()
+	if entry.is_empty():
+		return
+	var res := _data.save_vessel(entry)
+	if bool(res.get("ok", false)):
+		status_changed.emit(String(res.get("message", "已保存魂器")), false)
+	else:
+		status_changed.emit(String(res.get("message", "保存魂器失败")), true)
+
+
+func _apply_selected_player_vessel() -> void:
+	var entry := _selected_attached_vessel_entry()
+	var v_res := entry.get("resource") as SoulVesselData if not entry.is_empty() else null
+	_stage.set_attached_vessel(v_res)
+	if _attached_vessel_scale_row != null:
+		_attached_vessel_scale_row.visible = (v_res != null)
+	if v_res != null and _attached_vessel_scale_slider != null:
+		_syncing_ui = true
+		_attached_vessel_scale_slider.value = v_res.visual_scale
+		if _attached_vessel_scale_val != null:
+			_attached_vessel_scale_val.text = "%.2f" % v_res.visual_scale
+		_syncing_ui = false
+
+
 func _sync_ui_from_player(ch: CharacterDefinition) -> void:
 	_monster_only_box.visible = false
 	_player_info_lbl.visible = true
-	_player_info_lbl.text = "主角模型预览模式（支持缩放、动作、受击闪白与特效落点测试；点「保存 .tres」可保存 visual_scale）"
+	_player_vessel_section.visible = true
+	_player_info_lbl.text = "主角模型预览模式（支持挂接魂器漂浮预览、缩放、动作、受击闪白；点「保存 .tres」可保存 visual_scale）"
 	_syncing_ui = true
 	_scale_slider.value = ch.profile.visual_scale
 	_scale_val.text = "%.2f" % ch.profile.visual_scale
@@ -752,6 +868,7 @@ func _sync_ui_from_player(ch: CharacterDefinition) -> void:
 	_hit_val.text = "0.85"
 	_debris_picker.disabled = true
 	_syncing_ui = false
+	_apply_selected_player_vessel()
 	_refresh_top_height_label()
 	_audit_label.text = "主角模式"
 	_audit_label.add_theme_color_override("font_color", FRIEND_COLOR)
@@ -763,6 +880,7 @@ func _sync_ui_from_monster() -> void:
 		return
 	_monster_only_box.visible = true
 	_player_info_lbl.visible = false
+	_player_vessel_section.visible = false
 	_hit_slider.editable = true
 	_debris_picker.disabled = false
 	_syncing_ui = true

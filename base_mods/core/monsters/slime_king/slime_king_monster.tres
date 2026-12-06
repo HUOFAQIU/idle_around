@@ -1,13 +1,14 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://dvin5oo56ihh"]
+[gd_resource type="Resource" script_class="MonsterData" format=3]
 
 [ext_resource type="Texture2D" path="res://base_mods/core/monsters/slime_king/slime_king_icon.png" id="1_icon"]
-[ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
-[ext_resource type="ArrayMesh" uid="uid://dq7vffgwo2lkb" path="res://base_mods/core/monsters/slime_king/slime_king.res" id="3_mesh3d"]
-[ext_resource type="Resource" uid="uid://noqsil0vahug" path="res://base_mods/core/monsters/slime_king/slime_king_anim.tres" id="4_anim"]
-[ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_7ucqu"]
+[ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="2_data"]
+[ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/slime_king/slime_king.res" id="3_mesh3d"]
+[ext_resource type="Resource" path="res://base_mods/core/monsters/slime_king/slime_king_anim.tres" id="4_anim"]
+[ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="5_7ucqu"]
 
 [resource]
 script = ExtResource("2_data")
+content_id = &"slime_king_monster"
 display_name = "史莱姆王"
 icon = ExtResource("1_icon")
 tier = 2

@@ -46,7 +46,6 @@ var _vessel_view: Control
 var _stage_controls_box: HBoxContainer
 var _map_opt: OptionButton
 var _weather_btn: Button
-var _swarm_chk: CheckButton
 var _trial_btn: Button
 var _status_label: Label
 var _hint_label: Label
@@ -116,6 +115,7 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if _sandbox.is_active():
 		_sandbox.step(delta, _stage.get_time_scale(), _stage.get_view_height())
+		_stage.refresh_nine_rings_overlay()
 		if _status_label != null:
 			_status_label.text = _sandbox.get_summary()
 			_status_label.add_theme_color_override("font_color", ACTIVE_TAB_COLOR)
@@ -226,24 +226,36 @@ func _build_top_bar() -> void:
 	)
 	_stage_controls_box.add_child(_weather_btn)
 
+	var closeup_btn := Button.new()
+	closeup_btn.text = "特写"
+	closeup_btn.pressed.connect(func() -> void: _stage.set_view_height(6.0))
+	_stage_controls_box.add_child(closeup_btn)
+
+	var battle_view_btn := Button.new()
+	battle_view_btn.text = "战场"
+	battle_view_btn.pressed.connect(func() -> void: _stage.reset_to_battle_view())
+	_stage_controls_box.add_child(battle_view_btn)
+
+	_stage_controls_box.add_child(VSeparator.new())
+
 	var grass_chk := CheckButton.new()
 	grass_chk.text = "草地"
 	grass_chk.button_pressed = true
 	grass_chk.toggled.connect(func(on: bool) -> void: _stage.set_grass_visible(on))
 	_stage_controls_box.add_child(grass_chk)
 
-	for preset in [["特写", 6.0], ["中景", 11.0], ["战场", 24.0]]:
-		var b := Button.new()
-		b.text = String(preset[0])
-		var h_val: float = float(preset[1])
-		b.pressed.connect(func() -> void: _stage.set_view_height(h_val))
-		_stage_controls_box.add_child(b)
-
 	var guides_chk := CheckButton.new()
 	guides_chk.text = "辅助线"
-	guides_chk.button_pressed = true
+	guides_chk.button_pressed = false
 	guides_chk.toggled.connect(func(on: bool) -> void: _stage.set_guides_visible(on))
 	_stage_controls_box.add_child(guides_chk)
+
+	var nine_rings_chk := CheckButton.new()
+	nine_rings_chk.text = "九环"
+	nine_rings_chk.tooltip_text = "显示/隐藏九环范围参考线（青=近一~近三 / 黄=中一~中三 / 橙=远一~远三）"
+	nine_rings_chk.button_pressed = false
+	nine_rings_chk.toggled.connect(func(on: bool) -> void: _stage.set_nine_rings_visible(on))
+	_stage_controls_box.add_child(nine_rings_chk)
 
 	var dummy_chk := CheckButton.new()
 	dummy_chk.text = "木桩"
@@ -251,11 +263,7 @@ func _build_top_bar() -> void:
 	dummy_chk.toggled.connect(func(on: bool) -> void: _stage.set_dummy_visible(on))
 	_stage_controls_box.add_child(dummy_chk)
 
-	_swarm_chk = CheckButton.new()
-	_swarm_chk.text = "5只"
-	_swarm_chk.button_pressed = false
-	_swarm_chk.toggled.connect(func(on: bool) -> void: _stage.set_swarm_mode(on))
-	_stage_controls_box.add_child(_swarm_chk)
+	_stage_controls_box.add_child(VSeparator.new())
 
 	_trial_btn = Button.new()
 	_trial_btn.text = "▶ 实战试跑"
@@ -332,9 +340,9 @@ func _switch_tab(mode: TabMode) -> void:
 func _update_hint_text() -> void:
 	match _active_tab:
 		TabMode.MONSTER:
-			_hint_label.text = "左键拖动旋转 · 滚轮缩放镜头 · Space 单次攻击 · Ctrl+S 保存 · 红/绿环=碰撞半径 · 蓝环=交战环范围 · 黄十字=受击高度 · 品红菱形=头顶最高点"
+			_hint_label.text = "左键拖动旋转 · Space 单次攻击 · Ctrl+S 保存 · 红/绿环=碰撞半径 · 蓝环=交战环范围 · 黄十字=受击高度 · 品红菱形=头顶最高点"
 		TabMode.FX:
-			_hint_label.text = "1~9 触发对应 Cue · R 重播上次特效 · Space 挥砍 · 左键旋转 / 滚轮缩放 · 勾选「打在当前怪物身上」可直接核对受击高度落点"
+			_hint_label.text = "1~9 触发对应 Cue · R 重播上次特效 · Space 挥砍 · 左键拖动旋转 · 勾选「打在当前怪物身上」可直接核对受击高度落点"
 		TabMode.SCANLINE:
 			_hint_label.text = "左侧选择魂器并摆入多颗魂灵测试同屏冷却扫光 · 中间 2.5x 特写检验透明边缘 over 合成与冰冻霜边 · 右侧可实时调参并保存回魂灵 .tres"
 		TabMode.SOUL:
@@ -383,9 +391,8 @@ func _start_trial() -> void:
 		_set_status("主角预览模式暂不开启敌怪试跑，请先切回任意怪物/伙伴", true)
 		return
 	_stage.set_preview_visible(false)
-	var cnt := 5 if (_swarm_chk != null and _swarm_chk.button_pressed) else 1
-	_stage.set_view_height(18.0)
-	_sandbox.start(self, _stage.get_view(), m, cnt)
+	_stage.reset_to_battle_view()
+	_sandbox.start(self, _stage.get_view(), m, 1)
 	_trial_btn.text = "■ 停止试跑"
 	_trial_btn.modulate = WARN_COLOR
 

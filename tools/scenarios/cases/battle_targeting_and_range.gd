@@ -49,9 +49,9 @@ func run(ctx: ScenarioContext) -> void:
 	e1.body_radius = 6.0
 	e2.body_radius = 6.0
 
-	e0.position = Vector2(20.0, 0.0)
-	e1.position = Vector2(75.0, 0.0)
-	e2.position = Vector2(-38.0, 0.0)
+	e0.position = Vector2(30.0, 0.0)
+	e1.position = Vector2(95.0, 0.0)
+	e2.position = Vector2(-56.0, 0.0)
 	battle.spatial.update(e0)
 	battle.spatial.update(e1)
 	battle.spatial.update(e2)

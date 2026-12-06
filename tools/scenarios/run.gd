@@ -3,6 +3,7 @@ extends Node
 const MAIN_SCENE: PackedScene = preload("res://main/Cube/Scenes/main.tscn")
 const CASES: Array[GDScript] = [
 	preload("res://tools/scenarios/cases/core_invariants.gd"),
+	preload("res://tools/scenarios/cases/unit_anim_curves.gd"),
 	preload("res://tools/scenarios/cases/save_roundtrip.gd"),
 	preload("res://tools/scenarios/cases/map_place.gd"),
 	preload("res://tools/scenarios/cases/soul_emotion_roll.gd"),

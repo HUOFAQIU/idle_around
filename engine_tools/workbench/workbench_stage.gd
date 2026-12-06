@@ -107,6 +107,7 @@ func setup(host: Control) -> void:
 
 func _setup_unit_meshes() -> void:
 	var world := _view.get_world_root()
+	var default_lut := UnitAnimConfig.get_default_lut_texture()
 	_unit_mat = ShaderMaterial.new()
 	_unit_mat.shader = UNIT_SHADER
 	var tex_arr := Texture2DArray.new()
@@ -114,6 +115,7 @@ func _setup_unit_meshes() -> void:
 	if img != null:
 		tex_arr.create_from_images([img])
 		_unit_mat.set_shader_parameter("u_tex_a", tex_arr)
+	_unit_mat.set_shader_parameter("u_anim_lut", default_lut)
 
 	_unit_mm = MultiMesh.new()
 	_unit_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -134,6 +136,7 @@ func _setup_unit_meshes() -> void:
 	_vessel_mat.shader = UNIT_SHADER
 	if img != null:
 		_vessel_mat.set_shader_parameter("u_tex_a", tex_arr)
+	_vessel_mat.set_shader_parameter("u_anim_lut", default_lut)
 
 	_vessel_mm = MultiMesh.new()
 	_vessel_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -385,7 +388,7 @@ func trigger_shatter() -> void:
 	add_shake(0.22, 0.40)
 
 
-func trigger_cue_demo(tag: String, on_subject: bool = false) -> String:
+func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool = true) -> String:
 	if _view == null:
 		return ""
 	var cue_def := BattleCuePresets.get_def(tag)
@@ -399,10 +402,11 @@ func trigger_cue_demo(tag: String, on_subject: bool = false) -> String:
 	if on_subject:
 		_flash = 0.9
 	else:
-		if is_player_mode():
-			_player_cast_pulse = 0.48
-		else:
-			_swing = 1.0
+		if restart_swing:
+			if is_player_mode():
+				_player_cast_pulse = 0.48
+			else:
+				_swing = 1.0
 		_dummy_flash = 0.9
 		var cast_tint := cue_def.spark_color if cue_def.color.is_equal_approx(WHITE_COLOR) else cue_def.color
 		var cast_origin := _current_cast_origin(origin3)
@@ -565,15 +569,18 @@ func step(delta: float) -> void:
 func _first_monster_soul_cue_tag() -> String:
 	if _monster == null:
 		return ""
-	for entry in _monster.soul_entries:
-		if entry == null or entry.soul == null:
-			continue
-		for ab in entry.soul.abilities:
-			if ab == null:
+	for soul in _monster.soul_list():
+		for cue_tag in soul.declared_cues():
+			var tag := String(cue_tag)
+			if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
+				return tag
+		for effect in soul.passive_effects():
+			if effect == null:
 				continue
-			for act in ab.actions:
-				if act != null and act.hit_cue_tag != &"":
-					return String(act.hit_cue_tag)
+			for cue_tag in effect.application_cue_tags:
+				var tag := String(cue_tag)
+				if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
+					return tag
 	return ""
 
 
@@ -585,7 +592,7 @@ func _check_impact_crossing(cfg: UnitAnimConfig) -> void:
 		if _show_dummy:
 			var soul_cue := _first_monster_soul_cue_tag()
 			if not soul_cue.is_empty() and BattleCuePresets.get_def(soul_cue) != null:
-				trigger_cue_demo(soul_cue, false)
+				trigger_cue_demo(soul_cue, false, false)
 			else:
 				var hit_pos := _dummy_pos + Vector3(0.0, 0.65, 0.0)
 				var col := Color(0.45, 0.95, 1.0, 1.0) if (_monster != null and _monster.unit_kind == MonsterData.UnitKind.FRIEND) else Color(1.0, 0.72, 0.35, 1.0)

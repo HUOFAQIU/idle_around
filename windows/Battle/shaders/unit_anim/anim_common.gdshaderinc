@@ -1,4 +1,11 @@
-// Common rotation helpers & procedural attack curve shared by unit animation modules.
+// Common rotation helpers & LUT curve sampler shared by unit animation modules.
+
+const float ANIM_LUT_U_SCALE = 63.0 / 64.0;
+const float ANIM_LUT_U_BIAS = 0.5 / 64.0;
+const float ANIM_LUT_ROW_ATK = 0.125;
+const float ANIM_LUT_ROW_LOCO = 0.375;
+const float ANIM_LUT_ROW_FX = 0.625;
+const float ANIM_INV_TAU = 0.15915494309189535;
 
 vec3 rot_x(vec3 p, float a) {
 	float c = cos(a);
@@ -18,33 +25,7 @@ vec3 rot_z(vec3 p, float a) {
 	return vec3(p.x * c - p.y * s, p.x * s + p.y * c, p.z);
 }
 
-// Returns vec3(atk_arm, atk_twist, atk_lunge)
-vec3 eval_attack_curve(float swing, vec3 anim_atk) {
-	if (swing <= 0.01) {
-		return vec3(0.0);
-	}
-	float wu = max(anim_atk.x, 0.05);
-	float st = max(anim_atk.y, wu + 0.05);
-	float lg = anim_atk.z;
-	float atk_u = 1.0 - clamp(swing, 0.0, 1.0);
-	if (atk_u < wu) {
-		float w = atk_u / wu;
-		float ew = w * w * (3.0 - 2.0 * w);
-		return vec3(-2.15 * ew * lg, -0.40 * ew * lg, -0.08 * ew * lg);
-	} else if (atk_u < st) {
-		float w = (atk_u - wu) / (st - wu);
-		float ew = 1.0 - pow(1.0 - w, 3.0);
-		return vec3(
-			mix(-2.15, 0.80, ew) * lg,
-			mix(-0.40, 0.50, ew) * lg,
-			mix(-0.08, 0.22, ew) * lg
-		);
-	} else {
-		float w = (atk_u - st) / max(1.0 - st, 0.05);
-		return vec3(
-			mix(0.80, 0.0, w) * lg,
-			mix(0.50, 0.0, w) * lg,
-			mix(0.22, 0.0, w) * lg
-		);
-	}
+vec4 sample_anim_lut(sampler2D lut, float u, float row_v) {
+	float uc = clamp(u, 0.0, 1.0) * ANIM_LUT_U_SCALE + ANIM_LUT_U_BIAS;
+	return textureLod(lut, vec2(uc, row_v), 0.0);
 }

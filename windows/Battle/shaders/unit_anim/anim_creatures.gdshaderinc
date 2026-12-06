@@ -5,37 +5,40 @@
 void anim_apply_quadruped(
 	float pid,
 	vec3 piv,
-	float phase,
-	float swing,
 	float mv,
 	float idle_w,
+	float move_amp,
+	vec4 loco,
+	float breath_raw,
+	float atk_pounce,
 	inout vec3 v,
 	inout vec3 n
 ) {
-	float bob = abs(sin(phase)) * 0.045 * mv;
-	float lng = sin(clamp(swing, 0.0, 1.0) * 3.14159);
+	float bob = loco.a * 0.045 * mv * move_amp;
 	if (pid < 11.5) {
-		float a = sin(phase) * 0.72 * mv;
+		float a = loco.b * 0.72 * mv * move_amp;
 		v = rot_x(v - piv, a) + piv;
 		n = rot_x(n, a);
 	} else if (pid < 12.5) {
-		float a = -sin(phase) * 0.72 * mv;
+		float a = -loco.b * 0.72 * mv * move_amp;
 		v = rot_x(v - piv, a) + piv;
 		n = rot_x(n, a);
 	}
-	v.y *= 1.0 + sin(phase) * 0.03 * idle_w;
-	v.y += bob + lng * 0.14;
-	v.z += lng * 0.28;
+	v.y *= 1.0 + breath_raw * 0.03 * idle_w;
+	v.y += bob + atk_pounce * 0.14;
+	v.z += atk_pounce * 0.28;
 }
 
 void anim_apply_flyer(
 	float pid,
 	vec3 piv,
 	float phase,
+	float move_amp,
+	float stride_raw,
 	inout vec3 v,
 	inout vec3 n
 ) {
-	float flap = sin(phase) * 0.78;
+	float flap = stride_raw * 0.78 * move_amp;
 	if (pid < 31.5) {
 		v = rot_z(v - piv, flap) + piv;
 		n = rot_z(n, flap);
@@ -50,14 +53,15 @@ void anim_apply_bug(
 	float pid,
 	vec3 piv,
 	float phase,
-	float swing,
 	float mv,
 	float idle_w,
+	float move_amp,
+	float breath_raw,
+	float atk_pounce,
 	inout vec3 v,
 	inout vec3 n
 ) {
-	float a = sin(phase * 1.6) * 0.36 * mv;
-	float lng = sin(clamp(swing, 0.0, 1.0) * 3.14159);
+	float a = sin(phase * 1.6) * 0.36 * mv * move_amp;
 	if (pid < 41.5) {
 		v = rot_y(v - piv, a) + piv;
 		n = rot_y(n, a);
@@ -65,7 +69,7 @@ void anim_apply_bug(
 		v = rot_y(v - piv, -a) + piv;
 		n = rot_y(n, -a);
 	}
-	v.y *= 1.0 + sin(phase) * 0.03 * idle_w;
-	v.y += lng * 0.12;
-	v.z += lng * 0.24;
+	v.y *= 1.0 + breath_raw * 0.03 * idle_w;
+	v.y += atk_pounce * 0.12;
+	v.z += atk_pounce * 0.24;
 }

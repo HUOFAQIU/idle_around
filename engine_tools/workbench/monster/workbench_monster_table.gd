@@ -300,13 +300,14 @@ func _rebuild_soul_reverse_table() -> void:
 		var soul := s_entry.get("resource") as SoulData
 		if soul == null:
 			continue
+		var soul_id := StringName(String(s_entry.get("id", "")))
 		var carriers: Array[String] = []
 		for m_entry in _data.monsters:
 			var m := m_entry.get("resource") as MonsterData
 			if m == null:
 				continue
 			for se in m.soul_entries:
-				if se != null and se.soul == soul:
+				if se != null and not soul_id.is_empty() and se.soul_id == soul_id:
 					var m_name: String = m.display_name if not m.display_name.is_empty() else String(m_entry.get("id", ""))
 					carriers.append("%s (%.0f%%)" % [m_name, se.drop_chance * 100.0])
 		var row := HBoxContainer.new()

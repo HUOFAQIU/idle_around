@@ -2,6 +2,31 @@
 
 [ext_resource type="Script" path="res://game/content/monsters/unit_anim_config.gd" id="1_cfg"]
 
+[sub_resource type="Curve" id="Curve_6wgla"]
+_limits = [-0.25, 1.4, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.32, -0.15), 0.0, 0.0, 0, 0, Vector2(0.52, 1.25), 0.0, 0.0, 0, 0, Vector2(0.78, 0.45), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="Curve" id="Curve_0lohr"]
+_limits = [0.0, 1.2, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.3, 0.25), 0.0, 0.0, 0, 0, Vector2(0.7, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_selbm"]
+_limits = [0.0, 1.4, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.25, 0.95), 0.0, 0.0, 0, 0, Vector2(0.55, 1.2), 0.0, 0.0, 0, 0, Vector2(0.82, 0.55), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="Curve" id="Curve_fh4fm"]
+_limits = [0.0, 1.4, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.14, 0), 0.0, 0.0, 0, 0, Vector2(0.38, 1.05), 0.0, 0.0, 0, 0, Vector2(0.54, 1.25), 0.0, 0.0, 0, 0, Vector2(0.78, 0.78), 0.0, 0.0, 0, 0, Vector2(0.94, 0), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 7
+
+[sub_resource type="Curve" id="Curve_ort5j"]
+_limits = [-0.4, 0.45, 0.0, 1.0]
+_data = [Vector2(0, -0.2), 0.0, 0.0, 0, 0, Vector2(0.14, -0.28), 0.0, 0.0, 0, 0, Vector2(0.34, 0.32), 0.0, 0.0, 0, 0, Vector2(0.56, 0.08), 0.0, 0.0, 0, 0, Vector2(0.84, 0.26), 0.0, 0.0, 0, 0, Vector2(0.94, -0.32), 0.0, 0.0, 0, 0, Vector2(1, -0.2), 0.0, 0.0, 0, 0]
+point_count = 7
+
 [resource]
 script = ExtResource("1_cfg")
 move_phase_scale = 3.2
@@ -13,3 +38,8 @@ idle_sway = 0.6
 attack_windup = 0.35
 flash_color = Color(0.85, 0.96, 1, 1)
 flash_intensity = 0.6
+attack_pounce_curve = SubResource("Curve_6wgla")
+move_hop_curve = SubResource("Curve_fh4fm")
+move_squash_curve = SubResource("Curve_ort5j")
+hit_recoil_curve = SubResource("Curve_selbm")
+flash_curve = SubResource("Curve_0lohr")

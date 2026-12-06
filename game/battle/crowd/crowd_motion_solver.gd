@@ -125,7 +125,12 @@ func _integrate_enemy_motion(
 	var stop_dist := min_player_dist if unit.hop_move_sync else maxf(min_player_dist, engage_dist - 1.5)
 	var eff_speed := speed
 	if unit.hop_move_sync:
-		eff_speed = speed * (0.15 + 1.35 * absf(sin(unit.anim_phase * 0.5)))
+		var hop_factor := (
+			unit.anim_config.sample_hop(unit.anim_phase)
+			if unit.anim_config != null
+			else absf(sin(unit.anim_phase * 0.5))
+		)
+		eff_speed = speed * (0.15 + 1.35 * hop_factor)
 	var phase_step := delta * speed * 0.28 * unit.move_phase_scale
 	var step_dt := delta
 	var landed_now := false

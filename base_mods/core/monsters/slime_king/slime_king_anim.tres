@@ -2,6 +2,30 @@
 
 [ext_resource type="Script" path="res://game/content/monsters/unit_anim_config.gd" id="1_cfg"]
 
+[sub_resource type="Curve" id="Curve_kr0xw"]
+_limits = [-0.35, 1.5, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.36, -0.26), 0.0, 0.0, 0, 0, Vector2(0.5, 1.38), 0.0, 0.0, 0, 0, Vector2(0.74, 0.45), 0.0, 0.0, 0, 0, Vector2(0.9, 0.05), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 6
+
+[sub_resource type="Curve" id="Curve_y4ryv"]
+_limits = [0.0, 1.3, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.3, 0.2), 0.0, 0.0, 0, 0, Vector2(0.72, 0.95), 0.0, 0.0, 0, 0, Vector2(1, 1.15), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_y1cbl"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.25, 0.42), 0.0, 0.0, 0, 0, Vector2(0.55, 0.55), 0.0, 0.0, 0, 0, Vector2(0.85, 0.22), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="Curve" id="Curve_yxao6"]
+_limits = [0.0, 1.4, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.26, 0), 0.0, 0.0, 0, 0, Vector2(0.48, 1.12), 0.0, 0.0, 0, 0, Vector2(0.6, 1.18), 0.0, 0.0, 0, 0, Vector2(0.78, 0.22), 0.0, 0.0, 0, 0, Vector2(0.84, 0), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 7
+
+[sub_resource type="Curve" id="Curve_wjb5b"]
+_limits = [-0.45, 0.4, 0.0, 1.0]
+_data = [Vector2(0, -0.18), 0.0, 0.0, 0, 0, Vector2(0.26, -0.34), 0.0, 0.0, 0, 0, Vector2(0.46, 0.3), 0.0, 0.0, 0, 0, Vector2(0.64, 0.14), 0.0, 0.0, 0, 0, Vector2(0.84, -0.36), 0.0, 0.0, 0, 0, Vector2(0.94, -0.12), 0.0, 0.0, 0, 0, Vector2(1, -0.18), 0.0, 0.0, 0, 0]
+point_count = 7
+
 [resource]
 script = ExtResource("1_cfg")
 move_phase_scale = 2.2
@@ -13,3 +37,8 @@ idle_sway = 0.6
 attack_windup = 0.35
 flash_color = Color(0.9, 0.98, 1, 1)
 flash_intensity = 0.6
+attack_pounce_curve = SubResource("Curve_kr0xw")
+move_hop_curve = SubResource("Curve_yxao6")
+move_squash_curve = SubResource("Curve_wjb5b")
+hit_recoil_curve = SubResource("Curve_y1cbl")
+flash_curve = SubResource("Curve_y4ryv")

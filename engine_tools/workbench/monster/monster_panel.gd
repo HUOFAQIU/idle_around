@@ -83,6 +83,7 @@ var _manual_u_val: Label
 
 var _hop_check: CheckBox
 var _flash_picker: ColorPickerButton
+var _curve_status_lbl: Label
 var _anim_sliders: Dictionary = {}
 var _anim_val_labels: Dictionary = {}
 
@@ -606,6 +607,46 @@ func _build_right_panel() -> void:
 	reset_btn.pressed.connect(_on_reset_anim_pressed)
 	f_row.add_child(reset_btn)
 
+	_curve_status_lbl = Label.new()
+	_curve_status_lbl.text = "自定义曲线: 0/12（可在 Inspector 编辑 *_anim.tres）"
+	_curve_status_lbl.add_theme_font_size_override("font_size", 12)
+	_curve_status_lbl.add_theme_color_override("font_color", SUB_COLOR)
+	vbox.add_child(_curve_status_lbl)
+
+	var curve_row := HBoxContainer.new()
+	curve_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(curve_row)
+
+	var gen_curves_btn := Button.new()
+	gen_curves_btn.text = "生成默认曲线"
+	gen_curves_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gen_curves_btn.pressed.connect(func() -> void:
+		var cfg := _ensure_anim_config()
+		if cfg == null:
+			return
+		cfg.populate_default_curves()
+		_refresh_curve_status(cfg)
+		_stage.refresh_visuals()
+		_mark_dirty()
+		status_changed.emit("已写入默认动画曲线到 UnitAnimConfig", false)
+	)
+	curve_row.add_child(gen_curves_btn)
+
+	var clear_curves_btn := Button.new()
+	clear_curves_btn.text = "清除自定义曲线"
+	clear_curves_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clear_curves_btn.pressed.connect(func() -> void:
+		var cfg := _ensure_anim_config()
+		if cfg == null:
+			return
+		cfg.clear_custom_curves()
+		_refresh_curve_status(cfg)
+		_stage.refresh_visuals()
+		_mark_dirty()
+		status_changed.emit("已清除自定义曲线并回退公式采样", false)
+	)
+	curve_row.add_child(clear_curves_btn)
+
 
 func _build_create_dialog() -> void:
 	_create_dialog = PanelContainer.new()
@@ -910,6 +951,7 @@ func _sync_ui_from_monster() -> void:
 		(_anim_val_labels[prop_name] as Label).text = "%.2f" % val
 	_manual_u_slider.value = cfg.attack_impact_u
 	_manual_u_val.text = "%.2f" % cfg.attack_impact_u
+	_refresh_curve_status(cfg)
 	_syncing_ui = false
 	_refresh_top_height_label()
 	_rebuild_soul_list_ui()
@@ -1125,9 +1167,17 @@ func _on_reset_anim_pressed() -> void:
 	cfg.attack_lunge = def.attack_lunge
 	cfg.flash_color = def.flash_color
 	cfg.flash_intensity = def.flash_intensity
+	cfg.clear_custom_curves()
 	_sync_ui_from_monster()
 	_stage.refresh_visuals()
 	_mark_dirty()
+
+
+func _refresh_curve_status(cfg: UnitAnimConfig) -> void:
+	if _curve_status_lbl == null:
+		return
+	var cnt := cfg.custom_curve_count() if cfg != null else 0
+	_curve_status_lbl.text = "自定义曲线: %d/12（可在 Inspector 编辑 *_anim.tres）" % cnt
 
 
 func _on_save_pressed() -> void:

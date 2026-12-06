@@ -1,22 +1,24 @@
 #include "res://windows/Battle/shaders/unit_anim/anim_common.gdshaderinc"
 
-// Humanoid (pid 1..5), Wraith float (pid 6), and springy Ahoge sway (pid 7).
+// Humanoid (pid 1..5), Wraith float (pid 6), Ahoge sway (pid 7), and Pendant sway (pid 8).
 
 void anim_apply_humanoid(
 	float pid,
 	vec3 piv,
-	float phase,
 	float swing,
 	float mv,
 	float cast_u,
 	float idle_w,
+	float move_amp,
+	vec4 loco,
+	float breath_raw,
 	vec3 atk,
 	inout vec3 v,
 	inout vec3 n
 ) {
-	float bob = abs(sin(phase)) * 0.075 * mv;
-	float leg_a = sin(phase) * 0.60 * mv;
-	float arm_a = -sin(phase) * 0.52 * mv;
+	float bob = loco.a * 0.075 * mv * move_amp;
+	float leg_a = loco.b * 0.60 * mv * move_amp;
+	float arm_a = -loco.b * 0.52 * mv * move_amp;
 
 	if (pid < 1.5) {
 		// Left leg
@@ -61,7 +63,7 @@ void anim_apply_humanoid(
 		v = rot_y(tp, atk.y) + vec3(0.0, 0.56, atk.z * 0.38);
 		n = rot_y(n, atk.y);
 	}
-	float breath = sin(phase) * 0.025 * idle_w;
+	float breath = breath_raw * 0.025 * idle_w;
 	v.y += bob + (pid >= 2.5 ? breath : 0.0);
 }
 
@@ -70,6 +72,9 @@ void anim_apply_ahoge(
 	float phase,
 	float mv,
 	float idle_w,
+	float move_amp,
+	float bob_raw,
+	float breath_raw,
 	inout vec3 v,
 	inout vec3 n
 ) {
@@ -81,8 +86,8 @@ void anim_apply_ahoge(
 	ap = rot_x(ap, sway_x);
 	n = rot_z(n, sway_z);
 	n = rot_x(n, sway_x);
-	float bob = abs(sin(phase)) * 0.075 * mv;
-	float breath = sin(phase) * 0.025 * idle_w;
+	float bob = bob_raw * 0.075 * mv * move_amp;
+	float breath = breath_raw * 0.025 * idle_w;
 	v = ap + piv + vec3(0.0, bob + breath, 0.0);
 }
 
@@ -103,19 +108,22 @@ void anim_apply_pendant(
 	float phase,
 	float mv,
 	float idle_w,
+	float move_amp,
+	float bob_raw,
+	float breath_raw,
 	inout vec3 v,
 	inout vec3 n
 ) {
 	vec3 ap = v - piv;
 	float t = clamp((piv.y - v.y) / 0.45, 0.0, 1.0);
 	float tip_w = t * t;
-	float sway_x = sin(phase - 0.55) * (0.10 * idle_w + 0.24 * mv) * tip_w;
+	float sway_x = sin(phase - 0.55) * (0.10 * idle_w + 0.24 * mv * move_amp) * tip_w;
 	float sway_z = cos(phase * 0.5 + piv.x * 4.5) * 0.065 * idle_w * tip_w;
 	ap = rot_z(ap, sway_z);
 	ap = rot_x(ap, sway_x);
 	n = rot_z(n, sway_z);
 	n = rot_x(n, sway_x);
-	float bob = abs(sin(phase)) * 0.075 * mv;
-	float breath = sin(phase) * 0.025 * idle_w;
+	float bob = bob_raw * 0.075 * mv * move_amp;
+	float breath = breath_raw * 0.025 * idle_w;
 	v = ap + piv + vec3(0.0, bob + breath, 0.0);
 }

@@ -58,6 +58,7 @@ var batch_id: int = -1
 var visual_scale: float = 1.0
 var hit_height: float = 0.6
 var debris_color: Color = Color(0.55, 0.52, 0.48, 1.0)
+var anim_config: UnitAnimConfig = null
 var move_phase_scale: float = 3.8
 var attack_anim_speed: float = 1.95
 var flash_decay: float = 5.0
@@ -219,6 +220,7 @@ func cache_monster_visuals(data: MonsterData) -> void:
 	visual_scale = data.visual_scale
 	hit_height = data.hit_height
 	debris_color = data.debris_color
+	anim_config = data.anim_config
 	if data.anim_config != null:
 		move_phase_scale = data.anim_config.move_phase_scale
 		hop_move_sync = data.anim_config.hop_move_sync

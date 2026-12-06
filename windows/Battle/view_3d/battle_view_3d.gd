@@ -234,6 +234,7 @@ func _init_shared_materials() -> void:
 	_mat_unit = ShaderMaterial.new()
 	_mat_unit.shader = load("res://windows/Battle/shaders/lit_unit.gdshader")
 	_mat_unit.set_shader_parameter("u_tex_a", _tex_albedo)
+	_mat_unit.set_shader_parameter("u_anim_lut", UnitAnimConfig.get_default_lut_texture())
 
 
 func _apply_world_material(n: Node) -> void:

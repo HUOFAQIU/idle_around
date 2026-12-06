@@ -2,6 +2,25 @@
 
 [ext_resource type="Script" path="res://game/content/monsters/unit_anim_config.gd" id="1_cfg"]
 
+[sub_resource type="Curve" id="Curve_t8qp2"]
+_limits = [-0.35, 0.45, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.26, -0.14), 0.0, 0.0, 0, 0, Vector2(0.42, -0.18), 0.0, 0.0, 0, 0, Vector2(0.54, 0.34), 0.0, 0.0, 0, 0, Vector2(0.68, 0.28), 0.0, 0.0, 0, 0, Vector2(0.86, 0.1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 7
+
+[sub_resource type="Curve" id="Curve_6377g"]
+_limits = [0.0, 1.3, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.28, 0.18), 0.0, 0.0, 0, 0, Vector2(0.68, 0.96), 0.0, 0.0, 0, 0, Vector2(1, 1.15), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="Curve" id="Curve_kg76a"]
+_limits = [-1.3, 1.3, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.22, 1.15), 0.0, 0.0, 0, 0, Vector2(0.5, 0), 0.0, 0.0, 0, 0, Vector2(0.78, -1.15), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="Curve" id="Curve_t028n"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
 [resource]
 script = ExtResource("1_cfg")
 move_phase_scale = 3.1
@@ -16,3 +35,7 @@ attack_strike = 0.68
 attack_lunge = 1.45
 flash_color = Color(1, 0.62, 0.32, 1)
 flash_intensity = 0.72
+attack_lunge_curve = SubResource("Curve_t8qp2")
+idle_breath_curve = SubResource("Curve_kg76a")
+flash_curve = SubResource("Curve_6377g")
+move_blend_curve = SubResource("Curve_t028n")

@@ -210,7 +210,7 @@ static func get_skill_tags() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for id in ModLoader.get_soul_ids():
 		var soul := ModLoader.get_soul(id)
-		if soul == null or soul.abilities.is_empty():
+		if soul == null or (not soul.is_active_soul() and soul.event_hooks().is_empty()):
 			continue
 		result.append({
 			"content_id": String(id),
@@ -239,7 +239,7 @@ static func get_soul_damage_scaling(id: StringName) -> Dictionary:
 	var preview := SoulPreview.base_for(soul)
 	return {
 		"base_damage": preview.value(SoulAttrKeys.DAMAGE, 0.0),
-		"bonus_per_matching_soul": preview.bonus_per_matching_soul(soul),
+		"bonus_per_matching_soul": float(preview.vars.get(&"damage_per_soul", 0.0)),
 	}
 
 
@@ -247,11 +247,10 @@ static func get_equipped_soul_damage_preview(id: StringName) -> Dictionary:
 	var context := equipped_soul_context(id)
 	if context.is_empty():
 		return {}
-	var soul := context["soul"] as SoulData
 	var preview := context["preview"] as SoulPreview
 	return {
 		"base_damage": preview.attributes.get_base(SoulAttrKeys.DAMAGE, 0.0),
-		"bonus_per_matching_soul": preview.bonus_per_matching_soul(soul),
+		"bonus_per_matching_soul": float(preview.vars.get(&"damage_per_soul", 0.0)),
 		"player_damage_bonus": preview.unit_damage_bonus,
 		"is_dynamic": preview.is_dynamic,
 		"total": preview.total_damage(),
@@ -263,15 +262,22 @@ static func get_soul_steps(id: StringName) -> Array[Dictionary]:
 	if soul == null:
 		return []
 	var result: Array[Dictionary] = []
-	for index in soul.abilities.size():
-		var ab := soul.abilities[index]
-		if ab == null:
-			continue
+	if soul.is_active_soul():
 		result.append({
-			"index": index,
-			"name": ab.ability_name,
-			"triggers": ab.triggers.duplicate(),
-			"action_count": ab.actions.size(),
+			"index": 0,
+			"name": soul.item_name,
+			"triggers": [SoulEvents.SELF_USED],
+		})
+	var hooks := soul.event_hooks()
+	for index in hooks.size():
+		var hook: Variant = hooks[index]
+		if not (hook is Dictionary):
+			continue
+		var dict := hook as Dictionary
+		result.append({
+			"index": result.size(),
+			"name": String(dict.get("name", "")),
+			"triggers": dict.get("events", []),
 		})
 	return result
 

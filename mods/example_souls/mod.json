@@ -12,7 +12,7 @@
 	"souls": [
 	  {
 		"id": "example_souls:fire_wolf_soul",
-		"path": "content/souls/fire_wolf_soul.tres"
+		"path": "content/souls/fire_wolf_soul.gd"
 	  }
 	],
 	"cues": [

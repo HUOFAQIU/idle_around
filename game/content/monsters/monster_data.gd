@@ -71,8 +71,10 @@ enum AttackAI {
 func soul_list() -> Array[SoulData]:
 	var result : Array[SoulData] = []
 	for entry in soul_entries:
-		if entry != null and entry.soul != null:
-			result.append(entry.soul)
+		if entry != null:
+			var s := entry.resolve_soul()
+			if s != null:
+				result.append(s)
 	return result
 
 
@@ -81,18 +83,23 @@ func effective_engage_ring() -> int:
 		return clampi(engage_ring, 1, NineRings.RING_COUNT)
 	var best_ring := 0
 	for entry in soul_entries:
-		if entry != null and entry.soul != null:
-			best_ring = maxi(best_ring, NineRings.mask_highest_ring(entry.soul.use_ring_mask()))
+		if entry != null:
+			var s := entry.resolve_soul()
+			if s != null:
+				best_ring = maxi(best_ring, NineRings.mask_highest_ring(s.use_ring_mask()))
 	return best_ring if best_ring > 0 else 1
 
 
 func drop_entries() -> Array[DropEntry]:
 	var result : Array[DropEntry] = []
 	for entry in soul_entries:
-		if entry == null or entry.soul == null:
+		if entry == null:
+			continue
+		var s := entry.resolve_soul()
+		if s == null:
 			continue
 		var drop := DropEntry.new()
-		drop.item = entry.soul
+		drop.item = s
 		drop.chance = entry.drop_chance
 		result.append(drop)
 	return result
@@ -110,6 +117,11 @@ func collect_problems() -> Array[String]:
 		problems.append("怪物 %s 的 health_per_level 必须大于 0：%s" % [content_id, health_per_level])
 	if move_speed < 0.0:
 		problems.append("怪物 %s 的 move_speed 不能为负：%s" % [content_id, move_speed])
+	for entry in soul_entries:
+		if entry == null:
+			problems.append("怪物 %s 存在空 soul_entry" % content_id)
+		elif entry.soul_id.is_empty():
+			problems.append("怪物 %s 的 soul_entry 缺少 soul_id" % content_id)
 	var eff_ring := effective_engage_ring()
 	if tier == Tier.BOSS and eff_ring > 3:
 		problems.append("首领 %s 的有效交战环不应超过近三（当前 %s）" % [content_id, NineRings.ring_name(eff_ring)])

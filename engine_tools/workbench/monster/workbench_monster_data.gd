@@ -75,15 +75,27 @@ func _load_souls(raw_list: Variant) -> void:
 		var full_path := CORE_MOD_DIR + rel
 		if not FileAccess.file_exists(full_path):
 			continue
-		var res := ResourceLoader.load(full_path, "", ResourceLoader.CACHE_MODE_REPLACE) as SoulData
-		if res == null:
+		var script := ResourceLoader.load(full_path, "", ResourceLoader.CACHE_MODE_REPLACE) as GDScript
+		if script == null:
 			continue
+		var instance: Variant = script.new()
+		if not (instance is SoulData):
+			continue
+		var res := instance as SoulData
+		res.content_id = StringName(sid)
 		souls.append({
 			"id": sid,
 			"path": full_path,
 			"resource": res,
 			"label": "%s (%s)" % [res.item_name if not res.item_name.is_empty() else sid, sid],
 		})
+
+
+func find_soul(soul_id: StringName) -> SoulData:
+	for s in souls:
+		if StringName(String(s.get("id", ""))) == soul_id:
+			return s.get("resource") as SoulData
+	return null
 
 
 func _load_vessels(raw_list: Variant) -> void:

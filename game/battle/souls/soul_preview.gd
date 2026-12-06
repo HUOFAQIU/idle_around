@@ -8,11 +8,13 @@ class PreviewEntry:
 	var soul: SoulData
 	var slot: SoulSlot
 	var attributes: SoulAttributes
+	var tooltip_vars: Dictionary = {}
 
 
 var attributes: SoulAttributes = SoulAttributes.new()
 var unit_damage_bonus: float = 0.0
 var is_dynamic: bool = false
+var vars: Dictionary = {}
 
 
 func has_damage() -> bool:
@@ -29,24 +31,14 @@ func value(key: StringName, fallback: float = 0.0) -> float:
 	return attributes.get_value(key, fallback)
 
 
-func bonus_per_matching_soul(soul: SoulData) -> float:
-	if soul == null:
-		return 0.0
-	for aura in soul.auras:
-		if (
-			aura != null
-			and aura.op == SoulAura.Op.DERIVED
-			and aura.derived_source == SoulAura.DerivedSource.BOARD_COUNT
-			and aura.target_attr == SoulAttrKeys.DAMAGE
-		):
-			return aura.value
-	return 0.0
-
-
 static func base_for(soul: SoulData) -> SoulPreview:
 	var preview := SoulPreview.new()
-	if soul != null:
-		preview.attributes.seed_from_soul(soul, soul.base_attributes)
+	if soul == null:
+		return preview
+	var entry := _make_entry(soul, null, "", 0, maxi(soul.get_shape().x, 1))
+	SoulAuraSolver.recompute([entry], [], false)
+	preview.attributes = entry.attributes
+	_merge_vars(preview, entry.tooltip_vars, soul)
 	return preview
 
 
@@ -60,6 +52,7 @@ static func for_runtime(runtime: SoulRuntime) -> SoulPreview:
 		var attr := runtime.owner_unit.asc.get_attribute("damage_bonus")
 		if attr != null:
 			preview.unit_damage_bonus = maxf(attr.current_value, 0.0)
+	_merge_vars(preview, runtime.tooltip_vars, runtime.soul)
 	return preview
 
 
@@ -74,7 +67,7 @@ static func for_vessels(
 
 	var entries: Array = []
 	var board_souls: Array[SoulData] = []
-	var vessel_auras: Array[Dictionary] = []
+	var vessel_entries: Array[Dictionary] = []
 	var target_entry: PreviewEntry = null
 
 	for v_idx in vessels.size():
@@ -83,13 +76,10 @@ static func for_vessels(
 			continue
 		var container := vessel.ensure_contents()
 		var cname := container.container_name if not container.container_name.is_empty() else "preview_vessel_%d" % v_idx
-		for aura in vessel.vessel_auras:
-			if aura != null:
-				vessel_auras.append({
-					"container_name": cname,
-					"aura": aura,
-					"scope_to_container": true,
-				})
+		vessel_entries.append({
+			"container_name": cname,
+			"vessel": vessel,
+		})
 		var fallback_col := 0
 		for item in container.items:
 			if not (item is SoulData):
@@ -110,10 +100,20 @@ static func for_vessels(
 		entries.append(target_entry)
 		board_souls.append(target_soul)
 
-	SoulAuraSolver.recompute(entries, vessel_auras)
+	SoulAuraSolver.recompute(entries, vessel_entries, true)
 	preview.attributes = target_entry.attributes
 	preview.unit_damage_bonus = _passive_damage_bonus(board_souls)
+	_merge_vars(preview, target_entry.tooltip_vars, target_soul)
 	return preview
+
+
+static func _merge_vars(preview: SoulPreview, runtime_vars: Dictionary, soul: SoulData) -> void:
+	preview.vars.clear()
+	for k in runtime_vars:
+		preview.vars[k] = runtime_vars[k]
+	if soul != null:
+		for k in soul.tooltip_vars(preview):
+			preview.vars[k] = soul.tooltip_vars(preview)[k]
 
 
 static func _make_entry(
@@ -139,10 +139,9 @@ static func _make_entry(
 static func _passive_damage_bonus(board_souls: Array[SoulData]) -> float:
 	var bonus := 0.0
 	for soul in board_souls:
-		var passive := soul as PassiveSoulData
-		if passive == null:
+		if soul == null:
 			continue
-		for effect in passive.passive_effects:
+		for effect in soul.passive_effects():
 			if effect == null:
 				continue
 			for modifier in effect.modifiers:

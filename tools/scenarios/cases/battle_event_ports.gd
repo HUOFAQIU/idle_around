@@ -1,6 +1,51 @@
 extends ScenarioCase
 
 
+class PortTestSoul:
+	extends SoulData
+
+	func _configure() -> void:
+		item_name = "测试端口魂灵"
+		content_id = &"test_port_soul"
+		set_size(Size.SMALL)
+		base_attributes = {
+			SoulAttrKeys.COOLDOWN_MAX: 1.0,
+			SoulAttrKeys.DAMAGE: 100.0,
+		}
+
+	func on_use(ctx: SoulCombatCtx) -> void:
+		ctx.deal_damage(ctx.lowest_hp_enemy(), ctx.attr(SoulAttrKeys.DAMAGE))
+
+	func event_hooks() -> Array[Dictionary]:
+		return [
+			{
+				"name": "造伤触发",
+				"events": [SoulEvents.DAMAGE_DEALT],
+				"handler": _on_damage_dealt,
+			},
+			{
+				"name": "击杀充能",
+				"events": [SoulEvents.ENEMY_KILLED],
+				"handler": _on_enemy_killed,
+			},
+			{
+				"name": "护盾递归测试",
+				"events": [SoulEvents.SHIELD_GAINED],
+				"handler": _on_shield_gained,
+			},
+		]
+
+	func _on_damage_dealt(ctx: SoulCombatCtx) -> void:
+		ctx.gain_shield(ctx.self_unit(), 15.0)
+		ctx.haste_souls(ctx.self_soul(), 1.5)
+
+	func _on_enemy_killed(ctx: SoulCombatCtx) -> void:
+		ctx.charge_souls(ctx.self_soul(), 0.5)
+
+	func _on_shield_gained(ctx: SoulCombatCtx) -> void:
+		ctx.gain_shield(ctx.self_unit(), 15.0)
+
+
 func case_name() -> StringName:
 	return &"battle_event_ports"
 
@@ -21,64 +66,7 @@ func run(ctx: ScenarioContext) -> void:
 	host.add_child(session)
 	await tree.process_frame
 
-	var dmg_act := SoulAction.new()
-	dmg_act.verb = SoulAction.Verb.DEAL_DAMAGE
-	dmg_act.amount_attr = SoulAttrKeys.DAMAGE
-	dmg_act.unit_target_mode = SoulAction.UnitTargetMode.LOWEST_HP_ENEMY
-	var active_ab := SoulAbility.new()
-	active_ab.ability_name = "端口攻击"
-	var active_triggers: Array[StringName] = [SoulAbility.TRIGGER_ON_USE]
-	active_ab.triggers = active_triggers
-	var active_actions: Array[SoulAction] = [dmg_act]
-	active_ab.actions = active_actions
-
-	var shield_act := SoulAction.new()
-	shield_act.verb = SoulAction.Verb.GAIN_SHIELD
-	shield_act.flat_amount = 15.0
-	shield_act.unit_target_mode = SoulAction.UnitTargetMode.SELF
-
-	var self_filter := SoulFilter.new()
-	self_filter.position_scope = SoulFilter.PositionScope.SELF
-	var haste_act := SoulAction.new()
-	haste_act.verb = SoulAction.Verb.HASTE_SOUL
-	haste_act.flat_amount = 1.5
-	haste_act.soul_filter = self_filter
-
-	var ab_dmg := SoulAbility.new()
-	ab_dmg.ability_name = "造伤触发"
-	var dmg_triggers: Array[StringName] = [GameplayTags.Event_Combat_DamageDealt]
-	ab_dmg.triggers = dmg_triggers
-	var dmg_actions: Array[SoulAction] = [shield_act, haste_act]
-	ab_dmg.actions = dmg_actions
-
-	var charge_act := SoulAction.new()
-	charge_act.verb = SoulAction.Verb.CHARGE_SOUL
-	charge_act.flat_amount = 0.5
-	charge_act.soul_filter = self_filter
-	var ab_kill := SoulAbility.new()
-	ab_kill.ability_name = "击杀充能"
-	var kill_triggers: Array[StringName] = [GameplayTags.Event_Combat_EnemyKilled]
-	ab_kill.triggers = kill_triggers
-	var kill_actions: Array[SoulAction] = [charge_act]
-	ab_kill.actions = kill_actions
-
-	var ab_shield := SoulAbility.new()
-	ab_shield.ability_name = "护盾递归测试"
-	var shield_triggers: Array[StringName] = [GameplayTags.Event_Combat_ShieldGained]
-	ab_shield.triggers = shield_triggers
-	var shield_actions: Array[SoulAction] = [shield_act]
-	ab_shield.actions = shield_actions
-
-	var soul := SoulData.new()
-	soul.item_name = "测试端口魂灵"
-	soul.content_id = &"test_port_soul"
-	soul.category = "SOUL"
-	soul.base_attributes = {
-		SoulAttrKeys.COOLDOWN_MAX: 1.0,
-		SoulAttrKeys.DAMAGE: 100.0,
-	}
-	var abilities: Array[SoulAbility] = [active_ab, ab_dmg, ab_kill, ab_shield]
-	soul.abilities = abilities
+	var soul := PortTestSoul.new()
 	var slots := SoulSlot.virtual_slots([soul])
 
 	session.start(slots, null)
@@ -106,12 +94,12 @@ func run(ctx: ScenarioContext) -> void:
 	var dmg_runs := 0
 	var kill_runs := 0
 	var shield_runs := 0
-	for runner in player.soul_loadout.ability_runners:
-		if runner.definition == ab_dmg:
+	for runner in player.soul_loadout.event_runners:
+		if runner.trigger_event_tag == SoulEvents.DAMAGE_DEALT:
 			dmg_runs = runner.run_count()
-		elif runner.definition == ab_kill:
+		elif runner.trigger_event_tag == SoulEvents.ENEMY_KILLED:
 			kill_runs = runner.run_count()
-		elif runner.definition == ab_shield:
+		elif runner.trigger_event_tag == SoulEvents.SHIELD_GAINED:
 			shield_runs = runner.run_count()
 
 	ctx.check(dmg_runs >= 1, "Event.Combat.DamageDealt 能力成功响应")
@@ -119,7 +107,7 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.equal(shield_runs, 1, "ShieldGained 能力在同链内被防重入保护截断为 1 次不死循环")
 
 	var main_ability: ChargedAbility = player.loadout[0].ability
-	ctx.check(main_ability.haste_seconds() > 0.0, "SoulAction.HASTE_SOUL 成功施加魂灵加速")
+	ctx.check(main_ability.haste_seconds() > 0.0, "SoulCombatCtx.haste_souls 成功施加魂灵加速")
 
 	session.stop()
 	host.queue_free()

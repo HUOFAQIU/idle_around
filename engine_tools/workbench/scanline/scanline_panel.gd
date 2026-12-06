@@ -334,8 +334,8 @@ func _build_ui() -> void:
 
 	right_box.add_child(HSeparator.new())
 	var save_btn := Button.new()
-	save_btn.text = "保存扫描线材质到当前魂灵 .tres"
-	save_btn.pressed.connect(_on_save_scanline_to_soul)
+	save_btn.text = "复制扫光参数摘要"
+	save_btn.pressed.connect(_on_copy_scanline_params)
 	right_box.add_child(save_btn)
 
 	var def_btn := Button.new()
@@ -583,28 +583,15 @@ func _can_fit(x: int, y: int, w: int, h: int) -> bool:
 	return true
 
 
-func _on_save_scanline_to_soul() -> void:
-	var soul := _current_soul()
-	if soul == null or soul.resource_path.is_empty():
-		status_changed.emit("保存失败：当前魂灵无资源路径", true)
-		return
-	var mat := soul.material as ShaderMaterial
-	if mat == null:
-		mat = ShaderMaterial.new()
-		mat.shader = SCANLINE_SHADER
-		soul.material = mat
-	mat.set_shader_parameter("line_color", _line_color_btn.color)
-	mat.set_shader_parameter("band_width", _band_slider.value)
-	mat.set_shader_parameter("intensity", _intensity_slider.value)
-	mat.set_shader_parameter("freeze_color", _freeze_color_btn.color)
-	mat.set_shader_parameter("enable", 0.0)
-	mat.set_shader_parameter("progress", 0.0)
-	mat.set_shader_parameter("freeze", 0.0)
-	var err := ResourceSaver.save(soul, soul.resource_path)
-	if err == OK:
-		status_changed.emit("已保存扫描线材质：%s" % soul.resource_path.get_file(), false)
-	else:
-		status_changed.emit("保存失败（错误码 %d）" % err, true)
+func _on_copy_scanline_params() -> void:
+	var summary := "line_color=%s band_width=%.2f intensity=%.2f freeze_color=%s" % [
+		str(_line_color_btn.color),
+		_band_slider.value,
+		_intensity_slider.value,
+		str(_freeze_color_btn.color),
+	]
+	DisplayServer.clipboard_set(summary)
+	status_changed.emit("已复制扫光参数摘要：%s" % summary, false)
 
 
 func _on_reset_defaults() -> void:

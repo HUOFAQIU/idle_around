@@ -18,8 +18,8 @@ enum WaitResult {
 
 var soul_data: SoulData
 var soul_runtime: SoulRuntime
-var unified_abilities: Array[SoulAbility] = []
 var _hit_cue_counts: Dictionary = {}
+var _last_used_soul_verb: bool = false
 var _last_empty_reasons: Array[String] = []
 
 
@@ -28,17 +28,9 @@ func _on_charge_received(seconds: float) -> void:
 		soul_runtime.add_counter("charges_received", seconds)
 
 
-func apply_unified_soul(
-	p_soul: SoulData,
-	p_active_abilities: Array[SoulAbility],
-	p_cooldown: float
-) -> void:
+func apply_soul(p_soul: SoulData, p_cooldown: float) -> void:
 	_hit_cue_counts.clear()
 	soul_data = p_soul
-	unified_abilities = p_active_abilities.duplicate()
-	unified_abilities.sort_custom(func(a: SoulAbility, b: SoulAbility) -> bool:
-		return int(a.priority) < int(b.priority)
-	)
 	ability_name = p_soul.item_name if p_soul != null and not p_soul.item_name.is_empty() else "魂灵"
 	var tag_suffix: String = String(p_soul.content_id) if p_soul != null and not p_soul.content_id.is_empty() else ability_name
 	ability_tag = StringName("Skill." + tag_suffix)
@@ -92,8 +84,8 @@ func _activate_ability() -> bool:
 	var total := _cast_times()
 	var cd := effective_cooldown()
 	_record_cast("attempt", trace, {"cooldown": cd, "cast_times": total})
-	if unified_abilities.is_empty() or battle == null:
-		_record_cast("failed", trace, {"detail": "abilities 或 battle 为空"})
+	if soul_data == null or not soul_data.is_active_soul() or battle == null:
+		_record_cast("failed", trace, {"detail": "soul_data 或 battle 为空"})
 		return false
 	if not can_activate_now():
 		_record_cast("blocked", trace, {
@@ -138,7 +130,7 @@ func _run_releases(battle: BattleManager, trace: CombatTrace, total: int) -> boo
 			"release_index": index + 1,
 			"release_count": total,
 		})
-		var result := _release_unified_once(battle, trace)
+		var result := _release_once(battle, trace)
 		match result:
 			ReleaseResult.CANCELLED:
 				return false
@@ -147,7 +139,7 @@ func _run_releases(battle: BattleManager, trace: CombatTrace, total: int) -> boo
 			ReleaseResult.HIT:
 				hit_any = true
 
-	if not hit_any and not unified_abilities.is_empty():
+	if not hit_any:
 		_log_empty_activation(battle, trace, total, _last_empty_reasons)
 	return true
 
@@ -169,31 +161,29 @@ func _wait_for_next_release(battle: BattleManager) -> WaitResult:
 	return WaitResult.CANCELLED if not is_active else WaitResult.STOPPED
 
 
-func _release_unified_once(battle: BattleManager, trace: CombatTrace) -> ReleaseResult:
+func _release_once(battle: BattleManager, trace: CombatTrace) -> ReleaseResult:
 	_last_empty_reasons.clear()
+	_last_used_soul_verb = false
 	var caster := _caster_unit()
 	if caster == null or caster.is_dead:
 		return ReleaseResult.STOPPED
-	var hit_any := false
-	var crit_mult := roll_crit(battle)
-	for ability in unified_abilities:
-		if ability == null:
-			continue
-		if not battle.is_running:
-			return ReleaseResult.STOPPED
-		if not ability.prereqs_met(caster.loadout, soul_runtime):
-			if not _last_empty_reasons.has("未满足棋盘前置条件"):
-				_last_empty_reasons.append("未满足棋盘前置条件")
-			continue
-		var label := ability.ability_name if not ability.ability_name.is_empty() else ability_name
-		for action in ability.actions:
-			if action == null:
-				continue
-			if SoulActionExecutor.execute(
-				action, caster, soul_runtime, battle, trace, label, null, crit_mult, self, _last_empty_reasons
-			):
-				hit_any = true
-	return ReleaseResult.HIT if hit_any else ReleaseResult.EMPTY
+	if not battle.is_running:
+		return ReleaseResult.STOPPED
+	if soul_data == null:
+		return ReleaseResult.EMPTY
+	var ctx := SoulCombatCtx.new()
+	ctx.owner_unit = caster
+	ctx.source_runtime = soul_runtime
+	ctx.battle = battle
+	ctx.trace = trace
+	ctx.ability_name = ability_name
+	ctx.cast_ability = self
+	ctx.event_tag = SoulEvents.SELF_USED
+	ctx.crit_multiplier = roll_crit(battle)
+	soul_data.on_use(ctx)
+	_last_used_soul_verb = ctx.used_soul_verb
+	_last_empty_reasons = ctx.empty_reasons
+	return ReleaseResult.HIT if ctx.did_hit else ReleaseResult.EMPTY
 
 
 func _log_empty_activation(
@@ -202,19 +192,11 @@ func _log_empty_activation(
 	release_count: int,
 	reasons: Array[String]
 ) -> void:
-	var has_soul_verb := false
-	for ability in unified_abilities:
-		if ability == null:
-			continue
-		for action in ability.actions:
-			if action != null and action.is_soul_verb():
-				has_soul_verb = true
-				break
 	var detail := "没有目标"
 	if not reasons.is_empty():
 		detail = "；".join(PackedStringArray(reasons))
 	var caster := _caster_unit()
-	var narrate := has_soul_verb or (caster != null and caster.team == BattleUnit.Team.PLAYER)
+	var narrate := _last_used_soul_verb or (caster != null and caster.team == BattleUnit.Team.PLAYER)
 	_record_cast("empty", trace, {
 		"detail": detail,
 		"release_count": release_count,

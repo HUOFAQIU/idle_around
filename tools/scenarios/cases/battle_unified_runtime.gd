@@ -1,6 +1,52 @@
 extends ScenarioCase
 
 
+class DrillRuntimeSoul:
+	extends SoulData
+
+	func _configure() -> void:
+		item_name = "测试电钻"
+		content_id = &"test_drill"
+		set_size(Size.SMALL)
+		set_types([&"Tool"])
+		base_attributes = {
+			SoulAttrKeys.COOLDOWN_MAX: 1.0,
+			SoulAttrKeys.DAMAGE: 50.0,
+			SoulAttrKeys.SLOW_RESIST: 100.0,
+		}
+
+	func compute_derived(ctx: SoulAuraCtx) -> void:
+		var pre := ctx.self_pre_derived(SoulAttrKeys.DAMAGE)
+		ctx.add_derived(SoulAttrKeys.POISON, floorf(pre * 0.1))
+
+	func on_use(ctx: SoulCombatCtx) -> void:
+		var target := ctx.nearest_enemy()
+		ctx.deal_damage(target, ctx.attr(SoulAttrKeys.DAMAGE))
+		ctx.apply_poison(target, ctx.attr(SoulAttrKeys.POISON))
+
+
+class BoosterRuntimeSoul:
+	extends SoulData
+
+	func _configure() -> void:
+		item_name = "测试增幅器"
+		content_id = &"test_booster"
+		set_size(Size.SMALL)
+
+	func event_hooks() -> Array[Dictionary]:
+		return [{
+			"name": "左邻成长",
+			"events": [SoulEvents.SOUL_USED],
+			"handler": _on_soul_used,
+		}]
+
+	func _on_soul_used(ctx: SoulCombatCtx) -> void:
+		var used: Variant = ctx.event_payload.get("used_runtime", null)
+		var left := ctx.left_soul()
+		if used != null and used == left:
+			ctx.add_soul_attr(left, SoulAttrKeys.DAMAGE, 100.0)
+
+
 func case_name() -> StringName:
 	return &"battle_unified_runtime"
 
@@ -23,92 +69,10 @@ func run(ctx: ScenarioContext) -> void:
 
 	var vessel := SoulVesselData.new()
 	vessel.item_name = "测试光环魂器"
-	var lamp_aura := SoulAura.new()
-	lamp_aura.target_attr = SoulAttrKeys.DAMAGE
-	lamp_aura.op = SoulAura.Op.ADD
-	lamp_aura.value = 50.0
-	var v_auras: Array[SoulAura] = [lamp_aura]
-	vessel.vessel_auras = v_auras
+	vessel.stat_bonuses = {SoulAttrKeys.DAMAGE: 50.0}
 
-	var enchant_shield := SoulAction.new()
-	enchant_shield.verb = SoulAction.Verb.GAIN_SHIELD
-	enchant_shield.flat_amount = 15.0
-	enchant_shield.unit_target_mode = SoulAction.UnitTargetMode.SELF
-	var enchant_ab := SoulAbility.new()
-	enchant_ab.ability_name = "魂器护盾附魔"
-	var ench_triggers: Array[StringName] = [
-		GameplayTags.Event_Combat_DamageDealt,
-		GameplayTags.Event_Combat_ShieldGained,
-	]
-	enchant_ab.triggers = ench_triggers
-	enchant_ab.once_per_battle = true
-	var ench_actions: Array[SoulAction] = [enchant_shield]
-	enchant_ab.actions = ench_actions
-	var granted: Array[SoulAbility] = [enchant_ab]
-	vessel.granted_abilities = granted
-
-	var drill_dmg := SoulAction.new()
-	drill_dmg.verb = SoulAction.Verb.DEAL_DAMAGE
-	drill_dmg.amount_attr = SoulAttrKeys.DAMAGE
-	drill_dmg.unit_target_mode = SoulAction.UnitTargetMode.NEAREST_ENEMY
-
-	var drill_poison := SoulAction.new()
-	drill_poison.verb = SoulAction.Verb.APPLY_POISON
-	drill_poison.amount_attr = SoulAttrKeys.POISON
-	drill_poison.unit_target_mode = SoulAction.UnitTargetMode.NEAREST_ENEMY
-
-	var drill_use := SoulAbility.new()
-	drill_use.ability_name = "电钻突刺"
-	var use_triggers: Array[StringName] = [SoulAbility.TRIGGER_ON_USE]
-	drill_use.triggers = use_triggers
-	var use_actions: Array[SoulAction] = [drill_dmg, drill_poison]
-	drill_use.actions = use_actions
-
-	var drill_derived_poison := SoulAura.new()
-	drill_derived_poison.target_attr = SoulAttrKeys.POISON
-	drill_derived_poison.op = SoulAura.Op.DERIVED
-	drill_derived_poison.derived_source = SoulAura.DerivedSource.SELF_ATTR
-	drill_derived_poison.source_attr = SoulAttrKeys.DAMAGE
-	drill_derived_poison.value = 0.1
-	drill_derived_poison.round_mode = SoulAura.RoundMode.FLOOR
-
-	var drill := SoulData.new()
-	drill.item_name = "测试电钻"
-	drill.content_id = "test_drill"
-	drill.category = "SOUL"
-	var drill_types: Array[StringName] = [&"Soul.types.Tool"]
-	drill.types = drill_types
-	drill.base_attributes = {
-		SoulAttrKeys.COOLDOWN_MAX: 1.0,
-		SoulAttrKeys.DAMAGE: 50.0,
-		SoulAttrKeys.SLOW_RESIST: 100.0,
-	}
-	var drill_abilities: Array[SoulAbility] = [drill_use]
-	drill.abilities = drill_abilities
-	var drill_auras: Array[SoulAura] = [drill_derived_poison]
-	drill.auras = drill_auras
-
-	var left_filter := SoulFilter.new()
-	left_filter.position_scope = SoulFilter.PositionScope.LEFT
-	var grow_action := SoulAction.new()
-	grow_action.verb = SoulAction.Verb.MODIFY_SOUL_ATTR
-	grow_action.target_attr_key = SoulAttrKeys.DAMAGE
-	grow_action.flat_amount = 100.0
-	grow_action.soul_filter = left_filter
-	var grow_ab := SoulAbility.new()
-	grow_ab.ability_name = "左邻成长"
-	var grow_triggers: Array[StringName] = [GameplayTags.Event_Combat_SoulUsed]
-	grow_ab.triggers = grow_triggers
-	grow_ab.trigger_filter = left_filter
-	var grow_actions: Array[SoulAction] = [grow_action]
-	grow_ab.actions = grow_actions
-
-	var booster := SoulData.new()
-	booster.item_name = "测试增幅器"
-	booster.content_id = "test_booster"
-	booster.category = "SOUL"
-	var booster_abilities: Array[SoulAbility] = [grow_ab]
-	booster.abilities = booster_abilities
+	var drill := DrillRuntimeSoul.new()
+	var booster := BoosterRuntimeSoul.new()
 
 	var slot0 := SoulSlot.new()
 	slot0.soul = drill
@@ -166,7 +130,6 @@ func run(ctx: ScenarioContext) -> void:
 
 	var enemy_hp := enemy.asc.get_attribute("health").current_value
 	var enemy_poison := enemy.asc.get_attribute("poison").current_value
-	var player_shield := player.asc.get_attribute("shield").current_value
 
 	ctx.check(
 		is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE), 200.0),
@@ -183,19 +146,6 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.check(
 		enemy_poison >= 10.0,
 		"电钻主动释放应施加派生剧毒（剧毒=%.1f）" % enemy_poison
-	)
-	ctx.check(
-		is_equal_approx(player_shield, 30.0),
-		"魂器附魔赋予容器内 2 颗魂灵各触发 1 次（once_per_battle + 多触发器 OR），合计应得 30 护盾，实际=%.1f" % player_shield
-	)
-	var ench_runs: Array[int] = []
-	for rt in player.loadout:
-		for runner in rt.ability_runners:
-			if runner.definition == enchant_ab and runner.trigger_event_tag == GameplayTags.Event_Combat_DamageDealt:
-				ench_runs.append(runner.run_count())
-	ctx.check(
-		ench_runs == [1, 1],
-		"容器内 2 颗魂灵的附魔能力应各自严格执行 1 次（防 ShieldGained 递归），实际=%s" % str(ench_runs)
 	)
 
 	session.stop()

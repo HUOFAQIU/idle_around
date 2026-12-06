@@ -192,22 +192,20 @@ static func triggers(unit: BattleUnit) -> Array:
 	for runtime in unit.loadout:
 		if runtime == null:
 			continue
-		for runner in runtime.ability_runners:
-			if runner == null or runner.definition == null:
+		for runner in runtime.event_runners:
+			if runner == null:
 				continue
-			var definition := runner.definition
 			result.append({
 				"source": runtime.display_name(),
 				"source_index": runner.source_index,
 				"ability_tag": String(runner.ability_tag),
 				"event": String(runner.trigger_event_tag),
-				"event_label": SoulAbility.event_label(runner.trigger_event_tag),
-				"threshold_ratio": definition.threshold_ratio,
-				"once_per_battle": definition.once_per_battle,
+				"event_label": SoulEvents.event_label(runner.trigger_event_tag),
+				"threshold_ratio": runner.threshold_ratio(),
+				"once_per_battle": runner.once_per_battle(),
 				"fired": runner.fired(),
 				"run_count": runner.run_count(),
-				"ability_name": definition.ability_name,
-				"action_count": definition.actions.size(),
+				"ability_name": runner.ability_name,
 			})
 	return result
 

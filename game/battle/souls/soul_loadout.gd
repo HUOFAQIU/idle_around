@@ -1,11 +1,12 @@
-class_name SoulLoadout extends RefCounted
+class_name SoulLoadout
+extends RefCounted
 
 var unit: BattleUnit
 var souls: Array[SoulData] = []
 var slots: Array[SoulSlot] = []
 var abilities: Array[AutoCastAbility] = []
 var runtimes: Array[SoulRuntime] = []
-var ability_runners: Array[SoulAbilityRunner] = []
+var event_runners: Array[SoulEventRunner] = []
 
 
 func _init(
@@ -21,24 +22,23 @@ func _init(
 	_create_abilities()
 	_apply_slots()
 	_create_runtimes()
-	_create_unified_runners()
+	_create_event_runners()
 	recompute_auras()
 
 
 static func collect_passive_effects(soul_list: Array[SoulData]) -> Array[CombatEffectDef]:
 	var effects: Array[CombatEffectDef] = []
 	for soul in soul_list:
-		var passive := soul as PassiveSoulData
-		if passive == null:
+		if soul == null:
 			continue
-		for effect in passive.passive_effects:
+		for effect in soul.passive_effects():
 			if effect != null:
 				effects.append(effect)
 	return effects
 
 
 func recompute_auras() -> void:
-	SoulAuraSolver.recompute(runtimes, _collect_vessel_auras())
+	SoulAuraSolver.recompute(runtimes, _collect_vessels(), true)
 
 
 func runtime_for_source_index(index: int) -> SoulRuntime:
@@ -48,25 +48,22 @@ func runtime_for_source_index(index: int) -> SoulRuntime:
 
 
 func has_trigger(event_tag: StringName) -> bool:
-	for runner in ability_runners:
+	for runner in event_runners:
 		if runner == null or runner.trigger_event_tag != event_tag:
 			continue
-		if runner.definition != null and runner.definition.once_per_battle and runner.fired():
+		if runner.once_per_battle() and runner.fired():
 			continue
 		return true
 	return false
 
 
 func has_health_trigger_for(ratio: float) -> bool:
-	for runner in ability_runners:
+	for runner in event_runners:
 		if runner == null or runner.trigger_event_tag != GameplayTags.Event_Health_BelowPercent:
 			continue
-		var def := runner.definition
-		if def == null:
+		if runner.once_per_battle() and runner.fired():
 			continue
-		if def.once_per_battle and runner.fired():
-			continue
-		if ratio < def.threshold_ratio:
+		if ratio < runner.threshold_ratio():
 			return true
 	return false
 
@@ -76,42 +73,27 @@ func clear() -> void:
 		if runtime != null:
 			SoulRuntimeDB.unregister(runtime)
 	runtimes.clear()
-	ability_runners.clear()
+	event_runners.clear()
 
 
 func _create_abilities() -> void:
 	abilities.clear()
 	for i in souls.size():
 		var soul := souls[i]
-		var slot: SoulSlot = slots[i] if i < slots.size() else null
 		var ability: AutoCastAbility = null
-		if soul != null and not (soul is PassiveSoulData):
-			var active_list := _active_abilities_for(soul, slot)
-			if not active_list.is_empty():
-				ability = AutoCastAbility.new()
-				var base_cd := float(
-					soul.base_attributes.get(
-						SoulAttrKeys.COOLDOWN_MAX,
-						soul.base_attributes.get(String(SoulAttrKeys.COOLDOWN_MAX), 0.0)
-					)
+		if soul != null and soul.is_active_soul():
+			ability = AutoCastAbility.new()
+			var base_cd := float(
+				soul.base_attributes.get(
+					SoulAttrKeys.COOLDOWN_MAX,
+					soul.base_attributes.get(String(SoulAttrKeys.COOLDOWN_MAX), 0.0)
 				)
-				ability.apply_unified_soul(soul, active_list, base_cd)
-				ability.apply_soul_emotions()
-				ability.status_applied.connect(_on_status_applied)
-				unit.brain.add_ability(ability)
+			)
+			ability.apply_soul(soul, base_cd)
+			ability.apply_soul_emotions()
+			ability.status_applied.connect(_on_status_applied)
+			unit.brain.add_ability(ability)
 		abilities.append(ability)
-
-
-func _active_abilities_for(soul: SoulData, slot: SoulSlot) -> Array[SoulAbility]:
-	var result: Array[SoulAbility] = []
-	for ab in soul.abilities:
-		if ab != null and ab.is_active_use():
-			result.append(ab)
-	if slot != null and slot.vessel != null:
-		for ab in slot.vessel.granted_abilities:
-			if ab != null and ab.is_active_use():
-				result.append(ab)
-	return result
 
 
 func _on_status_applied(status_name: String, _seconds: float, trace: CombatTrace) -> void:
@@ -155,32 +137,32 @@ func _create_runtimes() -> void:
 			unit.battle.events.soul_runtime_created.emit(unit, ability, runtime)
 
 
-func _create_unified_runners() -> void:
-	ability_runners.clear()
+func _create_event_runners() -> void:
+	event_runners.clear()
 	var pending: Array[Dictionary] = []
 	for i in runtimes.size():
 		var runtime := runtimes[i]
 		if runtime == null or runtime.soul == null:
 			continue
-		var all_abilities: Array[SoulAbility] = []
-		all_abilities.append_array(runtime.soul.abilities)
-		if runtime.slot != null and runtime.slot.vessel != null:
-			all_abilities.append_array(runtime.slot.vessel.granted_abilities)
-		for ab in all_abilities:
-			if ab == null:
+		for raw_hook in runtime.soul.event_hooks():
+			if not (raw_hook is Dictionary):
 				continue
-			var passive_events: Array[StringName] = []
-			for tag in ab.triggers:
-				if tag != &"" and tag != SoulAbility.TRIGGER_ON_USE and not passive_events.has(tag):
-					passive_events.append(tag)
-			if passive_events.is_empty():
+			var hook := raw_hook as Dictionary
+			var events: Array[StringName] = []
+			var raw_events: Variant = hook.get("events", [])
+			if raw_events is Array:
+				for raw_tag in raw_events as Array:
+					var tag := StringName(String(raw_tag))
+					if tag != &"" and tag != SoulEvents.SELF_USED and not events.has(tag):
+						events.append(tag)
+			if events.is_empty():
 				continue
 			pending.append({
-				"priority": int(ab.priority),
+				"priority": int(hook.get("priority", SoulEvents.Priority.MEDIUM)),
 				"index": i,
 				"runtime": runtime,
-				"ability": ab,
-				"events": passive_events,
+				"hook": hook,
+				"events": events,
 			})
 
 	pending.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -193,12 +175,12 @@ func _create_unified_runners() -> void:
 
 	for item in pending:
 		var runtime := item["runtime"] as SoulRuntime
-		var ab := item["ability"] as SoulAbility
+		var hook := item["hook"] as Dictionary
 		var source_index := int(item["index"])
-		var shared_state := SoulAbilityRunner.SharedState.new()
+		var shared_state := SoulEventRunner.SharedState.new()
 		for tag in item["events"]:
-			var runner := SoulAbilityRunner.new(
-				ab,
+			var runner := SoulEventRunner.new(
+				hook,
 				tag as StringName,
 				runtime,
 				source_index,
@@ -207,11 +189,11 @@ func _create_unified_runners() -> void:
 			)
 			runner.owner_asc = unit.asc
 			unit.asc.grant_ability(runner)
-			ability_runners.append(runner)
-			runtime.ability_runners.append(runner)
+			event_runners.append(runner)
+			runtime.event_runners.append(runner)
 
 
-func _collect_vessel_auras() -> Array[Dictionary]:
+func _collect_vessels() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var seen_containers: Dictionary = {}
 	for runtime in runtimes:
@@ -221,11 +203,8 @@ func _collect_vessel_auras() -> Array[Dictionary]:
 		if seen_containers.has(cname):
 			continue
 		seen_containers[cname] = true
-		for aura in runtime.slot.vessel.vessel_auras:
-			if aura != null:
-				result.append({
-					"container_name": cname,
-					"aura": aura,
-					"scope_to_container": true,
-				})
+		result.append({
+			"container_name": cname,
+			"vessel": runtime.slot.vessel,
+		})
 	return result

@@ -14,7 +14,7 @@ static func all() -> Array[Dictionary]:
 			"id_suffix": "_soul",
 			"is_tag": false,
 			"core_dir": "souls",
-			"core_suffixes": ["_soul.tres"],
+			"core_suffixes": ["_soul.gd"],
 		},
 		{
 			"kind": CONTENT_KIND.Kind.MONSTER,

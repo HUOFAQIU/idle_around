@@ -1,13 +1,6 @@
 class_name SoulTooltip
 extends RefCounted
 
-const COOLDOWN_PLACEHOLDER : String = "{cooldown}"
-const CAST_TIMES_PLACEHOLDER : String = "{cast_times}"
-const DAMAGE_PLACEHOLDER : String = "{damage}"
-const DAMAGE_PER_SOUL_PLACEHOLDER : String = "{damage_per_soul}"
-const EFFECT_DURATION_PLACEHOLDER : String = "{effect_duration}"
-const USE_RANGE_PLACEHOLDER : String = "{use_range}"
-
 
 static func build(
 	soul: SoulData,
@@ -47,25 +40,38 @@ static func build(
 
 static func _collect_blocks(soul: SoulData, preview: SoulPreview) -> PackedStringArray:
 	var blocks := PackedStringArray()
-	var cooldown := TooltipText.format_number(preview.value(SoulAttrKeys.COOLDOWN_MAX, 0.0))
-	var cast_times := str(maxi(preview.attributes.get_int(SoulAttrKeys.MULTICAST, 1), 1))
-	var damage_text := _damage_text(preview)
-	var per_soul_text := TooltipText.format_number(preview.bonus_per_matching_soul(soul))
-	var effect_duration := _effect_duration_text(soul, preview)
-	var use_range_text := soul.use_ring_label()
 	for block in soul.tooltip_blocks:
 		if block.is_empty():
 			continue
-		blocks.append(
-			block
-			.replace(COOLDOWN_PLACEHOLDER, cooldown)
-			.replace(CAST_TIMES_PLACEHOLDER, cast_times)
-			.replace(DAMAGE_PLACEHOLDER, damage_text)
-			.replace(DAMAGE_PER_SOUL_PLACEHOLDER, per_soul_text)
-			.replace(EFFECT_DURATION_PLACEHOLDER, effect_duration)
-			.replace(USE_RANGE_PLACEHOLDER, use_range_text)
-		)
+		blocks.append(_replace_placeholders(block, soul, preview))
 	return blocks
+
+
+static func _replace_placeholders(block: String, soul: SoulData, preview: SoulPreview) -> String:
+	var out := block
+	out = out.replace("{cooldown}", TooltipText.format_number(preview.value(SoulAttrKeys.COOLDOWN_MAX, 0.0)))
+	out = out.replace("{cast_times}", str(maxi(preview.attributes.get_int(SoulAttrKeys.MULTICAST, 1), 1)))
+	out = out.replace("{use_range}", soul.use_ring_label())
+	for key in SoulAttrKeys.ALL_KEYS:
+		var token := "{%s}" % String(key)
+		if not out.contains(token):
+			continue
+		if key == SoulAttrKeys.DAMAGE:
+			out = out.replace(token, _damage_text(preview))
+		else:
+			out = out.replace(token, TooltipText.format_number(preview.value(key, 0.0)))
+	for raw_k in preview.vars:
+		var token := "{%s}" % String(raw_k)
+		if not out.contains(token):
+			continue
+		var val: Variant = preview.vars[raw_k]
+		var formatted := (
+			TooltipText.format_number(float(val))
+			if (val is float or val is int)
+			else String(val)
+		)
+		out = out.replace(token, formatted)
+	return out
 
 
 static func _damage_text(preview: SoulPreview) -> String:
@@ -83,19 +89,6 @@ static func _header_line(soul: SoulData) -> String:
 	for soul_type in soul.types:
 		labels.append("[%s]" % SoulText.type_name(soul_type))
 	return "".join(labels)
-
-
-static func _effect_duration_text(soul: SoulData, preview: SoulPreview) -> String:
-	for ab in soul.abilities:
-		if ab == null:
-			continue
-		for act in ab.actions:
-			if act == null:
-				continue
-			var dur := act.resolve_duration(preview.attributes)
-			if dur > 0.0:
-				return TooltipText.format_number(dur)
-	return "0"
 
 
 static func _emotion_lines(soul: SoulData) -> PackedStringArray:

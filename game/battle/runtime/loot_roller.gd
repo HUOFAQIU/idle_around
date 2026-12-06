@@ -58,20 +58,23 @@ func _roll_table(unit: BattleUnit, table: LootTable, rng: RandomNumberGenerator,
 
 func _roll_pool_independent(unit: BattleUnit, pool: LootPool, rng: RandomNumberGenerator, ctx: LootContext) -> void:
 	for entry in pool.entries:
-		if entry == null or entry.item == null:
+		if entry == null:
+			continue
+		var template := entry.resolve_item()
+		if template == null:
 			continue
 		var adj_chance := clampf(entry.chance * ctx.drop_rate_mult, 0.0, 1.0)
 		if rng.randf() > adj_chance:
-			_emit_roll_miss(unit, entry.item, adj_chance)
+			_emit_roll_miss(unit, template, adj_chance)
 			continue
-		_deliver_item(unit, entry.item, adj_chance, ctx.effective_rarity(entry.rarity_bonus), rng)
+		_deliver_item(unit, template, adj_chance, ctx.effective_rarity(entry.rarity_bonus), rng)
 
 
 func _roll_pool_weighted(unit: BattleUnit, pool: LootPool, rng: RandomNumberGenerator, ctx: LootContext) -> void:
 	var valid: Array[LootEntry] = []
 	var entry_weight_sum := 0.0
 	for entry in pool.entries:
-		if entry != null and entry.item != null and entry.weight > 0.0:
+		if entry != null and entry.resolve_item() != null and entry.weight > 0.0:
 			valid.append(entry)
 			entry_weight_sum += entry.weight
 	if valid.is_empty():
@@ -87,8 +90,11 @@ func _roll_pool_weighted(unit: BattleUnit, pool: LootPool, rng: RandomNumberGene
 		var picked := _pick_weighted_entry(valid, total_w, rng)
 		if picked == null:
 			continue
+		var template := picked.resolve_item()
+		if template == null:
+			continue
 		var eff_chance := picked.weight / total_w
-		_deliver_item(unit, picked.item, eff_chance, ctx.effective_rarity(picked.rarity_bonus), rng)
+		_deliver_item(unit, template, eff_chance, ctx.effective_rarity(picked.rarity_bonus), rng)
 
 
 func _pick_weighted_entry(valid: Array[LootEntry], total_w: float, rng: RandomNumberGenerator) -> LootEntry:

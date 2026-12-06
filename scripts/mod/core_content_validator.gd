@@ -22,7 +22,6 @@ static func validate() -> Array[String]:
 		return errors
 	for spec in CONTENT_KIND_SPEC.all():
 		_validate_kind(content, spec, errors)
-	_validate_soul_skills(content, errors)
 	_validate_resource_names(errors)
 	return errors
 
@@ -121,53 +120,6 @@ static func _validate_entry_id(spec: Dictionary, id: String, errors: Array[Strin
 		return
 	if not id.ends_with(suffix) or id.length() <= suffix.length():
 		errors.append("%s ID 应以 %s 结尾：%s" % [label, suffix, id])
-
-
-static func _validate_soul_skills(content: Dictionary, errors: Array[String]) -> void:
-	var soul_spec: Dictionary = CONTENT_KIND_SPEC.for_key("souls")
-	if soul_spec.is_empty():
-		return
-	var raw_entries: Variant = content.get(String(soul_spec.get("key", "souls")), [])
-	if not raw_entries is Array:
-		return
-	for raw_entry in raw_entries:
-		if not raw_entry is Dictionary:
-			continue
-		var entry := raw_entry as Dictionary
-		var content_id := String(entry.get("id", ""))
-		var raw_path := String(entry.get("path", ""))
-		if content_id.is_empty() or raw_path.is_empty():
-			continue
-		var path := _resolve_path(CORE_ROOT, raw_path)
-		if not FileAccess.file_exists(path):
-			continue
-		var skill_path := _skill_path_from_soul(path)
-		if skill_path.is_empty():
-			continue
-		var skill := ResourceLoader.load(skill_path)
-		if skill == null:
-			errors.append("魂灵 %s 的技能资源加载失败：%s" % [content_id, skill_path])
-			continue
-		var expected: String = CONTENT_NAMING.skill_suffix(&"", StringName(content_id), true)
-		var actual := String(skill.get("id"))
-		if actual.is_empty():
-			errors.append("魂灵 %s 的技能 id 为空，应为 %s" % [content_id, expected])
-		elif actual != expected:
-			errors.append("魂灵 %s 的技能 id 应为 %s，实际为 %s" % [content_id, expected, actual])
-
-
-static func _skill_path_from_soul(soul_path: String) -> String:
-	var text := FileAccess.get_file_as_string(soul_path)
-	if text.is_empty():
-		return ""
-	var skill_ref := RegEx.create_from_string("(?m)^skill\\s*=\\s*ExtResource\\(\"([^\"]+)\"\\)").search(text)
-	if skill_ref == null:
-		return ""
-	var ref_id := skill_ref.get_string(1)
-	var ext := RegEx.create_from_string(
-		"(?m)^\\[ext_resource[^\\]]*path=\"([^\"]+)\"[^\\]]*id=\"%s\"\\]" % ref_id
-	).search(text)
-	return ext.get_string(1) if ext != null else ""
 
 
 static func _validate_resource_names(errors: Array[String]) -> void:

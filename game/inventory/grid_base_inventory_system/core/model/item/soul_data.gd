@@ -1,33 +1,61 @@
 extends ItemData
 class_name SoulData
 
-const SIZE_TAGS : Array[StringName] = [
+enum Size {
+	SMALL,
+	MEDIUM,
+	LARGE,
+}
+
+const SIZE_TAGS: Array[StringName] = [
 	&"Soul.tags.Small",
 	&"Soul.tags.Medium",
 	&"Soul.tags.Large",
 ]
 
+const SIZE_TO_TAG := {
+	Size.SMALL: &"Soul.tags.Small",
+	Size.MEDIUM: &"Soul.tags.Medium",
+	Size.LARGE: &"Soul.tags.Large",
+}
+
+const SIZE_TO_GRID := {
+	&"Soul.tags.Small": Vector2i(1, 2),
+	&"Soul.tags.Medium": Vector2i(2, 2),
+	&"Soul.tags.Large": Vector2i(3, 2),
+}
+
+const SIZE_TO_ICON := {
+	&"Soul.tags.Small": "res://assets/textures/soul_small.png",
+	&"Soul.tags.Medium": "res://assets/textures/soul_medium.png",
+	&"Soul.tags.Large": "res://assets/textures/soul_large.png",
+}
+
+const SCANLINE_SHADER_PATH: String = "res://assets/shaders/soul_scanline.gdshader"
+const DEFAULT_LINE_COLOR := Color(0.54902, 0.85098, 1.0, 1.0)
+const DEFAULT_FREEZE_COLOR := Color(0.58, 0.86, 1.0, 1.0)
+const DEFAULT_BAND_WIDTH: float = 0.16
+const DEFAULT_INTENSITY: float = 1.0
+
+const PLACEHOLDER_ALIASES: Array[String] = [
+	"cooldown",
+	"cast_times",
+	"use_range",
+]
+
 ## 统一属性表模板基础值（键见 SoulAttrKeys，例：cooldown_max / damage / multicast）
 @export var base_attributes: Dictionary = {}
 
-## 统一能力列表（主动 Event.Combat.SelfUsed 与被动事件共模型）
-@export var abilities: Array[SoulAbility] = []
-
-## 动态光环列表（三阶段 ADD → MUL → DERIVED 重算）
-@export var auras: Array[SoulAura] = []
-
-## tooltip 正文段落；格式化器用分隔线连接，{cooldown}/{cast_times}/{damage}/{damage_per_soul}/{effect_duration} 会替换。
-## 留空 = 不提供正文，tooltip 显示「无」。
+## tooltip 正文段落；格式化器用分隔线连接，{属性键}/{cooldown}/{cast_times}/{use_range} 与自定义变量会自动替换。
 @export var tooltip_blocks: Array[String] = []
 
-## 魂灵类型：语义分类（例：Soul.types.Wolf），供过滤器筛选；显示名见 SoulText
+## 魂灵类型：语义分类（例：Soul.types.Wolf），显示名见 SoulText
 @export var types: Array[StringName] = []
 
 ## 魂灵标签：见闻窗口筛选用（例：Soul.tags.Small、Soul.tags.Burn）
 @export var tags: Array[StringName] = []
 
 ## 情绪参数范围：情绪 ID → Vector2(最低端值, 最高端值)；占比 0 取左端，100 取右端。
-## 冷却写在冷却情绪键下，其余键为有效情绪；空 = 这颗魂灵不参与情绪系统。
 @export var emotion_ranges: Dictionary = {}
 
 ## 实例情绪构成：情绪 ID → 整数百分比，合计 100；模板为空，由掉落时 roll 写入。
@@ -38,9 +66,127 @@ const SIZE_TAGS : Array[StringName] = [
 @export_flags("近一", "近二", "近三", "中一", "中二", "中三", "远一", "远二", "远三") var use_rings: int = 0
 
 
+func _init() -> void:
+	category = "SOUL"
+	_configure()
+	_apply_defaults()
+
+
+func _configure() -> void:
+	pass
+
+
+func _apply_defaults() -> void:
+	var st := size_tag()
+	if st != &"" and SIZE_TO_GRID.has(st):
+		var grid: Vector2i = SIZE_TO_GRID[st]
+		columns = grid.x
+		rows = grid.y
+	if icon == null:
+		var icon_path := String(SIZE_TO_ICON.get(st, SIZE_TO_ICON[&"Soul.tags.Small"]))
+		if ResourceLoader.exists(icon_path):
+			icon = ResourceLoader.load(icon_path) as Texture2D
+	if material == null:
+		material = _build_default_scanline_material()
+
+
+func set_size(size: Size) -> void:
+	var st: StringName = SIZE_TO_TAG.get(size, &"Soul.tags.Small")
+	var next: Array[StringName] = [st]
+	for tag in tags:
+		if not SIZE_TAGS.has(tag) and not next.has(tag):
+			next.append(tag)
+	tags = next
+	var grid: Vector2i = SIZE_TO_GRID[st]
+	columns = grid.x
+	rows = grid.y
+
+
+func set_types(list: Array) -> void:
+	var next: Array[StringName] = []
+	for raw in list:
+		var text := String(raw)
+		if text.is_empty():
+			continue
+		var normalized := StringName(text if text.begins_with("Soul.types.") else ("Soul.types." + text))
+		if not next.has(normalized):
+			next.append(normalized)
+	types = next
+
+
+func set_tags(list: Array) -> void:
+	var next: Array[StringName] = []
+	var cur_size := size_tag()
+	if cur_size != &"":
+		next.append(cur_size)
+	for raw in list:
+		var text := String(raw)
+		if text.is_empty():
+			continue
+		var normalized := StringName(text if text.begins_with("Soul.tags.") else ("Soul.tags." + text))
+		if not next.has(normalized):
+			next.append(normalized)
+	tags = next
+	var st := size_tag()
+	if st != &"" and SIZE_TO_GRID.has(st):
+		var grid: Vector2i = SIZE_TO_GRID[st]
+		columns = grid.x
+		rows = grid.y
+
+
+func set_tooltip(text: String) -> void:
+	var next: Array[String] = []
+	var trimmed := text.strip_edges()
+	if not trimmed.is_empty():
+		for part in trimmed.split("\n---\n"):
+			var block := part.strip_edges()
+			if not block.is_empty():
+				next.append(block)
+	tooltip_blocks = next
+
+
+func is_active_soul() -> bool:
+	return float(base_attributes.get(SoulAttrKeys.COOLDOWN_MAX, 0.0)) > 0.0 or emotion_ranges.has(SoulEmotion.COOLDOWN)
+
+
+func on_use(_ctx: SoulCombatCtx) -> void:
+	pass
+
+
+func event_hooks() -> Array[Dictionary]:
+	return []
+
+
+func compute_auras(_ctx: SoulAuraCtx) -> void:
+	pass
+
+
+func compute_derived(_ctx: SoulAuraCtx) -> void:
+	pass
+
+
+func tooltip_vars(_preview: Variant) -> Dictionary:
+	return {}
+
+
+func passive_effects() -> Array[CombatEffectDef]:
+	return []
+
+
+func declared_cues() -> Array[StringName]:
+	return []
+
+
 func make_instance() -> ItemData:
 	var instance := super.make_instance() as SoulData
 	instance.emotions = emotions.duplicate()
+	instance.base_attributes = base_attributes.duplicate()
+	instance.emotion_ranges = emotion_ranges.duplicate()
+	instance.types = types.duplicate()
+	instance.tags = tags.duplicate()
+	instance.tooltip_blocks = tooltip_blocks.duplicate()
+	if material != null:
+		instance.material = material.duplicate() as ShaderMaterial
 	return instance
 
 
@@ -88,47 +234,70 @@ func collect_problems() -> Array[String]:
 		var attr_key := StringName(String(raw_key))
 		if not SoulAttrKeys.is_known(attr_key):
 			problems.append("魂灵 %s 的 base_attributes 包含未知属性键：%s" % [content_id, attr_key])
+	for cue in declared_cues():
+		_check_tag(problems, cue, "Cue.", "魂灵 %s 的 declared_cues" % content_id)
+	_collect_hook_problems(problems)
 	var checked_effects: Dictionary = {}
-	for index in abilities.size():
-		var ab := abilities[index]
-		var ab_no := index + 1
-		if ab == null:
-			problems.append("魂灵 %s 的第 %d 条能力为空" % [content_id, ab_no])
-			continue
-		if ab.triggers.is_empty():
-			problems.append("魂灵 %s 的第 %d 条能力缺少触发事件" % [content_id, ab_no])
-		for tag in ab.triggers:
-			_check_tag(problems, tag, "Event.", "魂灵 %s 的 ability.triggers" % content_id)
-		_collect_filter_problems(problems, ab.trigger_filter, content_id)
-		for prereq in ab.prereqs:
-			if prereq != null:
-				_collect_filter_problems(problems, prereq.filter, content_id)
-		if ab.actions.is_empty():
-			problems.append("魂灵 %s 的第 %d 条能力没有任何动作" % [content_id, ab_no])
-		for act in ab.actions:
-			if act == null:
-				problems.append("魂灵 %s 的第 %d 条能力包含空动作" % [content_id, ab_no])
-				continue
-			if act.unit_count < 0 or act.soul_count < 0:
-				problems.append("魂灵 %s 的动作目标数不能为负" % content_id)
-			_collect_filter_problems(problems, act.soul_filter, content_id)
-			_check_tag(problems, act.hit_cue_tag, "Cue.", "魂灵 %s 的 action.hit_cue_tag" % content_id)
-			if act.custom_effect != null:
-				collect_effect_problems(problems, act.custom_effect, content_id, checked_effects)
-	for aura in auras:
-		if aura != null:
-			collect_aura_problems(problems, aura, content_id)
+	for effect in passive_effects():
+		if effect != null:
+			collect_effect_problems(problems, effect, content_id, checked_effects)
+	_collect_placeholder_problems(problems)
 	return problems
 
 
-static func collect_aura_problems(problems: Array[String], aura: SoulAura, owner_id: StringName) -> void:
-	if aura.target_attr == &"" or not SoulAttrKeys.is_known(aura.target_attr):
-		problems.append("%s 的光环 target_attr 不合法：%s" % [owner_id, aura.target_attr])
-	_collect_filter_problems(problems, aura.target_filter, owner_id)
-	_collect_filter_problems(problems, aura.count_filter, owner_id)
-	for prereq in aura.prereqs:
-		if prereq != null:
-			_collect_filter_problems(problems, prereq.filter, owner_id)
+func _collect_hook_problems(problems: Array[String]) -> void:
+	var hooks := event_hooks()
+	for index in hooks.size():
+		var hook: Variant = hooks[index]
+		var hook_no := index + 1
+		if not (hook is Dictionary):
+			problems.append("魂灵 %s 的第 %d 条事件钩子不是 Dictionary" % [content_id, hook_no])
+			continue
+		var dict := hook as Dictionary
+		var events_raw: Variant = dict.get("events", [])
+		if not (events_raw is Array) or (events_raw as Array).is_empty():
+			problems.append("魂灵 %s 的第 %d 条事件钩子缺少 events" % [content_id, hook_no])
+		else:
+			for ev in events_raw as Array:
+				_check_tag(problems, StringName(String(ev)), "Event.", "魂灵 %s 的 event_hooks" % content_id)
+		var handler: Variant = dict.get("handler", Callable())
+		if not (handler is Callable) or not (handler as Callable).is_valid():
+			problems.append("魂灵 %s 的第 %d 条事件钩子缺少有效 handler" % [content_id, hook_no])
+
+
+func _collect_placeholder_problems(problems: Array[String]) -> void:
+	if tooltip_blocks.is_empty():
+		return
+	var known := _known_placeholders()
+	var rx := RegEx.new()
+	rx.compile("\\{([a-zA-Z0-9_]+)\\}")
+	for block in tooltip_blocks:
+		for m in rx.search_all(block):
+			var token := m.get_string(1)
+			if not known.has(token):
+				problems.append("魂灵 %s 的 tooltip 占位符未定义：{%s}" % [content_id, token])
+
+
+func _known_placeholders() -> Dictionary:
+	var known: Dictionary = {}
+	for k in SoulAttrKeys.ALL_KEYS:
+		known[String(k)] = true
+	for alias in PLACEHOLDER_ALIASES:
+		known[alias] = true
+	for raw_k in tooltip_vars(null):
+		known[String(raw_k)] = true
+	var dummy := _DummyPreviewEntry.new()
+	dummy.soul = self
+	dummy.slot = SoulSlot.new()
+	dummy.slot.soul = self
+	dummy.attributes = SoulAttributes.new()
+	dummy.attributes.seed_from_soul(self, base_attributes)
+	var ctx := SoulAuraCtx.new(dummy, [dummy], false)
+	compute_auras(ctx)
+	compute_derived(ctx)
+	for raw_k in dummy.tooltip_vars:
+		known[String(raw_k)] = true
+	return known
 
 
 static func collect_effect_problems(
@@ -164,24 +333,6 @@ static func collect_effect_problems(
 		if effect.kind == CombatEffectDef.Kind.HEAL and (effect.cleanse_ratio < 0.0 or effect.cleanse_ratio > 1.0):
 			problems.append("效果 %s 的 cleanse_ratio 必须在 0～1：%s" % [owner_id, effect.cleanse_ratio])
 
-static func _collect_filter_problems(problems: Array[String], filter: SoulFilter, owner_id: StringName) -> void:
-	if filter == null:
-		return
-	for t in filter.required_types:
-		if not _is_prefixed_tag(t, "Soul.types."):
-			problems.append("%s 过滤器 required_types 应为 Soul.types.<PascalName>：%s" % [owner_id, t])
-	for t in filter.any_types:
-		if not _is_prefixed_tag(t, "Soul.types."):
-			problems.append("%s 过滤器 any_types 应为 Soul.types.<PascalName>：%s" % [owner_id, t])
-	for tag in filter.required_tags:
-		if not _is_prefixed_tag(tag, "Soul.tags."):
-			problems.append("%s 过滤器 required_tags 应为 Soul.tags.<PascalName>：%s" % [owner_id, tag])
-	for tag in filter.excluded_tags:
-		if not _is_prefixed_tag(tag, "Soul.tags."):
-			problems.append("%s 过滤器 excluded_tags 应为 Soul.tags.<PascalName>：%s" % [owner_id, tag])
-	for child in filter.children:
-		_collect_filter_problems(problems, child, owner_id)
-
 
 static func _check_tag(problems: Array[String], tag: StringName, required_prefix: String, context: String) -> void:
 	if tag.is_empty():
@@ -211,3 +362,26 @@ static func _is_valid_tag(text: String) -> bool:
 		if not is_upper and not is_lower:
 			return false
 	return true
+
+
+static func _build_default_scanline_material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	if ResourceLoader.exists(SCANLINE_SHADER_PATH):
+		mat.shader = ResourceLoader.load(SCANLINE_SHADER_PATH) as Shader
+	mat.set_shader_parameter("line_color", DEFAULT_LINE_COLOR)
+	mat.set_shader_parameter("band_width", DEFAULT_BAND_WIDTH)
+	mat.set_shader_parameter("intensity", DEFAULT_INTENSITY)
+	mat.set_shader_parameter("enable", 0.0)
+	mat.set_shader_parameter("progress", 0.0)
+	mat.set_shader_parameter("freeze", 0.0)
+	mat.set_shader_parameter("freeze_color", DEFAULT_FREEZE_COLOR)
+	return mat
+
+
+class _DummyPreviewEntry:
+	extends RefCounted
+
+	var soul: SoulData
+	var slot: SoulSlot
+	var attributes: SoulAttributes
+	var tooltip_vars: Dictionary = {}

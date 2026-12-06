@@ -238,7 +238,7 @@ func add_soul_abilities(
 func _refresh_trigger_listeners() -> void:
 	if battle == null:
 		return
-	for event_tag in SoulAbility.global_listener_tags():
+	for event_tag in SoulEvents.global_listener_tags():
 		_sync_trigger_listener(event_tag)
 
 
@@ -250,7 +250,7 @@ func _sync_trigger_listener(event_tag: StringName) -> void:
 func _clear_trigger_listeners() -> void:
 	if battle == null:
 		return
-	for event_tag in SoulAbility.global_listener_tags():
+	for event_tag in SoulEvents.global_listener_tags():
 		battle.set_trigger_listener(self, event_tag, false)
 
 

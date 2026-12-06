@@ -142,6 +142,16 @@ func get_stone_ids() -> Array[StringName]:
 	return _registry.ids_of(CONTENT_KIND.Kind.STONE)
 
 
+func get_any_item(id: StringName) -> ItemData:
+	if id.is_empty():
+		return null
+	for kind in [CONTENT_KIND.Kind.ITEM, CONTENT_KIND.Kind.SOUL, CONTENT_KIND.Kind.VESSEL]:
+		var res := _registry.get_by_id(kind, id) as ItemData
+		if res != null:
+			return res
+	return null
+
+
 func has_cue(tag: StringName) -> bool:
 	return _registry.has_id(CONTENT_KIND.Kind.CUE, tag)
 

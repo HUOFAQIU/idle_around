@@ -8,9 +8,10 @@ var id: int = 0
 var soul: SoulData
 var slot: SoulSlot
 var ability: ChargedAbility
-var ability_runners: Array[SoulAbilityRunner] = []
+var event_runners: Array[SoulEventRunner] = []
 var owner_unit: BattleUnit
 var attributes: SoulAttributes = SoulAttributes.new()
+var tooltip_vars: Dictionary = {}
 
 var scanline_progress: float = 0.0
 var haste_seconds: float = 0.0
@@ -106,12 +107,12 @@ func counter(key: String) -> float:
 
 func to_dict() -> Dictionary:
 	var trigger_rows: Array = []
-	for runner in ability_runners:
+	for runner in event_runners:
 		if runner == null:
 			continue
 		trigger_rows.append({
 			"event": String(runner.trigger_event_tag),
-			"label": SoulAbility.event_label(runner.trigger_event_tag),
+			"label": SoulEvents.event_label(runner.trigger_event_tag),
 			"name": runner.ability_name,
 			"fired": runner.fired(),
 			"run_count": runner.run_count(),

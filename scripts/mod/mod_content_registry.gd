@@ -133,6 +133,12 @@ func _load_content_entry(mod: ModInfo, spec: Dictionary, raw_entry: Dictionary) 
 	var content_id := StringName(raw_id)
 	var kind := int(spec.get("kind", CONTENT_KIND.Kind.SOUL))
 	var label := String(spec.get("label", "内容"))
+	if kind == CONTENT_KIND.Kind.SOUL and resource is GDScript:
+		var instance: Variant = (resource as GDScript).new()
+		if not (instance is SoulData):
+			_mod_error_fn.call(mod, "魂灵脚本必须继承 SoulData：%s" % path)
+			return
+		resource = instance as Resource
 	_register_typed_entry(mod, kind, label, content_id, path, resource)
 
 

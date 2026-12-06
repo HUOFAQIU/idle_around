@@ -40,7 +40,11 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 		core_errors.is_empty(),
 		"CoreContentValidator 不应报错：%s" % "; ".join(PackedStringArray(core_errors))
 	)
-	for soul_id in ModLoader.get_soul_ids():
+	var soul_ids := ModLoader.get_soul_ids()
+	ctx.check(soul_ids.size() >= 14, "核心魂灵数量应至少为 14，实际=%d" % soul_ids.size())
+	var placeholder_rx := RegEx.new()
+	placeholder_rx.compile("\\{[a-zA-Z0-9_]+\\}")
+	for soul_id in soul_ids:
 		var soul := ModLoader.get_soul(soul_id)
 		var problems := soul.collect_problems() if soul != null else ["空魂灵"]
 		ctx.check(
@@ -49,6 +53,12 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 		)
 		if soul != null:
 			ctx.check(soul.icon != null, "魂灵 %s 必须配置 icon" % soul_id)
+			var tip_plain := SoulTooltip.build(soul, TooltipText.Format.PLAIN)
+			ctx.check(not tip_plain.is_empty(), "魂灵 %s Tooltip 不能为空" % soul_id)
+			ctx.check(
+				placeholder_rx.search(tip_plain) == null,
+				"魂灵 %s Tooltip 不应残留未替换占位符：%s" % [soul_id, tip_plain]
+			)
 			for soul_type in soul.types:
 				ctx.check(
 					SoulText.TYPE_NAMES.has(soul_type),
@@ -76,6 +86,12 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 			problems.is_empty(),
 			"怪物 %s 校验失败：%s" % [monster_id, "; ".join(PackedStringArray(problems))]
 		)
+		if monster != null:
+			ctx.equal(
+				monster.soul_list().size(),
+				monster.soul_entries.size(),
+				"怪物 %s 携带的 soul_id 必须全部有效解析" % monster_id
+			)
 
 
 func _test_color_catalog_validator(ctx: ScenarioContext) -> void:

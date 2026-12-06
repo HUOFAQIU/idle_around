@@ -104,7 +104,7 @@ func _inject_monster_soul(mod: ModInfo, monster: MonsterData, spec: Dictionary) 
 		_mod_error_fn.call(mod, "injection drop_chance 超出 0~1：%s" % drop_chance)
 		return
 	var entry := MonsterSoulEntry.new()
-	entry.soul = soul
+	entry.soul_id = soul_id
 	entry.drop_chance = drop_chance
 	monster.soul_entries.append(entry)
 

@@ -1,15 +1,14 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://bni6hcnqy0e0i"]
 
-[ext_resource type="Texture2D" path="res://base_mods/core/monsters/blue_slime/blue_slime_icon.png" id="1_icon"]
-[ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="2_data"]
+[ext_resource type="Texture2D" uid="uid://bu2oavraab4ci" path="res://base_mods/core/monsters/blue_slime/blue_slime_icon.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
 [ext_resource type="ArrayMesh" path="res://base_mods/core/monsters/blue_slime/blue_slime.res" id="3_mesh3d"]
 [ext_resource type="Resource" path="res://base_mods/core/monsters/blue_slime/blue_slime_anim.tres" id="4_anim"]
-[ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="5_yfmq2"]
-[ext_resource type="Resource" path="res://base_mods/core/souls/kong_lang/kong_lang_soul.tres" id="6_250n2"]
+[ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_yfmq2"]
 
 [sub_resource type="Resource" id="Resource_ije1e"]
 script = ExtResource("5_yfmq2")
-soul = ExtResource("6_250n2")
+soul_id = &"kong_lang_soul"
 
 [resource]
 script = ExtResource("2_data")

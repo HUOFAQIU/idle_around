@@ -71,13 +71,9 @@ static func create_new_vessel(
 	vessel.container_columns = maxi(inner_cols, 1)
 	vessel.container_rows = maxi(inner_rows, 1)
 
-	var aura := SoulAura.new()
-	aura.aura_name = "容器增伤"
-	aura.target_attr = SoulAttrKeys.DAMAGE
-	aura.op = SoulAura.Op.ADD
-	aura.value = 10.0
-	var auras: Array[SoulAura] = [aura]
-	vessel.vessel_auras = auras
+	vessel.stat_bonuses = {
+		SoulAttrKeys.DAMAGE: 10.0,
+	}
 	vessel.tooltip_blocks = Array(["- 魂器内的魂灵伤害 +10"], TYPE_STRING, &"", null)
 
 	if ResourceLoader.exists(DEFAULT_ICON_PATH):

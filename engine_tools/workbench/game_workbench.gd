@@ -344,9 +344,9 @@ func _update_hint_text() -> void:
 		TabMode.FX:
 			_hint_label.text = "1~9 触发对应 Cue · R 重播上次特效 · Space 挥砍 · 左键拖动旋转 · 勾选「打在当前怪物身上」可直接核对受击高度落点"
 		TabMode.SCANLINE:
-			_hint_label.text = "左侧选择魂器并摆入多颗魂灵测试同屏冷却扫光 · 中间 2.5x 特写检验透明边缘 over 合成与冰冻霜边 · 右侧可实时调参并保存回魂灵 .tres"
+			_hint_label.text = "左侧选择魂器并摆入多颗魂灵测试同屏冷却扫光 · 中间 2.5x 特写检验透明边缘 over 合成与冰冻霜边 · 右侧可实时调参并复制参数"
 		TabMode.SOUL:
-			_hint_label.text = "魂灵编辑器（保存后切回「怪物/主角」或「扫描线测试」自动热刷新）"
+			_hint_label.text = "魂灵预览台（实时 Tooltip 预览、情绪模拟与自检）"
 		TabMode.VESSEL:
 			_hint_label.text = "魂器编辑器（保存后切回「扫描线测试」自动热刷新）"
 

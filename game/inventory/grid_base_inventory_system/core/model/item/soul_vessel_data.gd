@@ -10,10 +10,8 @@ class_name SoulVesselData
 @export var container_rows: int = 2
 ## tooltip 效果段落；分隔线由格式化器插入
 @export var tooltip_blocks: Array[String] = []
-## 容器级动态光环（默认作用于本魂器内全部魂灵，可配 target_filter / prereqs）
-@export var vessel_auras: Array[SoulAura] = []
-## 容器级附魔能力（为本魂器内每颗魂灵动态追加的 SoulAbility）
-@export var granted_abilities: Array[SoulAbility] = []
+## 容器级属性加成（键见 SoulAttrKeys，如 &"damage": 10.0；作用于本魂器内全部魂灵）
+@export var stat_bonuses: Dictionary = {}
 ## 漂浮在角色身旁的 3D 模型（可选；为空时不在战场显示）
 @export var mesh_3d: Mesh
 ## 3D 魂器模型缩放系数（默认 1.0，对应约 0.60 米标准漂浮高度）
@@ -42,12 +40,25 @@ func ensure_contents() -> ContainerData:
 	return contents
 
 
+func apply_vessel_auras(ctx: SoulAuraCtx, container_name: String) -> void:
+	if ctx == null or stat_bonuses.is_empty():
+		return
+	var targets := ctx.container_entries(container_name)
+	if targets.is_empty():
+		return
+	for raw_key in stat_bonuses:
+		var attr_key := StringName(String(raw_key))
+		var val := float(stat_bonuses[raw_key])
+		if is_zero_approx(val):
+			continue
+		for target in targets:
+			ctx.add_to(target, attr_key, val)
+
+
 func soul_damage_bonus() -> float:
-	var bonus := 0.0
-	for aura in vessel_auras:
-		if aura != null and aura.op == SoulAura.Op.ADD and aura.target_attr == SoulAttrKeys.DAMAGE:
-			bonus += aura.value
-	return bonus
+	if stat_bonuses.has(SoulAttrKeys.DAMAGE):
+		return float(stat_bonuses[SoulAttrKeys.DAMAGE])
+	return float(stat_bonuses.get(String(SoulAttrKeys.DAMAGE), 0.0))
 
 
 static func combat_vessels_in(container: ContainerData) -> Array[SoulVesselData]:
@@ -60,7 +71,7 @@ static func combat_vessels_in(container: ContainerData) -> Array[SoulVesselData]
 		var vessel := item as SoulVesselData
 		if vessel.vessel_kind == "COMBAT":
 			vessels.append(vessel)
-	vessels.sort_custom(func (a: SoulVesselData, b: SoulVesselData) -> bool:
+	vessels.sort_custom(func(a: SoulVesselData, b: SoulVesselData) -> bool:
 		var a_anchor := _anchor_in(container, a)
 		var b_anchor := _anchor_in(container, b)
 		if a_anchor.y == b_anchor.y:
@@ -156,17 +167,8 @@ func collect_problems() -> Array[String]:
 		problems.append("魂器 %s 的类型应为 COMBAT / TOOL：%s" % [content_id, vessel_kind])
 	if tooltip_blocks.is_empty():
 		problems.append("魂器 %s 缺少 tooltip_blocks" % content_id)
-	for aura in vessel_auras:
-		if aura == null:
-			problems.append("魂器 %s 的 vessel_auras 列表里有空项" % content_id)
-			continue
-		SoulData.collect_aura_problems(problems, aura, content_id)
-	for ab in granted_abilities:
-		if ab == null:
-			problems.append("魂器 %s 的 granted_abilities 列表里有空项" % content_id)
-			continue
-		if ab.triggers.is_empty():
-			problems.append("魂器 %s 的 granted_abilities 缺少触发事件" % content_id)
-		if ab.actions.is_empty():
-			problems.append("魂器 %s 的 granted_abilities 缺少动作" % content_id)
+	for raw_key in stat_bonuses:
+		var attr_key := StringName(String(raw_key))
+		if not SoulAttrKeys.is_known(attr_key):
+			problems.append("魂器 %s 的 stat_bonuses 包含未知属性键：%s" % [content_id, attr_key])
 	return problems

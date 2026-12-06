@@ -11,7 +11,7 @@ func needs_main_scene() -> bool:
 
 func run(ctx: ScenarioContext) -> void:
 	var vessel := load("res://base_mods/core/vessels/mei_you_deng/mei_you_deng_vessel.tres") as ItemData
-	var kong_lang := load("res://base_mods/core/souls/kong_lang/kong_lang_soul.tres") as SoulData
+	var kong_lang := ModLoader.get_soul(&"kong_lang_soul")
 	var forest := load("res://base_mods/core/maps/forest/forest_map.tres") as MapData
 	ctx.check(vessel != null and kong_lang != null and forest != null, "基础掉落测试资源应加载成功")
 	if vessel == null or kong_lang == null or forest == null:
@@ -86,6 +86,13 @@ func run(ctx: ScenarioContext) -> void:
 	if not drop_events.is_empty():
 		var ev := drop_events[0]
 		ctx.check(ev.fields.has("category") and ev.fields.has("world_pos") and ev.fields.has("rarity"), "drop 事件应携带 category/rarity/world_pos")
+
+	var mob_table := forest.loot_table_for_tier(MonsterData.Tier.MOB)
+	ctx.check(mob_table != null and not mob_table.pools.is_empty(), "forest_map 应配置小怪掉落表")
+	if mob_table != null and not mob_table.pools.is_empty():
+		var mob_pool := mob_table.pools[0]
+		for entry in mob_pool.entries:
+			ctx.check(entry != null and entry.resolve_item() != null, "小怪掉落表 item_id 应解析到魂灵模板")
 
 	var full_roller := LootRoller.new(bus, func(_item: ItemData) -> bool: return false)
 	full_roller.roll_with_context(unit, rng, loot_ctx, boss_table)

@@ -1,22 +1,15 @@
 [gd_resource type="Resource" script_class="SoulVesselData" format=3 uid="uid://bb0unqqrxk318"]
 
-[ext_resource type="Script" uid="uid://du2cqnjcn1war" path="res://game/content/souls/soul_ability.gd" id="1_0pq5l"]
 [ext_resource type="Script" uid="uid://byqtuku2rmne5" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_vessel_data.gd" id="1_vessel"]
-[ext_resource type="Script" uid="uid://ngfv43k2x2vl" path="res://game/content/souls/soul_aura.gd" id="2_aura"]
 [ext_resource type="Texture2D" uid="uid://dk3ov6ys4muul" path="res://assets/textures/soul_medium.png" id="3_icon"]
-[ext_resource type="Script" uid="uid://bpg5imd4m1eft" path="res://game/content/souls/board_prereq.gd" id="5_4i075"]
 [ext_resource type="ArrayMesh" path="res://base_mods/core/vessels/mei_you_deng/mei_you_deng.res" id="6_mesh_3d"]
-
-[sub_resource type="Resource" id="Resource_lamp_aura"]
-script = ExtResource("2_aura")
-aura_name = "煤油灯增伤"
-target_attr = &"damage"
-value = 10.0
 
 [resource]
 script = ExtResource("1_vessel")
 tooltip_blocks = Array[String](["- 魂器内的魂灵伤害 +10"])
-vessel_auras = Array[ExtResource("2_aura")]([SubResource("Resource_lamp_aura")])
+stat_bonuses = {
+&"damage": 10.0
+}
 mesh_3d = ExtResource("6_mesh_3d")
 visual_scale = 1.0
 item_name = "煤油灯"

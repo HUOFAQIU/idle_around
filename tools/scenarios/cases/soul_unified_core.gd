@@ -7,7 +7,27 @@ class MockSoulEntry:
 	var soul: SoulData
 	var slot: SoulSlot
 	var attributes: SoulAttributes
-	var auras: Array[SoulAura] = []
+	var tooltip_vars: Dictionary = {}
+
+
+class DrillTestSoul:
+	extends SoulData
+
+	func compute_auras(ctx: SoulAuraCtx) -> void:
+		ctx.add_self(SoulAttrKeys.DAMAGE, 20.0)
+		ctx.mul_self(SoulAttrKeys.DAMAGE, 0.5)
+
+	func compute_derived(ctx: SoulAuraCtx) -> void:
+		var pre := ctx.self_pre_derived(SoulAttrKeys.DAMAGE)
+		ctx.add_derived(SoulAttrKeys.POISON, floorf(pre * 0.1))
+		ctx.add_derived(SoulAttrKeys.DAMAGE, 15.0 * float(ctx.count_type(&"Wolf")))
+
+
+class SameVesselTestSoul:
+	extends SoulData
+
+	func compute_derived(ctx: SoulAuraCtx) -> void:
+		ctx.add_derived(SoulAttrKeys.DAMAGE, 10.0 * float(ctx.same_vessel().size()))
 
 
 func case_name() -> StringName:
@@ -21,11 +41,10 @@ func needs_main_scene() -> bool:
 func run(ctx: ScenarioContext) -> void:
 	_test_attributes_three_layers_and_clamps(ctx)
 	_test_attributes_emotion_seeding(ctx)
-	_test_filter_positions_types_tags_and_logic(ctx)
-	_test_board_prereqs_and_ability_helpers(ctx)
-	_test_aura_solver_three_stages_and_idempotence(ctx)
-	_test_vessel_aura_scoping(ctx)
+	_test_aura_ctx_queries_and_stages(ctx)
+	_test_vessel_stat_bonuses_scoping(ctx)
 	_test_preview_for_vessels_preserves_containers(ctx)
+	_test_scripted_soul_clone_and_tooltip(ctx)
 
 
 func _test_attributes_three_layers_and_clamps(ctx: ScenarioContext) -> void:
@@ -99,94 +118,27 @@ func _test_attributes_emotion_seeding(ctx: ScenarioContext) -> void:
 	)
 
 
-func _test_filter_positions_types_tags_and_logic(ctx: ScenarioContext) -> void:
-	var left := _make_entry("v1", 0, 1, [&"Soul.types.Wolf"], [&"Soul.tags.Small"], 3.0, 20.0)
-	var mid := _make_entry("v1", 1, 2, [&"Soul.types.Tool"], [&"Soul.tags.Medium"], 4.0, 50.0)
-	var right := _make_entry("v1", 3, 1, [&"Soul.types.Wolf"], [&"Soul.tags.Small", &"Soul.tags.Burn"], 0.0, 0.0)
-	var other_vessel := _make_entry("v2", 0, 1, [&"Soul.types.Wolf"], [&"Soul.tags.Small"], 2.0, 15.0)
+func _test_aura_ctx_queries_and_stages(ctx: ScenarioContext) -> void:
+	var drill_soul := DrillTestSoul.new()
+	drill_soul.set_size(SoulData.Size.SMALL)
+	drill_soul.set_types([&"Tool"])
 
-	var adj_filter := SoulFilter.new()
-	adj_filter.position_scope = SoulFilter.PositionScope.ADJACENT
-	ctx.check(adj_filter.matches(left, mid), "左邻魂灵应匹配 ADJACENT")
-	ctx.check(adj_filter.matches(right, mid), "右邻魂灵应匹配 ADJACENT")
-	ctx.check(not adj_filter.matches(other_vessel, mid), "跨魂器魂灵不应匹配 ADJACENT")
+	var drill := _make_entry("v1", 0, 1, drill_soul, 4.0, 100.0)
+	var wolf_left := _make_entry("v1", 1, 1, _plain_soul([&"Wolf"], [&"Small"]), 3.0, 10.0)
+	var wolf_right := _make_entry("v1", 2, 1, _plain_soul([&"Wolf"], [&"Small", &"Burn"]), 3.0, 10.0)
+	var other_vessel := _make_entry("v2", 0, 1, _plain_soul([&"Tool"], [&"Small"]), 2.0, 15.0)
+	var board := [drill, wolf_left, wolf_right, other_vessel]
 
-	var active_wolf := SoulFilter.new()
-	active_wolf.required_types = [&"Soul.types.Wolf"]
-	active_wolf.require_active_cooldown = true
-	ctx.check(active_wolf.matches(left, mid), "主动狼魂灵应匹配")
-	ctx.check(not active_wolf.matches(right, mid), "被动狼魂灵（cooldown=0）不应匹配主动筛选")
+	var aura_ctx := SoulAuraCtx.new(wolf_left, board, true)
+	ctx.equal(aura_ctx.left(), drill, "SoulAuraCtx.left() 应匹配左侧紧邻")
+	ctx.equal(aura_ctx.right(), wolf_right, "SoulAuraCtx.right() 应匹配右侧紧邻")
+	ctx.equal(aura_ctx.adjacent().size(), 2, "SoulAuraCtx.adjacent() 应匹配左右 2 颗同容器魂灵")
+	ctx.equal(aura_ctx.same_vessel(false).size(), 2, "SoulAuraCtx.same_vessel(false) 不应包含跨魂器魂灵")
+	ctx.equal(aura_ctx.count_type(&"Wolf"), 2, "SoulAuraCtx.count_type 支持短名统计")
+	ctx.equal(aura_ctx.count_tag(&"Burn"), 1, "SoulAuraCtx.count_tag 支持短名统计")
 
-	var or_filter := SoulFilter.new()
-	or_filter.logic = SoulFilter.Logic.ANY
-	var f_burn := SoulFilter.new()
-	f_burn.required_tags = [&"Soul.tags.Burn"]
-	var f_high_dmg := SoulFilter.new()
-	f_high_dmg.min_attr_key = SoulAttrKeys.DAMAGE
-	f_high_dmg.min_attr_value = 40.0
-	or_filter.children = [f_burn, f_high_dmg]
-	ctx.check(or_filter.matches(right, mid), "OR 过滤器应命中带 Burn 标签的魂灵")
-	ctx.check(or_filter.matches(mid, mid), "OR 过滤器应命中高伤害魂灵")
-	ctx.check(not or_filter.matches(left, mid), "OR 过滤器不应命中无 Burn 且低伤的魂灵")
-
-
-func _test_board_prereqs_and_ability_helpers(ctx: ScenarioContext) -> void:
-	var w1 := _make_entry("v1", 0, 1, [&"Soul.types.Weapon"], [], 3.0, 20.0)
-	var t1 := _make_entry("v1", 1, 1, [&"Soul.types.Tool"], [], 4.0, 10.0)
-	var board := [w1, t1]
-
-	var weapon_filter := SoulFilter.new()
-	weapon_filter.required_types = [&"Soul.types.Weapon"]
-	var solo_weapon := BoardPrereq.new()
-	solo_weapon.filter = weapon_filter
-	solo_weapon.compare = BoardPrereq.Compare.EXACTLY
-	solo_weapon.count = 1
-
-	var ability := SoulAbility.new()
-	ability.triggers = [SoulAbility.TRIGGER_ON_USE, GameplayTags.Event_Combat_SlowApplied]
-	ability.prereqs = [solo_weapon]
-	ctx.check(ability.is_active_use(), "含 TRIGGER_ON_USE 的能力应识别为主动释放")
-	ctx.check(ability.listens_to(GameplayTags.Event_Combat_SlowApplied), "应支持多触发器 OR 监听")
-	ctx.check(ability.prereqs_met(board, t1), "棋盘恰好 1 把武器时 Prereq 应通过")
-
-	var w2 := _make_entry("v1", 2, 1, [&"Soul.types.Weapon"], [], 3.0, 25.0)
-	ctx.check(not ability.prereqs_met([w1, t1, w2], t1), "棋盘有 2 把武器时 EXACTLY 1 应失败")
-
-
-func _test_aura_solver_three_stages_and_idempotence(ctx: ScenarioContext) -> void:
-	var drill := _make_entry("v1", 0, 1, [&"Soul.types.Tool"], [], 4.0, 100.0)
-	var wolf_left := _make_entry("v1", 1, 1, [&"Soul.types.Wolf"], [], 3.0, 10.0)
-	var wolf_right := _make_entry("v1", 2, 1, [&"Soul.types.Wolf"], [], 3.0, 10.0)
-
-	var add_aura := SoulAura.new()
-	add_aura.target_attr = SoulAttrKeys.DAMAGE
-	add_aura.op = SoulAura.Op.ADD
-	add_aura.value = 20.0
-
-	var mul_aura := SoulAura.new()
-	mul_aura.target_attr = SoulAttrKeys.DAMAGE
-	mul_aura.op = SoulAura.Op.MUL
-	mul_aura.value = 0.5
-
-	var derived_poison := SoulAura.new()
-	derived_poison.target_attr = SoulAttrKeys.POISON
-	derived_poison.op = SoulAura.Op.DERIVED
-	derived_poison.derived_source = SoulAura.DerivedSource.SELF_ATTR
-	derived_poison.source_attr = SoulAttrKeys.DAMAGE
-	derived_poison.value = 0.1
-	derived_poison.round_mode = SoulAura.RoundMode.FLOOR
-
-	var wolf_filter := SoulFilter.new()
-	wolf_filter.required_types = [&"Soul.types.Wolf"]
-	var pack_aura := SoulAura.new()
-	pack_aura.target_attr = SoulAttrKeys.DAMAGE
-	pack_aura.op = SoulAura.Op.DERIVED
-	pack_aura.derived_source = SoulAura.DerivedSource.BOARD_COUNT
-	pack_aura.count_filter = wolf_filter
-	pack_aura.value = 15.0
-
-	drill.auras = [derived_poison, mul_aura, add_aura, pack_aura]
-	var board := [drill, wolf_left, wolf_right]
+	var off_board_ctx := SoulAuraCtx.new(drill, [drill], false)
+	ctx.equal(off_board_ctx.count_type(&"Tool"), 0, "脱板预览 on_board=false 时棋盘计数应为 0")
 
 	SoulAuraSolver.recompute(board)
 	SoulAuraSolver.recompute(board)
@@ -205,18 +157,17 @@ func _test_aura_solver_three_stages_and_idempotence(ctx: ScenarioContext) -> voi
 	)
 
 
-func _test_vessel_aura_scoping(ctx: ScenarioContext) -> void:
-	var in_lamp := _make_entry("vessel_lamp", 0, 1, [&"Soul.types.Wolf"], [], 3.0, 20.0)
-	var out_lamp := _make_entry("vessel_other", 0, 1, [&"Soul.types.Wolf"], [], 3.0, 20.0)
+func _test_vessel_stat_bonuses_scoping(ctx: ScenarioContext) -> void:
+	var in_lamp := _make_entry("vessel_lamp", 0, 1, _plain_soul([&"Wolf"], []), 3.0, 20.0)
+	var out_lamp := _make_entry("vessel_other", 0, 1, _plain_soul([&"Wolf"], []), 3.0, 20.0)
 
-	var lamp_aura := SoulAura.new()
-	lamp_aura.target_attr = SoulAttrKeys.DAMAGE
-	lamp_aura.op = SoulAura.Op.ADD
-	lamp_aura.value = 10.0
+	var lamp := SoulVesselData.new()
+	lamp.item_name = "测试煤油灯"
+	lamp.stat_bonuses = {SoulAttrKeys.DAMAGE: 10.0}
 
 	SoulAuraSolver.recompute(
 		[in_lamp, out_lamp],
-		[{"container_name": "vessel_lamp", "aura": lamp_aura}]
+		[{"container_name": "vessel_lamp", "vessel": lamp}]
 	)
 	ctx.check(
 		is_equal_approx(in_lamp.attributes.get_value(SoulAttrKeys.DAMAGE), 30.0),
@@ -228,31 +179,6 @@ func _test_vessel_aura_scoping(ctx: ScenarioContext) -> void:
 	)
 
 
-func _make_entry(
-	container_name: String,
-	column: int,
-	width: int,
-	types: Array[StringName],
-	tags: Array[StringName],
-	cooldown: float,
-	damage: float
-) -> MockSoulEntry:
-	var entry := MockSoulEntry.new()
-	entry.soul = SoulData.new()
-	entry.soul.types = types
-	entry.soul.tags = tags
-	entry.slot = SoulSlot.new()
-	entry.slot.soul = entry.soul
-	entry.slot.container_name = container_name
-	entry.slot.column = column
-	entry.slot.width = width
-	entry.attributes = SoulAttributes.new()
-	if cooldown > 0.0:
-		entry.attributes.set_base(SoulAttrKeys.COOLDOWN_MAX, cooldown)
-	if damage > 0.0:
-		entry.attributes.set_base(SoulAttrKeys.DAMAGE, damage)
-	return entry
-
 func _test_preview_for_vessels_preserves_containers(ctx: ScenarioContext) -> void:
 	var v1 := SoulVesselData.new()
 	v1.item_name = "魂器A"
@@ -263,35 +189,18 @@ func _test_preview_for_vessels_preserves_containers(ctx: ScenarioContext) -> voi
 	v2.container_columns = 4
 	v2.container_rows = 2
 
-	var same_filter := SoulFilter.new()
-	same_filter.position_scope = SoulFilter.PositionScope.SAME_VESSEL
-	var same_aura := SoulAura.new()
-	same_aura.target_attr = SoulAttrKeys.DAMAGE
-	same_aura.op = SoulAura.Op.DERIVED
-	same_aura.derived_source = SoulAura.DerivedSource.BOARD_COUNT
-	same_aura.count_filter = same_filter
-	same_aura.value = 10.0
-
-	var target := SoulData.new()
+	var target := SameVesselTestSoul.new()
 	target.item_name = "同器测试魂灵"
-	target.category = "SOUL"
-	target.columns = 1
-	target.rows = 2
+	target.set_size(SoulData.Size.SMALL)
 	target.base_attributes = {SoulAttrKeys.DAMAGE: 20.0}
-	var auras: Array[SoulAura] = [same_aura]
-	target.auras = auras
 
-	var mate := SoulData.new()
+	var mate := _plain_soul([], [])
 	mate.item_name = "同器队友"
-	mate.category = "SOUL"
-	mate.columns = 1
-	mate.rows = 2
+	mate.set_size(SoulData.Size.SMALL)
 
-	var outsider := SoulData.new()
+	var outsider := _plain_soul([], [])
 	outsider.item_name = "异器魂灵"
-	outsider.category = "SOUL"
-	outsider.columns = 1
-	outsider.rows = 2
+	outsider.set_size(SoulData.Size.SMALL)
 
 	v1.ensure_contents().add_item(target)
 	v1.ensure_contents().add_item(mate)
@@ -302,3 +211,47 @@ func _test_preview_for_vessels_preserves_containers(ctx: ScenarioContext) -> voi
 		is_equal_approx(preview.total_damage(), 40.0),
 		"SoulPreview.for_vessels 应正确识别同魂器 2 颗（20+2*10=40），实际=%.1f" % preview.total_damage()
 	)
+
+
+func _test_scripted_soul_clone_and_tooltip(ctx: ScenarioContext) -> void:
+	var kong_lang := ModLoader.get_soul(&"kong_lang_soul")
+	ctx.check(kong_lang != null, "ModLoader 应加载脚本化恐狼魂灵")
+	if kong_lang == null:
+		return
+	var clone := kong_lang.make_instance() as SoulData
+	ctx.check(clone != null and clone.get_script() == kong_lang.get_script(), "make_instance 必须保留魂灵子类脚本")
+	clone.emotions = {&"damage": 100, &"cooldown": 100, &"cast_times": 100}
+	ctx.check(kong_lang.emotions.is_empty(), "修改克隆体 emotions 不得污染模板")
+	var base_tip := SoulTooltip.build(clone, TooltipText.Format.PLAIN)
+	ctx.check(base_tip.contains("100") and base_tip.contains("+20"), "泛化 Tooltip 应替换属性与自定义变量占位符：%s" % base_tip)
+	ctx.check(not base_tip.contains("{") and not base_tip.contains("}"), "Tooltip 不得残留未替换占位符")
+
+
+func _plain_soul(p_types: Array, p_tags: Array) -> SoulData:
+	var s := SoulData.new()
+	s.set_types(p_types)
+	s.set_tags(p_tags)
+	return s
+
+
+func _make_entry(
+	container_name: String,
+	column: int,
+	width: int,
+	soul: SoulData,
+	cooldown: float,
+	damage: float
+) -> MockSoulEntry:
+	var entry := MockSoulEntry.new()
+	entry.soul = soul
+	entry.slot = SoulSlot.new()
+	entry.slot.soul = soul
+	entry.slot.container_name = container_name
+	entry.slot.column = column
+	entry.slot.width = width
+	entry.attributes = SoulAttributes.new()
+	if cooldown > 0.0:
+		entry.attributes.set_base(SoulAttrKeys.COOLDOWN_MAX, cooldown)
+	if damage > 0.0:
+		entry.attributes.set_base(SoulAttrKeys.DAMAGE, damage)
+	return entry

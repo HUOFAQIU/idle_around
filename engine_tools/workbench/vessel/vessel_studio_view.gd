@@ -2,7 +2,6 @@
 extends Control
 
 const IO_SCRIPT = preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
-const CARDS_UI = preload("res://engine_tools/workbench/soul/soul_cards_ui.gd")
 
 var _entries: Array[Dictionary] = []
 var _selected_folder: String = ""
@@ -453,22 +452,7 @@ func _rebuild_form() -> void:
 	grid_panel.add_child(_grid_preview_box)
 	_rebuild_grid_visual(vessel)
 
-	CARDS_UI.build_aura_list_editor(
-		_form_box,
-		vessel.vessel_auras,
-		_rebuild_form,
-		_refresh_preview,
-		true,
-		"容器级动态光环（vessel_auras）"
-	)
-
-	CARDS_UI.build_ability_list_editor(
-		_form_box,
-		vessel.granted_abilities,
-		_rebuild_form,
-		_refresh_preview,
-		"容器附魔能力（granted_abilities · 赋予容器内每颗魂灵）"
-	)
+	_build_stat_bonuses_editor(vessel)
 
 	_add_section(_form_box, "Tooltip 文案块（多段用单独一行 --- 分隔）")
 	var edit := TextEdit.new()
@@ -513,14 +497,11 @@ func _refresh_preview() -> void:
 	var outer_cells := maxi(vessel.columns * vessel.rows, 1)
 	var inner_cells := maxi(vessel.container_columns * vessel.container_rows, 0)
 	var ratio := float(inner_cells) / float(outer_cells)
-	var total_dmg_bonus := 0.0
-	for aura in vessel.vessel_auras:
-		if aura != null and aura.op == SoulAura.Op.ADD and aura.target_attr == SoulAttrKeys.DAMAGE:
-			total_dmg_bonus += aura.value
+	var total_dmg_bonus := vessel.soul_damage_bonus()
 	var max_small := int(floor(float(inner_cells) / 2.0)) if vessel.container_rows >= 2 else 0
 	var max_large := int(floor(float(vessel.container_columns) / 3.0)) * int(floor(float(vessel.container_rows) / 2.0))
 	_metrics_label.text = (
-		"外形占格: %dx%d (%d 格)  →  内部容量: %dx%d (%d 格)\n空间倍率: %.2fx\n满装估算: 最多 %d 颗小型 / %d 颗大型魂灵\n容器光环: %d 条 · 容器附魔能力: %d 条 · 直伤加成总计: +%.0f"
+		"外形占格: %dx%d (%d 格)  →  内部容量: %dx%d (%d 格)\n空间倍率: %.2fx\n满装估算: 最多 %d 颗小型 / %d 颗大型魂灵\n属性加成条数: %d · 直伤加成: +%.0f"
 		% [
 			vessel.columns,
 			vessel.rows,
@@ -531,8 +512,7 @@ func _refresh_preview() -> void:
 			ratio,
 			max_small,
 			max_large,
-			vessel.vessel_auras.size(),
-			vessel.granted_abilities.size(),
+			vessel.stat_bonuses.size(),
 			total_dmg_bonus,
 		]
 	)
@@ -651,6 +631,61 @@ func _add_label(parent: Control, text: String) -> void:
 	var lbl := Label.new()
 	lbl.text = text
 	parent.add_child(lbl)
+
+
+func _build_stat_bonuses_editor(vessel: SoulVesselData) -> void:
+	_add_section(_form_box, "容器级属性加成（stat_bonuses）")
+	for raw_key in vessel.stat_bonuses.keys():
+		var attr_key := StringName(String(raw_key))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		_form_box.add_child(row)
+
+		var lbl := Label.new()
+		lbl.text = "%s (%s)" % [SoulAttrKeys.display_name(attr_key), String(attr_key)]
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(lbl)
+
+		var val_spin := SpinBox.new()
+		val_spin.min_value = -9999.0
+		val_spin.max_value = 9999.0
+		val_spin.step = 0.5
+		val_spin.value = float(vessel.stat_bonuses[raw_key])
+		val_spin.value_changed.connect(func(v: float) -> void:
+			vessel.stat_bonuses[raw_key] = v
+			_refresh_preview()
+		)
+		row.add_child(val_spin)
+
+		var del_btn := Button.new()
+		del_btn.text = "×"
+		del_btn.pressed.connect(func() -> void:
+			vessel.stat_bonuses.erase(raw_key)
+			_rebuild_form()
+		)
+		row.add_child(del_btn)
+
+	var add_row := HBoxContainer.new()
+	add_row.add_theme_constant_override("separation", 6)
+	_form_box.add_child(add_row)
+
+	var key_opt := OptionButton.new()
+	key_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for k in SoulAttrKeys.ALL_KEYS:
+		key_opt.add_item("%s (%s)" % [SoulAttrKeys.display_name(k), String(k)])
+	add_row.add_child(key_opt)
+
+	var add_btn := Button.new()
+	add_btn.text = "+ 添加属性加成"
+	add_btn.pressed.connect(func() -> void:
+		var idx := key_opt.selected
+		if idx >= 0 and idx < SoulAttrKeys.ALL_KEYS.size():
+			var key := SoulAttrKeys.ALL_KEYS[idx]
+			if not vessel.stat_bonuses.has(key):
+				vessel.stat_bonuses[key] = 10.0
+				_rebuild_form()
+	)
+	add_row.add_child(add_btn)
 
 
 func _make_spin(val: int, min_v: int, max_v: int) -> SpinBox:

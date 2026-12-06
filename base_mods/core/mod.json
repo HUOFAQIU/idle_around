@@ -13,59 +13,59 @@
     "souls": [
       {
         "id": "bi_lei_zhen_soul",
-        "path": "souls/bi_lei_zhen/bi_lei_zhen_soul.tres"
+        "path": "souls/bi_lei_zhen/bi_lei_zhen_soul.gd"
       },
       {
         "id": "chang_gong_soul",
-        "path": "souls/chang_gong/chang_gong_soul.tres"
+        "path": "souls/chang_gong/chang_gong_soul.gd"
       },
       {
         "id": "chui_jian_soul",
-        "path": "souls/chui_jian/chui_jian_soul.tres"
+        "path": "souls/chui_jian/chui_jian_soul.gd"
       },
       {
         "id": "du_ya_soul",
-        "path": "souls/du_ya/du_ya_soul.tres"
+        "path": "souls/du_ya/du_ya_soul.gd"
       },
       {
         "id": "jian_ya_soul",
-        "path": "souls/jian_ya/jian_ya_soul.tres"
+        "path": "souls/jian_ya/jian_ya_soul.gd"
       },
       {
         "id": "kong_lang_soul",
-        "path": "souls/kong_lang/kong_lang_soul.tres"
+        "path": "souls/kong_lang/kong_lang_soul.gd"
       },
       {
         "id": "mu_lang_soul",
-        "path": "souls/mu_lang/mu_lang_soul.tres"
+        "path": "souls/mu_lang/mu_lang_soul.gd"
       },
       {
         "id": "sheng_suo_soul",
-        "path": "souls/sheng_suo/sheng_suo_soul.tres"
+        "path": "souls/sheng_suo/sheng_suo_soul.gd"
       },
       {
         "id": "shi_tou_ren_soul",
-        "path": "souls/shi_tou_ren/shi_tou_ren_soul.tres"
+        "path": "souls/shi_tou_ren/shi_tou_ren_soul.gd"
       },
       {
         "id": "shu_zhi_soul",
-        "path": "souls/shu_zhi/shu_zhi_soul.tres"
+        "path": "souls/shu_zhi/shu_zhi_soul.gd"
       },
       {
         "id": "song_shu_soul",
-        "path": "souls/song_shu/song_shu_soul.tres"
+        "path": "souls/song_shu/song_shu_soul.gd"
       },
       {
         "id": "wa_soul",
-        "path": "souls/wa/wa_soul.tres"
+        "path": "souls/wa/wa_soul.gd"
       },
       {
         "id": "xian_zi_soul",
-        "path": "souls/xian_zi/xian_zi_soul.tres"
+        "path": "souls/xian_zi/xian_zi_soul.gd"
       },
       {
         "id": "xiao_lu_soul",
-        "path": "souls/xiao_lu/xiao_lu_soul.tres"
+        "path": "souls/xiao_lu/xiao_lu_soul.gd"
       }
     ],
     "monsters": [

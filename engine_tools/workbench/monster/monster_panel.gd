@@ -983,7 +983,10 @@ func _rebuild_soul_list_ui() -> void:
 		top.add_theme_constant_override("separation", 4)
 		box.add_child(top)
 
-		var s_name: String = entry.soul.item_name if (entry.soul != null and not entry.soul.item_name.is_empty()) else "未命名魂灵"
+		var soul_res := _data.find_soul(entry.soul_id)
+		var s_name: String = soul_res.item_name if (soul_res != null and not soul_res.item_name.is_empty()) else String(entry.soul_id)
+		if s_name.is_empty():
+			s_name = "未命名魂灵"
 		var name_lbl := Label.new()
 		name_lbl.text = "%d. %s" % [i + 1, s_name]
 		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1012,7 +1015,7 @@ func _rebuild_soul_list_ui() -> void:
 		box.add_child(bot)
 
 		var sum_lbl := Label.new()
-		sum_lbl.text = _data.format_soul_summary(entry.soul)
+		sum_lbl.text = _data.format_soul_summary(soul_res)
 		sum_lbl.add_theme_font_size_override("font_size", 12)
 		sum_lbl.add_theme_color_override("font_color", SUB_COLOR)
 		sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1045,7 +1048,7 @@ func _on_add_soul_pressed() -> void:
 	if soul == null:
 		return
 	var entry := MonsterSoulEntry.new()
-	entry.soul = soul
+	entry.soul_id = StringName(String(_data.souls[s_idx].get("id", "")))
 	entry.drop_chance = 0.2
 	m.soul_entries.append(entry)
 	_rebuild_soul_list_ui()

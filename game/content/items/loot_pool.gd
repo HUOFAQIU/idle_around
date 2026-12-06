@@ -21,5 +21,5 @@ func collect_problems(problems: Array[String], label: String) -> void:
 	if nothing_weight < 0.0:
 		problems.append("%s：nothing_weight 不能为负" % label)
 	for entry in entries:
-		if entry == null or entry.item == null:
+		if entry == null or (entry.item == null and entry.item_id.is_empty()):
 			problems.append("%s：存在空掉落条目" % label)

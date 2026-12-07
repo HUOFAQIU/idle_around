@@ -110,11 +110,10 @@ func step(delta: float, time_scale: float = 1.0, view_h: float = BattleView3D.BA
 		_battle.advance_units(tick_dt)
 		_battle.advance_projectiles(tick_dt)
 		_battle.advance(tick_dt)
-	_presenter.step_shake(dt, _elapsed)
 	_presenter.step_unit_visuals(_battle, dt, false)
 	_presenter.render_frame(_battle, dt)
 	_view.step_visuals(dt, false)
-	_view._rig.update_ortho_camera(view_h, Vector3(0.0, 0.45, 0.0), _presenter.shake_offset)
+	_view._rig.update_ortho_camera(view_h, Vector3(0.0, 0.45, 0.0))
 	_view._rig.sync_frame_uniforms()
 
 

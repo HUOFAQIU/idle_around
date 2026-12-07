@@ -15,5 +15,3 @@ spark_count = 4
 spark_speed = 3.2
 sfx_name = "hit"
 sfx_volume = 0.44
-budget_group = "strike"
-budget_max = 10

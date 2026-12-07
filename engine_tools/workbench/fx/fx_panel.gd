@@ -224,7 +224,6 @@ func _build_right_panel() -> void:
 	_add_cue_slider(vbox, "rise", "抬升", 0.0, 2.0, 0.02)
 	_add_cue_slider(vbox, "spark_count", "火花数", 0.0, 32.0, 1.0)
 	_add_cue_slider(vbox, "spark_speed", "火花速", 0.5, 12.0, 0.1)
-	_add_cue_slider(vbox, "shake_amount", "震屏", 0.0, 1.0, 0.02)
 	_add_cue_slider(vbox, "sfx_volume", "音量", 0.0, 1.0, 0.02)
 
 	var cue_btn_row := HBoxContainer.new()
@@ -274,7 +273,6 @@ func _snapshot_cue_defaults(tag: String, cue_def: BattleCueDef) -> void:
 		"rise": cue_def.rise,
 		"spark_count": cue_def.spark_count,
 		"spark_speed": cue_def.spark_speed,
-		"shake_amount": cue_def.shake_amount,
 		"sfx_volume": cue_def.sfx_volume,
 	}
 
@@ -364,7 +362,6 @@ func _load_cue_into_tuner(tag: String) -> void:
 	_set_slider_synced("rise", cue_def.rise, false)
 	_set_slider_synced("spark_count", float(cue_def.spark_count), true)
 	_set_slider_synced("spark_speed", cue_def.spark_speed, false)
-	_set_slider_synced("shake_amount", cue_def.shake_amount, false)
 	_set_slider_synced("sfx_volume", cue_def.sfx_volume, false)
 	_syncing_tuner = false
 
@@ -414,7 +411,6 @@ func _reset_active_cue() -> void:
 		cur.rise = float(snap["rise"])
 		cur.spark_count = int(snap["spark_count"])
 		cur.spark_speed = float(snap["spark_speed"])
-		cur.shake_amount = float(snap["shake_amount"])
 		cur.sfx_volume = float(snap["sfx_volume"])
 	_load_cue_into_tuner(_active_cue_tag)
 	_trigger_cue(_active_cue_tag)

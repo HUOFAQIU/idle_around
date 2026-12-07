@@ -1,7 +1,7 @@
 class_name FxRingsPool
 extends RefCounted
 
-const MAX_RINGS := 48
+const INITIAL_RINGS := 48
 const RING_SHADER := preload("res://windows/Battle/shaders/fx_ring_3d.gdshader")
 
 var _rings_mm: MultiMesh
@@ -15,8 +15,8 @@ func init(owner: Node3D) -> void:
 	plane.size = Vector2(2.0, 2.0)
 	_rings_mat = ShaderMaterial.new()
 	_rings_mat.shader = RING_SHADER
-	_rings_mm = FxPoolUtil.create_mm_pool(owner, plane, MAX_RINGS, _rings_mat, true, true)
-	_rings_buf.resize(MAX_RINGS * 20)
+	_rings_mm = FxPoolUtil.create_mm_pool(owner, plane, INITIAL_RINGS, _rings_mat, true, true)
+	_rings_buf.resize(INITIAL_RINGS * 20)
 
 
 func get_material() -> ShaderMaterial:
@@ -37,8 +37,6 @@ func spawn(
 	width: float = 0.16,
 	rise_y: float = 0.0
 ) -> void:
-	if _rings.size() >= MAX_RINGS:
-		_rings.remove_at(0)
 	_rings.append({
 		"p": Vector3(pos.x, pos.y + 0.30, pos.z),
 		"col": col,
@@ -52,6 +50,9 @@ func spawn(
 
 
 func step(dt: float) -> void:
+	if _rings_mm == null:
+		return
+	_rings_buf = FxPoolUtil.ensure_mm_capacity(_rings_mm, _rings_buf, _rings.size(), 20)
 	var rc := 0
 	for i in range(_rings.size() - 1, -1, -1):
 		var rg := _rings[i]

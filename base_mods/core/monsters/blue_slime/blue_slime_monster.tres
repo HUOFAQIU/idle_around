@@ -1,8 +1,8 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://dwp2txtq4fasx"]
+[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://cwm6qheu0kacq"]
 
 [ext_resource type="Texture2D" uid="uid://bu2oavraab4ci" path="res://base_mods/core/monsters/blue_slime/blue_slime_icon.png" id="1_icon"]
 [ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
-[ext_resource type="Resource" uid="uid://di5ev81cfjx1j" path="res://base_mods/core/monsters/blue_slime/blue_slime_anim.tres" id="4_anim"]
+[ext_resource type="Resource" uid="uid://conjjykxq4dgi" path="res://base_mods/core/monsters/blue_slime/blue_slime_anim.tres" id="4_anim"]
 [ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_yfmq2"]
 
 [sub_resource type="Resource" id="Resource_yfmq2"]
@@ -14,6 +14,7 @@ script = ExtResource("2_data")
 content_id = &"blue_slime_monster"
 display_name = "蓝史莱姆"
 icon = ExtResource("1_icon")
+tier = 1
 health_per_level = 70.0
 body_radius = 5.8
 soul_entries = Array[ExtResource("5_yfmq2")]([SubResource("Resource_yfmq2")])

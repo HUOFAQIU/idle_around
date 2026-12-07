@@ -11,5 +11,5 @@ radius = 1.25
 duration = 0.34
 rise = 0.15
 spark_count = 4
-budget_group = "status"
-budget_max = 10
+sfx_name = "hit"
+sfx_volume = 0.44

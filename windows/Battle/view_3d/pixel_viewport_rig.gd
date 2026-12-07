@@ -115,7 +115,7 @@ func resize_to_display(display_size: Vector2, texel_scale_override: float = 0.0)
 	_static_post_dirty = true
 	return sub_vp.size
 
-func update_ortho_camera(view_h: float, base_target: Vector3, shake_offset: Vector2 = Vector2.ZERO) -> void:
+func update_ortho_camera(view_h: float, base_target: Vector3) -> void:
 	if cam == null or sub_vp == null:
 		return
 	var sy := sin(CAM_YAW)
@@ -124,7 +124,7 @@ func update_ortho_camera(view_h: float, base_target: Vector3, shake_offset: Vect
 	var c_right := Vector3(cy, 0.0, -sy)
 	var c_up := Vector3(-sin(CAM_ELEV) * sy, cos(CAM_ELEV), -sin(CAM_ELEV) * cy)
 
-	var target := base_target + c_right * shake_offset.x + c_up * shake_offset.y
+	var target := base_target
 	var px := view_h / maxf(float(sub_vp.size.y), 1.0)
 	var u := target.dot(c_right)
 	var v := target.dot(c_up)

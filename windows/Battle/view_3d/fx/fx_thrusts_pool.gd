@@ -1,7 +1,7 @@
 class_name FxThrustsPool
 extends RefCounted
 
-const MAX_THRUSTS := 24
+const INITIAL_THRUSTS := 24
 const DEFAULT_DURATION := 0.28
 const THRUST_SHADER := preload("res://windows/Battle/shaders/trident_thrust_3d.gdshader")
 const DEFAULT_THRUST_COLOR := Color(0.36, 0.88, 1.0, 1.0)
@@ -18,8 +18,8 @@ func init(owner: Node3D) -> void:
 	plane.size = Vector2(1.0, 1.0)
 	_thrusts_mat = ShaderMaterial.new()
 	_thrusts_mat.shader = THRUST_SHADER
-	_thrusts_mm = FxPoolUtil.create_mm_pool(owner, plane, MAX_THRUSTS, _thrusts_mat, true, true)
-	_thrusts_buf.resize(MAX_THRUSTS * 20)
+	_thrusts_mm = FxPoolUtil.create_mm_pool(owner, plane, INITIAL_THRUSTS, _thrusts_mat, true, true)
+	_thrusts_buf.resize(INITIAL_THRUSTS * 20)
 
 
 func get_material() -> ShaderMaterial:
@@ -40,8 +40,6 @@ func spawn(
 	dur: float = DEFAULT_DURATION,
 	override_length: float = 0.0
 ) -> void:
-	if _thrusts.size() >= MAX_THRUSTS:
-		_thrusts.remove_at(0)
 	var delta := to_pos - from_pos
 	delta.y = 0.0
 	var dist := delta.length()
@@ -63,6 +61,9 @@ func spawn(
 
 
 func step(dt: float) -> void:
+	if _thrusts_mm == null:
+		return
+	_thrusts_buf = FxPoolUtil.ensure_mm_capacity(_thrusts_mm, _thrusts_buf, _thrusts.size(), 20)
 	var count := 0
 	for i in range(_thrusts.size() - 1, -1, -1):
 		var item := _thrusts[i]

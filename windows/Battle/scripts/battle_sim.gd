@@ -28,9 +28,6 @@ var map_clear_restart_t: float = 0.0
 var muted: bool:
 	get: return _presenter.muted
 
-var shake_offset: Vector2:
-	get: return _presenter.shake_offset
-
 var damage_numbers: BattleDamageNumbers:
 	get: return _presenter.damage_numbers
 
@@ -88,6 +85,7 @@ func start_session(map_item: MapItemData, soul_slots: Array[SoulSlot] = []) -> v
 	_equipped_slots = soul_slots.duplicate()
 	if _session != null:
 		_session.run_modifiers = MapBoard.build_run_modifiers()
+	_presenter.set_audio_active(true)
 	reset_run(false)
 
 
@@ -96,6 +94,7 @@ func stop_session() -> void:
 	if _session != null:
 		_session.stop()
 	_presenter.clear_fx()
+	_presenter.set_audio_active(false)
 
 
 func toggle_mute() -> void:
@@ -189,7 +188,6 @@ func reset_run(silent: bool = false) -> void:
 func step_sim(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	elapsed += dt
-	_presenter.step_shake(dt, elapsed)
 
 	var battle := _active_battle()
 	if battle != null:

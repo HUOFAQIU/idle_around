@@ -49,7 +49,6 @@ var _grass_sys := BattleGrassSystem.new()
 var _weather_ctrl := BattleWeatherController.new()
 
 var _screen_fade: float = 0.0
-var _shake_offset := Vector2.ZERO
 var _initialized: bool = false
 var _stage_root: Node3D
 var _stage_scene_path: String = DEFAULT_MEADOW_PATH
@@ -84,7 +83,7 @@ func get_default_view_height() -> float:
 
 func step_visuals(rdt: float, paused: bool) -> void:
 	var view_h := get_default_view_height()
-	_rig.update_ortho_camera(view_h, Vector3(0.0, 0.25, 0.0), _shake_offset)
+	_rig.update_ortho_camera(view_h, Vector3(0.0, 0.25, 0.0))
 	_screen_fade = minf(1.0, _screen_fade + rdt * 1.45)
 	_rig.sync_frame_uniforms()
 	_weather_ctrl.update(rdt, paused, _screen_fade)
@@ -135,10 +134,6 @@ func load_stage(preset: MapStagePreset) -> void:
 
 func set_trample_targets(targets: Array[Vector4]) -> void:
 	_grass_sys.set_trample_targets(targets)
-
-
-func set_camera_shake(offset: Vector2) -> void:
-	_shake_offset = offset
 
 
 func set_weather_preset(preset: WeatherPreset) -> void:

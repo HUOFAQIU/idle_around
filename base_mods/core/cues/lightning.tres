@@ -13,7 +13,3 @@ spark_count = 5
 spark_speed = 4.2
 sfx_name = "zap"
 sfx_volume = 0.68
-shake_amount = 0.08
-shake_cap = 0.25
-budget_group = "lightning"
-budget_max = 6

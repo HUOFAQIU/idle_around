@@ -37,15 +37,3 @@ const DEFAULT_SPARK_COLOR := Color(2.4, 1.7, 0.6, 1.0)
 @export var sfx_name: String = ""
 ## 音效音量
 @export_range(0.0, 1.0, 0.02) var sfx_volume: float = 0.6
-## 震屏强度（0 = 不震屏）
-@export_range(0.0, 2.0, 0.02) var shake_amount: float = 0.0
-## 震屏上限
-@export_range(0.0, 2.0, 0.02) var shake_cap: float = 0.45
-## 同帧预算分组名
-@export var budget_group: String = "status"
-## 同帧最大触发次数
-@export_range(1, 64, 1) var budget_max: int = 10
-## 火花同帧预算分组名（可选）
-@export var spark_budget_group: String = ""
-## 火花同帧最大触发次数
-@export_range(1, 64, 1) var spark_budget_max: int = 10

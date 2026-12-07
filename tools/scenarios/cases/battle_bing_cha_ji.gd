@@ -1,5 +1,7 @@
 extends ScenarioCase
 
+const BING_CHA_JI_SCRIPT = preload("res://base_mods/core/souls/bing_cha_ji/bing_cha_ji_soul.gd")
+
 
 func case_name() -> StringName:
 	return &"battle_bing_cha_ji"
@@ -40,8 +42,17 @@ func _test_stepped_freeze_and_tooltip(ctx: ScenarioContext, template: SoulData) 
 	var max_inst := template.make_instance() as SoulData
 	max_inst.emotions = {&"cooldown": 100, &"freeze": 100, &"damage": 0}
 	var max_tip := SoulTooltip.build(max_inst, TooltipText.Format.PLAIN)
-	ctx.check(max_tip.contains("( 近一，中一 )"), "冰叉戟 Tooltip 显示范围 ( 近一，中一 )")
+	var expected_freeze := TooltipText.format_number(BING_CHA_JI_SCRIPT.FREEZE_DURATION)
+	ctx.check(max_tip.contains("(近一，中一)"), "冰叉戟 Tooltip 显示范围 (近一，中一)")
 	ctx.check(max_tip.contains("累计 5 次"), "冰叉戟 100% 冻结情绪 Tooltip 显示累计 5 次")
+	ctx.check(
+		max_tip.contains("冻结命中的第一个敌人 %s 秒" % expected_freeze),
+		"冰叉戟 Tooltip 应动态显示冻结时长 %s 秒" % expected_freeze
+	)
+	ctx.check(
+		not max_tip.contains("{") and not max_tip.contains("}"),
+		"冰叉戟 Tooltip 不应残留未替换占位符"
+	)
 
 	var min_inst := template.make_instance() as SoulData
 	min_inst.emotions = {&"cooldown": 0, &"freeze": 0, &"damage": 0}

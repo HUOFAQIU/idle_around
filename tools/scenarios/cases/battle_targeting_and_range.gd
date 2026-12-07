@@ -110,7 +110,7 @@ func run(ctx: ScenarioContext) -> void:
 	tip_soul.use_rings = NineRings.NEAR_RINGS_MASK
 	tip_soul.base_attributes = {SoulAttrKeys.CRIT_CHANCE: 25.0}
 	var tip_crit := SoulTooltip.build(tip_soul, TooltipText.Format.PLAIN)
-	ctx.check(tip_crit.contains("使用范围：( 近一，近三 )"), "配置近环时 Tooltip 显示使用范围：( 近一，近三 )")
+	ctx.check(tip_crit.contains("使用范围：(近一，近三)"), "配置近环时 Tooltip 显示使用范围：(近一，近三)")
 	ctx.check(tip_crit.contains("暴击率：25 %"), "暴击率大于 0 时 Tooltip 显示暴击率：25 %")
 
 	session.stop()

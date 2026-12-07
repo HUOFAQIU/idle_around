@@ -3,9 +3,9 @@
 [ext_resource type="Script" uid="uid://b8jeg2c5y5350" path="res://game/content/maps/map_data.gd" id="1_map"]
 [ext_resource type="Script" uid="uid://c8f0iqtj4nxhm" path="res://game/content/maps/map_spawn_pool_entry.gd" id="2_pool"]
 [ext_resource type="Texture2D" uid="uid://d0rrlm67lnakt" path="res://assets/textures/map_22.png" id="3_icon"]
-[ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_mob_loot.tres" id="4_mob_loot"]
-[ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_elite_loot.tres" id="5_elite_loot"]
-[ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_boss_loot.tres" id="6_boss_loot"]
+[ext_resource type="Resource" uid="uid://s28xjny0h644" path="res://base_mods/core/maps/forest/forest_mob_loot.tres" id="4_mob_loot"]
+[ext_resource type="Resource" uid="uid://chqgec1j6x4ux" path="res://base_mods/core/maps/forest/forest_elite_loot.tres" id="5_elite_loot"]
+[ext_resource type="Resource" uid="uid://8k0wpkcj3bxb" path="res://base_mods/core/maps/forest/forest_boss_loot.tres" id="6_boss_loot"]
 [ext_resource type="Resource" path="res://base_mods/core/maps/forest/forest_stage.tres" id="7_stage"]
 
 [sub_resource type="Resource" id="Resource_boss_king"]
@@ -23,14 +23,15 @@ script = ExtResource("2_pool")
 monster_id = &"spiked_slime_monster"
 level_range = Vector2i(3, 4)
 
+[sub_resource type="Resource" id="Resource_krlnf"]
+script = ExtResource("2_pool")
+monster_id = &"blue_slime_monster"
+level_range = Vector2i(3, 4)
+metadata/_custom_type_script = "uid://c8f0iqtj4nxhm"
+
 [sub_resource type="Resource" id="Resource_mob_green"]
 script = ExtResource("2_pool")
 monster_id = &"green_slime_monster"
-level_range = Vector2i(1, 3)
-
-[sub_resource type="Resource" id="Resource_mob_blue"]
-script = ExtResource("2_pool")
-monster_id = &"blue_slime_monster"
 level_range = Vector2i(1, 3)
 
 [sub_resource type="Resource" id="Resource_mob_mud"]
@@ -44,9 +45,9 @@ content_id = &"forest_map"
 display_name = "边缘森林"
 icon = ExtResource("3_icon")
 stage_preset = ExtResource("7_stage")
-mob_pool = Array[ExtResource("2_pool")]([SubResource("Resource_mob_green"), SubResource("Resource_mob_blue"), SubResource("Resource_mob_mud")])
-mob_total = 200
-elite_pool = Array[ExtResource("2_pool")]([SubResource("Resource_elite_purple"), SubResource("Resource_elite_spiked")])
+mob_pool = Array[ExtResource("2_pool")]([SubResource("Resource_mob_green"), SubResource("Resource_mob_mud")])
+mob_total = 100
+elite_pool = Array[ExtResource("2_pool")]([SubResource("Resource_elite_purple"), SubResource("Resource_elite_spiked"), SubResource("Resource_krlnf")])
 boss_entry = SubResource("Resource_boss_king")
 mob_loot = ExtResource("4_mob_loot")
 elite_loot = ExtResource("5_elite_loot")

@@ -29,7 +29,6 @@ func _process(delta: float) -> void:
 		game.step_sim(rdt)
 
 	view_3d.set_trample_targets(game.collect_trample_targets())
-	view_3d.set_camera_shake(game.shake_offset)
 	view_3d.step_visuals(rdt, paused)
 
 	ui.update_ui(rdt)

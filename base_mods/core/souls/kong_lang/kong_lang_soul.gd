@@ -22,7 +22,7 @@ func _configure() -> void:
 	set_tooltip("""( {cooldown} 秒 )
 > 对血量百分比最低的怪物造成 {damage} 点伤害
 > 多重触发: {cast_times}
-
+---
 - 每有一个狼，此魂灵 +{damage_per_soul} 点伤害""")
 
 

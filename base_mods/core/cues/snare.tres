@@ -15,5 +15,3 @@ spark_count = 4
 spark_speed = 2.4
 sfx_name = "clash"
 sfx_volume = 0.36
-budget_group = "status"
-budget_max = 10

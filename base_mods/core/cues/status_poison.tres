@@ -11,5 +11,3 @@ radius = 1.05
 duration = 0.34
 rise = 0.25
 spark_count = 3
-budget_group = "status"
-budget_max = 10

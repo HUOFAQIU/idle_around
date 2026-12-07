@@ -1,7 +1,7 @@
 extends SoulData
 
 const LINE_HALF_WIDTH: float = 24.0
-const FREEZE_DURATION: float = 1.0
+const FREEZE_DURATION: float = 0.5
 
 
 func _configure() -> void:
@@ -22,7 +22,7 @@ func _configure() -> void:
 	}
 	set_tooltip("""( {cooldown} 秒 )
 > 对直线上的怪物造成 {damage} 点伤害
-> 冻结第一个敌人 1 秒
+> 冻结命中的第一个敌人 {freeze_duration} 秒
 ---
 - 触发冻结累计 {freeze} 次时，使用该魂灵""")
 
@@ -33,6 +33,10 @@ func stepped_emotions() -> Array[StringName]:
 
 func declared_cues() -> Array[StringName]:
 	return [&"Cue.Combat.TridentThrust"]
+
+
+func tooltip_vars(_preview: Variant) -> Dictionary:
+	return {&"freeze_duration": FREEZE_DURATION}
 
 
 func on_use(ctx: SoulCombatCtx) -> void:

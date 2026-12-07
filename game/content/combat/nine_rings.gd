@@ -126,9 +126,9 @@ static func format_mask(mask: int) -> String:
 		while r + 1 <= RING_COUNT and mask_contains_ring(mask, r + 1):
 			r += 1
 		if start_r == r:
-			parts.append("( %s )" % ring_name(start_r))
+			parts.append("(%s)" % ring_name(start_r))
 		else:
-			parts.append("( %s，%s )" % [ring_name(start_r), ring_name(r)])
+			parts.append("(%s，%s)" % [ring_name(start_r), ring_name(r)])
 		r += 1
 	return "、".join(parts)
 

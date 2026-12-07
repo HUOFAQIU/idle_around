@@ -311,11 +311,13 @@ func grant_effect(
 	var ring_radius := NineRings.mask_visual_outer_radius(ring_mask())
 	var hit := false
 	var first_target: BattleUnit = null
+	var hit_index := 0
 	for target in units:
 		if first_target == null:
 			first_target = target
-		_apply_unit_effect_pair(target, effect, null, magnitude, duration, hit_cue, key, ring_radius)
+		_apply_unit_effect_pair(target, effect, null, magnitude, duration, hit_cue, key, ring_radius, hit_index)
 		hit = true
+		hit_index += 1
 	if hit and first_target != null:
 		var kind := "self" if first_target == owner_unit else ("aoe" if units.size() > 1 else "melee")
 		_emit_cast_fx(first_target, kind, hit_cue)
@@ -463,11 +465,13 @@ func _run_unit_action(
 	var key := _cue_key
 	var hit := false
 	var first_target: BattleUnit = null
+	var hit_index := 0
 	for target in units:
 		if first_target == null:
 			first_target = target
-		_apply_unit_effect_pair(target, effect, tick_effect, magnitude, duration, hit_cue, key, ring_radius)
+		_apply_unit_effect_pair(target, effect, tick_effect, magnitude, duration, hit_cue, key, ring_radius, hit_index)
 		hit = true
+		hit_index += 1
 	if hit and first_target != null:
 		var cast_kind := "self" if first_target == owner_unit else ("aoe" if units.size() > 1 else "melee")
 		_emit_cast_fx(first_target, cast_kind, hit_cue)
@@ -483,7 +487,8 @@ func _apply_unit_effect_pair(
 	duration: float,
 	hit_cue: StringName,
 	cue_key: int,
-	ring_radius: float
+	ring_radius: float,
+	hit_index: int = 0
 ) -> void:
 	AbilityEffectApplier.apply_one(
 		owner_unit.asc, ability_name, 1.0, source_runtime, effect, target, crit_multiplier, trace, magnitude, duration
@@ -492,7 +497,7 @@ func _apply_unit_effect_pair(
 		AbilityEffectApplier.apply_one(
 			owner_unit.asc, ability_name, 1.0, source_runtime, tick_effect, target, 1.0, trace, -1.0, 0.0
 		)
-	_emit_hit_cue(owner_unit, target, hit_cue, cast_ability, cue_key, ring_radius)
+	_emit_hit_cue(owner_unit, target, hit_cue, cast_ability, cue_key, ring_radius, hit_index)
 
 
 static func _on_projectile_landed(
@@ -633,12 +638,13 @@ static func _emit_hit_cue(
 	hit_cue_tag: StringName,
 	p_cast_ability: AutoCastAbility,
 	cue_key: int,
-	ring_radius: float = 0.0
+	ring_radius: float = 0.0,
+	hit_index: int = 0
 ) -> void:
 	if hit_cue_tag == &"":
 		return
 	if p_cast_ability != null:
-		p_cast_ability.play_hit_cue(hit_cue_tag, target, cue_key, ring_radius)
+		p_cast_ability.play_hit_cue(hit_cue_tag, target, cue_key, ring_radius, hit_index)
 		return
 	if target == null or not is_instance_valid(target) or target.asc == null:
 		return
@@ -649,6 +655,7 @@ static func _emit_hit_cue(
 			"cue_tag": String(hit_cue_tag),
 			"direction": 1.0,
 			"ring_radius": ring_radius,
+			"hit_index": hit_index,
 		})
 
 

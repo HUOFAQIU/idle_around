@@ -25,3 +25,19 @@ static func create_mm_pool(
 	mmi.extra_cull_margin = 16384.0
 	owner.add_child(mmi)
 	return mm
+
+
+static func ensure_mm_capacity(
+	mm: MultiMesh,
+	buf: PackedFloat32Array,
+	needed: int,
+	stride: int
+) -> PackedFloat32Array:
+	if mm == null or needed <= mm.instance_count:
+		return buf
+	var new_cap := maxi(mm.instance_count, 16)
+	while new_cap < needed:
+		new_cap *= 2
+	mm.instance_count = new_cap
+	buf.resize(new_cap * stride)
+	return buf

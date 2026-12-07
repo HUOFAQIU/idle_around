@@ -1,7 +1,7 @@
 class_name FxSlashesPool
 extends RefCounted
 
-const MAX_SLASHES := 32
+const INITIAL_SLASHES := 32
 const SLASH_DURATION := 0.26
 const SLASH_SHADER := preload("res://windows/Battle/shaders/claw_slash_3d.gdshader")
 const DEFAULT_SLASH_COLOR := Color(1.0, 0.78, 0.38, 1.0)
@@ -18,8 +18,8 @@ func init(owner: Node3D) -> void:
 	quad.size = Vector2(2.0, 2.0)
 	_slashes_mat = ShaderMaterial.new()
 	_slashes_mat.shader = SLASH_SHADER
-	_slashes_mm = FxPoolUtil.create_mm_pool(owner, quad, MAX_SLASHES, _slashes_mat, true, true)
-	_slashes_buf.resize(MAX_SLASHES * 20)
+	_slashes_mm = FxPoolUtil.create_mm_pool(owner, quad, INITIAL_SLASHES, _slashes_mat, true, true)
+	_slashes_buf.resize(INITIAL_SLASHES * 20)
 
 
 func get_material() -> ShaderMaterial:
@@ -38,8 +38,6 @@ func spawn(
 	scale: float = 1.65,
 	col: Color = DEFAULT_SLASH_COLOR
 ) -> void:
-	if _slashes.size() >= MAX_SLASHES:
-		_slashes.remove_at(0)
 	var dir := -1.0 if direction < 0.0 else 1.0
 	var use_col := DEFAULT_SLASH_COLOR if col.is_equal_approx(PURE_WHITE) else col
 	_slashes.append({
@@ -54,6 +52,9 @@ func spawn(
 
 
 func step(dt: float) -> void:
+	if _slashes_mm == null:
+		return
+	_slashes_buf = FxPoolUtil.ensure_mm_capacity(_slashes_mm, _slashes_buf, _slashes.size(), 20)
 	var clc := 0
 	for i in range(_slashes.size() - 1, -1, -1):
 		var sl := _slashes[i]

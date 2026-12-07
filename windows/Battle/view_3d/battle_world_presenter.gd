@@ -7,8 +7,6 @@ const VESSEL_ORBIT_RADIUS: float = 0.82
 const VESSEL_HOVER_HEIGHT: float = 0.86
 const VESSEL_SPIN_SPEED: float = 0.55
 
-var shake_mag: float = 0.0
-var shake_offset := Vector2.ZERO
 var damage_numbers: BattleDamageNumbers = BattleDamageNumbers.new()
 
 var muted: bool:
@@ -43,13 +41,15 @@ func init(owner: Node3D, mat_unit: ShaderMaterial, height_fn: Callable = Callabl
 	_sync_player_batch()
 
 func cleanup() -> void:
+	_sfx.cleanup()
 	if GameFlow != null and GameFlow.active_character_changed.is_connected(_on_active_character_changed):
 		GameFlow.active_character_changed.disconnect(_on_active_character_changed)
 
+func set_audio_active(active: bool) -> void:
+	_sfx.set_keepalive_active(active)
+
 func clear_fx() -> void:
 	_fx.clear()
-	shake_mag = 0.0
-	shake_offset = Vector2.ZERO
 	_player_cast_pulse = 0.0
 	_vessel_cast_pulses.clear()
 	_cached_visual_vessels.clear()
@@ -66,9 +66,6 @@ func toggle_mute() -> void:
 
 func play_ui_click() -> void:
 	_sfx.play("ui_click", 0.65)
-
-func add_camera_shake(amount: float, cap: float) -> void:
-	shake_mag = minf(cap, shake_mag + amount)
 
 func trigger_player_cast_feedback(
 	_tint: Color,
@@ -113,7 +110,6 @@ func create_bridge(battle: BattleManager, on_enemy_killed: Callable) -> Battle3D
 		_fx,
 		_sfx,
 		logic_to_3d,
-		add_camera_shake,
 		on_enemy_killed,
 		damage_numbers,
 		trigger_player_cast_feedback,
@@ -138,11 +134,6 @@ func unit_pos_3d(u: BattleUnit) -> Vector3:
 		u.cached_ground_y = height_at(x, z)
 		u.ground_y_dirty = false
 	return Vector3(x, u.cached_ground_y, z)
-
-func step_shake(dt: float, elapsed: float) -> void:
-	shake_mag = maxf(0.0, shake_mag - dt * 3.2)
-	var sh := shake_mag * shake_mag * 0.22
-	shake_offset = Vector2(sin(elapsed * 47.0), cos(elapsed * 53.0)) * sh if sh > 1e-5 else Vector2.ZERO
 
 func step_unit_visuals(battle: BattleManager, dt: float, paused: bool) -> void:
 	if battle == null:

@@ -1,7 +1,7 @@
 class_name FxProjectilesPool
 extends RefCounted
 
-const MAX_PROJECTILES := 96
+const INITIAL_PROJECTILES := 96
 
 var _proj_mm: MultiMesh
 var _proj_buf := PackedFloat32Array()
@@ -14,8 +14,8 @@ func init(owner: Node3D) -> void:
 	var pmat := StandardMaterial3D.new()
 	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pmat.vertex_color_use_as_albedo = true
-	_proj_mm = FxPoolUtil.create_mm_pool(owner, proj_box, MAX_PROJECTILES, pmat, true, false)
-	_proj_buf.resize(MAX_PROJECTILES * 16)
+	_proj_mm = FxPoolUtil.create_mm_pool(owner, proj_box, INITIAL_PROJECTILES, pmat, true, false)
+	_proj_buf.resize(INITIAL_PROJECTILES * 16)
 
 
 func clear() -> void:
@@ -26,12 +26,11 @@ func clear() -> void:
 func sync(nodes: Array, to_3d_fn: Callable, particles: FxParticlesPool = null) -> void:
 	if _proj_mm == null:
 		return
+	_proj_buf = FxPoolUtil.ensure_mm_capacity(_proj_mm, _proj_buf, nodes.size(), 16)
 	_trail_tick += 1
 	var emit_trail := particles != null and (_trail_tick % 2 == 0)
 	var pc := 0
 	for node in nodes:
-		if pc >= MAX_PROJECTILES:
-			break
 		if not node is SoulProjectile:
 			continue
 		var proj := node as SoulProjectile

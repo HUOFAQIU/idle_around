@@ -70,8 +70,6 @@ var _last_impact_triggered: bool = false
 var _preview_visible: bool = true
 var _dead_timer: float = 0.0
 var _respawn_pop: float = 1.0
-var _shake_mag: float = 0.0
-var _shake_elapsed: float = 0.0
 var _slash_dir: float = 1.0
 
 
@@ -231,7 +229,6 @@ func _reset_subject_motion() -> void:
 	_dummy_flash = 0.0
 	_dead_timer = 0.0
 	_respawn_pop = 1.0
-	_shake_mag = 0.0
 	_player_cast_pulse = 0.0
 
 
@@ -363,10 +360,6 @@ func trigger_hit_flash() -> void:
 	_flash = 1.0
 
 
-func add_shake(amount: float, cap: float = 0.45) -> void:
-	_shake_mag = minf(cap, _shake_mag + amount)
-
-
 func trigger_shatter() -> void:
 	if _view == null or (_monster == null and _player_profile == null):
 		return
@@ -386,7 +379,6 @@ func trigger_shatter() -> void:
 	var pos := Vector3(0.0, _view.height_at(0.0, 0.0) + hh * 0.45, 0.0)
 	_fx.spawn_shatter(pos, sc, col, default_knock)
 	_sfx.play("kill", 0.42)
-	add_shake(0.22, 0.40)
 
 
 func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool = true) -> String:
@@ -441,8 +433,6 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 			_fx.spawn_status_particles(ring_hit, cue_def.spark_count, cue_def.color, 1.9)
 	if not cue_def.sfx_name.is_empty():
 		_sfx.play(cue_def.sfx_name, cue_def.sfx_volume)
-	if cue_def.shake_amount > 0.0:
-		add_shake(cue_def.shake_amount, cue_def.shake_cap)
 	return cue_def.display_name if not cue_def.display_name.is_empty() else tag
 
 
@@ -556,10 +546,6 @@ func step(delta: float) -> void:
 	elif _respawn_pop < 1.0:
 		_respawn_pop = minf(1.0, _respawn_pop + dt / 0.16)
 
-	_shake_elapsed += dt
-	_shake_mag = maxf(0.0, _shake_mag - dt * 3.2)
-	var sh := _shake_mag * _shake_mag * 0.22
-	var shake_offset := Vector2(sin(_shake_elapsed * 47.0), cos(_shake_elapsed * 53.0)) * sh if sh > 1e-5 else Vector2.ZERO
 	_vessel_spin_phase = fposmod(_vessel_spin_phase + dt * BattleWorldPresenter.VESSEL_SPIN_SPEED, TAU)
 
 	_push_unit_buffers(mv)
@@ -567,7 +553,7 @@ func step(delta: float) -> void:
 	_push_dummy_buffer()
 	_fx.step(dt, _view.height_at)
 	_view.step_visuals(dt, false)
-	_view._rig.update_ortho_camera(get_view_height(), Vector3(0.0, 0.45, 0.0), shake_offset)
+	_view._rig.update_ortho_camera(get_view_height(), Vector3(0.0, 0.45, 0.0))
 	_view._rig.sync_frame_uniforms()
 	refresh_nine_rings_overlay()
 
@@ -879,7 +865,6 @@ func set_preview_visible(visible_on: bool) -> void:
 	if not visible_on:
 		_dead_timer = 0.0
 		_respawn_pop = 1.0
-		_shake_mag = 0.0
 	if _unit_mmi != null:
 		_unit_mmi.visible = visible_on and _dead_timer <= 0.0 and (_unit_mm != null and _unit_mm.mesh != null)
 	if _vessel_mmi != null:

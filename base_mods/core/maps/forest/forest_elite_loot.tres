@@ -1,15 +1,13 @@
-[gd_resource type="Resource" script_class="LootTable" format=3]
+[gd_resource type="Resource" script_class="LootTable" format=3 uid="uid://chqgec1j6x4ux"]
 
-[ext_resource type="Script" path="res://game/content/items/loot_table.gd" id="1_table"]
-[ext_resource type="Script" path="res://game/content/items/loot_pool.gd" id="2_pool"]
-[ext_resource type="Script" path="res://game/content/items/loot_entry.gd" id="3_entry"]
+[ext_resource type="Script" uid="uid://1ftcwg1p7uaw" path="res://game/content/items/loot_table.gd" id="1_table"]
+[ext_resource type="Script" uid="uid://bq4gsgyp41k8e" path="res://game/content/items/loot_pool.gd" id="2_pool"]
+[ext_resource type="Script" uid="uid://bprr7wxl3urii" path="res://game/content/items/loot_entry.gd" id="3_entry"]
 
 [sub_resource type="Resource" id="Resource_pool_elite"]
 script = ExtResource("2_pool")
 mode = 1
-rolls = Vector2i(1, 1)
 nothing_weight = 2.0
-entries = Array[ExtResource("3_entry")]([])
 
 [resource]
 script = ExtResource("1_table")

@@ -1,8 +1,7 @@
 class_name FxLootPool
 extends RefCounted
 
-const MAX_LOOT_BEAMS := 24
-const MAX_LOOT_ORBS := 32
+const INITIAL_LOOT_BEAMS := 24
 
 var _beams_mm: MultiMesh
 var _beams_buf := PackedFloat32Array()
@@ -19,8 +18,8 @@ func init(owner: Node3D) -> void:
 	bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	bmat.vertex_color_use_as_albedo = true
 	bmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	_beams_mm = FxPoolUtil.create_mm_pool(owner, beam_box, MAX_LOOT_BEAMS, bmat, true, false)
-	_beams_buf.resize(MAX_LOOT_BEAMS * 16)
+	_beams_mm = FxPoolUtil.create_mm_pool(owner, beam_box, INITIAL_LOOT_BEAMS, bmat, true, false)
+	_beams_buf.resize(INITIAL_LOOT_BEAMS * 16)
 
 
 func clear() -> void:
@@ -41,8 +40,6 @@ func spawn_drop(
 	var beam_h := 4.6 if importance >= 2 else (3.4 if importance == 1 else 2.2)
 	var beam_dur := 1.05 if importance >= 2 else (0.82 if importance == 1 else 0.60)
 	var beam_w := 1.45 if importance >= 2 else (1.15 if importance == 1 else 0.85)
-	if _beams.size() >= MAX_LOOT_BEAMS:
-		_beams.remove_at(0)
 	_beams.append({
 		"p": pos,
 		"h": beam_h,
@@ -55,8 +52,6 @@ func spawn_drop(
 	rings.spawn(pos, col, ring_r, beam_dur * 0.55, 0.14, 0.08)
 	var orb_count := 2 if importance >= 2 else 1
 	for k in orb_count:
-		if _orbs.size() >= MAX_LOOT_ORBS:
-			_orbs.remove_at(0)
 		var spread := Vector3(randf_range(-0.45, 0.45), 0.35 + float(k) * 0.20, randf_range(-0.45, 0.45))
 		_orbs.append({
 			"start": pos + spread,
@@ -98,6 +93,7 @@ func step_orbs(dt: float, sc: int, particles: FxParticlesPool) -> int:
 func step_beams(dt: float) -> void:
 	if _beams_mm == null:
 		return
+	_beams_buf = FxPoolUtil.ensure_mm_capacity(_beams_mm, _beams_buf, _beams.size(), 16)
 	var bc := 0
 	for i in range(_beams.size() - 1, -1, -1):
 		var bm := _beams[i]

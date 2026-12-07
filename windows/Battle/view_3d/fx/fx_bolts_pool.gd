@@ -1,7 +1,7 @@
 class_name FxBoltsPool
 extends RefCounted
 
-const MAX_BOLTS := 256
+const INITIAL_BOLTS := 256
 const DEFAULT_BOLT_COLOR := Color(0.55, 0.90, 2.2)
 
 var _bolts_mm: MultiMesh
@@ -18,8 +18,8 @@ func init(owner: Node3D) -> void:
 	blmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	blmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	blmat.vertex_color_use_as_albedo = true
-	_bolts_mm = FxPoolUtil.create_mm_pool(owner, bolt_box, MAX_BOLTS, blmat, true, false)
-	_bolts_buf.resize(MAX_BOLTS * 16)
+	_bolts_mm = FxPoolUtil.create_mm_pool(owner, bolt_box, INITIAL_BOLTS, blmat, true, false)
+	_bolts_buf.resize(INITIAL_BOLTS * 16)
 
 
 func clear() -> void:
@@ -47,8 +47,6 @@ func spawn(
 			randf_range(-jit_y, jit_y),
 			randf_range(-jit_xz, jit_xz)
 		))
-		if _bolts.size() >= MAX_BOLTS:
-			_bolts.remove_at(0)
 		_bolts.append({
 			"a": prev,
 			"b": cur,
@@ -63,6 +61,7 @@ func spawn(
 func step(dt: float) -> void:
 	if _bolts_mm == null:
 		return
+	_bolts_buf = FxPoolUtil.ensure_mm_capacity(_bolts_mm, _bolts_buf, _bolts.size(), 16)
 	var bc := 0
 	for i in range(_bolts.size() - 1, -1, -1):
 		var bt := _bolts[i]

@@ -66,6 +66,8 @@ enum AttackAI {
 @export var debris_color: Color = Color(0.55, 0.52, 0.48, 1.0)
 ## 3D GPU 动画配置（留空则使用默认参数）
 @export var anim_config: UnitAnimConfig
+## 移动脚步/落地音效名（留空时按 hop_move_sync 自动选择 slime_hop / step_soft）
+@export var move_sfx_name: String = ""
 
 var _mesh_3d_cache: Mesh
 var _mesh_3d_loaded_path: String = ""

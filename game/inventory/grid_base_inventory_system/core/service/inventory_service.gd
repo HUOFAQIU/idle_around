@@ -87,7 +87,7 @@ func swap_moving_item_in(container: ContainerData, grid_id: Vector2i, grab_offse
 		return {}
 	var target_grids := container.find_grids_by_item_data(target)
 	var target_anchor := ContainerData.anchor_of(target_grids) if not target_grids.is_empty() else grid_id
-	remove_item_from_container(container, target)
+	remove_item_from_container(container, target, true)
 	var placed_grids := container.try_add_to_grid(moving, grid_id - grab_offset)
 	if placed_grids.is_empty():
 		restore_to_container(container, target_anchor, target)
@@ -179,7 +179,7 @@ func quick_move_from(container: ContainerData, grid_id: Vector2i) -> void:
 		if not GBIS.opened_containers.has(target_container):
 			continue
 		if add_item_instance(target_container, item_to_move):
-			remove_item_from_container(container, item_to_move)
+			remove_item_from_container(container, item_to_move, true)
 			break
 		elif item_to_move is StackableData:
 			container.notify_item_updated(grid_id)
@@ -216,9 +216,11 @@ func remove_item_by_data(inv_name: String, item_data: ItemData) -> void:
 	remove_item_from_container(_container_repository.get_container(inv_name), item_data)
 
 
-func remove_item_from_container(container: ContainerData, item_data: ItemData) -> void:
+func remove_item_from_container(container: ContainerData, item_data: ItemData, is_transfer: bool = false) -> void:
 	if container != null and container.remove_item(item_data):
 		GBIS.sig_inv_item_removed.emit(container.container_name, item_data)
+		if not is_transfer:
+			GBIS.sig_item_disposed.emit(item_data)
 
 
 func get_container(container_name: String) -> ContainerData:

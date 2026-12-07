@@ -6,6 +6,11 @@ const PROFILE_TITLE_FONT_SIZE: int = 24
 @onready var info_label: RichTextLabel = $VBox/InfoLabel
 
 
+func _init() -> void:
+	input_ports = LinkPorts.NONE
+	output_ports = LinkPorts.BOTTOM
+
+
 func _ready() -> void:
 	super()
 

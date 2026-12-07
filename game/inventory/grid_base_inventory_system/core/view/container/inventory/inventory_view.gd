@@ -172,11 +172,13 @@ func _on_bound_item_added(item_data: ItemData, grids: Array[Vector2i]) -> void:
 		return
 	var item := _draw_item(item_data, grids[0])
 	_items.append(item)
+	_data_item_map[item_data] = item
 	_item_grids_map[item] = grids
 	for grid in grids:
 		_cell_offset_map[grid] = grid - grids[0]
 		_grid_item_map[grid] = item
 	queue_redraw()
+	items_changed.emit()
 
 
 func _on_bound_item_removed(item_data: ItemData) -> void:
@@ -190,11 +192,13 @@ func _on_bound_item_removed(item_data: ItemData) -> void:
 			for grid in grids:
 				_cell_offset_map.erase(grid)
 				_grid_item_map[grid] = null
+			_data_item_map.erase(item_data)
 			_item_grids_map.erase(item)
 			item.queue_free()
 			_items.remove_at(i)
 			break
 	queue_redraw()
+	items_changed.emit()
 
 
 func _on_bound_item_updated(grid_id: Vector2i) -> void:

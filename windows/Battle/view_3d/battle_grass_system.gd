@@ -171,6 +171,14 @@ func _build_procedural_multimesh(
 	return mm
 
 
+func is_enabled() -> bool:
+	return _mmi != null and _mmi.visible
+
+
+func get_dirt_radius() -> float:
+	return _dirt_radius
+
+
 func set_trample_targets(targets: Array[Vector4]) -> void:
 	if grass_mat == null:
 		return

@@ -85,7 +85,6 @@ func start_session(map_item: MapItemData, soul_slots: Array[SoulSlot] = []) -> v
 	_equipped_slots = soul_slots.duplicate()
 	if _session != null:
 		_session.run_modifiers = MapBoard.build_run_modifiers()
-	_presenter.set_audio_active(true)
 	reset_run(false)
 
 
@@ -94,7 +93,10 @@ func stop_session() -> void:
 	if _session != null:
 		_session.stop()
 	_presenter.clear_fx()
-	_presenter.set_audio_active(false)
+
+
+func set_grass_audio_env(grass_enabled: bool, dirt_radius: float) -> void:
+	_presenter.set_grass_audio_env(grass_enabled, dirt_radius)
 
 
 func toggle_mute() -> void:

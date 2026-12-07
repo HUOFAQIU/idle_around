@@ -7,6 +7,8 @@ static var instance : ItemWindow
 var _grab_offset : Vector2 = Vector2.ZERO
 var _view : ItemView
 var _last_size : Vector2i = Vector2i.ZERO
+## 拖拽悬浮图标开放的输出端口方向（上/下/左/右）
+@export_flags("上:1", "下:2", "左:4", "右:8") var output_ports: int = LinkPorts.LEFT | LinkPorts.RIGHT | LinkPorts.BOTTOM
 
 
 func _ready() -> void:
@@ -22,6 +24,12 @@ func _exit_tree() -> void:
 		DragPresenter.hold_item_view = Callable()
 	if DragPresenter.clear_item_view == Callable(self, "clear"):
 		DragPresenter.clear_item_view = Callable()
+
+
+func get_held_view() -> ItemView:
+	if _view != null and is_instance_valid(_view):
+		return _view
+	return null
 
 
 func hold(view: ItemView, grab_offset_cells: Vector2i, base_size: int) -> void:
@@ -65,7 +73,9 @@ func _sync_size() -> void:
 
 
 func _reposition() -> void:
-	position = get_viewport().get_mouse_position() - _grab_offset
+	var target := get_viewport().get_mouse_position() - _grab_offset
+	if position != target:
+		position = target
 
 
 func _set_mouse_ignore(node: Node) -> void:

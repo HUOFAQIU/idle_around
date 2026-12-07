@@ -4,6 +4,11 @@ extends Control
 ## 打开时摆在主视口哪儿；x 或 y 是负数表示「居中」
 @export var open_position : Vector2i = Vector2i(-1, -1)
 
+## 窗口开放的输入端口方向（上/下/左/右）
+@export_flags("上:1", "下:2", "左:4", "右:8") var input_ports: int = LinkPorts.NONE
+## 窗口开放的输出端口方向（上/下/左/右）
+@export_flags("上:1", "下:2", "左:4", "右:8") var output_ports: int = LinkPorts.NONE
+
 const TITLE_BAR_HEIGHT : int = 28
 const TITLE_BUTTON_SIZE : Vector2i = Vector2i(24, 22)
 const TITLE_BUTTON_MARGIN : int = 4

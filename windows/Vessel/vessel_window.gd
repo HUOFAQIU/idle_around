@@ -8,19 +8,22 @@ const WINDOW_PADDING: int = 16
 var _vessel: SoulVesselData
 
 
+func _init() -> void:
+	input_ports = LinkPorts.TOP
+	output_ports = LinkPorts.NONE
+
+
 func _ready() -> void:
 	super()
 	title = "魂器"
-	GBIS.sig_inv_item_removed.connect(_on_item_removed)
-
-
-func _exit_tree() -> void:
-	if GBIS.sig_inv_item_removed.is_connected(_on_item_removed):
-		GBIS.sig_inv_item_removed.disconnect(_on_item_removed)
 
 
 func get_vessel() -> SoulVesselData:
 	return _vessel
+
+
+func expected_size() -> Vector2:
+	return _popup_size()
 
 
 func request_close() -> void:
@@ -28,7 +31,7 @@ func request_close() -> void:
 	_vessel = null
 
 
-func open_for(vessel: SoulVesselData) -> void:
+func bind_vessel(vessel: SoulVesselData) -> void:
 	if vessel == null:
 		return
 	if _vessel == vessel and visible:
@@ -38,25 +41,21 @@ func open_for(vessel: SoulVesselData) -> void:
 	var contents := vessel.ensure_contents()
 	title = vessel.item_name
 	inventory_view.bind(contents)
-	if not visible:
-		_open_window()
-	_fit_to_contents(contents)
+	if visible:
+		size = _popup_size()
+		position = _clamp_position(position)
 
 
-func _on_item_removed(_inv_name: String, item_data: ItemData) -> void:
-	if item_data != _vessel:
-		return
-	request_close()
-
-
-func _fit_to_contents(contents: ContainerData) -> void:
+func _popup_size() -> Vector2:
+	if _vessel == null or _vessel.contents == null or inventory_view == null:
+		return super()
+	var contents := _vessel.contents
 	var bounds := _parent_viewport_size()
 	var want := Vector2i(
 		contents.columns * inventory_view.base_size + WINDOW_PADDING,
 		contents.rows * inventory_view.base_size + TITLE_BAR_HEIGHT + WINDOW_PADDING
 	)
-	size = Vector2(
+	return Vector2(
 		clampi(want.x, 1, bounds.x),
 		clampi(want.y, 1, bounds.y)
 	)
-	position = _clamp_position(position)

@@ -29,7 +29,7 @@ func pick_from_container(container: ContainerData, grid_id: Vector2i, offset: Ve
 	var item_data := container.find_item_data_by_grid(grid_id)
 	if item_data == null:
 		return false
-	GBIS.inventory_service.remove_item_from_container(container, item_data)
+	GBIS.inventory_service.remove_item_from_container(container, item_data, true)
 	_begin(
 		item_data,
 		offset,
@@ -87,17 +87,21 @@ func drop_on_container(container: ContainerData, grid_id: Vector2i) -> bool:
 func sell_dragged() -> bool:
 	if moving_item == null:
 		return false
-	if not GBIS.shop_service.sell_item(moving_item):
+	var disposed := moving_item
+	if not GBIS.shop_service.sell_item(disposed):
 		return false
 	finish()
+	GBIS.sig_item_disposed.emit(disposed)
 	return true
 
 
 func drop_to_world() -> bool:
 	if moving_item == null or not moving_item.can_drop():
 		return false
-	moving_item.drop()
+	var disposed := moving_item
+	disposed.drop()
 	finish()
+	GBIS.sig_item_disposed.emit(disposed)
 	return true
 
 

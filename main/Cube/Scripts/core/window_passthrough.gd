@@ -34,6 +34,7 @@ var _last_polygon := PackedVector2Array()
 var _last_rects: Array[Rect2] = []
 var _last_ui_rects: Array[Rect2] = []
 var _last_ui_polygons: Array[PackedVector2Array] = []
+var _last_ui_polygons_revision: int = -1
 var _last_viewport_size := Vector2i.ZERO
 var _last_window_size := Vector2i.ZERO
 var _last_cube_viewport_size := Vector2i.ZERO
@@ -69,6 +70,8 @@ func _ready() -> void:
 		push_warning("WindowPassthrough 找不到 CubePlacement，程序化移动立方体时穿透区域不会刷新。")
 	if _window_host == null:
 		push_warning("WindowPassthrough 找不到 GameUI，游戏窗口不会加入穿透区域。")
+	else:
+		_window_host.passthrough_polygons_changed.connect(_on_overlay_regions_changed)
 
 	_refresh_region()
 
@@ -113,10 +116,10 @@ func _process(_delta: float) -> void:
 		return
 
 	var ui_rects := _collect_ui_rects()
-	var ui_polygons := _collect_ui_polygons()
-	if ui_rects != _last_ui_rects or ui_polygons != _last_ui_polygons:
+	var poly_rev := _collect_ui_polygons_revision()
+	if ui_rects != _last_ui_rects or poly_rev != _last_ui_polygons_revision:
 		_last_ui_rects = ui_rects
-		_last_ui_polygons = ui_polygons
+		_last_ui_polygons_revision = poly_rev
 		_dirty = true
 
 	if not _dirty:
@@ -188,6 +191,12 @@ func _collect_ui_polygons() -> Array[PackedVector2Array]:
 	return []
 
 
+func _collect_ui_polygons_revision() -> int:
+	if _window_host != null:
+		return _window_host.get_passthrough_polygons_revision()
+	return 0
+
+
 func _append_clipped(rects: Array[Rect2], rect: Rect2, area: Rect2) -> void:
 	var clipped := rect.intersection(area)
 	if clipped.size.x > 0.0 and clipped.size.y > 0.0:
@@ -225,6 +234,7 @@ func _refresh_region() -> void:
 
 	_last_ui_rects = _collect_ui_rects()
 	_last_ui_polygons = _collect_ui_polygons()
+	_last_ui_polygons_revision = _collect_ui_polygons_revision()
 	_last_rects.clear()
 	_last_rects.append_array(_last_ui_rects)
 	if _hud != null:

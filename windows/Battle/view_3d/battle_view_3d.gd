@@ -136,6 +136,14 @@ func set_trample_targets(targets: Array[Vector4]) -> void:
 	_grass_sys.set_trample_targets(targets)
 
 
+func is_grass_enabled() -> bool:
+	return _grass_sys.is_enabled()
+
+
+func get_dirt_clearing_radius() -> float:
+	return _grass_sys.get_dirt_radius()
+
+
 func set_weather_preset(preset: WeatherPreset) -> void:
 	_weather_ctrl.set_preset(preset)
 

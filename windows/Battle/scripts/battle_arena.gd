@@ -14,6 +14,7 @@ func _ready() -> void:
 	view_3d.initialize()
 	game.battle_logged.connect(func(line: String, color: String) -> void: battle_logged.emit(line, color))
 	game.init_game(view_3d.get_unit_material(), view_3d.height_at)
+	game.set_grass_audio_env(view_3d.is_grass_enabled(), view_3d.get_dirt_clearing_radius())
 	ui.init_ui(self, game, view_3d)
 
 
@@ -101,6 +102,7 @@ func apply_map_visuals(map_data: MapData) -> void:
 	view_3d.load_stage(stage)
 	var weather := map_data.effective_weather_preset() if map_data != null else null
 	view_3d.set_weather_preset(weather)
+	game.set_grass_audio_env(view_3d.is_grass_enabled(), view_3d.get_dirt_clearing_radius())
 
 
 func reset_run() -> void:

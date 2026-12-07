@@ -1,6 +1,8 @@
 class_name PanelManager
 extends Node
 
+signal active_panel_changed(panel : BaseWindow)
+
 static var instance : PanelManager
 
 var _active : BaseWindow
@@ -42,7 +44,7 @@ func raise(panel : BaseWindow) -> void:
 		return
 	var was_active := _active == panel
 	panel.move_to_front()
-	_active = panel
+	_set_active(panel)
 	if not was_active and panel.has_method("on_panel_activated"):
 		panel.call("on_panel_activated")
 
@@ -119,6 +121,8 @@ func _register_panel(node : Node) -> void:
 
 func _unregister_panel(panel : BaseWindow) -> void:
 	_registered.erase(panel)
+	if _active == panel:
+		_set_active(_find_top_visible_panel(panel))
 
 
 func _on_child_entered_tree(node : Node) -> void:
@@ -131,13 +135,23 @@ func _on_panel_visibility_changed(panel : BaseWindow) -> void:
 		return
 	if _active != panel:
 		return
-	_active = null
+	_set_active(_find_top_visible_panel(panel))
+
+
+func _set_active(panel : BaseWindow) -> void:
+	if _active == panel:
+		return
+	_active = panel
+	active_panel_changed.emit(_active)
+
+
+func _find_top_visible_panel(excluding : BaseWindow = null) -> BaseWindow:
 	var parent := get_parent()
 	if parent == null:
-		return
+		return null
 	var children := parent.get_children()
 	for index in range(children.size() - 1, -1, -1):
 		var child := children[index]
-		if child is BaseWindow and (child as BaseWindow).is_visible_in_tree():
-			_active = child as BaseWindow
-			return
+		if child != excluding and child is BaseWindow and (child as BaseWindow).is_visible_in_tree():
+			return child as BaseWindow
+	return null

@@ -13,6 +13,7 @@ var muted: bool:
 	get: return _sfx.muted
 
 var _sfx := BattleSfxPool.new()
+var _locomotion_sfx := BattleLocomotionSfx.new()
 var _fx := BattleFxPool.new()
 var _renderer := BattleUnitBatchRenderer.new()
 var _height_fn: Callable = Callable()
@@ -41,15 +42,15 @@ func init(owner: Node3D, mat_unit: ShaderMaterial, height_fn: Callable = Callabl
 	_sync_player_batch()
 
 func cleanup() -> void:
-	_sfx.cleanup()
 	if GameFlow != null and GameFlow.active_character_changed.is_connected(_on_active_character_changed):
 		GameFlow.active_character_changed.disconnect(_on_active_character_changed)
 
-func set_audio_active(active: bool) -> void:
-	_sfx.set_keepalive_active(active)
+func set_grass_audio_env(grass_enabled: bool, dirt_radius: float) -> void:
+	_locomotion_sfx.set_grass_env(grass_enabled, dirt_radius)
 
 func clear_fx() -> void:
 	_fx.clear()
+	_locomotion_sfx.clear()
 	_player_cast_pulse = 0.0
 	_vessel_cast_pulses.clear()
 	_cached_visual_vessels.clear()
@@ -182,6 +183,7 @@ func step_unit_visuals(battle: BattleManager, dt: float, paused: bool) -> void:
 		if u.swing > 0.0:
 			u.swing = maxf(0.0, u.swing - dt * u.attack_anim_speed)
 		_step_unit_locomotion_anim(u, dt)
+	_locomotion_sfx.step(battle, _sfx)
 
 func render_frame(battle: BattleManager, dt: float) -> void:
 	_renderer.begin_frame()

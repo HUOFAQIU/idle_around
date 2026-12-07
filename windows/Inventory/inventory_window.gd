@@ -16,6 +16,11 @@ var _current_page: int = 0
 var _showing_stones: bool = false
 
 
+func _init() -> void:
+	input_ports = LinkPorts.NONE
+	output_ports = LinkPorts.LEFT | LinkPorts.RIGHT | LinkPorts.BOTTOM
+
+
 func _ready() -> void:
 	super()
 	title = "仓库窗口"

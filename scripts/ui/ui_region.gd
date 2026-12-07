@@ -3,6 +3,7 @@ extends RefCounted
 
 const CORRIDOR_HALF_WIDTH: float = 1.0
 const MIN_RECT_SIZE: float = 1.0
+const MIN_VERTEX_DISTANCE: float = 1.5
 
 
 static func build(
@@ -42,7 +43,7 @@ static func build(
 	if shapes.is_empty():
 		return PackedVector2Array()
 	if shapes.size() == 1:
-		return _clockwise(shapes[0])
+		return _finalize(shapes[0])
 
 	if not has_base:
 		anchor = _bounds_center(shapes[0])
@@ -69,7 +70,7 @@ static func build(
 			current = _union(current, _clockwise(corridor))
 		current = _union(current, _clockwise(next_shape))
 
-	return _clockwise(current)
+	return _finalize(current)
 
 
 static func full_window(area: Vector2) -> PackedVector2Array:
@@ -140,6 +141,20 @@ static func _clockwise(polygon: PackedVector2Array) -> PackedVector2Array:
 	if cleaned.size() >= 3 and not Geometry2D.is_polygon_clockwise(cleaned):
 		cleaned.reverse()
 	return cleaned
+
+
+static func _finalize(polygon: PackedVector2Array) -> PackedVector2Array:
+	var simplified := PackedVector2Array()
+	var min_sq := MIN_VERTEX_DISTANCE * MIN_VERTEX_DISTANCE
+	for point in polygon:
+		var rounded := point.round()
+		if simplified.is_empty() or simplified[simplified.size() - 1].distance_squared_to(rounded) >= min_sq:
+			simplified.append(rounded)
+	while simplified.size() >= 2 and simplified[0].distance_squared_to(simplified[simplified.size() - 1]) < min_sq:
+		simplified.remove_at(simplified.size() - 1)
+	if simplified.size() < 3:
+		return _clockwise(polygon)
+	return _clockwise(simplified)
 
 
 static func _clean(polygon: PackedVector2Array) -> PackedVector2Array:

@@ -5,6 +5,8 @@ signal sig_inv_item_added(inv_name: String, item_data: ItemData, grids: Array[Ve
 @warning_ignore("unused_signal")
 signal sig_inv_item_removed(inv_name: String, item_data: ItemData)
 @warning_ignore("unused_signal")
+signal sig_item_disposed(item_data: ItemData)
+@warning_ignore("unused_signal")
 signal sig_inv_item_updated(inv_name: String, grid_id: Vector2i)
 @warning_ignore("unused_signal")
 signal sig_inv_refresh

@@ -9,6 +9,8 @@ enum CellState {
 	AVILABLE,
 }
 
+signal items_changed
+
 @export_group("Container Settings")
 ## 背包名字，如果重复，则显示同一来源的数据
 @export var container_name: String = GBIS.DEFAULT_INVENTORY_NAME
@@ -86,6 +88,7 @@ var _bound_container: ContainerData = null
 var _item_container: Control
 
 var _items: Array[ItemView] = []
+var _data_item_map: Dictionary[ItemData, ItemView] = {}
 var _item_grids_map: Dictionary[ItemView, Array] = {}
 var _grid_item_map: Dictionary[Vector2i, ItemView] = {}
 var _cell_offset_map: Dictionary[Vector2i, Vector2i] = {}
@@ -111,6 +114,7 @@ func refresh() -> void:
 				var item := _draw_item(item_data, grids[0])
 				handled_item[item_data] = item
 				_items.append(item)
+				_data_item_map[item_data] = item
 				_item_grids_map[item] = grids
 				for g in grids:
 					_cell_offset_map[g] = g - grids[0]
@@ -120,6 +124,7 @@ func refresh() -> void:
 			else:
 				_grid_item_map[grid] = null
 	queue_redraw()
+	items_changed.emit()
 
 
 func find_item_view_by_grid(grid_id: Vector2i) -> ItemView:
@@ -129,9 +134,9 @@ func find_item_view_by_grid(grid_id: Vector2i) -> ItemView:
 func find_item_view_by_data(item_data: ItemData) -> ItemView:
 	if item_data == null:
 		return null
-	for item_view in _items:
-		if is_instance_valid(item_view) and item_view.data == item_data:
-			return item_view
+	var item_view := _data_item_map.get(item_data) as ItemView
+	if item_view != null and is_instance_valid(item_view):
+		return item_view
 	return null
 
 
@@ -226,6 +231,7 @@ func _clear_inv() -> void:
 			item.get_parent().remove_child(item)
 		item.queue_free()
 	_items = []
+	_data_item_map.clear()
 	_item_grids_map = {}
 	_grid_item_map = {}
 	_cell_offset_map = {}

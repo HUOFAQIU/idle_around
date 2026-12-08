@@ -18,6 +18,7 @@ var rng := RandomNumberGenerator.new()
 
 var registry: UnitRegistry = UnitRegistry.new()
 var spatial: UnitSpatialIndex = UnitSpatialIndex.new()
+var weather: BattleWeatherSystem = BattleWeatherSystem.new()
 
 var units: Array[BattleUnit]:
 	get:
@@ -44,6 +45,7 @@ func setup() -> void:
 	_motion.reset()
 	_dirty_brains.clear()
 	projectiles.clear()
+	weather.setup(self, WeatherCatalog.CLEAR_WEATHER_ID)
 	clock = BattleClock.new()
 	clock.name = "BattleClock"
 	add_child(clock)
@@ -70,6 +72,8 @@ func add_unit(unit: BattleUnit) -> void:
 		unit.brain.set_physics_process(false)
 	if clock != null and unit.asc != null:
 		unit.asc.manual_time = clock.manual
+	if is_running:
+		weather.on_unit_added(unit)
 
 
 func _on_unit_moved(unit: BattleUnit, from_pos: Vector2, to_pos: Vector2) -> void:
@@ -103,6 +107,8 @@ func begin() -> void:
 
 	for unit in units:
 		unit.brain.begin_charge()
+	weather.begin()
+	UnitTriggerDispatcher.dispatch_battle_started(self)
 
 
 func _physics_process(delta: float) -> void:
@@ -141,6 +147,7 @@ func advance(delta: float) -> void:
 		if registry.players.size() > 1:
 			_motion.step_friends(self, registry.players, registry.enemies, player, spatial, delta)
 	_tick_count += 1
+	weather.advance(delta)
 	_flush_brain_activations()
 
 
@@ -217,6 +224,7 @@ func absorb_enemy_silent(unit: BattleUnit) -> void:
 	unit.lifecycle = BattleUnit.LifecycleState.DEAD
 	if unit.brain != null:
 		unit.brain.set_physics_process(false)
+	weather.on_unit_removed(unit)
 	spatial.unregister(unit)
 	registry.remove(unit)
 	if recycle_enemy.is_valid():
@@ -231,6 +239,7 @@ func _on_unit_died(unit: BattleUnit) -> void:
 		is_running = false
 		return
 	UnitTriggerDispatcher.dispatch_enemy_killed(self, unit)
+	weather.on_unit_removed(unit)
 	spatial.unregister(unit)
 	registry.remove(unit)
 	loot_context.rarity = loot_rarity

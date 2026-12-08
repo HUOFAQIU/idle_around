@@ -298,3 +298,28 @@ static func _battle_window() -> BattleWindow:
 
 static func get_monster_ids() -> Array[StringName]:
 	return ModLoader.get_monster_ids()
+
+
+static func get_weather_ids() -> Array[StringName]:
+	return WeatherCatalog.get_weather_ids()
+
+
+static func get_weather_state() -> Dictionary:
+	var battle := _active_battle()
+	if battle == null or battle.weather == null:
+		return {}
+	return battle.weather.get_state()
+
+
+static func set_weather(weather_id: StringName, duration: float = 0.0) -> bool:
+	var battle := _active_battle()
+	if battle == null or battle.weather == null:
+		return false
+	return battle.weather.request_weather(weather_id, duration)
+
+
+static func clear_weather() -> bool:
+	var battle := _active_battle()
+	if battle == null or battle.weather == null:
+		return false
+	return battle.weather.clear_override()

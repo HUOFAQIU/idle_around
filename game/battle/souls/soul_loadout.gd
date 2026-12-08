@@ -38,7 +38,12 @@ static func collect_passive_effects(soul_list: Array[SoulData]) -> Array[CombatE
 
 
 func recompute_auras() -> void:
-	SoulAuraSolver.recompute(runtimes, _collect_vessels(), true)
+	var weather: WeatherDef = null
+	if unit != null and unit.battle != null and unit.battle.weather != null:
+		weather = unit.battle.weather.active_def()
+	SoulAuraSolver.recompute(runtimes, _collect_vessels(), true, weather)
+	if unit != null and unit.brain != null:
+		unit.brain.mark_dirty()
 
 
 func runtime_for_source_index(index: int) -> SoulRuntime:

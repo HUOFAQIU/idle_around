@@ -30,6 +30,10 @@ static func map_ids() -> PackedStringArray:
 	return _to_packed(MAP.get_map_ids())
 
 
+static func weather_ids() -> PackedStringArray:
+	return _to_packed(BATTLE.get_weather_ids())
+
+
 static func character_ids() -> PackedStringArray:
 	var result := PackedStringArray()
 	for character in CHARACTER_CATALOG.all():

@@ -2,6 +2,7 @@ class_name BattleSim
 extends Node3D
 
 signal battle_logged(line: String, color: String)
+signal weather_visual_changed(visual: WeatherVisualPreset, immediate: bool)
 
 const LOGIC_TO_3D_SCALE := 0.095
 const WORLD_PRESENTER := preload("res://windows/Battle/view_3d/battle_world_presenter.gd")
@@ -116,6 +117,38 @@ func get_enemy_count() -> int:
 	return battle.enemy_count() if battle != null else 0
 
 
+func has_active_weather() -> bool:
+	var battle := _active_battle()
+	return battle != null and battle.is_running and battle.weather != null
+
+
+func get_weather_label() -> String:
+	var battle := _active_battle()
+	if battle != null and battle.weather != null:
+		return battle.weather.get_hud_label()
+	return ""
+
+
+func get_weather_tooltip() -> String:
+	var battle := _active_battle()
+	if battle != null and battle.weather != null:
+		return battle.weather.get_tooltip_text()
+	return ""
+
+
+func cycle_battle_weather() -> bool:
+	var battle := _active_battle()
+	if battle == null or battle.weather == null:
+		return false
+	var ids := WeatherCatalog.get_weather_ids()
+	if ids.is_empty():
+		return false
+	var cur := battle.weather.active_id()
+	var idx := ids.find(cur)
+	var next_id := ids[(idx + 1) % ids.size()]
+	return battle.weather.request_weather(next_id, 0.0, null, null, null, true)
+
+
 func get_progress_label() -> String:
 	if not _is_session_mode():
 		return "IDLE"
@@ -212,7 +245,11 @@ func _attach_session_observers(battle: BattleManager) -> void:
 	_observers.append(CombatTelemetryAdapter.new(battle.events))
 	_observers.append(CombatNarrator.new(battle))
 	_observers.append(BattleLogAdapter.new(battle.events, _on_session_log_line))
-	_observers.append(_presenter.create_bridge(battle, _on_session_enemy_killed))
+	_observers.append(_presenter.create_bridge(battle, _on_session_enemy_killed, _on_session_weather_changed))
+
+
+func _on_session_weather_changed(visual: WeatherVisualPreset, is_initial: bool) -> void:
+	weather_visual_changed.emit(visual, is_initial)
 
 
 func _on_session_log_line(text: String, color: String) -> void:

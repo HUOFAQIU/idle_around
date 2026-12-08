@@ -5,6 +5,7 @@ enum Kind {
 	MONSTER,
 	CUE,
 	VESSEL,
+	WEATHER,
 	MAP,
 	ITEM,
 	STONE,

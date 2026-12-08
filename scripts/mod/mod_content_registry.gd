@@ -139,6 +139,12 @@ func _load_content_entry(mod: ModInfo, spec: Dictionary, raw_entry: Dictionary) 
 			_mod_error_fn.call(mod, "魂灵脚本必须继承 SoulData：%s" % path)
 			return
 		resource = instance as Resource
+	elif kind == CONTENT_KIND.Kind.WEATHER and resource is GDScript:
+		var weather_instance: Variant = (resource as GDScript).new()
+		if not (weather_instance is WeatherDef):
+			_mod_error_fn.call(mod, "天气脚本必须继承 WeatherDef：%s" % path)
+			return
+		resource = weather_instance as Resource
 	_register_typed_entry(mod, kind, label, content_id, path, resource)
 
 
@@ -181,6 +187,8 @@ func _matches_kind_type(kind: int, resource: Resource) -> bool:
 			return resource is MonsterData
 		CONTENT_KIND.Kind.VESSEL:
 			return resource is SoulVesselData
+		CONTENT_KIND.Kind.WEATHER:
+			return resource is WeatherDef
 		CONTENT_KIND.Kind.CUE:
 			return resource is PackedScene or resource is BattleCueDef
 		CONTENT_KIND.Kind.MAP:

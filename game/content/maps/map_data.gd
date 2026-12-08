@@ -13,8 +13,8 @@ class_name MapData
 @export_range(1, 5) var rarity: int = 1
 ## 地图 3D 舞台预设（留空时使用默认森林草坪舞台）
 @export var stage_preset: MapStagePreset
-## 地图天气覆写（留空时回退到 stage_preset.default_weather 或默认晴天）
-@export var weather_preset: WeatherPreset
+## 地图天气覆写 ID（留空时回退到 stage_preset.default_weather_id 或默认晴朗 clear_weather）
+@export var weather_id: StringName = &""
 
 @export_group("阶位刷怪池")
 ## 小怪池：按权重随机刷出
@@ -39,12 +39,12 @@ class_name MapData
 @export var boss_loot: LootTable
 
 
-func effective_weather_preset() -> WeatherPreset:
-	if weather_preset != null:
-		return weather_preset
-	if stage_preset != null:
-		return stage_preset.default_weather
-	return null
+func effective_weather_id() -> StringName:
+	if weather_id != &"":
+		return weather_id
+	if stage_preset != null and stage_preset.default_weather_id != &"":
+		return stage_preset.default_weather_id
+	return &""
 
 
 func loot_table_for_tier(tier: MonsterData.Tier) -> LootTable:

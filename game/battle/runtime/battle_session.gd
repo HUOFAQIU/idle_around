@@ -62,6 +62,7 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 	battle.loot_sink = loot_sink
 	battle.setup()
 	battle.map_data = _map_item.map_data if _map_item != null else null
+	battle.weather.setup(battle, WeatherCatalog.resolve_map_weather_id(battle.map_data, run_modifiers))
 	var base_rarity := (
 		_map_item.effective_rarity()
 		if _map_item != null
@@ -182,6 +183,7 @@ func get_state() -> Dictionary:
 		"map": {},
 		"map_kills": {},
 		"pending_spawns": 0,
+		"weather": {},
 	}
 	if battle == null:
 		return state
@@ -189,6 +191,7 @@ func get_state() -> Dictionary:
 	state["running"] = battle.is_running
 	state["elapsed"] = battle.elapsed_seconds()
 	state["player"] = _unit_state(battle.player)
+	state["weather"] = battle.weather.get_state() if battle.weather != null else {}
 	state["map_id"] = _map_run.state().get("map_id", "") if _map_run != null else ""
 	state["map_finished"] = session_state == SessionState.MAP_CLEARED_WAIT
 	state["session_state"] = SessionState.keys()[session_state]

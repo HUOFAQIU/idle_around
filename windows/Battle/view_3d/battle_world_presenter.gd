@@ -104,7 +104,11 @@ func get_player_cast_origin(battle: BattleManager, vessel: SoulVesselData = null
 	return Vector3(0.0, 0.95, 0.0)
 
 
-func create_bridge(battle: BattleManager, on_enemy_killed: Callable) -> Battle3DBridge:
+func create_bridge(
+	battle: BattleManager,
+	on_enemy_killed: Callable,
+	on_weather_changed: Callable = Callable()
+) -> Battle3DBridge:
 	damage_numbers.clear()
 	return Battle3DBridge.new(
 		battle,
@@ -115,7 +119,8 @@ func create_bridge(battle: BattleManager, on_enemy_killed: Callable) -> Battle3D
 		damage_numbers,
 		trigger_player_cast_feedback,
 		func(vessel: SoulVesselData = null) -> Vector3:
-			return get_player_cast_origin(battle, vessel)
+			return get_player_cast_origin(battle, vessel),
+		on_weather_changed
 	)
 
 func height_at(x: float, z: float) -> float:

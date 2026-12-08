@@ -78,6 +78,10 @@ func get_vessel_entries() -> Array[ModContentEntry]:
 	return _registry.entries_of(CONTENT_KIND.Kind.VESSEL)
 
 
+func get_weather_entries() -> Array[ModContentEntry]:
+	return _registry.entries_of(CONTENT_KIND.Kind.WEATHER)
+
+
 func get_cue_entries() -> Array[ModContentEntry]:
 	return _registry.entries_of(CONTENT_KIND.Kind.CUE)
 
@@ -116,6 +120,14 @@ func get_vessel(id: StringName) -> SoulVesselData:
 
 func get_vessel_ids() -> Array[StringName]:
 	return _registry.ids_of(CONTENT_KIND.Kind.VESSEL)
+
+
+func get_weather(id: StringName) -> WeatherDef:
+	return _registry.get_by_id(CONTENT_KIND.Kind.WEATHER, id) as WeatherDef
+
+
+func get_weather_ids() -> Array[StringName]:
+	return _registry.ids_of(CONTENT_KIND.Kind.WEATHER)
 
 
 func get_map(id: StringName) -> MapData:
@@ -235,6 +247,7 @@ func get_mod_list() -> Array[Dictionary]:
 			"souls": mod.get_count(CONTENT_KIND.Kind.SOUL),
 			"monsters": mod.get_count(CONTENT_KIND.Kind.MONSTER),
 			"vessels": mod.get_count(CONTENT_KIND.Kind.VESSEL),
+			"weathers": mod.get_count(CONTENT_KIND.Kind.WEATHER),
 			"cues": mod.get_count(CONTENT_KIND.Kind.CUE),
 			"maps": mod.get_count(CONTENT_KIND.Kind.MAP),
 			"items": mod.get_count(CONTENT_KIND.Kind.ITEM),

@@ -6,8 +6,8 @@ const DEFAULT_COVER := Vector4(0.42, 0.66, 0.88, 0.60)
 
 ## 3D 舞台场景路径（留空时沿用默认森林草坪舞台）
 @export_file("*.tscn", "*.scn") var stage_scene_path: String = ""
-## 舞台默认天气预设（单张地图未覆写 weather_preset 时生效）
-@export var default_weather: WeatherPreset
+## 舞台默认天气 ID（留空回退到晴朗 clear_weather；单张地图未覆写 weather_id 时生效）
+@export var default_weather_id: StringName = &""
 
 @export_group("Grass")
 ## 是否启用草坪 MultiMesh

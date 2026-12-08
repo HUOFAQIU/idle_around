@@ -85,6 +85,12 @@ static func _build_entries() -> Dictionary:
 			"summary": "开关战斗伤害数字显示",
 			"handler": Callable(BATTLE, "dmgnum"),
 		},
+		"battle.weather": {
+			"usage": "battle.weather [weather_id] [duration]",
+			"summary": "查看或切换当前战斗天气（weather_id 传 clear_override 可退回基础天气）",
+			"handler": Callable(BATTLE, "weather"),
+			"complete": [Callable(COMPLETERS, "weather_ids")],
+		},
 		"soul.list": {
 			"usage": "soul.list",
 			"summary": "列出所有魂灵 content_id",

@@ -2,7 +2,12 @@ class_name SoulAuraSolver
 extends RefCounted
 
 
-static func recompute(board: Array, vessels: Array = [], on_board: bool = true) -> void:
+static func recompute(
+	board: Array,
+	vessels: Array = [],
+	on_board: bool = true,
+	weather: WeatherDef = null
+) -> void:
 	for entry in board:
 		var attrs := _attrs_of(entry)
 		if attrs != null:
@@ -13,7 +18,7 @@ static func recompute(board: Array, vessels: Array = [], on_board: bool = true) 
 				(vars as Dictionary).clear()
 
 	if on_board:
-		var vessel_ctx := SoulAuraCtx.new(null, board, true)
+		var vessel_ctx := SoulAuraCtx.new(null, board, true, weather)
 		for v_entry in vessels:
 			if not (v_entry is Dictionary):
 				continue
@@ -22,16 +27,18 @@ static func recompute(board: Array, vessels: Array = [], on_board: bool = true) 
 			var cname := String(dict.get("container_name", ""))
 			if vessel != null and not cname.is_empty():
 				vessel.apply_vessel_auras(vessel_ctx, cname)
+		if weather != null:
+			weather.apply_aura(SoulAuraCtx.new(null, board, true, weather))
 
 	for entry in board:
 		var soul := _soul_of(entry)
 		if soul != null:
-			soul.compute_auras(SoulAuraCtx.new(entry, board, on_board))
+			soul.compute_auras(SoulAuraCtx.new(entry, board, on_board, weather))
 
 	for entry in board:
 		var soul := _soul_of(entry)
 		if soul != null:
-			soul.compute_derived(SoulAuraCtx.new(entry, board, on_board))
+			soul.compute_derived(SoulAuraCtx.new(entry, board, on_board, weather))
 
 
 static func _attrs_of(entry: Variant) -> SoulAttributes:

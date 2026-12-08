@@ -228,3 +228,75 @@ static func notify_sluggish_applied(
 			"source": owner,
 			"trace": trace,
 		})
+
+
+static func dispatch_battle_started(battle: BattleManager) -> void:
+	if battle == null or not battle.is_running:
+		return
+	var listeners := battle.trigger_listeners(SoulEvents.BATTLE_STARTED)
+	if listeners.is_empty():
+		return
+	var trace := CombatTrace.new("event:BattleStarted", null)
+	for unit in listeners:
+		if unit.asc == null or unit.soul_loadout == null:
+			continue
+		if not unit.soul_loadout.has_trigger(SoulEvents.BATTLE_STARTED):
+			continue
+		unit.asc.send_gameplay_event(SoulEvents.BATTLE_STARTED, {
+			"source": unit,
+			"target": unit,
+			"trace": trace,
+		})
+
+
+static func dispatch_weather_changed(
+	battle: BattleManager,
+	weather: WeatherDef,
+	previous: WeatherDef,
+	parent_trace: CombatTrace = null
+) -> void:
+	if battle == null or not battle.is_running:
+		return
+	var listeners := battle.trigger_listeners(SoulEvents.WEATHER_CHANGED)
+	if listeners.is_empty():
+		return
+	var trace := parent_trace if parent_trace != null else CombatTrace.new("event:WeatherChanged", null)
+	for unit in listeners:
+		if unit.asc == null or unit.soul_loadout == null:
+			continue
+		if not unit.soul_loadout.has_trigger(SoulEvents.WEATHER_CHANGED):
+			continue
+		unit.asc.send_gameplay_event(SoulEvents.WEATHER_CHANGED, {
+			"source": unit,
+			"target": unit,
+			"weather": weather,
+			"weather_id": weather.content_id if weather != null else &"",
+			"previous_weather": previous,
+			"previous_id": previous.content_id if previous != null else &"",
+			"trace": trace,
+		})
+
+
+static func dispatch_weather_ticked(
+	battle: BattleManager,
+	weather: WeatherDef,
+	parent_trace: CombatTrace = null
+) -> void:
+	if battle == null or not battle.is_running:
+		return
+	var listeners := battle.trigger_listeners(SoulEvents.WEATHER_TICKED)
+	if listeners.is_empty():
+		return
+	var trace := parent_trace if parent_trace != null else CombatTrace.new("event:WeatherTicked", null)
+	for unit in listeners:
+		if unit.asc == null or unit.soul_loadout == null:
+			continue
+		if not unit.soul_loadout.has_trigger(SoulEvents.WEATHER_TICKED):
+			continue
+		unit.asc.send_gameplay_event(SoulEvents.WEATHER_TICKED, {
+			"source": unit,
+			"target": unit,
+			"weather": weather,
+			"weather_id": weather.content_id if weather != null else &"",
+			"trace": trace,
+		})

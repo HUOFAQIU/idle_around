@@ -6,12 +6,6 @@ const MISSING_LAYER_FILL := Color(0.5, 0.5, 0.5, 1.0)
 const DEFAULT_MEADOW_PATH := "res://windows/Battle/scenes/meadow_map.tscn"
 const PIXEL_RIG := preload("res://windows/Battle/view_3d/pixel_viewport_rig.gd")
 
-@export_group("Weather Presets")
-## 可循环切换的天气预设列表（拖入 WeatherPreset .tres 资源即可扩展）
-@export var weather_presets: Array[WeatherPreset] = []
-## 进入场景时默认启用的天气预设索引（从 0 开始）
-@export var default_weather_index: int = 0
-
 @export_group("Grass Carpet")
 ## 草丛之间的网格间距（米，越小草坪越密）
 @export_range(0.08, 0.35, 0.005) var grass_spacing: float = 0.135
@@ -144,16 +138,12 @@ func get_dirt_clearing_radius() -> float:
 	return _grass_sys.get_dirt_radius()
 
 
-func set_weather_preset(preset: WeatherPreset) -> void:
-	_weather_ctrl.set_preset(preset)
+func set_weather_visual(preset: WeatherVisualPreset, immediate: bool = false) -> void:
+	_weather_ctrl.set_visual_preset(preset, immediate)
 
 
-func cycle_weather() -> void:
-	_weather_ctrl.cycle_weather()
-
-
-func get_weather_label() -> String:
-	return _weather_ctrl.get_button_label()
+func is_weather_transitioning() -> bool:
+	return _weather_ctrl.is_transitioning()
 
 
 func toggle_dof() -> void:
@@ -173,16 +163,9 @@ func _on_view_resized() -> void:
 
 
 func _init_weather_controller() -> void:
-	var list: Array[WeatherPreset] = weather_presets
-	if list.is_empty():
-		var sun_res := load("res://assets/weather/weather_sunny_morning.tres") as WeatherPreset
-		var rain_res := load("res://assets/weather/weather_storm_rain.tres") as WeatherPreset
-		if sun_res != null:
-			list.append(sun_res)
-		if rain_res != null:
-			list.append(rain_res)
+	var initial := WeatherCatalog.default_weather().visual_preset
 	_weather_ctrl.init(
-		world, list, default_weather_index, PIXEL_RIG.DEFAULT_CAM_DIST,
+		world, initial, PIXEL_RIG.DEFAULT_CAM_DIST,
 		world_env, sun_light, fill_light,
 		_rig.mist_mat, _rig.post_mat, _mat_world, _grass_sys.grass_mat
 	)

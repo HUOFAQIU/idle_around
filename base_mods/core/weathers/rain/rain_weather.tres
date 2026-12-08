@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeatherDef" format=3]
+
+[ext_resource type="Script" path="res://game/content/weather/weather_def.gd" id="1_wd"]
+[ext_resource type="Resource" path="res://base_mods/core/weathers/rain/rain_visual.tres" id="2_vis"]
+
+[resource]
+script = ExtResource("1_wd")
+content_id = &"rain_weather"
+display_name = "暴雨"
+short_label = "RAIN"
+description = "倾盆暴雨伴随雷鸣。"
+tags = Array[StringName]([&"Weather.Rain", &"Weather.Wet"])
+tier = 0
+tick_interval = 0.0
+visual_preset = ExtResource("2_vis")

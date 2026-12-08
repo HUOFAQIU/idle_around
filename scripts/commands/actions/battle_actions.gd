@@ -9,6 +9,7 @@ const MAX_SPAWN_COUNT := 2000
 const USAGE_DAMAGE := "battle.damage <target> <amount>"
 const USAGE_HITBOX := "battle.hitbox [on|off]"
 const USAGE_DMGNUM := "battle.dmgnum [on|off]"
+const USAGE_WEATHER := "battle.weather [weather_id] [duration]"
 
 
 static func start(args: PackedStringArray) -> Dictionary:
@@ -92,3 +93,25 @@ static func dmgnum(args: PackedStringArray) -> Dictionary:
 		else:
 			return CommandResult.fail("参数无效\nusage: %s" % USAGE_DMGNUM)
 	return CommandResult.ok({"show_damage_numbers": CombatTelemetry.show_damage_numbers})
+
+
+static func weather(args: PackedStringArray) -> Dictionary:
+	if args.is_empty():
+		var cur_state: Dictionary = BATTLE.get_weather_state()
+		if cur_state.is_empty():
+			return CommandResult.fail("当前没有运行中的战斗")
+		return CommandResult.ok(cur_state)
+	var raw_id := args[0].strip_edges()
+	if raw_id == "clear_override":
+		if not BATTLE.clear_weather():
+			return CommandResult.fail("清除临时天气失败：当前无临时天气或被阻止")
+		return CommandResult.ok(BATTLE.get_weather_state())
+	var duration := 0.0
+	if args.size() > 1:
+		var parsed: Dictionary = ARGS.float_arg(args[1], USAGE_WEATHER)
+		if not parsed.ok:
+			return parsed
+		duration = maxf(float(parsed.value), 0.0)
+	if not BATTLE.set_weather(StringName(raw_id), duration):
+		return CommandResult.fail("切换天气失败：未知天气 %s 或战斗未运行\nusage: %s" % [raw_id, USAGE_WEATHER])
+	return CommandResult.ok(BATTLE.get_weather_state())

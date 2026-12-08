@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeatherTransitionProfile" format=3]
+
+[ext_resource type="Script" path="res://game/content/weather/weather_transition_profile.gd" id="1_wtp"]
+
+[resource]
+script = ExtResource("1_wtp")
+dominance = 1
+lighting_enter = Vector2(0, 0.58)
+mist_enter = Vector2(0.05, 0.62)
+wind_enter = Vector2(0, 0.45)
+surface_enter = Vector2(0.48, 1)
+particles_enter = Vector2(0.38, 1)
+lighting_exit = Vector2(0.4, 0.9)
+mist_exit = Vector2(0.42, 0.92)
+wind_exit = Vector2(0.25, 0.75)
+surface_exit = Vector2(0.55, 1)
+particles_exit = Vector2(0, 0.45)

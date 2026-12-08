@@ -8,11 +8,15 @@ signal battle_logged(line: String, color: String)
 @onready var ui: BattleHud = %BattleHud
 
 var paused: bool = false
+var _preview_weather_id: StringName = WeatherCatalog.CLEAR_WEATHER_ID
 
 
 func _ready() -> void:
 	view_3d.initialize()
 	game.battle_logged.connect(func(line: String, color: String) -> void: battle_logged.emit(line, color))
+	game.weather_visual_changed.connect(func(visual: WeatherVisualPreset, immediate: bool) -> void:
+		view_3d.set_weather_visual(visual, immediate)
+	)
 	game.init_game(view_3d.get_unit_material(), view_3d.height_at)
 	game.set_grass_audio_env(view_3d.is_grass_enabled(), view_3d.get_dirt_clearing_radius())
 	ui.init_ui(self, game, view_3d)
@@ -46,7 +50,21 @@ func _process(delta: float) -> void:
 
 
 func get_weather_label() -> String:
-	return view_3d.get_weather_label()
+	if game != null and game.has_active_weather():
+		return game.get_weather_label()
+	var def := WeatherCatalog.get_weather(_preview_weather_id)
+	if def == null:
+		def = WeatherCatalog.default_weather()
+	return def.short_label
+
+
+func get_weather_tooltip() -> String:
+	if game != null and game.has_active_weather():
+		return game.get_weather_tooltip()
+	var def := WeatherCatalog.get_weather(_preview_weather_id)
+	if def == null:
+		def = WeatherCatalog.default_weather()
+	return "%s\n%s" % [def.display_name, def.description] if not def.description.is_empty() else def.display_name
 
 
 func is_dof_enabled() -> bool:
@@ -69,7 +87,15 @@ func toggle_dof() -> void:
 
 
 func toggle_weather() -> void:
-	view_3d.cycle_weather()
+	if game != null and game.has_active_weather():
+		game.cycle_battle_weather()
+		game.play_ui_click()
+		return
+	var ids := WeatherCatalog.get_weather_ids()
+	if not ids.is_empty():
+		var idx := ids.find(_preview_weather_id)
+		var next_id := ids[(idx + 1) % ids.size()]
+		set_weather_id(next_id, false)
 	game.play_ui_click()
 
 
@@ -93,15 +119,21 @@ func stop_run() -> void:
 	game.stop_session()
 
 
-func set_weather_preset(preset: WeatherPreset) -> void:
-	view_3d.set_weather_preset(preset)
+func set_weather_id(weather_id: StringName, immediate: bool = true) -> void:
+	var target_id := weather_id if weather_id != &"" else WeatherCatalog.CLEAR_WEATHER_ID
+	var def := WeatherCatalog.get_weather(target_id)
+	if def == null:
+		def = WeatherCatalog.default_weather()
+		target_id = def.content_id
+	_preview_weather_id = target_id
+	view_3d.set_weather_visual(def.visual_preset, immediate)
 
 
 func apply_map_visuals(map_data: MapData) -> void:
 	var stage := map_data.stage_preset if map_data != null else null
 	view_3d.load_stage(stage)
-	var weather := map_data.effective_weather_preset() if map_data != null else null
-	view_3d.set_weather_preset(weather)
+	var weather_id := WeatherCatalog.resolve_map_weather_id(map_data, MapBoard.build_run_modifiers())
+	set_weather_id(weather_id, true)
 	game.set_grass_audio_env(view_3d.is_grass_enabled(), view_3d.get_dirt_clearing_radius())
 
 

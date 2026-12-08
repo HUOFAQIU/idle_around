@@ -8,6 +8,9 @@ enum Priority {
 }
 
 const SELF_USED: StringName = &"Event.Combat.SelfUsed"
+const BATTLE_STARTED: StringName = &"Event.Battle.Started"
+const WEATHER_CHANGED: StringName = &"Event.Weather.Changed"
+const WEATHER_TICKED: StringName = &"Event.Weather.Ticked"
 const UNIT_MOVED: StringName = GameplayTags.Event_Movement_UnitMoved
 const HEALTH_BELOW_PERCENT: StringName = GameplayTags.Event_Health_BelowPercent
 const SOUL_USED: StringName = GameplayTags.Event_Combat_SoulUsed
@@ -106,6 +109,24 @@ const EVENT_SPECS: Array[Dictionary] = [
 		"label": "获得治疗",
 		"ability_tag": GameplayTags.Skill_Trigger_Heal,
 		"global_listener": false,
+	},
+	{
+		"tag": BATTLE_STARTED,
+		"label": "战斗开始",
+		"ability_tag": &"Skill.Trigger.BattleStart",
+		"global_listener": true,
+	},
+	{
+		"tag": WEATHER_CHANGED,
+		"label": "天气变化",
+		"ability_tag": &"Skill.Trigger.WeatherChange",
+		"global_listener": true,
+	},
+	{
+		"tag": WEATHER_TICKED,
+		"label": "天气脉动",
+		"ability_tag": &"Skill.Trigger.WeatherTick",
+		"global_listener": true,
 	},
 ]
 

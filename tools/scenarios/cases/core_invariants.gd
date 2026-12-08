@@ -92,6 +92,19 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 				monster.soul_entries.size(),
 				"怪物 %s 携带的 soul_id 必须全部有效解析" % monster_id
 			)
+	var weather_ids := ModLoader.get_weather_ids()
+	ctx.check(weather_ids.has(WeatherCatalog.CLEAR_WEATHER_ID), "核心天气应包含 clear_weather")
+	ctx.check(weather_ids.has(WeatherCatalog.RAIN_WEATHER_ID), "核心天气应包含 rain_weather")
+	var weather_problems := WeatherCatalog.collect_problems()
+	ctx.check(
+		weather_problems.is_empty(),
+		"WeatherCatalog 校验失败：%s" % "; ".join(PackedStringArray(weather_problems))
+	)
+	var map_problems := MapCatalog.collect_problems()
+	ctx.check(
+		map_problems.is_empty(),
+		"MapCatalog 校验失败：%s" % "; ".join(PackedStringArray(map_problems))
+	)
 
 
 func _test_color_catalog_validator(ctx: ScenarioContext) -> void:

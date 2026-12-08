@@ -35,6 +35,7 @@ var _last_paused: int = -1
 var _last_muted: int = -1
 var _last_dof: int = -1
 var _last_weather: String = ""
+var _last_weather_tip: String = ""
 var _last_show_perf: int = -1
 var _last_banner: String = ""
 var _overlay_dirty: bool = true
@@ -169,6 +170,11 @@ func update_ui(dt: float) -> void:
 	if weather_text != _last_weather:
 		_last_weather = weather_text
 		weather_btn.text = weather_text
+
+	var weather_tip := _main.get_weather_tooltip()
+	if weather_tip != _last_weather_tip:
+		_last_weather_tip = weather_tip
+		weather_btn.tooltip_text = weather_tip
 
 	var perf_i := 1 if show_perf else 0
 	if perf_i != _last_show_perf:

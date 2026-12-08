@@ -8,7 +8,11 @@ shader_type spatial;
 render_mode depth_prepass_alpha, depth_draw_opaque;
 
 group_uniforms colours_and_textures;
-uniform float u_rain = 0.0;
+uniform float u_wind_mult = 1.0;
+uniform float u_wind_phase = -1.0;
+uniform vec3 u_weather_tint = vec3(1.0, 1.0, 1.0);
+uniform float u_weather_tint_amount = 0.0;
+uniform float u_grass_roughness = 0.92;
 uniform sampler2D albedo_texture : source_color, filter_linear, repeat_disable;
 uniform vec4 albedo1 : source_color = vec4(0.39, 0.54, 0.16, 1.0);
 
@@ -131,12 +135,18 @@ void vertex() {
 
 	vec2 wd1 = normalize(rotate_vec2(wind_noise_direction, noise_diverge_angle));
 	vec2 wd2 = normalize(rotate_vec2(wind_noise_direction, -noise_diverge_angle));
-	float w_spd = wind_noise_speed * mix(1.0, 1.8, u_rain);
-	float wn1 = texture(wind_noise, object_origin.xz * wind_noise_scale + time * w_spd * wd1).r;
-	float wn2 = texture(wind_noise, object_origin.xz * (wind_noise_scale * 0.8) + time * w_spd * wd2 * 0.93).r;
+	float wind_boost = max(u_wind_mult, 0.0);
+	float wind_time = u_wind_phase >= 0.0 ? u_wind_phase : time * wind_boost;
+	if (u_wind_phase >= 0.0 && quantised) {
+		wind_time = round((u_wind_phase + phase * wind_boost) * framerate) / framerate;
+	}
+	float w_spd = wind_noise_speed;
+	float wn1 = texture(wind_noise, object_origin.xz * wind_noise_scale + wind_time * w_spd * wd1).r;
+	float wn2 = texture(wind_noise, object_origin.xz * (wind_noise_scale * 0.8) + wind_time * w_spd * wd2 * 0.93).r;
 	wind_noise_sample = (clamp(wn1 * wn2 + wind_noise_threshold, 0.0, 1.0) - 0.5) * 2.0;
 
-	float world_sway = wind_noise_sample * radians(world_sway_angle * mix(1.0, 1.28, u_rain));
+	float sway_scale = mix(1.0, 1.28, clamp((wind_boost - 1.0) / 0.8, 0.0, 1.0));
+	float world_sway = wind_noise_sample * radians(world_sway_angle * sway_scale);
 	vec3 wind_world_axis = (vec4(wind_noise_direction.y, 0.0, -wind_noise_direction.x, 0.0) * INV_VIEW_MATRIX).xyz;
 	if (length(wind_world_axis) < 0.001) {
 		wind_world_axis = vec3(1.0, 0.0, 0.0);
@@ -231,9 +241,9 @@ void fragment() {
 	float edge_t = clamp((r - 22.0) / 10.0, 0.0, 1.0);
 	col = mix(col, col * 0.86, edge_t);
 
-	col = mix(col, col * vec3(0.72, 0.84, 0.88), u_rain * 0.78);
+	col = mix(col, col * u_weather_tint, u_weather_tint_amount);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.92, 0.50, u_rain);
+	ROUGHNESS = u_grass_roughness;
 	// Soft ambient bounce so dense grass stays velvety instead of crushing black in SSAO
 	EMISSION = col * vec3(0.055, 0.065, 0.035);
 	LIGHT_VERTEX = model_origin;

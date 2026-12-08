@@ -1,11 +1,12 @@
-[gd_resource type="Resource" script_class="WeatherPreset" format=3 uid="uid://rvpok4tv6iq4"]
+[gd_resource type="Resource" script_class="WeatherVisualPreset" format=3]
 
-[ext_resource type="Script" uid="uid://bbh6crmx1q1uq" path="res://game/content/maps/weather_preset.gd" id="1_wp"]
+[ext_resource type="Script" path="res://game/content/weather/weather_visual_preset.gd" id="1_wvp"]
+[ext_resource type="Resource" path="res://base_mods/core/weathers/profiles/storm_transition.tres" id="2_prof"]
 
 [resource]
-script = ExtResource("1_wp")
-id = "rain"
-button_label = "RAIN"
+script = ExtResource("1_wvp")
+transition_seconds = 1.2
+transition_profile = ExtResource("2_prof")
 sun_color = Color(0.68, 0.78, 0.94, 1)
 sun_energy = 0.74
 fill_color = Color(0.48, 0.62, 0.8, 1)
@@ -19,7 +20,11 @@ mist_scale_h = 0.58
 mist_density = 0.92
 mist_gain = 0.11
 ground_wetness = 1.0
-grass_rain_amount = 1.0
+wind_strength = 1.9
+grass_wind_mult = 1.8
+grass_tint = Color(0.72, 0.84, 0.88, 1)
+grass_tint_amount = 0.78
+grass_roughness = 0.5
 exposure = 0.86
 saturation = 0.78
 vignette = 0.42

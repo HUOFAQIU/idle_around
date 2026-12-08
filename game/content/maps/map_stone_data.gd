@@ -25,6 +25,8 @@ extends Resource
 @export_range(0.5, 5.0, 0.05) var loot_drop_rate_mult: float = 1.0
 @export_range(0, 4, 1) var loot_rarity_bonus: int = 0
 @export_range(0, 4, 1) var loot_extra_rolls: int = 0
+## 覆写本局基础天气的 ID（留空表示不覆写地图天气）
+@export var override_weather_id: StringName = &""
 
 
 func apply_to_modifiers(mods: MapRunModifiers) -> void:
@@ -38,6 +40,8 @@ func apply_to_modifiers(mods: MapRunModifiers) -> void:
 	mods.loot_drop_rate_mult *= maxf(loot_drop_rate_mult, 0.0)
 	mods.loot_rarity_bonus += loot_rarity_bonus
 	mods.loot_extra_rolls += loot_extra_rolls
+	if override_weather_id != &"":
+		mods.override_weather_id = override_weather_id
 
 
 func summary_lines() -> PackedStringArray:
@@ -58,6 +62,10 @@ func summary_lines() -> PackedStringArray:
 		lines.append("掉落稀有度 +%d" % loot_rarity_bonus)
 	if loot_extra_rolls > 0:
 		lines.append("额外掉落掷骰 +%d" % loot_extra_rolls)
+	if override_weather_id != &"":
+		var weather := ModLoader.get_weather(override_weather_id)
+		var wname := weather.display_name if weather != null else String(override_weather_id)
+		lines.append("基础天气：%s" % wname)
 	return lines
 
 
@@ -69,4 +77,6 @@ func collect_problems() -> Array[String]:
 		problems.append("%s：修饰石 unlock_target 必须大于 0" % content_id)
 	if unlock_metric != "total_kills" and unlock_metric != "boss_kills":
 		problems.append("%s：修饰石 unlock_metric 无效：%s" % [content_id, unlock_metric])
+	if override_weather_id != &"" and ModLoader.get_weather(override_weather_id) == null:
+		problems.append("%s：修饰石覆写天气不存在 %s" % [content_id, override_weather_id])
 	return problems

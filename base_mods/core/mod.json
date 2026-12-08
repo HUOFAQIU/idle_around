@@ -112,6 +112,16 @@
         "path": "vessels/mei_you_deng/mei_you_deng_vessel.tres"
       }
     ],
+    "weathers": [
+      {
+        "id": "clear_weather",
+        "path": "weathers/clear/clear_weather.tres"
+      },
+      {
+        "id": "rain_weather",
+        "path": "weathers/rain/rain_weather.tres"
+      }
+    ],
     "cues": [
       {
         "tag": "Cue.Combat.ClawSlash",

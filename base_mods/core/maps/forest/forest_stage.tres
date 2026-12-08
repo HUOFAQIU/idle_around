@@ -1,12 +1,11 @@
 [gd_resource type="Resource" script_class="MapStagePreset" format=3]
 
 [ext_resource type="Script" path="res://game/content/maps/map_stage_preset.gd" id="1_stage"]
-[ext_resource type="Resource" uid="uid://bxfnk4x3xo0ji" path="res://assets/weather/weather_sunny_morning.tres" id="3_sun"]
 
 [resource]
 script = ExtResource("1_stage")
 stage_scene_path = "res://windows/Battle/scenes/meadow_map.tscn"
-default_weather = ExtResource("3_sun")
+default_weather_id = &"clear_weather"
 grass_enabled = true
 grass_spacing = 0.135
 grass_blade_size = Vector2(0.48, 0.36)

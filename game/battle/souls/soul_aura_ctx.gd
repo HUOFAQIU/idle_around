@@ -4,12 +4,31 @@ extends RefCounted
 var source: Variant
 var board: Array = []
 var on_board: bool = true
+var weather: WeatherDef
 
 
-func _init(p_source: Variant = null, p_board: Array = [], p_on_board: bool = true) -> void:
+func _init(
+	p_source: Variant = null,
+	p_board: Array = [],
+	p_on_board: bool = true,
+	p_weather: WeatherDef = null
+) -> void:
 	source = p_source
 	board = p_board
 	on_board = p_on_board
+	weather = p_weather
+
+
+func weather_id() -> StringName:
+	return weather.content_id if weather != null else &""
+
+
+func is_weather(id: StringName) -> bool:
+	return weather != null and weather.content_id == id
+
+
+func has_weather_tag(tag: StringName) -> bool:
+	return weather != null and weather.has_tag(tag)
 
 
 func self_attrs() -> SoulAttributes:

@@ -26,6 +26,7 @@ var _to_3d: Callable
 var _on_enemy_killed: Callable
 var _on_player_cast: Callable
 var _get_cast_origin: Callable
+var _on_weather_changed: Callable
 
 
 func _init(
@@ -36,7 +37,8 @@ func _init(
 	on_enemy_killed: Callable,
 	dmg_nums: BattleDamageNumbers = null,
 	on_player_cast: Callable = Callable(),
-	get_cast_origin: Callable = Callable()
+	get_cast_origin: Callable = Callable(),
+	on_weather_changed: Callable = Callable()
 ) -> void:
 	_battle = battle
 	_fx = fx
@@ -46,6 +48,7 @@ func _init(
 	_dmg_nums = dmg_nums
 	_on_player_cast = on_player_cast
 	_get_cast_origin = get_cast_origin
+	_on_weather_changed = on_weather_changed
 	if _battle == null:
 		return
 	_battle.events.unit_asc_ready.connect(_on_unit_asc_ready)
@@ -70,6 +73,11 @@ func _on_event(event: BattleEvent) -> void:
 		_on_cast_fx(event)
 	elif event.category == BattleEvent.CATEGORY_BATTLE and event.type == "drop":
 		_on_drop(event)
+	elif event.category == BattleEvent.CATEGORY_WEATHER and event.type == "changed":
+		if _on_weather_changed.is_valid():
+			var visual := event.fields.get("visual_preset", null) as WeatherVisualPreset
+			var is_initial := bool(event.fields.get("initial", false))
+			_on_weather_changed.call(visual, is_initial)
 	elif event.category == BattleEvent.CATEGORY_CAST and event.type == "release":
 		var actor := event.fields.get("actor_unit") as BattleUnit
 		if actor != null and is_instance_valid(actor) and actor.team != BattleUnit.Team.PLAYER:

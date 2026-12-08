@@ -41,6 +41,11 @@ static func collect_problems() -> Array[String]:
 		if map_data.boss_entry != null and not map_data.boss_entry.monster_id.is_empty():
 			if ModLoader.get_monster(map_data.boss_entry.monster_id) == null:
 				problems.append("%s：首领怪物不存在 %s" % [id, map_data.boss_entry.monster_id])
+		if map_data.weather_id != &"" and ModLoader.get_weather(map_data.weather_id) == null:
+			problems.append("%s：地图天气不存在 %s" % [id, map_data.weather_id])
+		if map_data.stage_preset != null and map_data.stage_preset.default_weather_id != &"":
+			if ModLoader.get_weather(map_data.stage_preset.default_weather_id) == null:
+				problems.append("%s：舞台默认天气不存在 %s" % [id, map_data.stage_preset.default_weather_id])
 	return problems
 
 

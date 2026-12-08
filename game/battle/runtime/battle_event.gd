@@ -8,6 +8,7 @@ const CATEGORY_EFFECT: String = "effect"
 const CATEGORY_ATTRIBUTE: String = "attribute"
 const CATEGORY_TAG: String = "tag"
 const CATEGORY_CUE: String = "cue"
+const CATEGORY_WEATHER: String = "weather"
 const CATEGORY_LOG: String = "log"
 const CATEGORY_SYSTEM: String = "system"
 

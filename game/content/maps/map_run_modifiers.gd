@@ -11,6 +11,7 @@ var enemy_speed_mult: float = 1.0
 var loot_drop_rate_mult: float = 1.0
 var loot_rarity_bonus: int = 0
 var loot_extra_rolls: int = 0
+var override_weather_id: StringName = &""
 
 
 func effective_mob_total(base_total: int) -> int:

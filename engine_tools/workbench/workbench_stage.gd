@@ -58,6 +58,7 @@ var _grass_on: bool = true
 var _yaw_degrees: float = 0.0
 var _view_h: float = BattleView3D.BASE_VIEW_H
 var _follow_battle_view: bool = true
+var _weather_id: StringName = WeatherCatalog.CLEAR_WEATHER_ID
 
 var _phase: float = 0.0
 var _swing: float = 0.0
@@ -260,21 +261,39 @@ func load_map(map_data: MapData) -> void:
 		return
 	if map_data.stage_preset != null:
 		_view.load_stage(map_data.stage_preset)
-	var weather := map_data.effective_weather_preset()
-	if weather != null:
-		_view.set_weather_preset(weather)
+	var wid := WeatherCatalog.resolve_map_weather_id(map_data)
+	_apply_weather_id(wid, true)
 	refresh_visuals()
 
 
 func cycle_weather() -> String:
 	if _view == null:
 		return ""
-	_view.cycle_weather()
-	return _view.get_weather_label()
+	var ids := WeatherCatalog.get_weather_ids()
+	if ids.is_empty():
+		return ""
+	var idx := ids.find(_weather_id)
+	var next_id := ids[(idx + 1) % ids.size()]
+	_apply_weather_id(next_id, false)
+	return get_weather_label()
 
 
 func get_weather_label() -> String:
-	return _view.get_weather_label() if _view != null else ""
+	var def := WeatherCatalog.get_weather(_weather_id)
+	if def == null:
+		def = WeatherCatalog.default_weather()
+	return def.short_label
+
+
+func _apply_weather_id(weather_id: StringName, immediate: bool) -> void:
+	var target_id := weather_id if weather_id != &"" else WeatherCatalog.CLEAR_WEATHER_ID
+	var def := WeatherCatalog.get_weather(target_id)
+	if def == null:
+		def = WeatherCatalog.default_weather()
+		target_id = def.content_id
+	_weather_id = target_id
+	if _view != null:
+		_view.set_weather_visual(def.visual_preset, immediate)
 
 
 func set_grass_visible(enabled: bool) -> void:

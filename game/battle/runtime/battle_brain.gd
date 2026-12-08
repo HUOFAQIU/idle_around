@@ -246,6 +246,10 @@ func _flush_deferred_units() -> void:
 		charged.advance_status(units)
 
 
+func mark_dirty() -> void:
+	_mark_work_dirty()
+
+
 func _mark_work_dirty() -> void:
 	_flush_deferred_units()
 	_work_dirty = true

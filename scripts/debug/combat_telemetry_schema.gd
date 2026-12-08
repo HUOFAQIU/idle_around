@@ -12,6 +12,7 @@ const EFFECT: String = BattleEvent.CATEGORY_EFFECT
 const ATTRIBUTE: String = BattleEvent.CATEGORY_ATTRIBUTE
 const TAG: String = BattleEvent.CATEGORY_TAG
 const CUE: String = BattleEvent.CATEGORY_CUE
+const WEATHER: String = BattleEvent.CATEGORY_WEATHER
 const LOG: String = BattleEvent.CATEGORY_LOG
 const SYSTEM: String = BattleEvent.CATEGORY_SYSTEM
 
@@ -24,6 +25,7 @@ const CATEGORY_COLORS := {
 	ATTRIBUTE: "#f0f0f0",
 	TAG: "#9aa7b0",
 	CUE: "#ff9f43",
+	WEATHER: "#74d3ff",
 	LOG: "#d0d0d0",
 	SYSTEM: "#ff6e6e",
 }

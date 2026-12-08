@@ -161,6 +161,50 @@ func self_soul() -> SoulRuntime:
 	return source_runtime
 
 
+func weather_def() -> WeatherDef:
+	if battle != null and battle.weather != null:
+		return battle.weather.active_def()
+	return null
+
+
+func weather_id() -> StringName:
+	if battle != null and battle.weather != null:
+		return battle.weather.active_id()
+	return &""
+
+
+func is_weather(id: StringName) -> bool:
+	return battle != null and battle.weather != null and battle.weather.is_weather(id)
+
+
+func has_weather_tag(tag: StringName) -> bool:
+	return battle != null and battle.weather != null and battle.weather.has_tag(tag)
+
+
+func weather_remaining() -> float:
+	if battle != null and battle.weather != null:
+		return battle.weather.remaining_seconds()
+	return 0.0
+
+
+func set_weather(id: StringName, duration: float = 0.0) -> bool:
+	if battle == null or battle.weather == null:
+		return false
+	return battle.weather.request_weather(id, duration, owner_unit, source_runtime, trace)
+
+
+func extend_weather(seconds: float) -> bool:
+	if battle == null or battle.weather == null:
+		return false
+	return battle.weather.extend_weather(seconds, owner_unit, trace)
+
+
+func clear_weather() -> bool:
+	if battle == null or battle.weather == null:
+		return false
+	return battle.weather.clear_override(owner_unit, trace)
+
+
 func all_souls() -> Array[SoulRuntime]:
 	if owner_unit == null:
 		return []

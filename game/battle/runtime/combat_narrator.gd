@@ -52,6 +52,8 @@ func _on_event(event: BattleEvent) -> void:
 		BattleEvent.CATEGORY_BATTLE:
 			if event.type == "drop":
 				_on_drop(event)
+		BattleEvent.CATEGORY_WEATHER:
+			_on_weather_event(event)
 
 
 func _on_cast_event(event: BattleEvent) -> void:
@@ -97,6 +99,34 @@ func _on_trigger_fired(event: BattleEvent) -> void:
 		_log("%s 触发【%s】：%d 个目标" % [soul, label, count], "#8cd9ff")
 	elif not trigger_name.is_empty():
 		_log("%s 触发【%s】" % [soul, trigger_name], "#8cd9ff")
+
+
+func _on_weather_event(event: BattleEvent) -> void:
+	var wname := String(event.fields.get("display_name", event.fields.get("weather_id", "")))
+	match event.type:
+		"changed":
+			var is_initial := bool(event.fields.get("initial", false))
+			var is_expired := bool(event.fields.get("is_expired", false))
+			var duration := float(event.fields.get("duration", 0.0))
+			if is_initial:
+				_log("当前天气：【%s】" % wname, "#74d3ff")
+			elif is_expired:
+				_log("天气恢复为【%s】" % wname, "#74d3ff")
+			elif duration > 0.0:
+				_log("天气变为【%s】（%.1f 秒）" % [wname, duration], "#74d3ff")
+			else:
+				_log("天气变为【%s】" % wname, "#74d3ff")
+		"refreshed":
+			var duration := float(event.fields.get("duration", 0.0))
+			if duration > 0.0:
+				_log("天气【%s】刷新为 %.1f 秒" % [wname, duration], "#74d3ff")
+		"extended":
+			var added := float(event.fields.get("added", 0.0))
+			var duration := float(event.fields.get("duration", 0.0))
+			_log("天气【%s】延长 %.1f 秒（剩余 %.1f 秒）" % [wname, added, duration], "#74d3ff")
+		"blocked":
+			var req_name := String(event.fields.get("requested_name", event.fields.get("requested_id", "")))
+			_log("天气【%s】未能覆盖当前【%s】" % [req_name, wname], "gray")
 
 
 func _on_drop(event: BattleEvent) -> void:

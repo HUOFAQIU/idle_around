@@ -39,6 +39,17 @@ static func all() -> Array[Dictionary]:
 			"core_suffixes": ["_vessel.tres"],
 		},
 		{
+			"kind": CONTENT_KIND.Kind.WEATHER,
+			"key": "weathers",
+			"label": "天气",
+			"id_field": "id",
+			"path_field": "path",
+			"id_suffix": "_weather",
+			"is_tag": false,
+			"core_dir": "weathers",
+			"core_suffixes": ["_weather.gd", "_weather.tres"],
+		},
+		{
 			"kind": CONTENT_KIND.Kind.CUE,
 			"key": "cues",
 			"label": "Cue",

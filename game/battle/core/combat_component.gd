@@ -155,15 +155,25 @@ func apply_effect_spec(spec: CombatEffectSpec) -> void:
 	_receive_effect_spec(spec, self)
 
 
-func _receive_effect_spec(spec: CombatEffectSpec, source_asc: CombatComponent) -> void:
+func apply_effect_spec_returning(
+	spec: CombatEffectSpec,
+	source_asc: CombatComponent = null
+) -> ActiveCombatEffect:
+	if spec == null:
+		return null
+	var src := source_asc if source_asc != null else self
+	return _receive_effect_spec(spec, src)
+
+
+func _receive_effect_spec(spec: CombatEffectSpec, source_asc: CombatComponent) -> ActiveCombatEffect:
 	var def := spec.effect_def
 	if def == null:
-		return
+		return null
 	if def.policy == CombatEffectDef.Policy.INSTANT:
 		var deltas := _compute_instant_deltas(spec, source_asc)
 		spec.calculated_deltas = _apply_base_deltas(deltas, spec)
 		effect_received.emit(source_asc, spec)
-		return
+		return null
 
 	if def.stacking_policy == CombatEffectDef.StackingPolicy.REFRESH_DURATION:
 		for existing in _active_effects:
@@ -171,7 +181,7 @@ func _receive_effect_spec(spec: CombatEffectSpec, source_asc: CombatComponent) -
 				if def.policy == CombatEffectDef.Policy.DURATION:
 					existing.time_remaining = maxf(spec.duration, existing.time_remaining)
 				existing.spec = spec
-				return
+				return existing
 
 	var active := ActiveCombatEffect.new(spec)
 	active.time_remaining = spec.duration
@@ -181,6 +191,7 @@ func _receive_effect_spec(spec: CombatEffectSpec, source_asc: CombatComponent) -
 	if not def.modifiers.is_empty():
 		_recompute_modified_attrs(def.modifiers, spec)
 	active_effect_added.emit(active)
+	return active
 
 
 func remove_active_effect(active: ActiveCombatEffect) -> void:

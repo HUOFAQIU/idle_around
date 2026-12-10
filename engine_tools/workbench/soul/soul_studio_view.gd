@@ -33,6 +33,7 @@ var _emotion_sliders_built: bool = false
 var _syncing_emotion_sliders: bool = false
 
 var _search_edit: LineEdit
+var _size_all_btn: Button
 var _list_box: VBoxContainer
 var _count_label: Label
 var _summary_label: RichTextLabel
@@ -152,6 +153,8 @@ func _build_left_sidebar(parent: Control) -> void:
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var tag: StringName = item["tag"]
 		btn.button_pressed = tag == _size_filter
+		if tag == &"":
+			_size_all_btn = btn
 		btn.pressed.connect(func() -> void:
 			_size_filter = tag
 			_rebuild_list()
@@ -718,3 +721,48 @@ func _apply_list_button_style(btn: Button) -> void:
 	pressed_sb.set_content_margin_all(6)
 	btn.add_theme_stylebox_override("pressed", pressed_sb)
 	btn.add_theme_stylebox_override("hover_pressed", pressed_sb)
+
+
+func get_palette_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry in _entries:
+		var soul := entry.get("soul") as SoulData
+		var folder := String(entry.get("folder", ""))
+		if soul == null or folder.is_empty():
+			continue
+		out.append({
+			"folder": folder,
+			"title": soul.item_name,
+			"keywords": "soul 魂灵 %s %s" % [soul.item_name, folder],
+		})
+	return out
+
+
+func select_soul_by_folder(folder_or_id: String) -> void:
+	if folder_or_id.is_empty():
+		return
+	var trimmed := folder_or_id.trim_suffix("_soul")
+	var matched: Dictionary = {}
+	for entry in _entries:
+		var folder := String(entry.get("folder", ""))
+		var id_str := String(entry.get("id", ""))
+		if folder == folder_or_id or id_str == folder_or_id or folder == trimmed:
+			matched = entry
+			break
+	if matched.is_empty():
+		return
+	_selected_folder = String(matched.get("folder", ""))
+	var soul := matched.get("soul") as SoulData
+	var size_tag: StringName = IO_SCRIPT.get_size_tag(soul)
+	var hidden_by_size := not _size_filter.is_empty() and size_tag != _size_filter
+	var hay := ("%s %s" % [soul.item_name if soul != null else "", _selected_folder]).to_lower()
+	var hidden_by_search := not _search_text.is_empty() and not hay.contains(_search_text)
+	if hidden_by_size or hidden_by_search:
+		_size_filter = &""
+		_search_text = ""
+		if _search_edit != null:
+			_search_edit.text = ""
+		if _size_all_btn != null:
+			_size_all_btn.set_pressed_no_signal(true)
+	_rebuild_list()
+	_load_selected()

@@ -142,7 +142,7 @@ func _setup_unit_meshes() -> void:
 	_vessel_mm.use_colors = true
 	_vessel_mm.use_custom_data = true
 	_vessel_mm.instance_count = 1
-	_vessel_mm.visible_instance_count = 1
+	_vessel_mm.visible_instance_count = 0
 	_vessel_buf.resize(20)
 
 	_vessel_mmi = MultiMeshInstance3D.new()
@@ -217,10 +217,15 @@ func _sync_attached_vessel_mesh() -> void:
 	if _vessel_mm == null or _vessel_mmi == null:
 		return
 	var mesh: Mesh = _attached_vessel.resolve_mesh_3d() if (is_player_mode() and _attached_vessel != null) else null
-	_vessel_mm.mesh = mesh
-	_vessel_mmi.visible = _preview_visible and mesh != null
 	if mesh != null:
+		if _vessel_mm.mesh != mesh:
+			_vessel_mm.mesh = mesh
+		_vessel_mm.visible_instance_count = 1
 		_apply_mesh_material(_vessel_mat, mesh)
+		_vessel_mmi.visible = _preview_visible
+	else:
+		_vessel_mm.visible_instance_count = 0
+		_vessel_mmi.visible = false
 
 
 func _reset_subject_motion() -> void:
@@ -561,7 +566,7 @@ func step(delta: float) -> void:
 			if _unit_mmi != null:
 				_unit_mmi.visible = _preview_visible and (_unit_mm != null and _unit_mm.mesh != null)
 			if _vessel_mmi != null:
-				_vessel_mmi.visible = _preview_visible and (_vessel_mm != null and _vessel_mm.mesh != null)
+				_vessel_mmi.visible = _preview_visible and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
 	elif _respawn_pop < 1.0:
 		_respawn_pop = minf(1.0, _respawn_pop + dt / 0.16)
 
@@ -887,7 +892,7 @@ func set_preview_visible(visible_on: bool) -> void:
 	if _unit_mmi != null:
 		_unit_mmi.visible = visible_on and _dead_timer <= 0.0 and (_unit_mm != null and _unit_mm.mesh != null)
 	if _vessel_mmi != null:
-		_vessel_mmi.visible = visible_on and _dead_timer <= 0.0 and (_vessel_mm != null and _vessel_mm.mesh != null)
+		_vessel_mmi.visible = visible_on and _dead_timer <= 0.0 and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
 	if _dummy_mmi != null:
 		_dummy_mmi.visible = visible_on and _show_dummy
 	if _guide_mi != null:

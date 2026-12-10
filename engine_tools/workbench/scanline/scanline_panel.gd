@@ -49,8 +49,8 @@ func setup() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	offset_left = 10
 	offset_right = -10
-	offset_top = 60
-	offset_bottom = -38
+	offset_top = 58
+	offset_bottom = -12
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = PANEL_BG
 	sb.border_color = PANEL_BORDER
@@ -605,3 +605,12 @@ func _on_reset_defaults() -> void:
 	for item in _placed_items:
 		_apply_all_tuner_params_to(item.get("mat") as ShaderMaterial)
 	status_changed.emit("已还原扫描线默认 Shader 参数", false)
+
+
+func select_vessel_by_folder(folder: String) -> void:
+	if folder.is_empty():
+		return
+	for i in range(_vessels.size()):
+		if String(_vessels[i].get("folder", "")) == folder:
+			_select_vessel(i)
+			return

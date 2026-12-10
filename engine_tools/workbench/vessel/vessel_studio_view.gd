@@ -1,6 +1,11 @@
 @tool
 extends Control
 
+signal status_changed(msg: String, is_warn: bool)
+signal action_toast_requested(msg: String, kind: String, action_label: String, action_cb: Callable, duration: float)
+signal dirty_changed(is_dirty: bool)
+signal preview_in_scanline_requested(folder: String)
+
 const IO_SCRIPT = preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
 
 var _entries: Array[Dictionary] = []
@@ -8,6 +13,7 @@ var _selected_folder: String = ""
 var _kind_filter: String = ""
 var _search_text: String = ""
 
+var _search_edit: LineEdit
 var _list_box: VBoxContainer
 var _count_label: Label
 var _form_box: VBoxContainer
@@ -18,7 +24,6 @@ var _metrics_label: Label
 var _validation_label: Label
 var _status_label: Label
 var _create_dialog: ConfirmationDialog
-var _delete_dialog: ConfirmationDialog
 var _new_id_edit: LineEdit
 var _new_name_edit: LineEdit
 var _new_kind_opt: OptionButton
@@ -26,11 +31,26 @@ var _new_outer_cols: SpinBox
 var _new_outer_rows: SpinBox
 var _new_inner_cols: SpinBox
 var _new_inner_rows: SpinBox
+var _dirty: bool = false
+var _pending_delete: Dictionary = {}
+var _pending_delete_timer: float = 0.0
 
 
 func _ready() -> void:
 	_build_ui()
 	_reload_vessels()
+
+
+func _process(delta: float) -> void:
+	if _pending_delete.is_empty():
+		return
+	_pending_delete_timer -= minf(delta, 0.05)
+	if _pending_delete_timer <= 0.0:
+		_commit_pending_delete()
+
+
+func _exit_tree() -> void:
+	_commit_pending_delete(true)
 
 
 func on_tab_shown() -> void:
@@ -71,7 +91,6 @@ func _build_ui() -> void:
 	_build_right_preview(right_split)
 	_build_bottom_bar(root_v)
 	_build_create_dialog()
-	_build_delete_dialog()
 
 
 func _build_left_sidebar(parent: Control) -> void:
@@ -94,13 +113,13 @@ func _build_left_sidebar(parent: Control) -> void:
 	_count_label.modulate = Color(0.7, 0.76, 0.86)
 	head.add_child(_count_label)
 
-	var search := LineEdit.new()
-	search.placeholder_text = "搜索魂器名或 ID..."
-	search.text_changed.connect(func(t: String) -> void:
+	_search_edit = LineEdit.new()
+	_search_edit.placeholder_text = "搜索魂器名或 ID..."
+	_search_edit.text_changed.connect(func(t: String) -> void:
 		_search_text = t.strip_edges().to_lower()
 		_rebuild_list()
 	)
-	v.add_child(search)
+	v.add_child(_search_edit)
 
 	var new_btn := Button.new()
 	new_btn.text = "+ 新建魂器"
@@ -231,7 +250,7 @@ func _build_bottom_bar(parent: Control) -> void:
 	var del_btn := Button.new()
 	del_btn.text = "删除当前魂器"
 	del_btn.modulate = Color(1.0, 0.62, 0.62)
-	del_btn.pressed.connect(_open_delete_dialog)
+	del_btn.pressed.connect(_on_delete_current)
 	bar.add_child(del_btn)
 
 	var reload_btn := Button.new()
@@ -297,19 +316,17 @@ func _build_create_dialog() -> void:
 	grid.add_child(inner_h)
 
 
-func _build_delete_dialog() -> void:
-	_delete_dialog = ConfirmationDialog.new()
-	_delete_dialog.title = "确认删除魂器"
-	_delete_dialog.ok_button_text = "移入回收站并同步"
-	_delete_dialog.confirmed.connect(_on_delete_confirmed)
-	add_child(_delete_dialog)
-
-
 func _reload_vessels() -> void:
 	_entries = IO_SCRIPT.scan_vessels()
+	if not _pending_delete.is_empty():
+		var pending_folder := String(_pending_delete.get("folder", ""))
+		for i in range(_entries.size() - 1, -1, -1):
+			if String(_entries[i].get("folder", "")) == pending_folder:
+				_entries.remove_at(i)
 	_count_label.text = "%d" % _entries.size()
 	if _selected_folder.is_empty() and not _entries.is_empty():
 		_selected_folder = String(_entries[0]["folder"])
+	_set_dirty(false)
 	_rebuild_list()
 	_rebuild_form()
 
@@ -345,6 +362,8 @@ func _rebuild_list() -> void:
 		btn.expand_icon = true
 		btn.custom_minimum_size = Vector2(0, 36)
 		btn.pressed.connect(func() -> void:
+			if _selected_folder != folder:
+				_set_dirty(false)
 			_selected_folder = folder
 			_rebuild_list()
 			_rebuild_form()
@@ -389,6 +408,7 @@ func _rebuild_form() -> void:
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_edit.text_changed.connect(func(v: String) -> void:
 		vessel.item_name = v
+		_set_dirty(true)
 		_refresh_preview()
 	)
 	base_grid.add_child(name_edit)
@@ -400,6 +420,7 @@ func _rebuild_form() -> void:
 	kind_opt.select(1 if vessel.vessel_kind == "TOOL" else 0)
 	kind_opt.item_selected.connect(func(idx: int) -> void:
 		vessel.vessel_kind = "TOOL" if idx == 1 else "COMBAT"
+		_set_dirty(true)
 		_refresh_preview()
 	)
 	base_grid.add_child(kind_opt)
@@ -411,12 +432,14 @@ func _rebuild_form() -> void:
 	o_cols.prefix = "列:"
 	o_cols.value_changed.connect(func(v: float) -> void:
 		vessel.columns = int(v)
+		_set_dirty(true)
 		_refresh_preview()
 	)
 	var o_rows := _make_spin(vessel.rows, 1, 6)
 	o_rows.prefix = "行:"
 	o_rows.value_changed.connect(func(v: float) -> void:
 		vessel.rows = int(v)
+		_set_dirty(true)
 		_refresh_preview()
 	)
 	outer_h.add_child(o_cols)
@@ -431,6 +454,7 @@ func _rebuild_form() -> void:
 	i_cols.prefix = "内部列:"
 	i_cols.value_changed.connect(func(v: float) -> void:
 		vessel.container_columns = int(v)
+		_set_dirty(true)
 		_rebuild_grid_visual(vessel)
 		_refresh_preview()
 	)
@@ -438,6 +462,7 @@ func _rebuild_form() -> void:
 	i_rows.prefix = "内部行:"
 	i_rows.value_changed.connect(func(v: float) -> void:
 		vessel.container_rows = int(v)
+		_set_dirty(true)
 		_rebuild_grid_visual(vessel)
 		_refresh_preview()
 	)
@@ -464,6 +489,7 @@ func _rebuild_form() -> void:
 		for part in parts:
 			next.append(part)
 		vessel.tooltip_blocks = next
+		_set_dirty(true)
 		_refresh_preview()
 	)
 	_form_box.add_child(edit)
@@ -558,49 +584,55 @@ func _on_create_confirmed() -> void:
 	_status_label.text = "已创建并同步 mod.json：%s" % String(res["path"])
 
 
-func _open_delete_dialog() -> void:
+func _on_delete_current() -> void:
 	var entry := _current_entry()
 	if entry.is_empty():
 		_status_label.text = "未选中可删除的魂器"
+		status_changed.emit("未选中可删除的魂器", true)
 		return
-	var vessel := entry["vessel"] as SoulVesselData
-	var folder := String(entry["folder"])
-	_delete_dialog.dialog_text = "即将把魂器「%s」（目录：%s/%s）移入回收站，并同步 base_mods/core/mod.json。" % [
-		vessel.item_name,
-		IO_SCRIPT.VESSELS_DIR,
-		folder,
-	]
-	_delete_dialog.popup_centered()
-
-
-func _on_delete_confirmed() -> void:
-	var entry := _current_entry()
-	if entry.is_empty():
-		return
+	_commit_pending_delete()
 	var folder := String(entry["folder"])
 	var vname := (entry["vessel"] as SoulVesselData).item_name
-	var res: Dictionary = IO_SCRIPT.delete_vessel(folder)
-	if not bool(res.get("ok", false)):
-		_status_label.text = "删除失败：%s" % String(res.get("error", ""))
-		return
-	_selected_folder = ""
-	_reload_vessels()
-	_notify_editor_fs()
-	_status_label.text = "已删除魂器「%s」并同步 mod.json（剩余 %d 个）" % [vname, int(res.get("count", 0))]
+	var idx := _entries.find(entry)
+	if idx >= 0:
+		_entries.remove_at(idx)
+	_pending_delete = {"entry": entry, "index": maxi(idx, 0), "folder": folder, "name": vname}
+	_pending_delete_timer = 5.0
+	_selected_folder = String(_entries[0]["folder"]) if not _entries.is_empty() else ""
+	_set_dirty(false)
+	_count_label.text = "%d" % _entries.size()
+	_rebuild_list()
+	_rebuild_form()
+	var msg := "已移除魂器「%s」（5 秒后彻底删除）" % vname
+	_status_label.text = msg
+	action_toast_requested.emit(msg, "warn", "撤销删除", _undo_pending_delete, 5.0)
 
 
 func _on_save_current() -> void:
 	var entry := _current_entry()
 	var res: Dictionary = IO_SCRIPT.save_vessel_entry(entry)
 	if not bool(res.get("ok", false)):
-		_status_label.text = "保存失败：%s" % String(res.get("error", ""))
+		var err_msg := "保存失败：%s" % String(res.get("error", ""))
+		_status_label.text = err_msg
+		status_changed.emit(err_msg, true)
 		return
 	_notify_editor_fs()
-	_status_label.text = "已保存：%s" % String(entry.get("path", ""))
+	_set_dirty(false)
+	var saved_folder := String(entry.get("folder", ""))
+	var ok_msg := "已保存：%s" % String(entry.get("path", ""))
+	_status_label.text = ok_msg
+	action_toast_requested.emit(
+		ok_msg,
+		"ok",
+		"去扫描线预览 ↗",
+		func() -> void: preview_in_scanline_requested.emit(saved_folder),
+		4.5
+	)
 	_refresh_preview()
 
 
 func _on_sync_mod_json() -> void:
+	_commit_pending_delete()
 	var res: Dictionary = IO_SCRIPT.sync_mod_json()
 	if not bool(res.get("ok", false)):
 		_status_label.text = "同步失败：%s" % String(res.get("error", ""))
@@ -635,6 +667,12 @@ func _add_label(parent: Control, text: String) -> void:
 
 func _build_stat_bonuses_editor(vessel: SoulVesselData) -> void:
 	_add_section(_form_box, "容器级属性加成（stat_bonuses）")
+	if vessel.stat_bonuses.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "暂无容器级属性加成，点击下方「+ 添加属性加成」配置"
+		empty_lbl.add_theme_color_override("font_color", Color(0.58, 0.65, 0.74))
+		empty_lbl.add_theme_font_size_override("font_size", 12)
+		_form_box.add_child(empty_lbl)
 	for raw_key in vessel.stat_bonuses.keys():
 		var attr_key := StringName(String(raw_key))
 		var row := HBoxContainer.new()
@@ -653,6 +691,7 @@ func _build_stat_bonuses_editor(vessel: SoulVesselData) -> void:
 		val_spin.value = float(vessel.stat_bonuses[raw_key])
 		val_spin.value_changed.connect(func(v: float) -> void:
 			vessel.stat_bonuses[raw_key] = v
+			_set_dirty(true)
 			_refresh_preview()
 		)
 		row.add_child(val_spin)
@@ -661,6 +700,7 @@ func _build_stat_bonuses_editor(vessel: SoulVesselData) -> void:
 		del_btn.text = "×"
 		del_btn.pressed.connect(func() -> void:
 			vessel.stat_bonuses.erase(raw_key)
+			_set_dirty(true)
 			_rebuild_form()
 		)
 		row.add_child(del_btn)
@@ -683,6 +723,7 @@ func _build_stat_bonuses_editor(vessel: SoulVesselData) -> void:
 			var key := SoulAttrKeys.ALL_KEYS[idx]
 			if not vessel.stat_bonuses.has(key):
 				vessel.stat_bonuses[key] = 10.0
+				_set_dirty(true)
 				_rebuild_form()
 	)
 	add_row.add_child(add_btn)
@@ -695,3 +736,99 @@ func _make_spin(val: int, min_v: int, max_v: int) -> SpinBox:
 	s.step = 1.0
 	s.value = float(val)
 	return s
+
+
+func save_current() -> void:
+	_on_save_current()
+
+
+func get_palette_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for entry in _entries:
+		var vessel := entry.get("vessel") as SoulVesselData
+		var folder := String(entry.get("folder", ""))
+		if vessel == null or folder.is_empty():
+			continue
+		out.append({
+			"folder": folder,
+			"title": vessel.item_name,
+			"keywords": "vessel 魂器 %s %s" % [vessel.item_name, folder],
+		})
+	return out
+
+
+func select_vessel_by_folder(folder_or_id: String) -> void:
+	if folder_or_id.is_empty():
+		return
+	var trimmed := folder_or_id.trim_suffix("_vessel")
+	var matched: Dictionary = {}
+	for entry in _entries:
+		var folder := String(entry.get("folder", ""))
+		var id_str := String(entry.get("id", ""))
+		if folder == folder_or_id or id_str == folder_or_id or folder == trimmed:
+			matched = entry
+			break
+	if matched.is_empty():
+		return
+	_selected_folder = String(matched.get("folder", ""))
+	_set_dirty(false)
+	var vessel := matched.get("vessel") as SoulVesselData
+	var hidden_by_kind := not _kind_filter.is_empty() and vessel != null and vessel.vessel_kind != _kind_filter
+	var hay := ("%s %s" % [vessel.item_name if vessel != null else "", _selected_folder]).to_lower()
+	var hidden_by_search := not _search_text.is_empty() and not hay.contains(_search_text)
+	if hidden_by_kind or hidden_by_search:
+		_kind_filter = ""
+		_search_text = ""
+		if _search_edit != null:
+			_search_edit.text = ""
+	_rebuild_list()
+	_rebuild_form()
+
+
+func _set_dirty(is_dirty: bool) -> void:
+	if _dirty == is_dirty:
+		return
+	_dirty = is_dirty
+	dirty_changed.emit(_dirty)
+
+
+func _undo_pending_delete() -> void:
+	if _pending_delete.is_empty():
+		return
+	var entry: Dictionary = _pending_delete["entry"] as Dictionary
+	var idx := mini(int(_pending_delete.get("index", 0)), _entries.size())
+	var vname := String(_pending_delete.get("name", ""))
+	_entries.insert(idx, entry)
+	_selected_folder = String(_pending_delete.get("folder", ""))
+	_pending_delete.clear()
+	_pending_delete_timer = 0.0
+	_set_dirty(false)
+	_count_label.text = "%d" % _entries.size()
+	_rebuild_list()
+	_rebuild_form()
+	var msg := "已撤销删除，恢复魂器「%s」" % vname
+	_status_label.text = msg
+	status_changed.emit(msg, false)
+
+
+func _commit_pending_delete(silent: bool = false) -> void:
+	if _pending_delete.is_empty():
+		return
+	var folder := String(_pending_delete.get("folder", ""))
+	var vname := String(_pending_delete.get("name", ""))
+	_pending_delete.clear()
+	_pending_delete_timer = 0.0
+	var res: Dictionary = IO_SCRIPT.delete_vessel(folder)
+	if silent:
+		return
+	if not bool(res.get("ok", false)):
+		var err_msg := "删除失败：%s" % String(res.get("error", ""))
+		_status_label.text = err_msg
+		status_changed.emit(err_msg, true)
+		_reload_vessels()
+		return
+	_notify_editor_fs()
+	_count_label.text = "%d" % _entries.size()
+	var ok_msg := "已彻底删除魂器「%s」并同步 mod.json（剩余 %d 个）" % [vname, int(res.get("count", 0))]
+	_status_label.text = ok_msg
+	status_changed.emit(ok_msg, false)

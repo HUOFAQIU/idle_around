@@ -7,6 +7,7 @@ const SCAN_DIRS: Array[String] = [
 	"res://godot_gas",
 	"res://windows",
 	"res://engine_tools/modkit",
+	"res://engine_tools/workbench",
 	"res://tools/scenarios",
 ]
 

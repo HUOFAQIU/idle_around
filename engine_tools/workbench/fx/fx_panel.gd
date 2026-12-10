@@ -2,11 +2,17 @@ class_name WorkbenchFxPanel
 extends Control
 
 signal status_changed(msg: String, is_warn: bool)
+signal action_toast_requested(msg: String, kind: String, action_label: String, action_cb: Callable, duration: float)
+signal dirty_changed(is_dirty: bool)
+signal cycle_target_requested
+signal open_monster_tab_requested
+
+const ThemeLib := preload("res://engine_tools/workbench/ui/workbench_theme.gd")
+const SectionScript := preload("res://engine_tools/workbench/ui/workbench_section.gd")
+const UndoStackScript := preload("res://engine_tools/workbench/ui/workbench_undo_stack.gd")
 
 const StudioStage := preload("res://engine_tools/workbench/workbench_stage.gd")
 
-const PANEL_BG := Color(0.08, 0.10, 0.13, 0.88)
-const PANEL_BORDER := Color(0.30, 0.36, 0.44, 0.92)
 const TITLE_COLOR := Color(0.95, 0.88, 0.62, 1.0)
 const SUB_COLOR := Color(0.72, 0.78, 0.86, 1.0)
 
@@ -26,6 +32,12 @@ var _cue_value_labels: Dictionary = {}
 var _cue_defaults: Dictionary = {}
 var _shader_entries: Array[Dictionary] = []
 var _cue_tags: Array[String] = []
+var _undo_stack := UndoStackScript.new()
+var _dirty: bool = false
+var _dirty_cues: Dictionary = {}
+var _left_panel: PanelContainer
+var _right_panel: PanelContainer
+var _target_chip_lbl: Label
 
 
 func setup(stage: StudioStage) -> void:
@@ -63,32 +75,30 @@ func handle_shortcut(ke: InputEventKey) -> bool:
 	return false
 
 
+func set_side_panels_visible(on: bool) -> void:
+	if _left_panel != null:
+		_left_panel.visible = on
+	if _right_panel != null:
+		_right_panel.visible = on
+
+
 func _make_panel_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL_BG
-	sb.border_color = PANEL_BORDER
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	return sb
+	return ThemeLib.make_panel_style(0.88, 6, 10, 8)
 
 
 func _build_left_panel() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _make_panel_style())
-	panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	panel.offset_left = 10
-	panel.offset_right = 310
-	panel.offset_top = 60
-	panel.offset_bottom = -38
-	add_child(panel)
+	_left_panel = PanelContainer.new()
+	_left_panel.add_theme_stylebox_override("panel", _make_panel_style())
+	_left_panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_left_panel.offset_left = 10
+	_left_panel.offset_right = 310
+	_left_panel.offset_top = 98
+	_left_panel.offset_bottom = -12
+	add_child(_left_panel)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(scroll)
+	_left_panel.add_child(scroll)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -106,6 +116,34 @@ func _build_left_panel() -> void:
 	target_chk.button_pressed = _target_on_subject
 	target_chk.toggled.connect(func(on: bool) -> void: _target_on_subject = on)
 	vbox.add_child(target_chk)
+
+	var target_row := HBoxContainer.new()
+	target_row.add_theme_constant_override("separation", 4)
+	vbox.add_child(target_row)
+
+	_target_chip_lbl = Label.new()
+	_target_chip_lbl.text = "靶子: —"
+	_target_chip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_target_chip_lbl.clip_text = true
+	_target_chip_lbl.add_theme_font_size_override("font_size", 12)
+	_target_chip_lbl.add_theme_color_override("font_color", ThemeLib.ACTIVE_TAB_COLOR)
+	target_row.add_child(_target_chip_lbl)
+
+	var next_target_btn := Button.new()
+	next_target_btn.text = "换靶子"
+	next_target_btn.focus_mode = Control.FOCUS_NONE
+	next_target_btn.tooltip_text = "快速切换下一个怪物作为受击目标"
+	ThemeLib.apply_chip_button_style(next_target_btn)
+	next_target_btn.pressed.connect(func() -> void: cycle_target_requested.emit())
+	target_row.add_child(next_target_btn)
+
+	var jump_monster_btn := Button.new()
+	jump_monster_btn.text = "↗"
+	jump_monster_btn.focus_mode = Control.FOCUS_NONE
+	jump_monster_btn.tooltip_text = "跳回「怪物/主角」调整该怪物的受击高度"
+	ThemeLib.apply_chip_button_style(jump_monster_btn)
+	jump_monster_btn.pressed.connect(func() -> void: open_monster_tab_requested.emit())
+	target_row.add_child(jump_monster_btn)
 
 	var loop_chk := CheckButton.new()
 	loop_chk.text = "自动循环播放 (1.15s)"
@@ -175,18 +213,18 @@ func _build_left_panel() -> void:
 
 
 func _build_right_panel() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _make_panel_style())
-	panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	panel.offset_left = -340
-	panel.offset_right = -10
-	panel.offset_top = 60
-	panel.offset_bottom = -38
-	add_child(panel)
+	_right_panel = PanelContainer.new()
+	_right_panel.add_theme_stylebox_override("panel", _make_panel_style())
+	_right_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_right_panel.offset_left = -340
+	_right_panel.offset_right = -10
+	_right_panel.offset_top = 98
+	_right_panel.offset_bottom = -12
+	add_child(_right_panel)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(scroll)
+	_right_panel.add_child(scroll)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -241,27 +279,25 @@ func _build_right_panel() -> void:
 	cue_btn_row.add_child(reset_btn)
 
 	vbox.add_child(HSeparator.new())
-	var sh_title := Label.new()
-	sh_title.text = "2D 特效 Shader 参数"
-	sh_title.add_theme_font_size_override("font_size", 14)
-	sh_title.add_theme_color_override("font_color", TITLE_COLOR)
-	vbox.add_child(sh_title)
+	var sh_sec := SectionScript.new("2D 特效 Shader 参数", false, "8 项")
+	vbox.add_child(sh_sec)
+	var sh_box := sh_sec.content
 
 	_shader_entries.clear()
 	var fx := _stage.get_fx()
-	_add_shader_slider(vbox, fx.get_ring_material(), "u_width_scale", "环宽", 0.3, 2.5, 0.05, 1.0)
-	_add_shader_slider(vbox, fx.get_ring_material(), "u_wobble", "环波纹", 0.0, 2.0, 0.05, 0.6)
-	_add_shader_slider(vbox, fx.get_ring_material(), "u_softness", "环柔边", 0.25, 2.5, 0.05, 1.0)
-	_add_shader_slider(vbox, fx.get_spark_material(), "u_star_sharp", "星芒度", 0.0, 1.0, 0.05, 0.45)
-	_add_shader_slider(vbox, fx.get_spark_material(), "u_softness", "火花柔边", 0.35, 2.5, 0.05, 1.0)
-	_add_shader_slider(vbox, fx.get_slash_material(), "u_width_scale", "刀光宽", 0.3, 2.2, 0.05, 1.0)
-	_add_shader_slider(vbox, fx.get_slash_material(), "u_glow", "刀光辉光", 0.0, 2.0, 0.05, 1.0)
-	_add_shader_slider(vbox, fx.get_puff_material(), "u_softness", "烟尘柔边", 0.35, 2.2, 0.05, 1.0)
+	_add_shader_slider(sh_box, fx.get_ring_material(), "u_width_scale", "环宽", 0.3, 2.5, 0.05, 1.0)
+	_add_shader_slider(sh_box, fx.get_ring_material(), "u_wobble", "环波纹", 0.0, 2.0, 0.05, 0.6)
+	_add_shader_slider(sh_box, fx.get_ring_material(), "u_softness", "环柔边", 0.25, 2.5, 0.05, 1.0)
+	_add_shader_slider(sh_box, fx.get_spark_material(), "u_star_sharp", "星芒度", 0.0, 1.0, 0.05, 0.45)
+	_add_shader_slider(sh_box, fx.get_spark_material(), "u_softness", "火花柔边", 0.35, 2.5, 0.05, 1.0)
+	_add_shader_slider(sh_box, fx.get_slash_material(), "u_width_scale", "刀光宽", 0.3, 2.2, 0.05, 1.0)
+	_add_shader_slider(sh_box, fx.get_slash_material(), "u_glow", "刀光辉光", 0.0, 2.0, 0.05, 1.0)
+	_add_shader_slider(sh_box, fx.get_puff_material(), "u_softness", "烟尘柔边", 0.35, 2.2, 0.05, 1.0)
 
 	var reset_sh_btn := Button.new()
 	reset_sh_btn.text = "还原 Shader 参数"
 	reset_sh_btn.pressed.connect(_reset_shader_params)
-	vbox.add_child(reset_sh_btn)
+	sh_box.add_child(reset_sh_btn)
 
 
 func _snapshot_cue_defaults(tag: String, cue_def: BattleCueDef) -> void:
@@ -377,8 +413,12 @@ func _set_cue_field(field: String, val: Variant) -> void:
 	if _syncing_tuner or _active_cue_tag.is_empty():
 		return
 	var cue_def := BattleCuePresets.get_def(_active_cue_tag)
-	if cue_def != null:
-		cue_def.set(field, val)
+	if cue_def == null:
+		return
+	var before := _capture_cue_snapshot(cue_def)
+	cue_def.set(field, val)
+	_undo_stack.push("调整 Cue %s" % field, before, _capture_cue_snapshot(cue_def), "cue_%s_%s" % [_active_cue_tag, field])
+	_sync_cue_dirty_from_defaults(_active_cue_tag, cue_def)
 
 
 func _save_active_cue() -> void:
@@ -391,6 +431,8 @@ func _save_active_cue() -> void:
 	var err := ResourceSaver.save(cue_def, cue_def.resource_path)
 	if err == OK:
 		_snapshot_cue_defaults(_active_cue_tag, cue_def)
+		_dirty_cues.erase(_active_cue_tag)
+		_refresh_dirty_state()
 		status_changed.emit("已保存 Cue：%s" % cue_def.resource_path.get_file(), false)
 	else:
 		status_changed.emit("保存 Cue 失败（错误码 %d）" % err, true)
@@ -402,19 +444,18 @@ func _reset_active_cue() -> void:
 	var cur := BattleCuePresets.get_def(_active_cue_tag)
 	if cur == null:
 		return
+	var before := _capture_cue_snapshot(cur)
 	var snap: Dictionary = _cue_defaults.get(_active_cue_tag, {})
 	if not snap.is_empty():
-		cur.color = snap["color"] as Color
-		cur.spark_color = snap["spark_color"] as Color
-		cur.radius = float(snap["radius"])
-		cur.duration = float(snap["duration"])
-		cur.rise = float(snap["rise"])
-		cur.spark_count = int(snap["spark_count"])
-		cur.spark_speed = float(snap["spark_speed"])
-		cur.sfx_volume = float(snap["sfx_volume"])
-	_load_cue_into_tuner(_active_cue_tag)
-	_trigger_cue(_active_cue_tag)
-	status_changed.emit("已还原 Cue：%s" % cur.display_name, false)
+		_apply_cue_snapshot(cur, snap)
+	var pushed := _undo_stack.push("还原 Cue %s" % cur.display_name, before, _capture_cue_snapshot(cur))
+	_trigger_cue(_active_cue_tag, false)
+	_dirty_cues.erase(_active_cue_tag)
+	_refresh_dirty_state()
+	if pushed:
+		action_toast_requested.emit("已还原 Cue：%s" % cur.display_name, "info", "撤销", undo_last, 4.5)
+	else:
+		status_changed.emit("Cue「%s」已是默认值" % cur.display_name, false)
 
 
 func _reset_shader_params() -> void:
@@ -432,12 +473,13 @@ func _reset_shader_params() -> void:
 	status_changed.emit("已还原全部 2D Shader 参数", false)
 
 
-func _trigger_cue(tag: String) -> void:
+func _trigger_cue(tag: String, announce: bool = true) -> void:
 	_last_action = _trigger_cue.bind(tag)
 	_loop_timer = 0.0
 	_load_cue_into_tuner(tag)
 	var disp := _stage.trigger_cue_demo(tag, _target_on_subject)
-	status_changed.emit("已触发 Cue：%s" % disp, false)
+	if announce:
+		status_changed.emit("已触发 Cue：%s" % disp, false)
 
 
 func _trigger_shatter() -> void:
@@ -452,3 +494,122 @@ func _trigger_loot() -> void:
 	_loop_timer = 0.0
 	_stage.trigger_loot_demo()
 	status_changed.emit("已触发：掉落光柱（普通 + Boss）", false)
+
+
+func save_current() -> void:
+	_save_active_cue()
+
+
+func trigger_cue_by_tag(tag: String) -> void:
+	if tag.is_empty():
+		return
+	_trigger_cue(tag)
+
+
+func get_palette_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for tag in _cue_tags:
+		var cue_def := BattleCuePresets.get_def(tag)
+		var disp := cue_def.display_name if (cue_def != null and not cue_def.display_name.is_empty()) else tag
+		out.append({
+			"tag": tag,
+			"title": disp,
+			"keywords": "fx cue 特效 %s %s" % [disp, tag],
+		})
+	return out
+
+
+func _set_dirty(is_dirty: bool) -> void:
+	if _dirty == is_dirty:
+		return
+	_dirty = is_dirty
+	dirty_changed.emit(_dirty)
+
+
+func _refresh_dirty_state() -> void:
+	_set_dirty(not _dirty_cues.is_empty())
+
+
+func _sync_cue_dirty_from_defaults(tag: String, cue_def: BattleCueDef) -> void:
+	var def_snap: Dictionary = _cue_defaults.get(tag, {})
+	if def_snap.is_empty():
+		_dirty_cues[tag] = true
+		_refresh_dirty_state()
+		return
+	var is_clean := (
+		cue_def.color.is_equal_approx(def_snap["color"] as Color)
+		and cue_def.spark_color.is_equal_approx(def_snap["spark_color"] as Color)
+		and is_equal_approx(cue_def.radius, float(def_snap["radius"]))
+		and is_equal_approx(cue_def.duration, float(def_snap["duration"]))
+		and is_equal_approx(cue_def.rise, float(def_snap["rise"]))
+		and cue_def.spark_count == int(def_snap["spark_count"])
+		and is_equal_approx(cue_def.spark_speed, float(def_snap["spark_speed"]))
+		and is_equal_approx(cue_def.sfx_volume, float(def_snap["sfx_volume"]))
+	)
+	if is_clean:
+		_dirty_cues.erase(tag)
+	else:
+		_dirty_cues[tag] = true
+	_refresh_dirty_state()
+
+
+func _capture_cue_snapshot(cue_def: BattleCueDef) -> Dictionary:
+	return {
+		"tag": _active_cue_tag,
+		"color": cue_def.color,
+		"spark_color": cue_def.spark_color,
+		"radius": cue_def.radius,
+		"duration": cue_def.duration,
+		"rise": cue_def.rise,
+		"spark_count": cue_def.spark_count,
+		"spark_speed": cue_def.spark_speed,
+		"sfx_volume": cue_def.sfx_volume,
+	}
+
+
+func _apply_cue_snapshot(cue_def: BattleCueDef, snap: Dictionary) -> void:
+	cue_def.color = snap["color"] as Color
+	cue_def.spark_color = snap["spark_color"] as Color
+	cue_def.radius = float(snap["radius"])
+	cue_def.duration = float(snap["duration"])
+	cue_def.rise = float(snap["rise"])
+	cue_def.spark_count = int(snap["spark_count"])
+	cue_def.spark_speed = float(snap["spark_speed"])
+	cue_def.sfx_volume = float(snap["sfx_volume"])
+
+
+func undo_last() -> void:
+	var rec := _undo_stack.pop_undo()
+	if rec.is_empty():
+		status_changed.emit("没有可撤销的 Cue 修改", true)
+		return
+	var snap: Dictionary = rec["before"] as Dictionary
+	var tag := String(snap.get("tag", _active_cue_tag))
+	var cue_def := BattleCuePresets.get_def(tag)
+	if cue_def == null:
+		return
+	_apply_cue_snapshot(cue_def, snap)
+	_load_cue_into_tuner(tag)
+	_sync_cue_dirty_from_defaults(tag, cue_def)
+	status_changed.emit("已撤销：%s" % String(rec.get("label", "")), false)
+
+
+func redo_last() -> void:
+	var rec := _undo_stack.pop_redo()
+	if rec.is_empty():
+		status_changed.emit("没有可重做的 Cue 修改", true)
+		return
+	var snap: Dictionary = rec["after"] as Dictionary
+	var tag := String(snap.get("tag", _active_cue_tag))
+	var cue_def := BattleCuePresets.get_def(tag)
+	if cue_def == null:
+		return
+	_apply_cue_snapshot(cue_def, snap)
+	_load_cue_into_tuner(tag)
+	_sync_cue_dirty_from_defaults(tag, cue_def)
+	status_changed.emit("已重做：%s" % String(rec.get("label", "")), false)
+
+
+func set_target_subject_label(label: String) -> void:
+	if _target_chip_lbl != null:
+		_target_chip_lbl.text = "靶子: %s" % label

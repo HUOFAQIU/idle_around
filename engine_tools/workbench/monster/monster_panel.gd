@@ -2,10 +2,17 @@ class_name WorkbenchMonsterPanel
 extends Control
 
 signal status_changed(msg: String, is_warn: bool)
+signal action_toast_requested(msg: String, kind: String, action_label: String, action_cb: Callable, duration: float)
+signal dirty_changed(is_dirty: bool)
 signal trial_stop_requested
+signal open_soul_requested(soul_id: String)
+signal open_vessel_requested(vessel_id: String)
+signal subject_changed(label: String)
 
-const PANEL_BG := Color(0.08, 0.10, 0.13, 0.88)
-const PANEL_BORDER := Color(0.30, 0.36, 0.44, 0.92)
+const ThemeLib := preload("res://engine_tools/workbench/ui/workbench_theme.gd")
+const SectionScript := preload("res://engine_tools/workbench/ui/workbench_section.gd")
+const UndoStackScript := preload("res://engine_tools/workbench/ui/workbench_undo_stack.gd")
+
 const TITLE_COLOR := Color(0.95, 0.88, 0.62, 1.0)
 const SUB_COLOR := Color(0.72, 0.78, 0.86, 1.0)
 const OK_COLOR := Color(0.45, 0.92, 0.58, 1.0)
@@ -45,6 +52,11 @@ var _subject_entries: Array[Dictionary] = []
 var _current_idx: int = -1
 var _dirty: bool = false
 var _syncing_ui: bool = false
+var _undo_stack := UndoStackScript.new()
+var _soul_section: WorkbenchSection
+var _anim_section: WorkbenchSection
+var _left_panel: PanelContainer
+var _right_panel: PanelContainer
 
 var _subject_opt: OptionButton
 var _save_btn: Button
@@ -155,6 +167,13 @@ func save_current() -> void:
 	_on_save_pressed()
 
 
+func set_side_panels_visible(on: bool) -> void:
+	if _left_panel != null:
+		_left_panel.visible = on
+	if _right_panel != null:
+		_right_panel.visible = on
+
+
 func _current_subject() -> Dictionary:
 	if _current_idx < 0 or _current_idx >= _subject_entries.size():
 		return {}
@@ -169,16 +188,7 @@ func _current_player_def() -> CharacterDefinition:
 
 
 func _make_panel_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = PANEL_BG
-	sb.border_color = PANEL_BORDER
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	return sb
+	return ThemeLib.make_panel_style(0.88, 6, 10, 8)
 
 
 func _add_section_title(parent: Control, text: String) -> void:
@@ -190,18 +200,18 @@ func _add_section_title(parent: Control, text: String) -> void:
 
 
 func _build_left_panel() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _make_panel_style())
-	panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
-	panel.offset_left = 10
-	panel.offset_right = 336
-	panel.offset_top = 60
-	panel.offset_bottom = -38
-	add_child(panel)
+	_left_panel = PanelContainer.new()
+	_left_panel.add_theme_stylebox_override("panel", _make_panel_style())
+	_left_panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	_left_panel.offset_left = 10
+	_left_panel.offset_right = 336
+	_left_panel.offset_top = 98
+	_left_panel.offset_bottom = -12
+	add_child(_left_panel)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(scroll)
+	_left_panel.add_child(scroll)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -257,6 +267,20 @@ func _build_left_panel() -> void:
 	_player_vessel_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_player_vessel_opt.item_selected.connect(_on_player_vessel_selected)
 	pv_row.add_child(_player_vessel_opt)
+
+	var jump_vessel_btn := Button.new()
+	jump_vessel_btn.text = "↗"
+	jump_vessel_btn.focus_mode = Control.FOCUS_NONE
+	jump_vessel_btn.tooltip_text = "跳到「魂器 Vessel」编辑当前挂载的魂器"
+	jump_vessel_btn.pressed.connect(func() -> void:
+		var v_entry := _selected_attached_vessel_entry()
+		var vid := String(v_entry.get("id", ""))
+		if vid.is_empty():
+			status_changed.emit("请先选择一个挂载魂器", true)
+			return
+		open_vessel_requested.emit(vid)
+	)
+	pv_row.add_child(jump_vessel_btn)
 
 	_attached_vessel_scale_row = HBoxContainer.new()
 	_attached_vessel_scale_row.visible = false
@@ -345,7 +369,9 @@ func _build_left_panel() -> void:
 	_radius_spin = _add_spin_row(_monster_only_box, "碰撞半径 (px)", 2.0, 128.0, 0.5, func(v: float) -> void:
 		if _syncing_ui or current_monster() == null:
 			return
+		var before := _capture_visual_snapshot()
 		current_monster().body_radius = v
+		_undo_stack.push("调整碰撞半径", before, _capture_visual_snapshot(), "body_radius")
 		_stage.refresh_visuals()
 		_mark_dirty()
 	)
@@ -370,11 +396,12 @@ func _build_left_panel() -> void:
 	)
 
 	_monster_only_box.add_child(HSeparator.new())
-	_add_section_title(_monster_only_box, "魂灵配置 (soul_entries)")
+	_soul_section = SectionScript.new("魂灵配置 (soul_entries)", false, "0 项")
+	_monster_only_box.add_child(_soul_section)
 
 	var add_row := HBoxContainer.new()
 	add_row.add_theme_constant_override("separation", 6)
-	_monster_only_box.add_child(add_row)
+	_soul_section.content.add_child(add_row)
 
 	_soul_add_opt = OptionButton.new()
 	_soul_add_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -388,22 +415,22 @@ func _build_left_panel() -> void:
 
 	_soul_list_box = VBoxContainer.new()
 	_soul_list_box.add_theme_constant_override("separation", 6)
-	_monster_only_box.add_child(_soul_list_box)
+	_soul_section.content.add_child(_soul_list_box)
 
 
 func _build_right_panel() -> void:
-	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _make_panel_style())
-	panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
-	panel.offset_left = -350
-	panel.offset_right = -10
-	panel.offset_top = 60
-	panel.offset_bottom = -38
-	add_child(panel)
+	_right_panel = PanelContainer.new()
+	_right_panel.add_theme_stylebox_override("panel", _make_panel_style())
+	_right_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	_right_panel.offset_left = -350
+	_right_panel.offset_right = -10
+	_right_panel.offset_top = 98
+	_right_panel.offset_bottom = -12
+	add_child(_right_panel)
 
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(scroll)
+	_right_panel.add_child(scroll)
 
 	var vbox := VBoxContainer.new()
 	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -427,6 +454,7 @@ func _build_right_panel() -> void:
 	var scale_pair := _add_slider_row(vbox, "视觉缩放", 0.2, 6.0, 0.05, func(v: float) -> void:
 		if _syncing_ui:
 			return
+		var before := _capture_visual_snapshot()
 		var m := current_monster()
 		if m != null:
 			m.visual_scale = v
@@ -434,6 +462,7 @@ func _build_right_panel() -> void:
 			var ch := _current_player_def()
 			if ch != null and ch.profile != null:
 				ch.profile.visual_scale = v
+		_undo_stack.push("调整视觉缩放", before, _capture_visual_snapshot(), "visual_scale")
 		_stage.refresh_visuals()
 		_refresh_top_height_label()
 		_mark_dirty()
@@ -444,7 +473,9 @@ func _build_right_panel() -> void:
 	var hit_pair := _add_slider_row(vbox, "受击高度 (m)", 0.1, 4.0, 0.05, func(v: float) -> void:
 		if _syncing_ui or current_monster() == null:
 			return
+		var before := _capture_visual_snapshot()
 		current_monster().hit_height = v
+		_undo_stack.push("调整受击高度", before, _capture_visual_snapshot(), "hit_height")
 		_stage.refresh_visuals()
 		_refresh_top_height_label()
 		_mark_dirty()
@@ -470,7 +501,9 @@ func _build_right_panel() -> void:
 	_debris_picker.color_changed.connect(func(c: Color) -> void:
 		if _syncing_ui or current_monster() == null:
 			return
+		var before := _capture_visual_snapshot()
 		current_monster().debris_color = c
+		_undo_stack.push("调整碎块颜色", before, _capture_visual_snapshot(), "debris_color")
 		_mark_dirty()
 	)
 	debris_row.add_child(_debris_picker)
@@ -487,11 +520,13 @@ func _build_right_panel() -> void:
 	debris_row.add_child(flash_btn)
 
 	vbox.add_child(HSeparator.new())
-	_add_section_title(vbox, "攻击动作预览")
+	var preview_sec := SectionScript.new("攻击动作预览", false, "Space 挥砍")
+	vbox.add_child(preview_sec)
+	var preview_box := preview_sec.content
 
 	var mode_row := HBoxContainer.new()
 	mode_row.add_theme_constant_override("separation", 4)
-	vbox.add_child(mode_row)
+	preview_box.add_child(mode_row)
 	for pair in [
 		["待机", StudioStage.AnimMode.IDLE],
 		["移动", StudioStage.AnimMode.MOVE],
@@ -507,7 +542,7 @@ func _build_right_panel() -> void:
 
 	var spd_row := HBoxContainer.new()
 	spd_row.add_theme_constant_override("separation", 4)
-	vbox.add_child(spd_row)
+	preview_box.add_child(spd_row)
 	var spd_lbl := Label.new()
 	spd_lbl.text = "播放倍率"
 	spd_lbl.custom_minimum_size = Vector2(76, 0)
@@ -520,7 +555,7 @@ func _build_right_panel() -> void:
 		sb.pressed.connect(func() -> void: _stage.set_time_scale(rate))
 		spd_row.add_child(sb)
 
-	var u_pair := _add_slider_row(vbox, "手动攻击 u", 0.0, 1.0, 0.01, func(v: float) -> void:
+	var u_pair := _add_slider_row(preview_box, "手动攻击 u", 0.0, 1.0, 0.01, func(v: float) -> void:
 		if _syncing_ui:
 			return
 		_stage.set_manual_u(v)
@@ -531,10 +566,12 @@ func _build_right_panel() -> void:
 	_phase_label = Label.new()
 	_phase_label.text = "待机 / 间隔"
 	_phase_label.add_theme_color_override("font_color", FRIEND_COLOR)
-	vbox.add_child(_phase_label)
+	preview_box.add_child(_phase_label)
 
 	vbox.add_child(HSeparator.new())
-	_add_section_title(vbox, "动画参数 (UnitAnimConfig)")
+	_anim_section = SectionScript.new("动画参数 (UnitAnimConfig)", false, "默认")
+	vbox.add_child(_anim_section)
+	var anim_box := _anim_section.content
 
 	_hop_check = CheckBox.new()
 	_hop_check.text = "跳跃同步位移 (hop_move_sync)"
@@ -546,7 +583,7 @@ func _build_right_panel() -> void:
 			cfg.hop_move_sync = on
 			_mark_dirty()
 	)
-	vbox.add_child(_hop_check)
+	anim_box.add_child(_hop_check)
 
 	var anim_specs: Array = [
 		["move_phase_scale", "移动相位倍率", 0.5, 10.0, 0.05],
@@ -564,7 +601,7 @@ func _build_right_panel() -> void:
 	for spec in anim_specs:
 		var prop_name := String(spec[0])
 		var pair := _add_slider_row(
-			vbox,
+			anim_box,
 			String(spec[1]),
 			float(spec[2]),
 			float(spec[3]),
@@ -583,7 +620,7 @@ func _build_right_panel() -> void:
 
 	var f_row := HBoxContainer.new()
 	f_row.add_theme_constant_override("separation", 6)
-	vbox.add_child(f_row)
+	anim_box.add_child(f_row)
 	var f_lbl := Label.new()
 	f_lbl.text = "受击闪光色"
 	f_lbl.custom_minimum_size = Vector2(96, 0)
@@ -611,11 +648,11 @@ func _build_right_panel() -> void:
 	_curve_status_lbl.text = "自定义曲线: 0/12（可在 Inspector 编辑 *_anim.tres）"
 	_curve_status_lbl.add_theme_font_size_override("font_size", 12)
 	_curve_status_lbl.add_theme_color_override("font_color", SUB_COLOR)
-	vbox.add_child(_curve_status_lbl)
+	anim_box.add_child(_curve_status_lbl)
 
 	var curve_row := HBoxContainer.new()
 	curve_row.add_theme_constant_override("separation", 6)
-	vbox.add_child(curve_row)
+	anim_box.add_child(curve_row)
 
 	var gen_curves_btn := Button.new()
 	gen_curves_btn.text = "生成默认曲线"
@@ -825,8 +862,10 @@ func select_subject(idx: int) -> void:
 	if idx < 0 or idx >= _subject_entries.size():
 		return
 	trial_stop_requested.emit()
+	_undo_stack.clear()
 	_current_idx = idx
 	_subject_opt.select(idx)
+	subject_changed.emit(current_subject_label())
 	var s := _subject_entries[idx]
 	if String(s.get("kind", "")) == "player":
 		var ch := s.get("char_def") as CharacterDefinition
@@ -955,6 +994,9 @@ func _sync_ui_from_monster() -> void:
 	_syncing_ui = false
 	_refresh_top_height_label()
 	_rebuild_soul_list_ui()
+	if _anim_section != null:
+		var has_custom := m.anim_config != null
+		_anim_section.set_badge("已自定义" if has_custom else "默认", ThemeLib.WARN_COLOR if has_custom else ThemeLib.MUTED_COLOR)
 	_refresh_audit()
 
 
@@ -972,6 +1014,7 @@ func _refresh_top_height_label() -> void:
 
 func _mark_dirty(is_dirty: bool = true) -> void:
 	_dirty = is_dirty
+	dirty_changed.emit(_dirty)
 	if _save_btn != null:
 		_save_btn.text = "保存 .tres *" if _dirty else "保存 .tres"
 		_save_btn.modulate = WARN_COLOR if _dirty else Color.WHITE
@@ -998,7 +1041,12 @@ func _rebuild_soul_list_ui() -> void:
 		child.queue_free()
 	var m := current_monster()
 	if m == null:
+		if _soul_section != null:
+			_soul_section.set_badge("—", ThemeLib.MUTED_COLOR)
 		return
+	if _soul_section != null:
+		var cnt := m.soul_entries.size()
+		_soul_section.set_badge("%d 项" % cnt if cnt > 0 else "空", ThemeLib.ACTIVE_TAB_COLOR if cnt > 0 else ThemeLib.MUTED_COLOR)
 	if m.soul_entries.is_empty():
 		var empty_lbl := Label.new()
 		empty_lbl.text = "（尚未配置魂灵，请在上方选择并添加）"
@@ -1035,6 +1083,17 @@ func _rebuild_soul_list_ui() -> void:
 		top.add_child(name_lbl)
 
 		var row_idx := i
+		var sid := String(entry.soul_id)
+		var jump_soul_btn := Button.new()
+		jump_soul_btn.text = "↗"
+		jump_soul_btn.focus_mode = Control.FOCUS_NONE
+		jump_soul_btn.tooltip_text = "跳到「魂灵 Soul」查看 %s" % s_name
+		jump_soul_btn.pressed.connect(func() -> void:
+			if not sid.is_empty():
+				open_soul_requested.emit(sid)
+		)
+		top.add_child(jump_soul_btn)
+
 		var up_btn := Button.new()
 		up_btn.text = "↑"
 		up_btn.disabled = (i == 0)
@@ -1132,6 +1191,7 @@ func _ensure_anim_config() -> UnitAnimConfig:
 
 
 func _on_reset_visual_pressed() -> void:
+	var before := _capture_visual_snapshot()
 	var m := current_monster()
 	if m != null:
 		var def := MonsterData.new()
@@ -1143,9 +1203,13 @@ func _on_reset_visual_pressed() -> void:
 		if ch != null and ch.profile != null:
 			ch.profile.visual_scale = 1.0
 			_sync_ui_from_player(ch)
+	var pushed := _undo_stack.push("重置 3D 表现标定", before, _capture_visual_snapshot())
+	if not pushed:
+		status_changed.emit("3D 表现标定已是默认值", false)
+		return
 	_stage.refresh_visuals()
 	_mark_dirty()
-	status_changed.emit("已重置 3D 表现标定", false)
+	action_toast_requested.emit("已重置 3D 表现标定", "info", "撤销", undo_last, 4.5)
 
 
 func _on_reset_anim_pressed() -> void:
@@ -1231,3 +1295,118 @@ func _on_confirm_create_monster() -> void:
 			select_subject(i)
 			break
 	status_changed.emit(String(res.get("message", "创建成功")), false)
+
+
+func get_palette_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in range(_subject_entries.size()):
+		var sub: Dictionary = _subject_entries[i]
+		var kind := String(sub.get("kind", "monster"))
+		if kind == "player":
+			var ch := sub.get("char_def") as CharacterDefinition
+			if ch != null and ch.profile != null:
+				var pname := String(ch.display_name)
+				out.append({
+					"subject_idx": i,
+					"category": "主角",
+					"title": pname,
+					"hint": "主角标定",
+					"keywords": "player character 主角 %s %s" % [pname, String(ch.id)],
+				})
+		else:
+			var entry: Dictionary = sub.get("entry", {})
+			var m := entry.get("resource") as MonsterData
+			if m != null:
+				var mname := m.display_name if not m.display_name.is_empty() else String(entry.get("id", ""))
+				var mid := String(entry.get("id", ""))
+				out.append({
+					"subject_idx": i,
+					"category": "怪物",
+					"title": mname,
+					"hint": mid,
+					"keywords": "monster enemy 怪物 %s %s" % [mname, mid],
+				})
+	return out
+
+
+func _capture_visual_snapshot() -> Dictionary:
+	var m := current_monster()
+	if m != null:
+		return {
+			"kind": "monster",
+			"visual_scale": m.visual_scale,
+			"hit_height": m.hit_height,
+			"body_radius": m.body_radius,
+			"debris_color": m.debris_color,
+		}
+	var ch := _current_player_def()
+	if ch != null and ch.profile != null:
+		return {
+			"kind": "player",
+			"visual_scale": ch.profile.visual_scale,
+		}
+	return {}
+
+
+func _apply_visual_snapshot(snap: Dictionary) -> void:
+	if snap.is_empty():
+		return
+	if String(snap.get("kind", "")) == "monster":
+		var m := current_monster()
+		if m == null:
+			return
+		m.visual_scale = float(snap.get("visual_scale", m.visual_scale))
+		m.hit_height = float(snap.get("hit_height", m.hit_height))
+		m.body_radius = float(snap.get("body_radius", m.body_radius))
+		m.debris_color = snap.get("debris_color", m.debris_color) as Color
+		_sync_ui_from_monster()
+	else:
+		var ch := _current_player_def()
+		if ch == null or ch.profile == null:
+			return
+		ch.profile.visual_scale = float(snap.get("visual_scale", ch.profile.visual_scale))
+		_sync_ui_from_player(ch)
+	_stage.refresh_visuals()
+	_refresh_top_height_label()
+	_mark_dirty()
+
+
+func undo_last() -> void:
+	var step := _undo_stack.pop_undo()
+	if step.is_empty():
+		status_changed.emit("没有可撤销的标定修改", true)
+		return
+	_apply_visual_snapshot(step["before"] as Dictionary)
+	status_changed.emit("已撤销：%s" % String(step.get("label", "")), false)
+
+
+func redo_last() -> void:
+	var step := _undo_stack.pop_redo()
+	if step.is_empty():
+		status_changed.emit("没有可重做的标定修改", true)
+		return
+	_apply_visual_snapshot(step["after"] as Dictionary)
+	status_changed.emit("已重做：%s" % String(step.get("label", "")), false)
+
+
+func current_subject_label() -> String:
+	var m := current_monster()
+	if m != null:
+		return m.display_name if not m.display_name.is_empty() else "当前怪物"
+	var ch := _current_player_def()
+	if ch != null:
+		return "主角 · %s" % String(ch.display_name)
+	return "未选中"
+
+
+func cycle_monster_subject() -> String:
+	var monster_indices: Array[int] = []
+	for i in range(_subject_entries.size()):
+		if String(_subject_entries[i].get("kind", "monster")) == "monster":
+			monster_indices.append(i)
+	if monster_indices.is_empty():
+		return current_subject_label()
+	var pos := monster_indices.find(_current_idx)
+	var next_idx := monster_indices[(pos + 1) % monster_indices.size()]
+	select_subject(next_idx)
+	return current_subject_label()

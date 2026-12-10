@@ -245,6 +245,7 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 	if _post_mat != null:
 		_post_mat.set_shader_parameter("u_grade", Vector4(p.exposure + bolt * p.lightning_exposure_boost, p.saturation, p.vignette, screen_fade))
 		_post_mat.set_shader_parameter("u_lift", p.shadow_lift)
+		_post_mat.set_shader_parameter("u_levels", Vector3(p.levels_black / 255.0, p.levels_white / 255.0, maxf(p.levels_gamma, 0.01)))
 
 
 func set_point_lights(positions: PackedVector3Array, colors: PackedVector3Array, count: int) -> void:

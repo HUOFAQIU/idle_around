@@ -8,6 +8,7 @@ uniform vec2 u_sub = vec2(0.0, 0.0);
 uniform vec2 u_dither_ofs = vec2(0.0, 0.0);
 uniform vec4 u_grade = vec4(1.0, 0.92, 0.55, 1.0); // x=exposure, y=saturation, z=vignette, w=fade
 uniform vec3 u_lift = vec3(0.010, 0.016, 0.030);
+uniform vec3 u_levels = vec3(0.0, 1.0, 1.0); // x=black, y=white, z=gamma (display sRGB)
 uniform float u_dither_levels = 28.0;
 uniform float u_grain = 0.035;
 
@@ -64,7 +65,13 @@ void fragment() {
 	float hi_mask = smoothstep(0.42, 0.95, luma);
 	c *= mix(vec3(1.0), vec3(1.03, 1.01, 0.96), hi_mask);
 	c += u_lift * (1.0 - smoothstep(0.0, 0.36, luma)) * mix(0.55, 1.0, vig);
-	c = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)) * u_grade.w;
+	c = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+	float lvl_span = max(u_levels.y - u_levels.x, 0.001);
+	c = clamp((c - u_levels.x) / lvl_span, 0.0, 1.0);
+	if (abs(u_levels.z - 1.0) > 0.001) {
+		c = pow(c, vec3(1.0 / max(u_levels.z, 0.01)));
+	}
+	c *= u_grade.w;
 
 	// 8x8 Bayer ordered dithering snapped to low-res texel space
 	vec2 low_coord = floor(UV * u_tex_size + u_sub);

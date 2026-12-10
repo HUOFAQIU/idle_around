@@ -316,6 +316,11 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 
 	var battle := arena.get_battle_session().battle
 	ctx.equal(arena.get_weather_label(), "CLEAR", "开战初始 HUD 应显示 CLEAR")
+	arena.view_3d._weather_ctrl.update(0.0, false, 1.0)
+	ctx.check(
+		(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(Vector3(18.0 / 255.0, 1.0, 1.0)),
+		"晴朗天气初始 u_levels 应同步为 18/255"
+	)
 	ctx.check(battle.weather.request_weather(WeatherCatalog.RAIN_WEATHER_ID, 5.0), "战斗中切换雨天应成功")
 	await tree.process_frame
 
@@ -345,6 +350,10 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	ctx.check(not arena.view_3d.is_weather_transitioning(), "晴转雨完成后 is_weather_transitioning 应为 false")
 	ctx.check(is_equal_approx(float(in_mat.get_shader_parameter("u_fade")), 1.0), "晴转雨完成后雨滴槽淡入应为 1.0")
 	ctx.check(is_equal_approx(float(world_mat.get_shader_parameter("u_wet")), 1.0), "晴转雨完成后地面应完全湿润")
+	ctx.check(
+		(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(Vector3(0.0, 1.0, 1.0)),
+		"晴转雨完成后 u_levels 应过渡为雨天默认色阶"
+	)
 
 	ctx.check(battle.weather.clear_override(), "清除临时雨天切回晴朗应成功")
 	ctrl.update(0.3, false, 1.0)
@@ -368,6 +377,10 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	ctx.check(absf(sun_light.light_energy - clear_vis.sun_energy) < 0.02, "雨转晴结束后天色应恢复晴朗")
 	ctx.check(is_zero_approx(float(world_mat.get_shader_parameter("u_wet"))), "雨转晴结束后地面应恢复干燥")
 	ctx.check(is_equal_approx(float(sub_in_mat.get_shader_parameter("u_fade")), 1.0), "雨转晴结束后晴天粒子槽应恢复 1.0")
+	ctx.check(
+		(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(Vector3(18.0 / 255.0, 1.0, 1.0)),
+		"雨转晴结束后 u_levels 应恢复为 18/255"
+	)
 
 	arena.stop_run()
 	tree.root.remove_child(arena)

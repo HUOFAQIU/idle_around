@@ -60,6 +60,12 @@ extends Resource
 @export_range(0.0, 1.0, 0.02) var vignette: float = 0.34
 ## 画面暗部阴影色调抬升（R/G/B 偏移）
 @export var shadow_lift: Vector3 = Vector3(0.022, 0.024, 0.018)
+## 后处理 sRGB 色阶黑场（0~255，对应 Screenshot Tuner Black point）
+@export_range(0.0, 128.0, 1.0) var levels_black: float = 0.0
+## 后处理 sRGB 色阶白场（0~255，对应 Screenshot Tuner White point）
+@export_range(128.0, 255.0, 1.0) var levels_white: float = 255.0
+## 后处理 sRGB 色阶伽马（1.0 不变，对应 Screenshot Tuner Gamma）
+@export_range(0.2, 3.0, 0.01) var levels_gamma: float = 1.0
 
 @export_group("Lightning")
 ## 是否允许在此天气下触发随机雷电闪光
@@ -158,6 +164,9 @@ func copy_from(other: WeatherVisualPreset) -> void:
 	saturation = other.saturation
 	vignette = other.vignette
 	shadow_lift = other.shadow_lift
+	levels_black = other.levels_black
+	levels_white = other.levels_white
+	levels_gamma = other.levels_gamma
 	allow_lightning = other.allow_lightning
 	lightning_interval_min = other.lightning_interval_min
 	lightning_interval_max = other.lightning_interval_max
@@ -228,6 +237,9 @@ func blend_channels(
 	saturation = lerpf(a.saturation, b.saturation, lw)
 	vignette = lerpf(a.vignette, b.vignette, lw)
 	shadow_lift = a.shadow_lift.lerp(b.shadow_lift, lw)
+	levels_black = lerpf(a.levels_black, b.levels_black, lw)
+	levels_white = lerpf(a.levels_white, b.levels_white, lw)
+	levels_gamma = lerpf(a.levels_gamma, b.levels_gamma, lw)
 	allow_lightning = b.allow_lightning if lw >= 0.5 else a.allow_lightning
 	lightning_interval_min = lerpf(a.lightning_interval_min, b.lightning_interval_min, lw)
 	lightning_interval_max = lerpf(a.lightning_interval_max, b.lightning_interval_max, lw)

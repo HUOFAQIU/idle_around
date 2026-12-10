@@ -55,6 +55,7 @@ var _time_scale: float = 1.0
 var _show_guides: bool = false
 var _show_dummy: bool = true
 var _grass_on: bool = true
+var _post_pixel_on: bool = true
 var _yaw_degrees: float = 0.0
 var _view_h: float = BattleView3D.BASE_VIEW_H
 var _follow_battle_view: bool = true
@@ -90,6 +91,7 @@ func setup(host: Control) -> void:
 	host.add_child(arena)
 	_view = view_node
 	_view.initialize()
+	_view.set_post_pixel_enabled(_post_pixel_on)
 	_view.sync_active(true)
 	_fx.init(_view.get_world_root())
 	_sfx.init(_view, [], 6)
@@ -311,6 +313,16 @@ func set_grass_visible(enabled: bool) -> void:
 			_view.dirt_clearing_radius,
 			_view.height_at
 		)
+
+
+func set_post_pixel_enabled(enabled: bool) -> void:
+	_post_pixel_on = enabled
+	if _view != null:
+		_view.set_post_pixel_enabled(enabled)
+
+
+func is_post_pixel_enabled() -> bool:
+	return _post_pixel_on
 
 
 func get_battle_view_height() -> float:

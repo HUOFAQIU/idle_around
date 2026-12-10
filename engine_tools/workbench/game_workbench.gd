@@ -61,6 +61,7 @@ var _stage_toolbar: PanelContainer
 var _map_opt: OptionButton
 var _weather_btn: Button
 var _grass_btn: Button
+var _post_pixel_btn: Button
 var _guides_btn: Button
 var _nine_rings_btn: Button
 var _dummy_btn: Button
@@ -384,6 +385,21 @@ func _build_stage_toolbar() -> void:
 	_grass_btn.toggled.connect(func(on: bool) -> void: _stage.set_grass_visible(on))
 	hbox.add_child(_grass_btn)
 
+	_post_pixel_btn = _make_stage_btn(
+		"像素后处理",
+		true,
+		"开启/关闭主屏幕 2D 后处理（色调映射/暗角/抖动/颗粒）与像素化低分输出；关闭后以原生分辨率直出 3D 画面"
+	)
+	_post_pixel_btn.button_pressed = _stage.is_post_pixel_enabled()
+	_post_pixel_btn.toggled.connect(func(on: bool) -> void:
+		_stage.set_post_pixel_enabled(on)
+		_set_status(
+			"已开启主屏幕 2D 后处理与像素化输出" if on else "已关闭主屏幕 2D 后处理与像素化输出（原生分辨率直出）",
+			false
+		)
+	)
+	hbox.add_child(_post_pixel_btn)
+
 	_guides_btn = _make_stage_btn(
 		"辅助线",
 		true,
@@ -685,6 +701,17 @@ func _collect_palette_items() -> Array[Dictionary]:
 				_switch_tab(TabMode.MONSTER)
 			_stage.cycle_weather()
 			_update_weather_btn(),
+	})
+	items.append({
+		"category": "动作",
+		"title": "切换主屏幕 2D 后处理与像素化输出",
+		"hint": "3D 舞台",
+		"keywords": "post process pixel 2d 后处理 像素 像素化 原生 分辨率",
+		"priority": 23,
+		"action": func() -> void:
+			if not _is_3d_tab(_active_tab):
+				_switch_tab(TabMode.MONSTER)
+			_post_pixel_btn.button_pressed = not _post_pixel_btn.button_pressed,
 	})
 	items.append({
 		"category": "动作",

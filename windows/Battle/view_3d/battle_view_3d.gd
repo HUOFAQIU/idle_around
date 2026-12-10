@@ -150,6 +150,14 @@ func toggle_dof() -> void:
 	dof_enabled = _rig.toggle_dof()
 
 
+func set_post_pixel_enabled(enabled: bool) -> void:
+	_rig.set_post_pixel_enabled(enabled)
+
+
+func is_post_pixel_enabled() -> bool:
+	return _rig.post_pixel_enabled
+
+
 func world_to_screen(world_pos: Vector3) -> Vector2:
 	var sp := cam.unproject_position(world_pos)
 	var vp_sz := Vector2(sub_vp.size)

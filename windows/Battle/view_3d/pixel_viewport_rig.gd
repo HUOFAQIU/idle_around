@@ -26,6 +26,7 @@ var dof_mat: ShaderMaterial
 var dof_mesh: MeshInstance3D
 
 var cam_dist: float = DEFAULT_CAM_DIST
+var post_pixel_enabled: bool = true
 var dof_enabled: bool = true
 var dof_far_start: float = 3.6
 var dof_far_range: float = 12.5
@@ -36,6 +37,8 @@ var dither_ofs := Vector2.ZERO
 
 var _last_sub_texel := Vector2(INF, INF)
 var _last_dither_ofs := Vector2(INF, INF)
+var _last_display_size := Vector2.ZERO
+var _last_texel_scale_override: float = 0.0
 var _static_post_dirty: bool = true
 
 func setup(
@@ -51,14 +54,14 @@ func setup(
 	cam_dist = p_cam_dist
 
 	if sub_vp != null:
-		sub_vp.use_hdr_2d = true
+		sub_vp.use_hdr_2d = post_pixel_enabled
 
 	post_mat = ShaderMaterial.new()
 	post_mat.shader = load(POST_SHADER_PATH) as Shader
 	if post_rect != null and sub_vp != null:
 		post_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		post_rect.texture = sub_vp.get_texture()
-		post_rect.material = post_mat
+		post_rect.material = post_mat if post_pixel_enabled else null
 
 	if enable_atmosphere and cam != null:
 		_attach_atmosphere_passes()
@@ -70,6 +73,16 @@ func set_active(active: bool) -> void:
 	var mode := SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	if sub_vp.render_target_update_mode != mode:
 		sub_vp.render_target_update_mode = mode
+
+func set_post_pixel_enabled(enabled: bool) -> void:
+	post_pixel_enabled = enabled
+	if sub_vp != null:
+		sub_vp.use_hdr_2d = post_pixel_enabled
+	if post_rect != null:
+		post_rect.material = post_mat if post_pixel_enabled else null
+	if _last_display_size.x > 0.0 and _last_display_size.y > 0.0:
+		resize_to_display(_last_display_size, _last_texel_scale_override)
+	_static_post_dirty = true
 
 func set_dof_params(enabled: bool, far_start: float, far_range: float, max_radius: float) -> void:
 	dof_enabled = enabled
@@ -90,11 +103,16 @@ func toggle_dof() -> bool:
 func resize_to_display(display_size: Vector2, texel_scale_override: float = 0.0) -> Vector2i:
 	if sub_vp == null or post_mat == null:
 		return Vector2i.ZERO
+	_last_display_size = display_size
+	_last_texel_scale_override = texel_scale_override
 	var dw := maxf(display_size.x, 2.0)
 	var dh := maxf(display_size.y, 2.0)
 	var iw: int
 	var ih: int
-	if texel_scale_override > 0.0:
+	if not post_pixel_enabled:
+		iw = maxi(int(roundf(dw)), 2)
+		ih = maxi(int(roundf(dh)), 2)
+	elif texel_scale_override > 0.0:
 		ih = maxi(int(roundf(dh / texel_scale_override)), 160)
 		iw = maxi(int(roundf(float(ih) * (dw / dh))), 240)
 	else:
@@ -125,14 +143,18 @@ func update_ortho_camera(view_h: float, base_target: Vector3) -> void:
 	var c_up := Vector3(-sin(CAM_ELEV) * sy, cos(CAM_ELEV), -sin(CAM_ELEV) * cy)
 
 	var target := base_target
-	var px := view_h / maxf(float(sub_vp.size.y), 1.0)
-	var u := target.dot(c_right)
-	var v := target.dot(c_up)
-	var su := roundf(u / px) * px
-	var sv := roundf(v / px) * px
-	sub_texel = Vector2((u - su) / px, (v - sv) / px)
-	dither_ofs = Vector2(fposmod(roundf(su / px), 8.0), fposmod(roundf(sv / px), 8.0))
-	target += c_right * (su - u) + c_up * (sv - v)
+	if post_pixel_enabled:
+		var px := view_h / maxf(float(sub_vp.size.y), 1.0)
+		var u := target.dot(c_right)
+		var v := target.dot(c_up)
+		var su := roundf(u / px) * px
+		var sv := roundf(v / px) * px
+		sub_texel = Vector2((u - su) / px, (v - sv) / px)
+		dither_ofs = Vector2(fposmod(roundf(su / px), 8.0), fposmod(roundf(sv / px), 8.0))
+		target += c_right * (su - u) + c_up * (sv - v)
+	else:
+		sub_texel = Vector2.ZERO
+		dither_ofs = Vector2.ZERO
 	if not is_equal_approx(cam.size, view_h):
 		_static_post_dirty = true
 	cam.size = view_h

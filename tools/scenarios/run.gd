@@ -21,6 +21,7 @@ const CASES: Array[GDScript] = [
 	preload("res://tools/scenarios/cases/map_system_stage2.gd"),
 	preload("res://tools/scenarios/cases/map_system_stage3.gd"),
 	preload("res://tools/scenarios/cases/vessel_multi_window.gd"),
+	preload("res://tools/scenarios/cases/workbench_post_pixel_toggle.gd"),
 ]
 
 var _total: int = 0

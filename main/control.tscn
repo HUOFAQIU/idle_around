@@ -21,8 +21,6 @@ script = ExtResource("14_panel_manager")
 layer = 1025
 
 [node name="ItemWindow" parent="DragLayer" unique_id=61833472 instance=ExtResource("11_n2hic")]
-layout_mode = 3
-anchors_preset = 0
 
 [node name="TooltipLayer" type="CanvasLayer" parent="." unique_id=1977854818]
 layer = 1026

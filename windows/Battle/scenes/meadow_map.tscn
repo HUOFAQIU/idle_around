@@ -1,14 +1,14 @@
 [gd_scene format=3 uid="uid://dkaopo32clpf1"]
 
-[ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/meadow_ground.res" id="1_ground"]
-[ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/tree_oak.res" id="2_oak"]
-[ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/tree_pine.res" id="3_pine"]
-[ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/rock.res" id="4_rock"]
-[ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/stump.res" id="5_stump"]
-[ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/log.res" id="6_log"]
-[ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/fern.res" id="7_fern"]
-[ext_resource type="ArrayMesh" path="res://windows/Battle/assets/models/props/mushroom.res" id="8_mush"]
-[ext_resource type="Script" path="res://windows/Battle/scripts/meadow_stage.gd" id="9_stage"]
+[ext_resource type="ArrayMesh" uid="uid://cw64cioi60d1g" path="res://windows/Battle/assets/models/meadow_ground.res" id="1_ground"]
+[ext_resource type="ArrayMesh" uid="uid://bhu1b44dfn8tk" path="res://windows/Battle/assets/models/props/tree_oak.res" id="2_oak"]
+[ext_resource type="ArrayMesh" uid="uid://b64b0qyc27gf0" path="res://windows/Battle/assets/models/props/tree_pine.res" id="3_pine"]
+[ext_resource type="ArrayMesh" uid="uid://brdmci1lj4cpd" path="res://windows/Battle/assets/models/props/rock.res" id="4_rock"]
+[ext_resource type="ArrayMesh" uid="uid://dbk8k4jb42fa1" path="res://windows/Battle/assets/models/props/stump.res" id="5_stump"]
+[ext_resource type="ArrayMesh" uid="uid://bfpd7nabqbhnn" path="res://windows/Battle/assets/models/props/log.res" id="6_log"]
+[ext_resource type="ArrayMesh" uid="uid://xc2n8ikantwb" path="res://windows/Battle/assets/models/props/fern.res" id="7_fern"]
+[ext_resource type="ArrayMesh" uid="uid://5tmy7ynlqa5o" path="res://windows/Battle/assets/models/props/mushroom.res" id="8_mush"]
+[ext_resource type="Script" uid="uid://cmu66rhpfo7an" path="res://windows/Battle/scripts/meadow_stage.gd" id="9_stage"]
 
 [node name="MeadowMap" type="Node3D" unique_id=1997325865]
 script = ExtResource("9_stage")

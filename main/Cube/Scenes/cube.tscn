@@ -3,13 +3,13 @@
 [ext_resource type="Script" uid="uid://br6l5umgdqd0e" path="res://main/Cube/Scripts/core/floating_motion.gd" id="1_floating"]
 [ext_resource type="Script" uid="uid://m6jvprpwcn5p" path="res://main/Cube/Scripts/core/cube_rig.gd" id="2_rig"]
 [ext_resource type="Script" uid="uid://dn5yo1o7oim48" path="res://main/Cube/Scripts/core/cube_orientation.gd" id="3_orientation"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/face_3d.tscn" id="4_face"]
+[ext_resource type="PackedScene" uid="uid://wts71nh8eul6" path="res://main/Cube/Scenes/face_3d.tscn" id="4_face"]
 [ext_resource type="Shader" uid="uid://c6foivftktce1" path="res://main/Cube/Resources/UI/edge_bar.gdshader" id="5_edge_bar"]
 [ext_resource type="Script" uid="uid://soy27v4v2oj6" path="res://main/Cube/Scripts/core/drag_handle.gd" id="6_drag_handle"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/save_slots_content.tscn" id="8_save_slots"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/pet_panel_content.tscn" id="9_pet_panel"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/character_select_content.tscn" id="10_character_select"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/map_board_content.tscn" id="11_map_board"]
+[ext_resource type="PackedScene" uid="uid://bynmwyrccxulr" path="res://main/Cube/Scenes/UI/save_slots_content.tscn" id="8_save_slots"]
+[ext_resource type="PackedScene" uid="uid://bua0w2ph6udqr" path="res://main/Cube/Scenes/UI/pet_panel_content.tscn" id="9_pet_panel"]
+[ext_resource type="PackedScene" uid="uid://dlmd7n0m0w72m" path="res://main/Cube/Scenes/UI/character_select_content.tscn" id="10_character_select"]
+[ext_resource type="PackedScene" uid="uid://ce8ywis6qwfh" path="res://main/Cube/Scenes/UI/map_board_content.tscn" id="11_map_board"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_body"]
 size = Vector3(2, 2, 2)

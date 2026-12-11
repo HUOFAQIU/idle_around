@@ -35,7 +35,6 @@ avilable_types = Array[String](["VESSEL"])
 vessel_kind = "COMBAT"
 container_name = "vessel_cells"
 container_columns = 9
-container_rows = 2
 grid_border_color = Color(0.5019608, 0.5019608, 0.5019608, 1)
 gird_background_color_empty = Color(0.18431373, 0.30980393, 0.30980393, 1)
 gird_background_color_taken = Color(0.46666667, 0.53333336, 0.6, 1)

@@ -1,15 +1,14 @@
-[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BattleCueDef" format=3 uid="uid://d13nsiwfgweel"]
 
-[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+[ext_resource type="Script" uid="uid://brx2x5pdiada2" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
 
 [resource]
 script = ExtResource("1_cue")
 display_name = "银狼爪击"
 kind = 1
 color = Color(0.68, 0.94, 1, 1)
-spark_color = Color(1.5, 2.0, 2.3, 1)
+spark_color = Color(1.5, 2, 2.3, 1)
 radius = 1.05
-spark_count = 4
 spark_speed = 3.8
 sfx_name = "sword"
 sfx_volume = 0.44

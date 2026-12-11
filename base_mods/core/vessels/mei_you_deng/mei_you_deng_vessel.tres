@@ -10,7 +10,6 @@ stat_bonuses = {
 &"damage": 10.0
 }
 mesh_3d_path = "res://base_mods/core/vessels/mei_you_deng/mei_you_deng.res"
-visual_scale = 1.0
 item_name = "煤油灯"
 category = "VESSEL"
 icon = ExtResource("3_icon")

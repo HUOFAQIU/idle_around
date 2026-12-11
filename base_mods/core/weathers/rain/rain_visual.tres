@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="WeatherVisualPreset" format=3]
+[gd_resource type="Resource" script_class="WeatherVisualPreset" format=3 uid="uid://bel1ecnxfcto8"]
 
-[ext_resource type="Script" path="res://game/content/weather/weather_visual_preset.gd" id="1_wvp"]
-[ext_resource type="Resource" path="res://base_mods/core/weathers/profiles/storm_transition.tres" id="2_prof"]
+[ext_resource type="Script" uid="uid://dcvkhtxblc0bg" path="res://game/content/weather/weather_visual_preset.gd" id="1_wvp"]
+[ext_resource type="Resource" uid="uid://dx6wklv0r23q1" path="res://base_mods/core/weathers/profiles/storm_transition.tres" id="2_prof"]
 
 [resource]
 script = ExtResource("1_wvp")
-transition_seconds = 1.2
 transition_profile = ExtResource("2_prof")
 sun_color = Color(0.68, 0.78, 0.94, 1)
 sun_energy = 0.74

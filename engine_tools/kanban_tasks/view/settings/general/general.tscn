@@ -155,5 +155,4 @@ unique_name_in_owner = true
 title = "从现有文件打开看板"
 size = Vector2i(800, 600)
 ok_button_text = "打开"
-mode_overrides_title = false
 file_mode = 0

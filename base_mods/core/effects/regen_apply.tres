@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CombatEffectDef" format=3 uid="uid://cogjdx7837g5f"]
 
-[ext_resource type="Script" path="res://game/content/effects/combat_effect_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d7m811an3u0m" path="res://game/content/effects/combat_stat_modifier.gd" id="1_7v5t0"]
+[ext_resource type="Script" uid="uid://qpancortfrav" path="res://game/content/effects/combat_effect_def.gd" id="1_def"]
 
 [resource]
 script = ExtResource("1_def")

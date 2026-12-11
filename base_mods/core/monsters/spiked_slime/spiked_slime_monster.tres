@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://det7xo7vsy237"]
 
-[ext_resource type="Texture2D" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_icon.png" id="1_icon"]
-[ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="2_data"]
-[ext_resource type="Resource" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_anim.tres" id="4_anim"]
-[ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="5_gu4ck"]
+[ext_resource type="Texture2D" uid="uid://ch7aem2c22cin" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_icon.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="2_data"]
+[ext_resource type="Resource" uid="uid://dojbc42nw7qgj" path="res://base_mods/core/monsters/spiked_slime/spiked_slime_anim.tres" id="4_anim"]
+[ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="5_gu4ck"]
 
 [resource]
 script = ExtResource("2_data")

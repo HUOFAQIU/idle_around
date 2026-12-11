@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://5g0l3q4hjby2" path="res://main/Cube/Scripts/core/face_ui.gd" id="1_face_ui"]
 [ext_resource type="Shader" uid="uid://bvxubgohicrvn" path="res://main/Cube/Resources/UI/face_backdrop.gdshader" id="2_backdrop"]
-[ext_resource type="Theme" path="res://main/Cube/Resources/UI/cube_theme.tres" id="4_theme"]
+[ext_resource type="Theme" uid="uid://dwqb8opvj0ik2" path="res://main/Cube/Resources/UI/cube_theme.tres" id="4_theme"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_backdrop"]
 shader = ExtResource("2_backdrop")

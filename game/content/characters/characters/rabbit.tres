@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CharacterDefinition" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="CharacterDefinition" format=3 uid="uid://c6y88mon52h62"]
 
 [ext_resource type="Script" uid="uid://cplnu257cpjis" path="res://game/content/characters/character_definition.gd" id="1_definition"]
 [ext_resource type="Resource" path="res://game/content/player/rabbit_profile.tres" id="2_profile"]

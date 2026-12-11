@@ -3,7 +3,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PYTHON_BIN="${PYTHON_BIN:-python}"
-GODOT_BIN="${GODOT_BIN:-U:/Godot_ver/Godot_v4.7.2-stable_win64.exe/Godot_v4.7.2-stable_win64_console.exe}"
+GODOT_BIN="${GODOT_BIN:-U:/Godot_ver/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe}"
 GODOT_FRAMES="${GODOT_FRAMES:-1200}"
 
 TMP_DIR=""

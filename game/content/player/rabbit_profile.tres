@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="PlayerProfile" format=3]
+[gd_resource type="Resource" script_class="PlayerProfile" format=3 uid="uid://rygatdidmq2g"]
 
 [ext_resource type="Script" uid="uid://sabo57a547ng" path="res://game/content/player/player_profile.gd" id="1_profile"]
 

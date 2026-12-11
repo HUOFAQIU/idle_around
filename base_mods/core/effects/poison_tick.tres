@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="CombatEffectDef" format=3 uid="uid://eiwxffuc188x"]
 
-[ext_resource type="Script" path="res://game/content/effects/combat_effect_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://qpancortfrav" path="res://game/content/effects/combat_effect_def.gd" id="1_def"]
+[ext_resource type="Script" uid="uid://d7m811an3u0m" path="res://game/content/effects/combat_stat_modifier.gd" id="1_qls6s"]
 
 [resource]
 script = ExtResource("1_def")
@@ -8,7 +9,6 @@ policy = 2
 stacking_policy = 1
 kind = 6
 period = 1.0
-max_stacks = 1
 base_amount = 1.0
 granted_tags = Array[StringName]([&"State.Poisoned"])
 application_cue_tags = Array[StringName]([&"Cue.Combat.PoisonApply"])

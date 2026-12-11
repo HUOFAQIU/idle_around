@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="MapStoneData" format=3]
+[gd_resource type="Resource" script_class="MapStoneData" format=3 uid="uid://dipgudyfflixi"]
 
-[ext_resource type="Script" path="res://game/content/maps/map_stone_data.gd" id="1_stone"]
+[ext_resource type="Script" uid="uid://bcmxm315ntabh" path="res://game/content/maps/map_stone_data.gd" id="1_stone"]
 [ext_resource type="Texture2D" uid="uid://cdgyofw1bsfgi" path="res://assets/textures/item_11.png" id="2_icon"]
 
 [resource]

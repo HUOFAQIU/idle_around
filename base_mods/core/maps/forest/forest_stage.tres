@@ -1,14 +1,8 @@
-[gd_resource type="Resource" script_class="MapStagePreset" format=3]
+[gd_resource type="Resource" script_class="MapStagePreset" format=3 uid="uid://nqiga23gyuo8"]
 
-[ext_resource type="Script" path="res://game/content/maps/map_stage_preset.gd" id="1_stage"]
+[ext_resource type="Script" uid="uid://885qlwydrg8c" path="res://game/content/maps/map_stage_preset.gd" id="1_stage"]
 
 [resource]
 script = ExtResource("1_stage")
 stage_scene_path = "res://windows/Battle/scenes/meadow_map.tscn"
 default_weather_id = &"clear_weather"
-grass_enabled = true
-grass_spacing = 0.135
-grass_blade_size = Vector2(0.48, 0.36)
-dirt_clearing_radius = 2.0
-world_cover = Vector4(0.42, 0.66, 0.88, 0.6)
-world_cover_color = Color(0.24, 0.42, 0.16, 1)

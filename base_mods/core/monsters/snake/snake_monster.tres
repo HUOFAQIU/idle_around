@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="MonsterData" format=3]
+[gd_resource type="Resource" script_class="MonsterData" format=3 uid="uid://5o8b45xwrs4u"]
 
-[ext_resource type="Script" path="res://game/content/monsters/monster_soul_entry.gd" id="2_entry"]
-[ext_resource type="Texture2D" path="res://base_mods/core/monsters/snake/snake_icon.png" id="6_icon"]
-[ext_resource type="Script" path="res://game/content/monsters/monster_data.gd" id="7_data"]
-[ext_resource type="Resource" path="res://base_mods/core/monsters/snake/snake_anim.tres" id="9_anim"]
+[ext_resource type="Script" uid="uid://clpltjj3jr8en" path="res://game/content/monsters/monster_soul_entry.gd" id="2_entry"]
+[ext_resource type="Texture2D" uid="uid://ct07jqhl8hsvi" path="res://base_mods/core/monsters/snake/snake_icon.png" id="6_icon"]
+[ext_resource type="Script" uid="uid://lmdvwktidn8" path="res://game/content/monsters/monster_data.gd" id="7_data"]
+[ext_resource type="Resource" uid="uid://7x45s3qic83y" path="res://base_mods/core/monsters/snake/snake_anim.tres" id="9_anim"]
 
 [sub_resource type="Resource" id="Resource_soul_duya"]
 script = ExtResource("2_entry")

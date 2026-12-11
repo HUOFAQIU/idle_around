@@ -1,11 +1,10 @@
-[gd_resource type="Resource" script_class="WeatherVisualPreset" format=3]
+[gd_resource type="Resource" script_class="WeatherVisualPreset" format=3 uid="uid://bww8rim2cm5k0"]
 
-[ext_resource type="Script" path="res://game/content/weather/weather_visual_preset.gd" id="1_wvp"]
+[ext_resource type="Script" uid="uid://dcvkhtxblc0bg" path="res://game/content/weather/weather_visual_preset.gd" id="1_wvp"]
 [ext_resource type="Resource" path="res://base_mods/core/weathers/profiles/calm_transition.tres" id="2_prof"]
 
 [resource]
 script = ExtResource("1_wvp")
-transition_seconds = 1.2
 transition_profile = ExtResource("2_prof")
 sun_color = Color(1, 0.92, 0.72, 1)
 sun_energy = 1.9
@@ -15,15 +14,8 @@ ambient_color = Color(0.62, 0.75, 0.84, 1)
 ambient_energy = 0.6
 background_color = Color(0.14, 0.22, 0.22, 1)
 mist_color = Color(0.54, 0.64, 0.62, 1)
-wind_strength = 1.1
-grass_wind_mult = 1.0
-grass_tint = Color(1, 1, 1, 1)
-grass_tint_amount = 0.0
-grass_roughness = 0.92
 exposure = 1.02
 saturation = 0.88
 vignette = 0.26
 shadow_lift = Vector3(0.016, 0.022, 0.03)
 levels_black = 18.0
-levels_white = 255.0
-levels_gamma = 1.0

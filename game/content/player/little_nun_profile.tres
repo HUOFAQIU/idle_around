@@ -4,7 +4,6 @@
 
 [resource]
 script = ExtResource("1_profile")
-display_name = "小修女"
 body_radius = 12.0
 mesh_3d_path = "res://game/content/player/little_nun.res"
 visual_scale = 1.68

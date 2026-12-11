@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dlmd7n0m0w72m"]
 
 [ext_resource type="Script" uid="uid://b5dlnnuu2ld0" path="res://main/Cube/Scripts/faces/character_select_content.gd" id="1_content"]
-[ext_resource type="Theme" path="res://main/Cube/Resources/UI/cube_theme.tres" id="2_theme"]
+[ext_resource type="Theme" uid="uid://dwqb8opvj0ik2" path="res://main/Cube/Resources/UI/cube_theme.tres" id="2_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.117647, 0.129412, 0.152941, 1)

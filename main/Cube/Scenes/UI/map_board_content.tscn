@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://ce8ywis6qwfh"]
 
 [ext_resource type="Script" uid="uid://ym8axndxnn7l" path="res://main/Cube/Scripts/faces/map_board_content.gd" id="1_content"]
-[ext_resource type="Theme" path="res://main/Cube/Resources/UI/cube_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/map_slot_entry.tscn" id="3_slot"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/map_drop_slot.tscn" id="4_drop"]
+[ext_resource type="Theme" uid="uid://dwqb8opvj0ik2" path="res://main/Cube/Resources/UI/cube_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" uid="uid://bl3coeuqm30ht" path="res://main/Cube/Scenes/UI/map_slot_entry.tscn" id="3_slot"]
+[ext_resource type="PackedScene" uid="uid://dfcpgca281tvx" path="res://main/Cube/Scenes/UI/map_drop_slot.tscn" id="4_drop"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
 bg_color = Color(0.117647, 0.129412, 0.152941, 1)

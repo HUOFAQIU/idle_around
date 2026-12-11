@@ -1,7 +1,7 @@
 [gd_resource type="Theme" format=3 uid="uid://dwqb8opvj0ik2"]
 
-[ext_resource type="SystemFont" path="res://main/Cube/Resources/UI/font_cjk.tres" id="1_regular"]
-[ext_resource type="SystemFont" path="res://main/Cube/Resources/UI/font_cjk_bold.tres" id="2_bold"]
+[ext_resource type="SystemFont" uid="uid://65v5ar5s74nb" path="res://main/Cube/Resources/UI/font_cjk.tres" id="1_regular"]
+[ext_resource type="SystemFont" uid="uid://8j32nsa5ljhk" path="res://main/Cube/Resources/UI/font_cjk_bold.tres" id="2_bold"]
 
 [resource]
 default_font = ExtResource("1_regular")

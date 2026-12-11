@@ -1,13 +1,11 @@
-[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BattleCueDef" format=3 uid="uid://b5wibtykvns1s"]
 
-[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+[ext_resource type="Script" uid="uid://brx2x5pdiada2" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
 
 [resource]
 script = ExtResource("1_cue")
 display_name = "爪击斩光"
 kind = 1
-spark_color = Color(2.4, 1.7, 0.6, 1)
-spark_count = 4
 spark_speed = 4.0
 sfx_name = "sword"
 sfx_volume = 0.48

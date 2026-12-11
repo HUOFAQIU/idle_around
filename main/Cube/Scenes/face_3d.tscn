@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://wts71nh8eul6"]
 
 [ext_resource type="Script" uid="uid://06nlcyp7jpcn" path="res://main/Cube/Scripts/core/face_3d.gd" id="1_face_3d"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/face_ui.tscn" id="2_face_ui"]
-[ext_resource type="PackedScene" path="res://main/Cube/Scenes/UI/face_lock_overlay.tscn" id="3_lock"]
+[ext_resource type="PackedScene" uid="uid://bjctm6ugtiprw" path="res://main/Cube/Scenes/UI/face_ui.tscn" id="2_face_ui"]
+[ext_resource type="PackedScene" uid="uid://bbvio1c58scr1" path="res://main/Cube/Scenes/UI/face_lock_overlay.tscn" id="3_lock"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_face"]
 size = Vector2(1.9, 1.9)

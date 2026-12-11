@@ -1,13 +1,10 @@
-[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BattleCueDef" format=3 uid="uid://uy5r4g14aber"]
 
-[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+[ext_resource type="Script" uid="uid://brx2x5pdiada2" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
 
 [resource]
 script = ExtResource("1_cue")
 display_name = "治疗环"
-kind = 0
 color = Color(0.45, 2.2, 0.85, 0.9)
-radius = 1.2
 duration = 0.42
 rise = 0.65
-spark_count = 4

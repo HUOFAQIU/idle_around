@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="WeatherTransitionProfile" format=3]
+[gd_resource type="Resource" script_class="WeatherTransitionProfile" format=3 uid="uid://dx6wklv0r23q1"]
 
-[ext_resource type="Script" path="res://game/content/weather/weather_transition_profile.gd" id="1_wtp"]
+[ext_resource type="Script" uid="uid://v1knxebf7vqj" path="res://game/content/weather/weather_transition_profile.gd" id="1_wtp"]
 
 [resource]
 script = ExtResource("1_wtp")

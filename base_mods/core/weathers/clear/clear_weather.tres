@@ -1,15 +1,12 @@
-[gd_resource type="Resource" script_class="WeatherDef" format=3]
+[gd_resource type="Resource" script_class="WeatherDef" format=3 uid="uid://by01enffymcpn"]
 
-[ext_resource type="Script" path="res://game/content/weather/weather_def.gd" id="1_wd"]
-[ext_resource type="Resource" path="res://base_mods/core/weathers/clear/clear_visual.tres" id="2_vis"]
+[ext_resource type="Script" uid="uid://wprsg3g7vi3k" path="res://game/content/weather/weather_def.gd" id="1_wd"]
+[ext_resource type="Resource" uid="uid://bww8rim2cm5k0" path="res://base_mods/core/weathers/clear/clear_visual.tres" id="2_vis"]
 
 [resource]
 script = ExtResource("1_wd")
 content_id = &"clear_weather"
 display_name = "晴朗"
-short_label = "CLEAR"
 description = "晴朗平和的天气，无额外环境效果。"
 tags = Array[StringName]([&"Weather.Clear"])
-tier = 0
-tick_interval = 0.0
 visual_preset = ExtResource("2_vis")

@@ -1,12 +1,11 @@
-[gd_resource type="Resource" script_class="BattleCueDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BattleCueDef" format=3 uid="uid://dq2b5744y7ssc"]
 
-[ext_resource type="Script" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
+[ext_resource type="Script" uid="uid://brx2x5pdiada2" path="res://game/content/cues/battle_cue_def.gd" id="1_cue"]
 
 [resource]
 script = ExtResource("1_cue")
 display_name = "护盾环"
-kind = 0
-color = Color(0.65, 2.0, 2.4, 0.9)
+color = Color(0.65, 2, 2.4, 0.9)
 radius = 1.25
 duration = 0.4
 rise = 0.25

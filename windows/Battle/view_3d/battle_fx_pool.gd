@@ -1,28 +1,61 @@
 class_name BattleFxPool
 extends RefCounted
 
-const SLAM_OUTER_COLOR := Color(0.98, 0.85, 0.54, 0.94)
-const SLAM_INNER_COLOR := Color(0.88, 0.64, 0.36, 0.88)
+
+class HitLight:
+	extends OmniLight3D
+
+	var peak := 0.0
+	var life := 0.0
+	var duration := 0.0
+
+	func strength() -> float:
+		return peak * life * life
+
+	func extinguish() -> void:
+		life = 0.0
+		visible = false
+		light_energy = 0.0
+
+
+const MAX_HIT_LIGHTS := 4
+const HIT_LIGHT_BUDGET := 4.2
+const MERGE_DISTANCE := 1.85
+const BOLT_LIGHT := Color(0.59, 0.74, 1.0)
+const ICE_LIGHT := Color(0.38, 0.90, 1.0)
+const POISON_LIGHT := Color(0.60, 1.0, 0.29)
+const SLAM_LIGHT := Color(1.0, 0.67, 0.32)
+const SLAM_SHADER := preload("res://windows/Battle/shaders/ground_slam_3d.gdshader")
 const SLAM_ROCK_COLOR := Color(0.58, 0.44, 0.30, 1.0)
 const SLAM_DUST_COLOR := Color(0.94, 0.78, 0.48, 0.95)
 
 var _particles := FxParticlesPool.new()
 var _rings := FxRingsPool.new()
+var _slams := FxRingsPool.new()
 var _slashes := FxSlashesPool.new()
 var _thrusts := FxThrustsPool.new()
 var _bolts := FxBoltsPool.new()
 var _loot := FxLootPool.new()
 var _projectiles := FxProjectilesPool.new()
+var _lights: Array[HitLight] = []
 
 
 func init(owner: Node3D) -> void:
 	_particles.init(owner)
 	_rings.init(owner)
+	_slams.init(owner, SLAM_SHADER)
 	_slashes.init(owner)
 	_thrusts.init(owner)
 	_bolts.init(owner)
 	_loot.init(owner)
 	_projectiles.init(owner)
+	for _i in range(MAX_HIT_LIGHTS):
+		var lamp := HitLight.new()
+		lamp.extinguish()
+		lamp.light_specular = 0.25
+		lamp.omni_attenuation = 1.35
+		owner.add_child(lamp)
+		_lights.append(lamp)
 
 
 func get_ring_material() -> ShaderMaterial:
@@ -44,11 +77,60 @@ func get_slash_material() -> ShaderMaterial:
 func clear() -> void:
 	_particles.clear()
 	_rings.clear()
+	_slams.clear()
 	_slashes.clear()
 	_thrusts.clear()
 	_bolts.clear()
 	_loot.clear()
 	_projectiles.clear()
+	for lamp in _lights:
+		lamp.extinguish()
+
+
+func _flash(pos: Vector3, tint: Color, energy: float, radius: float, duration: float) -> void:
+	# invariant: 同一片地面只留最强的闪光，远处的新命中可复用已变暗的灯。
+	var slot: HitLight = null
+	var weakest: HitLight = null
+	for lamp in _lights:
+		if lamp.life > 0.0 and lamp.position.distance_squared_to(pos) < MERGE_DISTANCE * MERGE_DISTANCE:
+			if lamp.strength() >= energy:
+				return
+			slot = lamp
+		if weakest == null or lamp.strength() < weakest.strength():
+			weakest = lamp
+	if slot == null:
+		if weakest == null or weakest.strength() >= energy:
+			return
+		slot = weakest
+	else:
+		for lamp in _lights:
+			if lamp != slot and lamp.life > 0.0 and lamp.position.distance_squared_to(pos) < MERGE_DISTANCE * MERGE_DISTANCE:
+				lamp.extinguish()
+	slot.position = pos
+	slot.light_color = tint
+	slot.omni_range = radius
+	slot.peak = energy
+	slot.duration = duration
+	slot.life = 1.0
+
+
+func _step_lights(dt: float) -> void:
+	# invariant: 限幅只作用于本帧输出，不改变每盏灯自身的衰减曲线。
+	var total := 0.0
+	for lamp in _lights:
+		if lamp.life <= 0.0:
+			continue
+		lamp.life = maxf(0.0, lamp.life - dt / lamp.duration)
+		if lamp.life <= 0.0:
+			lamp.extinguish()
+		total += lamp.strength()
+	if total <= 0.0:
+		return
+	var scale := minf(1.0, HIT_LIGHT_BUDGET / total)
+	for lamp in _lights:
+		if lamp.life > 0.0:
+			lamp.light_energy = lamp.strength() * scale
+			lamp.visible = true
 
 
 func spawn_sparks(pos: Vector3, count: int, col: Color, spd: float = 3.8) -> void:
@@ -84,10 +166,15 @@ func spawn_ring(
 	_rings.spawn(pos, col, radius, dur, width, rise_y)
 
 
-func spawn_ground_slam(center: Vector3, radius: float = 9.5) -> void:
-	_rings.spawn(center, SLAM_OUTER_COLOR, radius, 0.42, 0.18, 0.08)
-	_rings.spawn(center, SLAM_INNER_COLOR, radius * 0.54, 0.32, 0.24, 0.14)
+func spawn_poison(hit_pos: Vector3, scale_val: float, cue: BattleCueDef) -> void:
+	_particles.spawn_poison(hit_pos, clampf(scale_val, 0.8, 1.8), cue)
+	_flash(hit_pos + Vector3.UP * 0.55, POISON_LIGHT, 0.64, 1.85, 0.23)
+
+
+func spawn_ground_slam(center: Vector3, radius: float, cue: BattleCueDef) -> void:
+	_slams.spawn(center, cue.color, radius, cue.duration, 0.16, cue.rise)
 	_particles.spawn_slam_burst(center, radius, SLAM_ROCK_COLOR, SLAM_DUST_COLOR)
+	_flash(center + Vector3.UP * 1.05, SLAM_LIGHT, 1.4, 3.2, 0.18)
 
 
 func sync_projectiles(nodes: Array, to_3d_fn: Callable) -> void:
@@ -98,11 +185,13 @@ func spawn_bolt(
 	a: Vector3,
 	b: Vector3,
 	col: Color = FxBoltsPool.DEFAULT_BOLT_COLOR,
-	dur: float = 1.0,
-	width: float = 0.09,
-	segs: int = 6
+	dur: float = FxBoltsPool.DEFAULT_DURATION
 ) -> void:
-	_bolts.spawn(a, b, col, dur, width, segs)
+	if a.distance_squared_to(b) < 0.0001:
+		return
+	_bolts.spawn(a, b, col, dur)
+	_flash(b + Vector3.UP * 0.55, BOLT_LIGHT, 3.2, 3.3, 0.22)
+	_flash(a, BOLT_LIGHT, 1.2, 2.45, 0.16)
 
 
 func spawn_trident_thrust(
@@ -114,6 +203,7 @@ func spawn_trident_thrust(
 	override_length: float = 0.0
 ) -> void:
 	_thrusts.spawn(from_pos, to_pos, width, col, dur, override_length)
+	_flash(to_pos + Vector3.UP * 1.18, ICE_LIGHT, 2.0, 2.9, 0.24)
 
 
 func spawn_claw_slash(
@@ -134,6 +224,7 @@ func spawn_loot_drop(pos: Vector3, target_pos: Vector3, col: Color, importance: 
 
 
 func step(dt: float, height_fn: Callable) -> void:
+	_step_lights(dt)
 	_particles.step_debris(dt, height_fn)
 	var sc := _particles.step_sparks_begin(dt)
 	sc = _loot.step_orbs(dt, sc, _particles)
@@ -143,3 +234,4 @@ func step(dt: float, height_fn: Callable) -> void:
 	_slashes.step(dt)
 	_thrusts.step(dt)
 	_rings.step(dt)
+	_slams.step(dt)

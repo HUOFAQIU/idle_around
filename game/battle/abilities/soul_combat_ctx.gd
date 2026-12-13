@@ -734,6 +734,7 @@ static func _companion_tick_effect(kind: EffectAction) -> CombatEffectDef:
 			tick.application_cue_tags = app_cues
 			var cues: Array[StringName] = [GameplayTags.Cue_Status_Poison]
 			tick.persistent_cue_tags = cues
+			tick.periodic_cue_tags = cues.duplicate()
 			var tags: Array[StringName] = [GameplayTags.State_Poisoned]
 			tick.granted_tags = tags
 		EffectAction.APPLY_REGEN:

@@ -44,7 +44,7 @@ func spawn(
 		"p": pos + Vector3(0.0, 0.16, 0.0),
 		"dir": dir,
 		"tilt": randf_range(-0.22, 0.22),
-		"sc": scale * 0.72,
+		"sc": scale * 0.90,
 		"col": use_col,
 		"t": 0.0,
 		"dur": SLASH_DURATION,

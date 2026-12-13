@@ -13,3 +13,4 @@ base_amount = 1.0
 granted_tags = Array[StringName]([&"State.Poisoned"])
 application_cue_tags = Array[StringName]([&"Cue.Combat.PoisonApply"])
 persistent_cue_tags = Array[StringName]([&"Cue.Status.Poison"])
+periodic_cue_tags = Array[StringName]([&"Cue.Status.Poison"])

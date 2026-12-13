@@ -5,9 +5,11 @@
 [resource]
 script = ExtResource("1_cue")
 display_name = "剧毒泼溅"
-color = Color(0.55, 2.1, 0.45, 0.95)
-radius = 1.25
-duration = 0.34
-rise = 0.15
+kind = 5
+color = Color(0.42, 0.96, 0.085, 1)
+radius = 0.96
+duration = 0.64
+rise = 1.25
+spark_count = 5
 sfx_name = "hit"
 sfx_volume = 0.44

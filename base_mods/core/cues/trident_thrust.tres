@@ -6,13 +6,13 @@
 script = ExtResource("1_cue")
 display_name = "冰叉戟突刺"
 kind = 4
-color = Color(0.38, 0.92, 1, 1)
+color = Color(0.055, 0.65, 1, 1)
 spark_color = Color(0.68, 2.25, 2.6, 1)
 radius = 2.15
 use_ring_radius = true
-duration = 0.28
+duration = 0.64
 rise = 0.16
-spark_count = 6
+spark_count = 2
 spark_speed = 4.2
 sfx_name = "sword"
 sfx_volume = 0.56

@@ -451,7 +451,7 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 			_fx.spawn_claw_slash(hit_pos, _slash_dir, clampf(_current_visual_scale() * 1.45 * rad_mult, 1.0, 2.4), cue_def.color)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.GROUND_SLAM:
-			_fx.spawn_ground_slam(target_pos, cue_def.radius)
+			_fx.spawn_ground_slam(target_pos, cue_def.radius, cue_def)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.LIGHTNING_BOLT:
 			var cast_pos := (origin3 + Vector3(0.0, maxf(subject_hh, 1.15), 0.0)) if not on_subject else (_dummy_pos + Vector3(0.0, 1.15, 0.0))
@@ -462,6 +462,8 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 			var thrust_to := target_pos if not on_subject else origin3
 			_fx.spawn_trident_thrust(thrust_from, thrust_to, cue_def.radius, cue_def.color, cue_def.duration)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+		BattleCueDef.Kind.POISON_BUBBLES:
+			_fx.spawn_poison(hit_pos, _current_visual_scale() if on_subject else 1.0, cue_def)
 		BattleCueDef.Kind.RING_PARTICLES:
 			var ring_pos := origin3 if (on_subject or tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield") else target_pos
 			var ring_hit := ring_pos + Vector3(0.0, subject_hh if ring_pos == origin3 else 0.65, 0.0)

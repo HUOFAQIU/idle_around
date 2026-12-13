@@ -4,9 +4,10 @@
 
 [resource]
 script = ExtResource("1_cue")
-display_name = "中毒环"
-color = Color(0.55, 2.1, 0.45, 0.95)
-radius = 1.05
-duration = 0.34
-rise = 0.25
+display_name = "中毒气泡"
+kind = 5
+color = Color(0.42, 0.96, 0.085, 1)
+radius = 0.72
+duration = 0.56
+rise = 0.95
 spark_count = 3

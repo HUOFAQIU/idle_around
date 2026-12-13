@@ -99,6 +99,31 @@ func spawn_status_particles(pos: Vector3, count: int, col: Color, rise_speed: fl
 		})
 
 
+func spawn_poison(pos: Vector3, scale_val: float, cue: BattleCueDef) -> void:
+	# why: 吹箭命中和首次施毒可能在同一帧落在同一个目标上。
+	for i in range(_puffs.size() - 1, -1, -1):
+		var previous := _puffs[i]
+		if float(previous["t"]) > 0.0:
+			break
+		if previous.get("poison_origin") == pos:
+			return
+	var phase := randf() * TAU
+	var radius := cue.radius * scale_val
+	for i in range(cue.spark_count):
+		var angle := phase + TAU * float(i) / float(cue.spark_count)
+		var dir := Vector3(cos(angle), 0.0, sin(angle))
+		var dur := cue.duration * randf_range(0.73, 1.08)
+		_puffs.append({
+			"poison_origin": pos,
+			"p": pos + dir * (radius * 0.34),
+			"v": (dir * radius * 0.65 + Vector3.UP * cue.rise * randf_range(0.8, 1.3)) / dur,
+			"col": cue.color,
+			"t": 0.0, "dur": dur, "drag": 0.35,
+			"rot": angle, "rv": 0.0,
+			"sz": radius * (0.64 if i == 0 else randf_range(0.36, 0.54)),
+		})
+
+
 func spawn_wisp_streak(
 	from_pos: Vector3,
 	to_pos: Vector3,
@@ -205,10 +230,10 @@ func spawn_slam_burst(center: Vector3, radius: float, rock_col: Color, dust_col:
 			"col": chunk_col * randf_range(0.90, 1.12),
 			"t": 0.0,
 			"dur": randf_range(0.36, 0.58),
-			"sz": randf_range(0.11, 0.20),
+			"sz": randf_range(0.15, 0.32),
 		})
 
-	var puff_n := 16
+	var puff_n := 9
 	var puff_ring := clampf(radius * 0.28, 0.65, 2.4)
 	for i in range(puff_n):
 		var ang := (float(i) / maxf(float(puff_n), 1.0)) * TAU + randf_range(-0.18, 0.18)
@@ -226,7 +251,7 @@ func spawn_slam_burst(center: Vector3, radius: float, rock_col: Color, dust_col:
 			"drag": 4.8,
 		})
 
-	var spark_n := 12
+	var spark_n := 5
 	for i in range(spark_n):
 		var ang := (float(i) / maxf(float(spark_n), 1.0)) * TAU + randf_range(-0.20, 0.20)
 		var dist := randf_range(0.6, minf(radius * 0.5, 3.2))
@@ -319,10 +344,11 @@ func _step_puffs(dt: float) -> void:
 		_puffs_buf[off + 4] = 0.0; _puffs_buf[off + 5] = s; _puffs_buf[off + 6] = 0.0; _puffs_buf[off + 7] = p.y
 		_puffs_buf[off + 8] = 0.0; _puffs_buf[off + 9] = 0.0; _puffs_buf[off + 10] = s; _puffs_buf[off + 11] = p.z
 		var col: Color = pf["col"]
-		_puffs_buf[off + 12] = col.r; _puffs_buf[off + 13] = col.g; _puffs_buf[off + 14] = col.b; _puffs_buf[off + 15] = 0.85
+		_puffs_buf[off + 12] = col.r; _puffs_buf[off + 13] = col.g; _puffs_buf[off + 14] = col.b
+		_puffs_buf[off + 15] = col.a if pf.has("poison_origin") else 0.85
 		_puffs_buf[off + 16] = rot
 		_puffs_buf[off + 17] = u
-		_puffs_buf[off + 18] = 0.0
+		_puffs_buf[off + 18] = 1.0 if pf.has("poison_origin") else 0.0
 		_puffs_buf[off + 19] = 0.0
 		pc += 1
 	_puffs_mm.visible_instance_count = pc

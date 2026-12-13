@@ -2,7 +2,7 @@ class_name FxThrustsPool
 extends RefCounted
 
 const INITIAL_THRUSTS := 24
-const DEFAULT_DURATION := 0.28
+const DEFAULT_DURATION := 0.64
 const THRUST_SHADER := preload("res://windows/Battle/shaders/trident_thrust_3d.gdshader")
 const DEFAULT_THRUST_COLOR := Color(0.36, 0.88, 1.0, 1.0)
 const PURE_WHITE := Color(1.0, 1.0, 1.0, 1.0)
@@ -14,12 +14,36 @@ var _thrusts: Array[Dictionary] = []
 
 
 func init(owner: Node3D) -> void:
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(1.0, 1.0)
 	_thrusts_mat = ShaderMaterial.new()
 	_thrusts_mat.shader = THRUST_SHADER
-	_thrusts_mm = FxPoolUtil.create_mm_pool(owner, plane, INITIAL_THRUSTS, _thrusts_mat, true, true)
+	_thrusts_mm = FxPoolUtil.create_mm_pool(owner, _make_thrust_mesh(), INITIAL_THRUSTS, _thrusts_mat, true, true)
 	_thrusts_buf.resize(INITIAL_THRUSTS * 20)
+
+
+func _make_thrust_mesh() -> ArrayMesh:
+	# invariant: 刃面和冰晶共用一次绘制。UV 标记沿途位置，UV2 记录晶体大小和切面亮度。
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	mesh.set_uv2(Vector2.ZERO)
+	for uv in [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.ZERO, Vector2.ONE, Vector2.DOWN]:
+		mesh.set_uv(uv)
+		mesh.add_vertex(Vector3(uv.x - 0.5, 0.0, uv.y - 0.5))
+	var rim := [Vector3.LEFT, Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 417
+	for lane in range(-1, 2):
+		for row in range(6):
+			var along := (row + rng.randf_range(0.25, 0.95)) / 6.0
+			var across := 0.5 + lane * 0.26 + rng.randf_range(-0.10, 0.10)
+			mesh.set_uv(Vector2(across, along * (1.0 - absf(lane) * 0.15)))
+			var size := rng.randf_range(0.08, 0.18)
+			var tip := Vector3(rng.randf_range(-0.7, 0.7), 2.1, rng.randf_range(1.4, 2.7))
+			for i in range(4):
+				mesh.set_uv2(Vector2(size, [0.42, 0.05, 0.22, 1.0][i]))
+				mesh.add_vertex(rim[i])
+				mesh.add_vertex(rim[(i + 1) % 4])
+				mesh.add_vertex(tip)
+	return mesh.commit()
 
 
 func get_material() -> ShaderMaterial:

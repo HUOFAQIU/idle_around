@@ -122,7 +122,7 @@ func _on_hit_cue(event: BattleEvent) -> void:
 				var ring_radius := float(event.fields.get("ring_radius", 0.0))
 				if cue_def.use_ring_radius and ring_radius > 0.0:
 					slam_radius = maxf(ring_radius * BattleSim.LOGIC_TO_3D_SCALE, 1.5)
-				_fx.spawn_ground_slam(origin3, slam_radius)
+				_fx.spawn_ground_slam(origin3, slam_radius, cue_def)
 				_play_cue_sfx(cue_def)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.LIGHTNING_BOLT:
@@ -143,7 +143,7 @@ func _on_hit_cue(event: BattleEvent) -> void:
 				_fx.spawn_trident_thrust(origin3, pos3, cue_def.radius, cue_def.color, cue_def.duration, override_len)
 				_play_cue_sfx(cue_def)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
-		BattleCueDef.Kind.RING_PARTICLES:
+		BattleCueDef.Kind.RING_PARTICLES, BattleCueDef.Kind.POISON_BUBBLES:
 			if _play_cue_style(pos3, hit_pos, sc, cue_def):
 				_play_cue_sfx(cue_def)
 
@@ -223,6 +223,9 @@ func _play_cue_sfx(cue_def: BattleCueDef) -> void:
 func _play_cue_style(pos3: Vector3, hit_pos: Vector3, sc: float, cue_def: BattleCueDef) -> bool:
 	if cue_def == null:
 		return false
+	if cue_def.kind == BattleCueDef.Kind.POISON_BUBBLES:
+		_fx.spawn_poison(hit_pos, sc, cue_def)
+		return true
 	var rad := cue_def.radius * clampf(sc, 0.8, 3.5)
 	_fx.spawn_ring(pos3, cue_def.color, rad, cue_def.duration, 0.16, cue_def.rise)
 	_fx.spawn_status_particles(hit_pos, cue_def.spark_count, cue_def.color, 1.9)
@@ -234,6 +237,11 @@ func _on_effect_received(_source_asc: CombatComponent, spec: CombatEffectSpec, u
 		return
 	var shield_delta := float(spec.calculated_deltas.get("shield", 0.0))
 	var health_delta := float(spec.calculated_deltas.get("health", 0.0))
+	if spec.effect_def != null and spec.effect_def.kind == CombatEffectDef.Kind.POISON_TICK:
+		if unit.team == BattleUnit.Team.PLAYER and (health_delta < 0.0 or shield_delta < 0.0):
+			unit.flash = 0.50
+			_sfx.play("clash", 0.30)
+		return
 	var pos3: Vector3 = _to_3d.call(unit.position)
 	var hh := unit.monster_data.hit_height if unit.monster_data != null else 0.95
 	if shield_delta > 0.0:
@@ -287,11 +295,19 @@ func _on_periodic_effect_ticked(_active_effect: ActiveCombatEffect, spec: Combat
 	var def := spec.effect_def
 	if def == null:
 		return
+	if def.kind == CombatEffectDef.Kind.POISON_TICK and spec.calculated_deltas.is_empty():
+		return
 	_spawn_periodic_number(def, spec, unit)
+	var pos3: Vector3 = _to_3d.call(unit.position)
+	var hh := unit.monster_data.hit_height if unit.monster_data != null else 0.75
+	var hit_pos := pos3 + Vector3.UP * hh * 0.7
 	var col := CLEAR_COLOR
 	for tag in def.periodic_cue_tags:
 		var cue_def := BattleCuePresets.get_def(String(tag))
 		if cue_def != null:
+			if cue_def.kind == BattleCueDef.Kind.POISON_BUBBLES:
+				_fx.spawn_poison(hit_pos, unit.monster_data.visual_scale if unit.monster_data != null else 1.0, cue_def)
+				return
 			col = cue_def.color
 			break
 	if col.a <= 0.0:
@@ -299,9 +315,7 @@ func _on_periodic_effect_ticked(_active_effect: ActiveCombatEffect, spec: Combat
 			return
 		var health_delta := float(spec.calculated_deltas.get("health", 0.0))
 		col = BattleCuePresets.FX_HEAL if health_delta > 0.0 else BattleCuePresets.FX_BURN
-	var pos3: Vector3 = _to_3d.call(unit.position)
-	var hh := unit.monster_data.hit_height if unit.monster_data != null else 0.75
-	_fx.spawn_status_particles(pos3 + Vector3(0.0, hh * 0.7, 0.0), 3, col, 1.7)
+	_fx.spawn_status_particles(hit_pos, 3, col, 1.7)
 
 
 func _on_unit_died(unit: BattleUnit) -> void:

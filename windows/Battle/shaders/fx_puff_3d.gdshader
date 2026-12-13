@@ -1,18 +1,19 @@
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled;
 
-// Smooth 2D billboard soft smoke / dust puff (non-pixel source)
-// INSTANCE_CUSTOM = vec4(rot_rad, life_u, 0.0, 0.0)
+// INSTANCE_CUSTOM = vec4(rot_rad, life_u, poison, unused)
 
 uniform float u_softness = 1.0;
 
 varying vec4 v_col;
 varying float v_rot;
 varying float v_u;
+varying float v_poison;
 
 void vertex() {
 	v_col = COLOR;
 	v_rot = INSTANCE_CUSTOM.x;
+	v_poison = INSTANCE_CUSTOM.z;
 	v_u = clamp(INSTANCE_CUSTOM.y, 0.0, 1.0);
 
 	vec3 world_pos = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -27,8 +28,7 @@ void vertex() {
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(pos, 1.0);
 }
 
-void fragment() {
-	vec2 p = UV * 2.0 - 1.0;
+vec4 dust(vec2 p) {
 	float ca = cos(v_rot);
 	float sa = sin(v_rot);
 	vec2 q = vec2(p.x * ca - p.y * sa, p.x * sa + p.y * ca);
@@ -43,11 +43,44 @@ void fragment() {
 	float fade_in = smoothstep(0.0, 0.14, v_u);
 	float fade_out = pow(1.0 - v_u, 1.35);
 	float alpha = cloud * v_col.a * fade_in * fade_out;
-	if (alpha < 0.015) {
-		discard;
-	}
 
 	float shade = clamp(0.84 + p.y * 0.18, 0.68, 1.05);
-	ALBEDO = clamp(v_col.rgb * shade, vec3(0.0), vec3(1.0));
-	ALPHA = clamp(alpha, 0.0, 1.0);
+	return vec4(clamp(v_col.rgb * shade, vec3(0.0), vec3(1.0)), alpha);
+}
+
+vec4 poison_bubble(vec2 p) {
+	// 液滴鼓起后分裂，亮面向左上方偏移。
+	float burst = sqrt(smoothstep(0.66, 0.98, v_u));
+	p.x += 0.10 * sin(v_rot + v_u * 7.0);
+	p.y *= mix(0.72, 1.08, smoothstep(0.0, 0.5, v_u));
+	if (burst > 0.0) {
+		float a = v_rot + 0.4 * burst;
+		p = abs(mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * p);
+		p -= vec2(0.49, 0.38) * (0.68 + 0.32 * burst);
+		if (length(p) < 0.24 * (1.0 - burst)) {
+			return v_col;
+		}
+		return vec4(0.0);
+	}
+	if (length(p - vec2(0.51, -0.43)) < 0.12) {
+		return vec4(v_col.rgb, 0.89);
+	}
+	if (length(p) >= 0.54) {
+		return vec4(0.0);
+	}
+	vec3 color = v_col.rgb;
+	if (length(p + vec2(0.18, 0.24)) < 0.15) {
+		color = mix(v_col.rgb, vec3(1.0, 1.12, 0.68), 0.80);
+	}
+	return vec4(color, v_col.a);
+}
+
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	vec4 pixel = v_poison > 0.5 ? poison_bubble(p) : dust(p);
+	if (pixel.a < 0.015) {
+		discard;
+	}
+	ALBEDO = pixel.rgb;
+	ALPHA = pixel.a;
 }

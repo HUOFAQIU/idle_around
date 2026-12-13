@@ -10,11 +10,11 @@ var _rings_buf := PackedFloat32Array()
 var _rings: Array[Dictionary] = []
 
 
-func init(owner: Node3D) -> void:
+func init(owner: Node3D, shader: Shader = RING_SHADER) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(2.0, 2.0)
 	_rings_mat = ShaderMaterial.new()
-	_rings_mat.shader = RING_SHADER
+	_rings_mat.shader = shader
 	_rings_mm = FxPoolUtil.create_mm_pool(owner, plane, INITIAL_RINGS, _rings_mat, true, true)
 	_rings_buf.resize(INITIAL_RINGS * 20)
 

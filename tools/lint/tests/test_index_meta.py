@@ -148,6 +148,19 @@ class IndexMetaTest(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("actually_missing.gd", errors[0])
 
+    def test_agents_md_valid_repo_path_passes(self) -> None:
+        (self.root / "tools").mkdir()
+        (self.root / "tools" / "check.sh").touch()
+        (self.root / "AGENTS.md").write_text("运行 `tools/check.sh`\n", encoding="utf-8")
+        self.assertEqual(check_index(self.root), [])
+
+    def test_agents_md_missing_repo_path_is_reported(self) -> None:
+        (self.root / "AGENTS.md").write_text("运行 `tools/missing.sh`\n", encoding="utf-8")
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("AGENTS.md", errors[0])
+        self.assertIn("tools/missing.sh", errors[0])
+
     def test_empty_docs_dir_without_index_passes(self) -> None:
         self.assertEqual(check_index(self.root), [])
 

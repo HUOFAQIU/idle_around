@@ -265,9 +265,9 @@ def check_index(
             if len(raw) > max_bytes:
                 errors.append(f"{rel_label}: 超出体积上限 ({len(raw)}B > {max_bytes}B)")
 
-    claude_md = root / "CLAUDE.md"
-    if claude_md.is_file():
-        errors.extend(check_doc_paths(root, doc_root, claude_md, "CLAUDE.md"))
+    agents_md = root / "AGENTS.md"
+    if agents_md.is_file():
+        errors.extend(check_doc_paths(root, doc_root, agents_md, "AGENTS.md"))
 
     return errors
 

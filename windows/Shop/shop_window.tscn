@@ -7,14 +7,14 @@
 layout_mode = 3
 anchors_preset = 0
 offset_top = 36.0
-offset_right = 640.0
-offset_bottom = 392.0
+offset_right = 960.0
+offset_bottom = 552.0
 script = ExtResource("1_dff8h")
 
 [node name="ShopView" type="Control" parent="." unique_id=1239585317]
 anchors_preset = 0
-offset_right = 640.0
-offset_bottom = 320.0
+offset_right = 960.0
+offset_bottom = 480.0
 script = ExtResource("2_shopview")
 container_name = "shop_0"
 container_columns = 20

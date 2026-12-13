@@ -6,8 +6,8 @@
 [node name="VesselWindow" type="Control" unique_id=1506164693]
 layout_mode = 3
 anchors_preset = 0
-offset_right = 224.0
-offset_bottom = 112.0
+offset_right = 304.0
+offset_bottom = 140.0
 script = ExtResource("1_window")
 open_position = Vector2i(20, 320)
 

@@ -9,7 +9,7 @@ var _chars: Array[Vector4] = []
 var _mmi: MultiMeshInstance3D
 var _world: Node3D
 var _height_fn: Callable
-var _spacing: float = 0.135
+var _spacing: float = 0.11
 var _blade_size: Vector2 = Vector2(0.48, 0.36)
 var _dirt_radius: float = 2.0
 
@@ -17,7 +17,7 @@ var _dirt_radius: float = 2.0
 func setup(
 	world: Node3D,
 	height_fn: Callable,
-	spacing: float = 0.135,
+	spacing: float = 0.11,
 	blade_size: Vector2 = Vector2(0.48, 0.36),
 	dirt_radius: float = 2.0
 ) -> void:

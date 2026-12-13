@@ -4,7 +4,7 @@ extends RefCounted
 const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
 
 const WAREHOUSE_PAGE_COUNT: int = 10
-const WAREHOUSE_COLUMNS: int = 26
+const WAREHOUSE_COLUMNS: int = 18
 const WAREHOUSE_ROWS: int = 24
 const WAREHOUSE_TYPES: Array[String] = []
 

@@ -7,7 +7,7 @@ signal drag_ended
 var moving_item: ItemData
 var moving_item_offset: Vector2i = Vector2i.ZERO
 var _presenter := DragPresenter.new()
-var _base_size: int = 32
+var _base_size: int = 48
 var _origin: DragOrigin
 
 

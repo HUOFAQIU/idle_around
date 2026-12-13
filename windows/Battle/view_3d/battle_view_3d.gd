@@ -8,7 +8,7 @@ const PIXEL_RIG := preload("res://windows/Battle/view_3d/pixel_viewport_rig.gd")
 
 @export_group("Grass Carpet")
 ## 草丛之间的网格间距（米，越小草坪越密）
-@export_range(0.08, 0.35, 0.005) var grass_spacing: float = 0.135
+@export_range(0.08, 0.35, 0.005) var grass_spacing: float = 0.11
 ## 单簇草片的基础宽和高（米）
 @export var grass_blade_size: Vector2 = Vector2(0.48, 0.36)
 ## 中心角色脚下自然泥土空地的基础半径（米）

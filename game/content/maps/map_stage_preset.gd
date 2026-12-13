@@ -13,7 +13,7 @@ const DEFAULT_COVER := Vector4(0.42, 0.66, 0.88, 0.60)
 ## 是否启用草坪 MultiMesh
 @export var grass_enabled: bool = true
 ## 草丛网格间距（米）
-@export_range(0.08, 0.35, 0.005) var grass_spacing: float = 0.135
+@export_range(0.08, 0.35, 0.005) var grass_spacing: float = 0.11
 ## 单簇草片基础宽高（米）
 @export var grass_blade_size: Vector2 = Vector2(0.48, 0.36)
 ## 中心泥土空地半径（米）

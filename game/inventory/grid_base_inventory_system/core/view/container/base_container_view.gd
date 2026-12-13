@@ -27,7 +27,7 @@ signal items_changed
 
 @export_group("Grid Settings")
 ## 格子大小
-@export var base_size: int = 32:
+@export var base_size: int = 48:
 	set(value):
 		base_size = value
 		_recalculate_size()

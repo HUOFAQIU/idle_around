@@ -5,7 +5,7 @@ const TANGENT_FACTOR: float = 0.42
 const TANGENT_MIN: float = 24.0
 const TANGENT_MAX: float = 120.0
 const LOOP_SPLIT_THRESHOLD: float = 80.0
-const ORTHO_SPLIT_THRESHOLD: float = 100.0
+const ORTHO_SPLIT_THRESHOLD: float = 140.0
 const LOOP_SIDE_CLEARANCE: float = 120.0
 const LOOP_TANGENT_MIN: float = 40.0
 const LOOP_TANGENT_MAX: float = 96.0
@@ -53,33 +53,7 @@ static func route(
 		)
 
 	if absf(start_normal.dot(end_normal)) < 0.5:
-		var back := delta.dot(end_normal)
-		if back <= 0.0:
-			return [single]
-		var start_out := start.dot(start_normal)
-		var end_out := end.dot(start_normal)
-		var out_proj := end_out - start_out
-		var mid_out := (
-			(start_out + end_out) * 0.5
-			if out_proj >= ORTHO_SPLIT_THRESHOLD
-			else maxf(start_out, end_out) + LOOP_SIDE_CLEARANCE
-		)
-		var mid_in := (start.dot(end_normal) + end.dot(end_normal)) * 0.5
-		var mid := start_normal * mid_out + end_normal * mid_in
-		var ramp := maxf(LOOP_RAMP_MIN, maxf(out_proj, 0.0) * LOOP_RAMP_FACTOR)
-		return _build_loop_or_blend(
-			single,
-			start,
-			end,
-			start_normal,
-			end_normal,
-			mid,
-			end_normal,
-			start_normal,
-			back,
-			ramp,
-			0.0
-		)
+		return _route_orthogonal(single, start, end, start_normal, end_normal)
 
 	return [single]
 
@@ -119,6 +93,72 @@ static func point_at(cubics: Array[PackedVector2Array], t: float) -> Vector2:
 	return cubic[0].bezier_interpolate(cubic[1], cubic[2], cubic[3], local_t)
 
 
+static func _route_orthogonal(
+	single: PackedVector2Array,
+	start: Vector2,
+	end: Vector2,
+	start_normal: Vector2,
+	end_normal: Vector2
+) -> Array[PackedVector2Array]:
+	var delta := end - start
+	var out_proj := delta.dot(start_normal)
+	var in_proj := delta.dot(end_normal)
+	var back_in := maxf(in_proj, 0.0)
+	var back_out := maxf(-out_proj, 0.0)
+	if back_in <= 0.0 and back_out <= 0.0:
+		return [single]
+
+	var loop_in: Array[PackedVector2Array] = []
+	var loop_out: Array[PackedVector2Array] = []
+	if back_in > 0.0:
+		var start_out := start.dot(start_normal)
+		var end_out := end.dot(start_normal)
+		var mid_out := (
+			(start_out + end_out) * 0.5
+			if out_proj >= ORTHO_SPLIT_THRESHOLD
+			else maxf(start_out, end_out) + LOOP_SIDE_CLEARANCE
+		)
+		var mid_in := (start.dot(end_normal) + end.dot(end_normal)) * 0.5
+		var mid := start_normal * mid_out + end_normal * mid_in
+		loop_in = _build_loop_cubics(
+			start, end, start_normal, end_normal, mid, end_normal, start_normal, 0.0
+		)
+	if back_out > 0.0:
+		var start_in := start.dot(end_normal)
+		var end_in := end.dot(end_normal)
+		var mid_in := (
+			(start_in + end_in) * 0.5
+			if -in_proj >= ORTHO_SPLIT_THRESHOLD
+			else maxf(start_in, end_in) + LOOP_SIDE_CLEARANCE
+		)
+		var mid_out := (start.dot(start_normal) + end.dot(start_normal)) * 0.5
+		var mid := start_normal * mid_out + end_normal * mid_in
+		loop_out = _build_loop_cubics(
+			start, end, start_normal, end_normal, mid, -start_normal, end_normal, 0.0
+		)
+
+	var loop: Array[PackedVector2Array]
+	var weight: float
+	if back_in > 0.0 and back_out > 0.0:
+		var w_out := smoothstep(0.0, 1.0, back_out / (back_in + back_out))
+		loop = _blend_cubics(loop_in, loop_out, w_out)
+		weight = maxf(
+			smoothstep(0.0, LOOP_RAMP_MIN, back_in),
+			smoothstep(0.0, LOOP_RAMP_MIN, back_out)
+		)
+	elif back_in > 0.0:
+		var ramp := maxf(LOOP_RAMP_MIN, maxf(out_proj, 0.0) * LOOP_RAMP_FACTOR)
+		loop = loop_in
+		weight = smoothstep(0.0, ramp, back_in)
+	else:
+		var ramp := maxf(LOOP_RAMP_MIN, maxf(-in_proj, 0.0) * LOOP_RAMP_FACTOR)
+		loop = loop_out
+		weight = smoothstep(0.0, ramp, back_out)
+	if weight >= 1.0:
+		return loop
+	return _blend_cubics(_split_single_cubic(single), loop, weight)
+
+
 static func _build_loop_or_blend(
 	single: PackedVector2Array,
 	start: Vector2,
@@ -132,6 +172,25 @@ static func _build_loop_or_blend(
 	ramp: float,
 	mid_overshoot: float
 ) -> Array[PackedVector2Array]:
+	var loop_cubics := _build_loop_cubics(
+		start, end, start_normal, end_normal, mid, mid_dir, lateral_axis, mid_overshoot
+	)
+	var weight := smoothstep(0.0, ramp, back)
+	if weight >= 1.0:
+		return loop_cubics
+	return _blend_cubics(_split_single_cubic(single), loop_cubics, weight)
+
+
+static func _build_loop_cubics(
+	start: Vector2,
+	end: Vector2,
+	start_normal: Vector2,
+	end_normal: Vector2,
+	mid: Vector2,
+	mid_dir: Vector2,
+	lateral_axis: Vector2,
+	mid_overshoot: float
+) -> Array[PackedVector2Array]:
 	var span_along := maxf((end - start).dot(mid_dir) * 0.5, 0.0)
 	var lat1 := absf((mid - start).dot(lateral_axis))
 	var lat2 := absf((end - mid).dot(lateral_axis))
@@ -139,13 +198,9 @@ static func _build_loop_or_blend(
 	var h_end := clampf(lat2 * LOOP_ARCH_FACTOR, LOOP_TANGENT_MIN, LOOP_TANGENT_MAX)
 	var min_end := minf(h_start, h_end)
 	var h_mid := maxf(span_along + min_end * mid_overshoot, min_end)
-	var loop_cubics := _split_cubics(
+	return _split_cubics(
 		start, end, start_normal, end_normal, mid, mid_dir, h_start, h_mid, h_end
 	)
-	var weight := smoothstep(0.0, ramp, back)
-	if weight >= 1.0:
-		return loop_cubics
-	return _blend_cubics(_split_single_cubic(single), loop_cubics, weight)
 
 
 static func _single_cubic(

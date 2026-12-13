@@ -14,6 +14,7 @@ func run(ctx: ScenarioContext) -> void:
 	_test_mod_and_content_validators(ctx)
 	_test_color_catalog_validator(ctx)
 	_test_vessel_tooltip_does_not_mutate_template(ctx)
+	await _test_vessel_name_labels_hidden(ctx)
 	_test_collect_combat_slots_order(ctx)
 	_test_headless_battle_unit_setup(ctx)
 
@@ -79,6 +80,11 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 			problems.is_empty(),
 			"魂器 %s 校验失败：%s" % [vessel_id, "; ".join(PackedStringArray(problems))]
 		)
+		if vessel != null:
+			ctx.check(vessel.icon != null, "魂器 %s 必须配置 icon" % vessel_id)
+			ctx.check(not vessel.item_name.strip_edges().is_empty(), "魂器 %s 名称不能为空" % vessel_id)
+			var tip_plain := VesselTooltip.build(vessel, TooltipText.Format.PLAIN)
+			ctx.check(not tip_plain.is_empty(), "魂器 %s Tooltip 不能为空" % vessel_id)
 	for monster_id in ModLoader.get_monster_ids():
 		var monster := ModLoader.get_monster(monster_id)
 		var problems := monster.collect_problems() if monster != null else ["空怪物"]
@@ -129,6 +135,42 @@ func _test_vessel_tooltip_does_not_mutate_template(ctx: ScenarioContext) -> void
 		template.contents == null,
 		"VesselTooltip.build 不得触发 ensure_contents() 污染模板"
 	)
+
+
+func _test_vessel_name_labels_hidden(ctx: ScenarioContext) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var root := tree.root
+	var vessel := SoulVesselData.new()
+	vessel.item_name = "测试魂器"
+	var soul := SoulData.new()
+	soul.item_name = "测试魂灵"
+	var map_item := MapItemData.new()
+	map_item.item_name = "测试地图"
+	for data: ItemData in [vessel, soul, map_item]:
+		var view := ItemView.new(data, 96)
+		root.add_child(view)
+		var label := view.get_node_or_null("ItemNameLabel")
+		if data == vessel:
+			ctx.check(label == null, "魂器不应创建 ItemNameLabel")
+		else:
+			ctx.check(label is Label and label.text == data.item_name, "%s 应显示正确名称" % data.item_name)
+		root.remove_child(view)
+		view.free()
+
+	var win := preload("res://windows/Collection/collection_window.tscn").instantiate() as CollectionWindow
+	root.add_child(win)
+	win.vessel_button.pressed.emit()
+	ctx.check(win.entry_grid.get_child_count() > 0, "见闻魂器页应有条目")
+	for cell in win.entry_grid.get_children():
+		ctx.check(cell.get_child_count() == 1 and cell.get_child(0) is Button, "魂器格子应仅有图标按钮")
+		ctx.check(cell.find_children("*", "Label", true, false).is_empty(), "魂器格子不应显示名称")
+	win.soul_button.pressed.emit()
+	ctx.check(win.entry_grid.get_child_count() > 0, "见闻魂灵页应有条目")
+	for cell in win.entry_grid.get_children():
+		ctx.check(not cell.find_children("*", "Label", false, false).is_empty(), "魂灵格子应保留名称标签")
+	root.remove_child(win)
+	win.free()
 
 
 func _test_collect_combat_slots_order(ctx: ScenarioContext) -> void:

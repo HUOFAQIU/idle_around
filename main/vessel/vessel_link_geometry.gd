@@ -2,6 +2,7 @@ class_name VesselLinkGeometry
 extends RefCounted
 
 const EDGE_INSET: float = 10.0
+const PORT_DISTANCE_EPSILON: float = 1.0
 const MIN_LINK_DISTANCE: float = 2.0
 const CURVE_SEGMENTS: int = 56
 const PASSTHROUGH_SEGMENTS: int = 16
@@ -22,6 +23,17 @@ static func build_link(
 	if out_ports.is_empty() or in_ports.is_empty():
 		return null
 
+	var min_port_dist := INF
+	var port_distances: Array[float] = []
+	for out_port in out_ports:
+		var dist := _port_item_distance(out_port, source_win_rect, source_item_rect)
+		port_distances.append(dist)
+		min_port_dist = minf(min_port_dist, dist)
+	var nearest_out_ports: Array[int] = []
+	for i in range(out_ports.size()):
+		if port_distances[i] <= min_port_dist + PORT_DISTANCE_EPSILON:
+			nearest_out_ports.append(out_ports[i])
+
 	var item_center := source_item_rect.get_center()
 	var best_cost := INF
 	var best_start := Vector2.ZERO
@@ -30,7 +42,7 @@ static func build_link(
 	var best_end_normal := Vector2.ZERO
 	var best_cubics: Array[PackedVector2Array] = []
 
-	for out_port in out_ports:
+	for out_port in nearest_out_ports:
 		var cand_start := (
 			LinkPorts.edge_point(out_port, source_win_rect, item_center, EDGE_INSET) - layer_origin
 		)
@@ -88,6 +100,19 @@ static func build_passthrough_polygons(
 			if simplified.size() >= 3:
 				polygons.append(simplified)
 	return polygons
+
+
+static func _port_item_distance(side: int, win_rect: Rect2, item_rect: Rect2) -> float:
+	match side:
+		LinkPorts.TOP:
+			return maxf(item_rect.position.y - win_rect.position.y, 0.0)
+		LinkPorts.BOTTOM:
+			return maxf(win_rect.end.y - item_rect.end.y, 0.0)
+		LinkPorts.LEFT:
+			return maxf(item_rect.position.x - win_rect.position.x, 0.0)
+		LinkPorts.RIGHT:
+			return maxf(win_rect.end.x - item_rect.end.x, 0.0)
+	return INF
 
 
 static func _simplify_polygon(poly: PackedVector2Array, min_dist: float) -> PackedVector2Array:

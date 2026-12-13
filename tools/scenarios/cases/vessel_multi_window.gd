@@ -393,7 +393,7 @@ func _test_link_port_rules(
 				await tree.process_frame
 
 		var inv_rect := Rect2(400, 400, 200, 200)
-		var inv_item_rect := Rect2(480, 480, 32, 32)
+		var inv_item_rect := Rect2(484, 484, 32, 32)
 		var inv_out := LinkPorts.LEFT | LinkPorts.RIGHT | LinkPorts.BOTTOM
 		var vessel_in := LinkPorts.TOP
 
@@ -420,6 +420,59 @@ func _test_link_port_rules(
 		ctx.check(top_link != null and top_link.start_normal != Vector2.UP and top_link.end_normal == Vector2.UP, "仓库上方魂器绝不应从仓库上 edge 出发")
 		if top_link != null:
 			_check_smooth_link(ctx, top_link, "仓库正上方魂器反向绕回")
+
+		var left_item := Rect2(400, 484, 32, 32)
+		var from_left := VesselLinkGeometry.build_link(left_item, inv_rect, inv_out, right_target, vessel_in)
+		ctx.check(from_left != null and from_left.start_normal == Vector2.LEFT, "贴左侧魂器连向右侧窗口应从左边出发")
+		if from_left != null:
+			ctx.check(is_equal_approx(from_left.start.x, inv_rect.position.x), "贴左侧魂器起点应在仓库左边")
+			ctx.check(from_left.end.is_equal_approx(Vector2(right_target.get_center().x, right_target.position.y)), "贴左侧魂器终点应在右侧窗口顶边正中")
+			_check_smooth_link(ctx, from_left, "仓库左侧反向连向右侧")
+			var polys := VesselLinkGeometry.build_passthrough_polygons([from_left], Vector2.ZERO)
+			ctx.check(not polys.is_empty(), "仓库左侧反向连线应生成穿透多边形")
+			var region := UiRegion.build(
+				PackedVector2Array(), [inv_rect, right_target], 28.0,
+				Rect2(0, 0, 1600, 960), 8.0, polys
+			)
+			ctx.check(not Geometry2D.decompose_polygon_in_convex(region).is_empty(), "仓库左侧反向连线穿透区域应能凸分解")
+
+		var right_item := Rect2(568, 484, 32, 32)
+		var from_right := VesselLinkGeometry.build_link(right_item, inv_rect, inv_out, left_target, vessel_in)
+		ctx.check(from_right != null and from_right.start_normal == Vector2.RIGHT, "贴右侧魂器连向左侧窗口应从右边出发")
+		if from_right != null:
+			ctx.check(is_equal_approx(from_right.start.x, inv_rect.end.x), "贴右侧魂器起点应在仓库右边")
+			_check_smooth_link(ctx, from_right, "仓库右侧反向连向左侧")
+
+		var bottom_item := Rect2(484, 568, 32, 32)
+		var from_bottom := VesselLinkGeometry.build_link(bottom_item, inv_rect, inv_out, right_target, vessel_in)
+		ctx.check(from_bottom != null and from_bottom.start_normal == Vector2.DOWN, "贴底部魂器连向右侧窗口应从底边出发")
+		if from_bottom != null:
+			ctx.check(is_equal_approx(from_bottom.start.y, inv_rect.end.y), "贴底部魂器起点应在仓库底边")
+			_check_smooth_link(ctx, from_bottom, "仓库底部连向右侧")
+
+		var drag_rect := Rect2(480, 440, 48, 96)
+		var drag_left := VesselLinkGeometry.build_link(drag_rect, drag_rect, inv_out, left_target, vessel_in)
+		var drag_right := VesselLinkGeometry.build_link(drag_rect, drag_rect, inv_out, right_target, vessel_in)
+		var drag_down := VesselLinkGeometry.build_link(drag_rect, drag_rect, inv_out, bottom_target, vessel_in)
+		ctx.check(drag_left != null and drag_left.start_normal == Vector2.LEFT, "拖拽矩形图标连向左侧应从左边出发")
+		ctx.check(drag_right != null and drag_right.start_normal == Vector2.RIGHT, "拖拽矩形图标连向右侧应从右边出发")
+		ctx.check(drag_down != null and drag_down.start_normal == Vector2.DOWN, "拖拽矩形图标连向下方应从底边出发")
+
+		var reverse_above := VesselLinkGeometry.build_link(left_item, inv_rect, inv_out, Rect2(720, 498, 180, 120), vessel_in)
+		var reverse_below := VesselLinkGeometry.build_link(left_item, inv_rect, inv_out, Rect2(720, 502, 180, 120), vessel_in)
+		ctx.check(reverse_above != null and reverse_below != null, "反向正交跨水平线上下 2px 均应生成连线")
+		if reverse_above != null and reverse_below != null:
+			_check_smooth_link(ctx, reverse_above, "反向正交跨水平线(上)")
+			_check_smooth_link(ctx, reverse_below, "反向正交跨水平线(下)")
+			_check_link_continuity(ctx, reverse_above, reverse_below, 12.0, "反向正交跨水平线")
+
+		var reverse_left := VesselLinkGeometry.build_link(left_item, inv_rect, inv_out, Rect2(308, 720, 180, 120), vessel_in)
+		var reverse_right := VesselLinkGeometry.build_link(left_item, inv_rect, inv_out, Rect2(312, 720, 180, 120), vessel_in)
+		ctx.check(reverse_left != null and reverse_right != null, "反向正交跨垂直线左右 2px 均应生成连线")
+		if reverse_left != null and reverse_right != null:
+			_check_smooth_link(ctx, reverse_left, "反向正交跨垂直线(左)")
+			_check_smooth_link(ctx, reverse_right, "反向正交跨垂直线(右)")
+			_check_link_continuity(ctx, reverse_left, reverse_right, 12.0, "反向正交跨垂直线")
 
 		var char_src_rect := Rect2(500, 420, 320, 220)
 		var char_item_rect := Rect2(540, 560, 32, 32)

@@ -91,7 +91,6 @@ func _on_data_refresh() -> void:
 func _shows_name_label() -> bool:
 	return (
 		data is SoulData
-		or data is SoulVesselData
 		or data is MapItemData
 	)
 

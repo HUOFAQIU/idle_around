@@ -110,6 +110,8 @@ func _make_entry_cell(id: StringName) -> Control:
 		button.mouse_entered.connect(_show_entry_tooltip.bind(id))
 		button.mouse_exited.connect(_hide_tooltip)
 	cell.add_child(button)
+	if _kind == ContentKind.Kind.VESSEL:
+		return cell
 
 	var label := Label.new()
 	label.custom_minimum_size = Vector2(96, 0)

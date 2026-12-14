@@ -3,10 +3,6 @@
 import argparse
 import subprocess
 import sys
-import tomllib
-from dataclasses import dataclass
-from datetime import date
-from fnmatch import fnmatch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -20,16 +16,6 @@ from rules import Rule, build_rules
 _DEFAULT_CONFIG = load_config()
 FIRST_PARTY_ROOTS = _DEFAULT_CONFIG.first_party_roots
 RELEVANT_SUFFIXES = _DEFAULT_CONFIG.relevant_suffixes
-ALLOWLIST_PATH = Path(__file__).resolve().parent / "allowlist.toml"
-
-
-@dataclass
-class AllowEntry:
-    rule: str
-    path: str
-    reason: str
-    expires: date
-    used: bool = False
 
 
 def _is_first_party(
@@ -111,113 +97,6 @@ def _collect_given(
         ):
             files.append(path)
     return sorted(set(files))
-
-
-def _load_allowlist(
-    known_rules: set[str] | None = None,
-    allowlist_path: Path | None = None,
-) -> tuple[list[AllowEntry], list[Diagnostic]]:
-    entries: list[AllowEntry] = []
-    errors: list[Diagnostic] = []
-    target_path = allowlist_path if allowlist_path is not None else ALLOWLIST_PATH
-    if not target_path.is_file():
-        return entries, errors
-
-    data = tomllib.loads(target_path.read_text(encoding="utf-8"))
-    for item in data.get("allow", []):
-        rule = str(item.get("rule", "")).strip()
-        pattern = str(item.get("path", "")).strip()
-        reason = str(item.get("reason", "")).strip()
-        expires_raw = str(item.get("expires", "")).strip()
-        if not rule or not pattern or not reason or not expires_raw:
-            errors.append(
-                Diagnostic(
-                    target_path,
-                    1,
-                    1,
-                    "allowlist-invalid",
-                    "例外必须同时写 rule、path、reason、expires",
-                )
-            )
-            continue
-        if known_rules is not None and rule not in known_rules:
-            errors.append(
-                Diagnostic(
-                    target_path,
-                    1,
-                    1,
-                    "allowlist-invalid",
-                    f"例外引用了未知规则：{rule}",
-                )
-            )
-            continue
-        try:
-            expires = date.fromisoformat(expires_raw)
-        except ValueError:
-            errors.append(
-                Diagnostic(
-                    target_path,
-                    1,
-                    1,
-                    "allowlist-invalid",
-                    f"expires 不是 YYYY-MM-DD：{expires_raw}",
-                )
-            )
-            continue
-        if expires < date.today():
-            errors.append(
-                Diagnostic(
-                    target_path,
-                    1,
-                    1,
-                    "allowlist-expired",
-                    f"例外已过期：{rule} {pattern}",
-                )
-            )
-            continue
-        entries.append(AllowEntry(rule, pattern, reason, expires))
-    return entries, errors
-
-
-def _apply_allowlist(
-    diagnostics: list[Diagnostic],
-    entries: list[AllowEntry],
-    root: Path,
-    report_unused: bool,
-) -> list[Diagnostic]:
-    kept: list[Diagnostic] = []
-    for diagnostic in diagnostics:
-        try:
-            relative = diagnostic.path.resolve().relative_to(root.resolve()).as_posix()
-        except ValueError:
-            kept.append(diagnostic)
-            continue
-
-        matched = False
-        for entry in entries:
-            if (
-                entry.rule == diagnostic.rule_id
-                and fnmatch(relative, entry.path)
-            ):
-                entry.used = True
-                matched = True
-                break
-        if not matched:
-            kept.append(diagnostic)
-
-    if report_unused:
-        for entry in entries:
-            if not entry.used:
-                kept.append(
-                    Diagnostic(
-                        ALLOWLIST_PATH,
-                        1,
-                        1,
-                        "allowlist-unused",
-                        f"例外没有命中，删除它：{entry.rule} {entry.path}",
-                    )
-                )
-    return kept
 
 
 def _collect_files(
@@ -364,13 +243,6 @@ def main(argv: list[str] | None = None) -> int:
 
     excluded_ids = all_known_rules - selected_ids
     diagnostics = [d for d in diagnostics if d.rule_id not in excluded_ids]
-    entries, allow_errors = _load_allowlist(all_known_rules)
-    diagnostics = allow_errors + _apply_allowlist(
-        diagnostics,
-        entries,
-        root,
-        report_unused=not (args.file or args.staged or args.rule or args.skip_rule),
-    )
     if not files and not diagnostics:
         if not args.quiet:
             print("没有需要检查的文件")

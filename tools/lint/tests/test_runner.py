@@ -1,55 +1,14 @@
-"""runner 与 allowlist / FileContext 测试。"""
+"""runner 与 FileContext 测试。"""
 
 import sys
 import tempfile
 import unittest
-from datetime import date, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import runner
 from context import FileContext
-from diagnostics import Diagnostic
-
-
-class AllowlistTest(unittest.TestCase):
-    def test_single_entry_matches_multiple_diagnostics(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            target = root / "scripts" / "foo.gd"
-            target.parent.mkdir(parents=True)
-            target.write_text("", encoding="utf-8")
-
-            entry = runner.AllowEntry(
-                rule="no-comments",
-                path="scripts/*.gd",
-                reason="legacy",
-                expires=date.today() + timedelta(days=30),
-            )
-            diags = [
-                Diagnostic(target, 1, 1, "no-comments", "first"),
-                Diagnostic(target, 2, 1, "no-comments", "second"),
-            ]
-            kept = runner._apply_allowlist(diags, [entry], root, report_unused=True)
-            self.assertEqual(kept, [])
-            self.assertTrue(entry.used)
-
-    def test_unknown_rule_is_rejected(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            allow_path = Path(tmp) / "allowlist.toml"
-            future = (date.today() + timedelta(days=30)).isoformat()
-            allow_path.write_text(
-                f'[[allow]]\nrule = "typo-rule"\npath = "scripts/a.gd"\n'
-                f'reason = "test"\nexpires = "{future}"\n',
-                encoding="utf-8",
-            )
-            entries, errors = runner._load_allowlist(
-                known_rules={"no-comments"}, allowlist_path=allow_path
-            )
-            self.assertEqual(entries, [])
-            self.assertEqual(len(errors), 1)
-            self.assertEqual(errors[0].rule_id, "allowlist-invalid")
 
 
 class FileContextTest(unittest.TestCase):

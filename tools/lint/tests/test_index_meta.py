@@ -1,5 +1,6 @@
 """docs/ 自动元数据扫描与 docs/INDEX.md 路由校验的单元测试。"""
 
+from datetime import date, timedelta
 import sys
 import tempfile
 import unittest
@@ -22,9 +23,9 @@ class IndexMetaTest(unittest.TestCase):
     def write_doc(
         self,
         name: str,
-        kind: str = "实现",
-        status: str = "有效",
-        date_str: str = "2026-11-24",
+        kind: str = "系统导航",
+        status: str = "现行",
+        date_str: str = "2020-11-24",
         *,
         extra_header: str = "",
         body: str = "",
@@ -53,14 +54,14 @@ class IndexMetaTest(unittest.TestCase):
 
     def test_valid_docs_and_routes_pass(self) -> None:
         self.write_doc("架构/foo.md")
-        self.write_doc("指南/bar.md", kind="指南", status="有效", date_str="2026-11-23")
+        self.write_doc("指南/bar.md", kind="开发规范")
         (self.root / "scripts").mkdir()
         (self.root / "scripts" / "foo.gd").write_text("", encoding="utf-8")
         self.write_index([("测试", "`架构/foo.md`、`指南/bar.md`", "`scripts/foo.gd`、`scripts/*.gd`")])
         self.assertEqual(check_index(self.root), [])
 
     def test_unlisted_doc_is_still_checked_for_header(self) -> None:
-        self.write_index([])
+        self.write_index([("测试", "`架构/orphan.md`", "—")])
         bad = self.root / "docs" / "架构" / "orphan.md"
         bad.parent.mkdir(parents=True, exist_ok=True)
         bad.write_text("# 缺头文档\n\n只有正文\n", encoding="utf-8")
@@ -93,7 +94,7 @@ class IndexMetaTest(unittest.TestCase):
         self.write_doc("架构/foo.md")
         (self.root / "scripts").mkdir()
         (self.root / "scripts" / "foo.gd").write_text("", encoding="utf-8")
-        self.write_index([("测试", "`架构/foo.md`", "`scripts/foo.gd`、`GameFlow`、`test_api.gd::run`")])
+        self.write_index([("测试", "`架构/foo.md`", "`scripts/foo.gd`、`GameFlow`")])
         self.assertEqual(check_index(self.root), [])
 
     def test_parent_code_entry_is_reported(self) -> None:
@@ -104,7 +105,7 @@ class IndexMetaTest(unittest.TestCase):
         self.assertTrue(all("仓库相对路径" in error for error in errors))
 
     def test_absolute_route_target_is_reported(self) -> None:
-        self.write_doc("架构/foo.md")
+        self.write_doc("架构/foo.md", status="草案")
         self.write_index([("测试", "`/架构/foo.md`", "—")])
         errors = check_index(self.root)
         self.assertEqual(len(errors), 1)
@@ -169,6 +170,93 @@ class IndexMetaTest(unittest.TestCase):
         errors = check_index(self.root)
         self.assertEqual(len(errors), 1)
         self.assertIn("缺少文档入口文件", errors[0])
+
+    def test_local_links_in_index_agents_and_body(self) -> None:
+        self.write_doc("a.md", body=(
+            "[有效](a.md#标题) [外部](https://example.org) [坏](missing.md)\n"
+            "`[代码](ignored.md)`\n~~~\n[忽略](ignored.md)\n~~~"
+        ))
+        self.write_index([("[任务](bad.md)", "[正文](a.md)", "—")])
+        (self.root / "AGENTS.md").write_text("[入口](docs/no.md)", encoding="utf-8")
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 3, errors)
+        for ref in ("missing.md", "bad.md", "docs/no.md"):
+            self.assertTrue(any(ref in e for e in errors))
+
+    def test_relative_links_resolve_from_document_directory(self) -> None:
+        self.write_doc("sub/a.md", body=(
+            "[有效](a.md#标题) [带空格](b%20(1).md) [越界](../a.md) [绝对](C:/a.md)"
+        ))
+        self.write_doc("sub/b (1).md", status="草案")
+        self.write_index([("任务", "[阅读](sub/a.md)", "—")])
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(all("上级目录" in error for error in errors))
+
+    def test_empty_or_malformed_route_table(self) -> None:
+        self.write_index([])
+        self.assertTrue(any("有效路由" in e for e in check_index(self.root)))
+        self.write_doc("a.md")
+        self.write_index([("阅读", "`a.md`", "—")])
+        index = self.root / "docs/INDEX.md"
+        original = index.read_text(encoding="utf-8")
+        for old in ("需求", "先读", "|---|", "`a.md`"):
+            with self.subTest(old=old):
+                index.write_text(original.replace(old, "坏"), encoding="utf-8")
+                self.assertTrue(any("有效路由" in e for e in check_index(self.root)))
+
+    def test_only_current_navigation_requires_listing(self) -> None:
+        self.write_doc("a.md")
+        self.write_doc("lost.md")
+        self.write_doc("draft.md", status="草案")
+        self.write_doc("old.md", status="废弃")
+        self.write_doc("log.md", kind="决策记录")
+        self.write_index([("阅读", "`a.md`", "—")])
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 1, errors)
+        self.assertIn("lost.md", errors[0])
+
+    def test_function_refs_in_header_route_and_body(self) -> None:
+        (self.root / "api.gd").write_text(
+            'static func run(): pass\n# func fake(): pass\nvar s = """\nfunc fake(): pass\n"""\n',
+            encoding="utf-8",
+        )
+        self.write_doc("a.md", extra_header="> 代码：`api.gd::run`",
+                       body="`api.gd::fake` 和 `api.gd::gone`")
+        self.write_index([("阅读", "`a.md`", "`api.gd::missing`")])
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 3, errors)
+        self.assertTrue(all("函数不存在" in e for e in errors))
+
+    def test_scenarios_use_registered_case_names(self) -> None:
+        base = self.root / "tools/scenarios"
+        (base / "cases").mkdir(parents=True)
+        (base / "run.gd").write_text(
+            'const CASES: Array[GDScript] = [preload("res://tools/scenarios/cases/file.gd")]',
+            encoding="utf-8",
+        )
+        for name, case in (("file", "real"), ("extra", "unused")):
+            (base / f"cases/{name}.gd").write_text(
+                f'func case_name() -> StringName:\n    return &"{case}"\n', encoding="utf-8"
+            )
+        self.write_doc("a.md", body=(
+            "`scenario:real` `scenario:file` `scenario:unused`\n"
+            "```bash\nbash tools/check.sh --scenario real deleted\n```"
+        ))
+        self.write_index([("阅读", "`a.md`", "—")])
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 3, errors)
+        for name in ("file", "unused", "deleted"):
+            self.assertTrue(any(e.endswith(name) for e in errors))
+
+    def test_unknown_metadata_and_future_date(self) -> None:
+        future = (date.today() + timedelta(days=1)).isoformat()
+        self.write_doc("a.md", kind="任意", status="未知", date_str=future)
+        self.write_index([("阅读", "`a.md`", "—")])
+        errors = check_index(self.root)
+        self.assertEqual(len(errors), 3, errors)
+        for hint in ("类型", "状态", "未来日期"):
+            self.assertTrue(any(hint in e for e in errors))
 
 
 if __name__ == "__main__":

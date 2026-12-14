@@ -6,7 +6,6 @@ import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -136,17 +135,9 @@ class InvariantTest(unittest.TestCase):
         self.assertNotIn("[addon-path-extends]", result)
         self.assertEqual(self.cli("--skip-rule", "unknown")[0], 2)
 
-    def test_allowlist_cannot_hide_sibling_errors(self):
+    def test_group_reports_both_errors_in_one_file(self):
         self.write("game/battle/a.gd", "create_timer(1)\nSaveManager.load_slot(0)\n")
-        allow = self.write("allowlist.toml", (
-            '[[allow]]\nrule="battle-clock"\npath="game/battle/a.gd"\n'
-            'reason="test"\nexpires="2099-01-01"\n'
-        ))
-        with patch.object(runner, "ALLOWLIST_PATH", allow):
-            code, result = self.cli("--rule", "project-invariants")
-            self.assertEqual(code, 1)
-            self.assertIn("[save-load-entry]", result)
-            self.assertNotIn("[battle-clock]", result)
-            self.assertNotIn("allowlist-invalid", result)
-            allow.write_text(allow.read_text(encoding="utf-8").replace("battle-clock", "project-invariants"), encoding="utf-8")
-            self.assertIn("[allowlist-invalid]", self.cli("--rule", "project-invariants")[1])
+        code, result = self.cli("--rule", "project-invariants")
+        self.assertEqual(code, 1)
+        self.assertIn("[save-load-entry]", result)
+        self.assertIn("[battle-clock]", result)

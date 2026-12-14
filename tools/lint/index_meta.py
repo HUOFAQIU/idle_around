@@ -3,8 +3,16 @@
 import argparse
 import re
 import sys
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
+from urllib.parse import unquote
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lexer import code_lines, masked_code_lines
+
+DOC_KINDS = {"系统导航", "决策记录", "开发规范"}
+DOC_STATUS = {"现行", "草案", "废弃"}
 
 META_RE = re.compile(r"(类型|状态|核对|整理)[：:]\s*([^|\n]+)")
 HEADER_FIELD_RE = re.compile(r"^>\s*(代码|相关)[：:]\s*(.+)$")
@@ -34,7 +42,7 @@ SKIP_LINE_HINTS = ("已删", "已移", "不要再加", "禁盖", "禁止覆盖",
 
 
 def looks_like_path(ref: str) -> bool:
-    """判断「代码入口」列的内联代码是否像路径：含路径分隔符或末段带扩展名，`::` 符号引用不算。"""
+    """函数引用由 check_references 单独检查。"""
     if "::" in ref:
         return False
     return "/" in ref or "\\" in ref or "." in ref.rsplit("/", 1)[-1]
@@ -109,13 +117,8 @@ def read_header_path_refs(path: Path) -> tuple[list[tuple[int, str]], list[tuple
 def read_body_repo_refs(path: Path) -> list[tuple[int, str]]:
     """提取正文内联代码中以仓库顶层目录开头的具体路径（跳过围栏代码块与占位符）。"""
     refs: list[tuple[int, str]] = []
-    in_fence = False
-    for line_no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-        stripped = line.strip()
-        if stripped.startswith("```"):
-            in_fence = not in_fence
-            continue
-        if in_fence or stripped.startswith("> "):
+    for line_no, line in markdown_lines(path):
+        if line.strip().startswith("> "):
             continue
         if any(hint in line for hint in SKIP_LINE_HINTS):
             continue
@@ -129,49 +132,137 @@ def read_body_repo_refs(path: Path) -> list[tuple[int, str]]:
     return refs
 
 
-def read_route_refs(index_path: Path) -> list[tuple[int, str]]:
-    """提取 docs/INDEX.md 路由表中引用的所有相对 .md 路径。"""
-    refs: list[tuple[int, str]] = []
-    if not index_path.is_file():
-        return refs
-    in_table = False
-    for number, line in enumerate(index_path.read_text(encoding="utf-8").splitlines(), 1):
+def markdown_lines(path: Path) -> Iterator[tuple[int, str]]:
+    fence = ""
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         stripped = line.strip()
-        if stripped.startswith("## "):
-            in_table = "需求" in stripped or "路由" in stripped
-            continue
-        if not in_table or not stripped.startswith("|"):
-            continue
-        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if len(cells) < 2 or cells[0] == "你要做什么" or set(cells[0]) <= {"-"}:
-            continue
-        # 第 2 列为「先读」文档列
-        for ref in ROUTE_DOC_RE.findall(cells[1]):
-            refs.append((number, ref))
-    return refs
+        if fence:
+            if stripped.startswith(fence) and not stripped.strip(fence[0]):
+                fence = ""
+        elif marker := re.match(r'^`{3,}|^~{3,}', stripped):
+            fence = marker.group()
+        else:
+            yield number, line
 
 
-def read_route_code_refs(index_path: Path) -> list[tuple[int, str]]:
-    """提取 docs/INDEX.md 路由表第 3 列「代码入口」中的文件/目录路径。"""
-    refs: list[tuple[int, str]] = []
-    if not index_path.is_file():
-        return refs
-    in_table = False
-    for number, line in enumerate(index_path.read_text(encoding="utf-8").splitlines(), 1):
-        stripped = line.strip()
-        if stripped.startswith("## "):
-            in_table = "需求" in stripped or "路由" in stripped
+def local_links(line: str) -> Iterator[str]:
+    text = re.sub(r'`[^`]*`', "", line)
+    for match in re.finditer(r'\]\(\s*(?:<([^>]+)>|((?:[^\s()]|\([^()]*\))+))(?:\s+"[^"]*")?\s*\)', text):
+        raw = match[1] or match[2]
+        if raw.startswith(("#", "//")) or re.match(r"^(https?://|mailto:)", raw, re.I):
             continue
-        if not in_table or not stripped.startswith("|"):
+        ref = unquote(re.split(r"[?#]", raw, maxsplit=1)[0])
+        if ref:
+            yield ref
+
+
+def check_routes(index_path: Path, errors: list[str]) -> set[str]:
+    listed = set()
+    section = False
+    state = "header"
+    rows = 0
+    for number, line in markdown_lines(index_path):
+        line = line.strip()
+        if line.startswith("## "):
+            section = "需求" in line or "路由" in line
+            state = "header"
             continue
-        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
-        if len(cells) < 3 or cells[0] == "你要做什么" or set(cells[0]) <= {"-"}:
+        if not section or not line.startswith("|"):
+            state = "header"
             continue
+        cells = [cell.strip() for cell in line[1:].removesuffix("|").split("|")]
+        if cells == ["你要做什么", "先读", "代码入口"]:
+            state = "separator"
+            continue
+        if state == "header":
+            continue
+        if state == "separator":
+            state = "rows" if len(cells) == 3 and all(
+                re.fullmatch(r":?-{3,}:?", cell) for cell in cells
+            ) else "header"
+            continue
+        label = f"docs/INDEX.md:{number}"
+        if len(cells) != 3 or not all(cells):
+            errors.append(f"{label}: 路由必须填写任务、先读文档和代码入口")
+            continue
+        refs = ROUTE_DOC_RE.findall(cells[1])
+        refs.extend(ref for ref in local_links(cells[1]) if ref.endswith(".md"))
+        if not refs:
+            errors.append(f"{label}: 先读列缺少文档引用")
+            continue
+        rows += 1
+        for ref in refs:
+            if not is_repo_relative(ref):
+                errors.append(f"{label}: 路由目标必须是仓库相对路径：{ref}")
+            elif not (index_path.parent / ref).is_file():
+                errors.append(f"{label}: 路由目标不存在：{ref}")
+            else:
+                listed.add(Path(ref).as_posix())
         for ref in ROUTE_CODE_RE.findall(cells[2]):
             if "*" in ref or not looks_like_path(ref):
                 continue
-            refs.append((number, ref))
-    return refs
+            if not is_repo_relative(ref):
+                errors.append(f"{label}: 代码入口必须是仓库相对路径：{ref}")
+            elif not (index_path.parent.parent / ref).exists():
+                errors.append(f"{label}: 代码入口不存在：{ref}")
+    if not rows:
+        errors.append("docs/INDEX.md: 缺少有效路由表或路由记录，请检查二级标题、表头和数据行")
+    return listed
+
+
+def registered_scenarios(root: Path) -> set[str]:
+    runner = root / "tools/scenarios/run.gd"
+    names = set()
+    if not runner.is_file():
+        return names
+    source = "\n".join(line for _, line in code_lines(runner.read_text(encoding="utf-8")))
+    cases = re.search(r"^const\s+CASES\b[^=\n]*=\s*\[(.*?)\]", source, re.M | re.S)
+    if not cases:
+        return names
+    for ref in re.findall(r"""preload\(\s*["']res://(tools/scenarios/cases/[^"']+\.gd)["']\s*\)""", cases[1]):
+        if not is_repo_relative(ref) or not (root / ref).is_file():
+            continue
+        in_case = False
+        for _, line in code_lines((root / ref).read_text(encoding="utf-8")):
+            if line and not line[0].isspace():
+                in_case = bool(re.match(r"func\s+case_name\s*\(", line))
+            elif in_case and (match := re.match(r"""\s+return\s+&?["']([^"']+)["']""", line)):
+                names.add(match[1])
+                break
+    return names
+
+
+def check_references(root: Path, path: Path, scenarios: set[str]) -> list[str]:
+    errors = []
+    rel = path.relative_to(root).as_posix()
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        command = re.search(r"bash tools/check\.sh --scenario\s+([\w -]+)", line)
+        if command:
+            for name in command[1].split():
+                if name not in scenarios:
+                    errors.append(f"{rel}:{number}: 未注册的情景测试：{name}")
+    for number, line in markdown_lines(path):
+        label = f"{rel}:{number}"
+        for ref in local_links(line):
+            if not is_repo_relative(ref):
+                errors.append(f"{label}: 本地链接不能使用绝对路径或上级目录：{ref}")
+            elif not (path.parent / ref).exists() or (ref.endswith(".md") and not (path.parent / ref).is_file()):
+                errors.append(f"{label}: 本地链接不存在：{ref}")
+        for raw in ROUTE_CODE_RE.findall(line):
+            if raw.startswith("scenario:"):
+                name = raw.removeprefix("scenario:")
+                if name not in scenarios:
+                    errors.append(f"{label}: 未注册的情景测试：{name}")
+            elif ".gd::" in raw:
+                ref, name = raw.removeprefix("res://").split("::", 1)
+                target = root / ref
+                if not is_repo_relative(ref) or not target.is_file():
+                    errors.append(f"{label}: 函数引用路径无效：{ref}")
+                    continue
+                declaration = re.compile(rf"^(?:static\s+)?func\s+{re.escape(name)}\s*\(")
+                if not any(declaration.match(code) for _, code in masked_code_lines(target.read_text(encoding="utf-8"))):
+                    errors.append(f"{label}: 函数不存在：{raw}")
+    return errors
 
 
 def check_doc_paths(root: Path, doc_root: Path, path: Path, rel_label: str) -> list[str]:
@@ -217,23 +308,13 @@ def check_index(
 
     docs = iter_docs(doc_root)
 
+    scenarios = registered_scenarios(root)
+    listed = set()
     if docs and not index_path.is_file():
         errors.append("docs/INDEX.md: 缺少文档入口文件")
     elif index_path.is_file():
-        for line_no, ref in read_route_refs(index_path):
-            if not is_repo_relative(ref):
-                errors.append(f"docs/INDEX.md:{line_no}: 路由目标必须是仓库相对路径：{ref}")
-                continue
-            target = doc_root / ref
-            if not target.is_file():
-                errors.append(f"docs/INDEX.md:{line_no}: 路由目标不存在：{ref}")
-        for line_no, ref in read_route_code_refs(index_path):
-            if not is_repo_relative(ref):
-                errors.append(f"docs/INDEX.md:{line_no}: 代码入口必须是仓库相对路径：{ref}")
-                continue
-            target = root / ref
-            if not target.exists():
-                errors.append(f"docs/INDEX.md:{line_no}: 代码入口不存在：{ref}")
+        listed = check_routes(index_path, errors)
+        errors.extend(check_references(root, index_path, scenarios))
 
     for path in docs:
         rel = path.relative_to(doc_root).as_posix()
@@ -250,12 +331,23 @@ def check_index(
         if missing:
             errors.append(f"{rel_label}: 文档头缺少 {'、'.join(missing)}")
             continue
+        if kind not in DOC_KINDS:
+            errors.append(f"{rel_label}: 未知文档类型：{kind}")
+        if status not in DOC_STATUS:
+            errors.append(f"{rel_label}: 未知文档状态：{status}")
+        if kind == "系统导航" and status == "现行" and index_path.is_file() and rel not in listed:
+            errors.append(f"{rel_label}: 现行系统导航未登记到 docs/INDEX.md 先读列")
         try:
-            date.fromisoformat(checked_date)
+            parsed = date.fromisoformat(checked_date)
+            if parsed.isoformat() != checked_date:
+                raise ValueError
+            if parsed > date.today():
+                errors.append(f"{rel_label}: 核对/整理日期不能是未来日期：{checked_date}")
         except ValueError:
             errors.append(f"{rel_label}: 核对/整理日期格式不是 YYYY-MM-DD：{checked_date}")
 
         errors.extend(check_doc_paths(root, doc_root, path, rel_label))
+        errors.extend(check_references(root, path, scenarios))
 
         if strict_budget:
             raw = path.read_bytes()
@@ -267,6 +359,7 @@ def check_index(
 
     agents_md = root / "AGENTS.md"
     if agents_md.is_file():
+        errors.extend(check_references(root, agents_md, scenarios))
         errors.extend(check_doc_paths(root, doc_root, agents_md, "AGENTS.md"))
 
     return errors

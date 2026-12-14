@@ -15,16 +15,18 @@ from .style import ResourceNameRule
 def build_rules(
     root: Path, config: LintConfig | None = None
 ) -> list[Rule]:
-    from boundaries import DependencyBoundaryRule
+    from dependency.index import ProjectIndex
+    from dependency.rule import DependencyBoundaryRule
 
+    index = ProjectIndex(root)
     resolved = config if config is not None else load_config()
     return [
         NoCommentsRule(resolved),
         ResourceNameRule(),
         FileAccessBoundaryRule(resolved),
         ModPathRule(resolved),
-        BrokenResPathRule(),
-        DependencyBoundaryRule(root),
+        BrokenResPathRule(root, index),
+        DependencyBoundaryRule(root, index=index),
         ProjectInvariantsRule(root),
     ]
 

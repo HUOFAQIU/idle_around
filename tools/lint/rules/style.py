@@ -33,7 +33,7 @@ class ResourceNameRule(Rule):
                             line_number,
                             match.start() + 1,
                             self.id,
-                            "资源不填中文 resource_name；文件名也不带固定数值",
+                            "资源不填中文 resource_name",
                             self.severity,
                         )
                     )

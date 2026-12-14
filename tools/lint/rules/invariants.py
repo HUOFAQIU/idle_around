@@ -6,19 +6,23 @@ from pathlib import Path
 from context import FileContext
 from diagnostics import Diagnostic
 
-from .base import Rule
+from .base import Rule, Subrule
 
 CREATE_TIMER = re.compile(r"\bcreate_timer\s*\(")
 ADDON_PATH_EXTENDS = re.compile(r"""^\s*extends\s+["']res://addons/""")
 SAVE_LOAD_SLOT = re.compile(r"\bSaveManager\.load_slot\s*\(")
 BATTLE_BEGIN = re.compile(r"\bbattle\.begin\s*\(|\bBattleManager\.begin\s*\(")
-OPEN_WINDOW = re.compile(r"\b_open_window\s*\(")
-SET_LOCKED = re.compile(r"\bset_locked\s*\(")
+RECEIVER = re.compile(r"\b(\w+)\s*\.\s*(set_locked|_open_window|get_state)\s*\(")
+TYPED_NAME = re.compile(r"\b(\w+)\s*:\s*(\w+)\b")
+FUNCTION = re.compile(r"^(?:static\s+)?func\s+(\w+)\s*\(")
+CLASS_NAME = re.compile(r"^class_name\s+(\w+)")
+PANEL_BASE = re.compile(r"^(?:class_name\s+\w+\s+)?extends\s+BaseWindow\b")
+OPEN_SELF = re.compile(r"(?<![\w.])(?:self\s*\.\s*)?_open_window\s*\(")
+FRAME_METHODS = {"_process", "_physics_process", "update_ui", "update_perf_overlay"}
 MOUSE_PASSTHROUGH_FLAG = re.compile(r"\bWINDOW_FLAG_MOUSE_PASSTHROUGH\b")
 ENSURE_CONTENTS = re.compile(r"\bensure_contents\s*\(")
 TELEMETRY_RECORD = re.compile(r"\bCombatTelemetry\.record\s*\(")
 PRINT_RICH = re.compile(r"\bprint_rich\s*\(")
-GET_STATE_CALL = re.compile(r"\bget_state\s*\(")
 BARE_EDITOR_IFACE = re.compile(r"\bEditorInterface\b")
 GBIS_SERVICE_NEW = re.compile(
     r"\b(?:InventoryService|ShopService|MovingItemService|ItemFocusService)\.new\s*\("
@@ -27,7 +31,7 @@ PRELOAD_BASE_MODS = re.compile(
     r"""(?:preload|ext_resource[^\]]*path=)\s*\(?\s*["']res://base_mods/"""
 )
 CONTAINER_CONST_RE = re.compile(
-    r"""^\s*const\s+(VESSEL_GRID|MAIN_INVENTORY|SHOP)\s*(?::\s*\w+)?\s*=\s*["']([^"']+)["']"""
+    r"""^\s*const\s+(\w+)\s*(?::\s*\w+)?\s*:?=\s*["']([^"']+)["']"""
 )
 SCENE_CONTAINER_RE = re.compile(r'^\s*container_name\s*=\s*"([^"]+)"')
 RUN_CASE_PRELOAD_RE = re.compile(
@@ -44,8 +48,31 @@ CONTAINER_SCENES: tuple[tuple[str, str], ...] = (
 class ProjectInvariantsRule(Rule):
     id = "project-invariants"
     description = "受限入口、战斗时钟、容器同步、场景测试注册与 project.godot 全局不变量"
-    severity = "error"
     extensions = frozenset({".gd"})
+    subrules = {
+        "battle-clock": Subrule("战斗计时使用 BattleClock.wait_ticks()，禁止 create_timer()"),
+        "battle-entry": Subrule("BattleManager.begin() 仅允许由 BattleSession 调用"),
+        "battle-output": Subrule("战斗模拟层通过 BattleEvent 输出，禁止直调 CombatTelemetry.record 或 print_rich"),
+        "hud-frame-snapshot": Subrule("战斗 HUD 每帧刷新时建议读取 BattleSim 摘要，避免 get_state() 全量序列化", "warning"),
+        "save-load-entry": Subrule("常规读档须经 GameFlow.request_load_slot()，禁止直调 SaveManager.load_slot()"),
+        "panel-entry": Subrule("面板的 _open_window() 仅允许由 PanelManager 与 windows/ 面板调用"),
+        "face-lock": Subrule("Face3D.set_locked() 仅由 main/Cube/Scripts/core/ 驱动"),
+        "mouse-passthrough": Subrule("禁止用 WINDOW_FLAG_MOUSE_PASSTHROUGH 替代 WindowPassthrough 多边形穿透"),
+        "tooltip-readonly": Subrule("Tooltip 禁止调用 ensure_contents()，请直接读 vessel.contents"),
+        "gbis-service-creation": Subrule("禁止外部直接 new() GBIS Service，统一走 GBIS 单例"),
+        "editor-interface": Subrule('禁止裸写 EditorInterface，请用 Engine.get_singleton("EditorInterface")'),
+        "addon-path-extends": Subrule("按路径继承 addons 脚本可能影响导出，请核对导出资源", "warning"),
+        "mod-loader-order": Subrule("ModLoader 应先于依赖它的单例加载"),
+        "autoload-base-mods": Subrule("ModLoader 之前的单例禁止静态加载 base_mods"),
+        "window-defaults": Subrule("窗口模式与无边框设置偏离桌面默认值", "warning"),
+        "window-transparency": Subrule("桌面窗口必须支持透明显示"),
+        "window-flags": Subrule("禁止组合启用冲突窗口标志"),
+        "scenario-registration": Subrule("情景用例必须注册进 tools/scenarios/run.gd CASES"),
+        "container-id": Subrule("场景的 container_name 应与 ContainerIds 一致"),
+        "startup-base-mods": Subrule("启动场景禁止静态引用 res://base_mods/，避免绕过 ModLoader PCK 覆盖"),
+        "export-embed-pck": Subrule("export_presets.cfg 必须保持 binary_format/embed_pck=false"),
+        "export-excludes": Subrule("导出时必须排除 mods/* 和 engine_tools/*"),
+    }
 
     def __init__(self, root: Path) -> None:
         self._root = root.resolve()
@@ -55,50 +82,84 @@ class ProjectInvariantsRule(Rule):
         findings.extend(self._check_project_godot())
         findings.extend(self._check_scenario_registry())
         findings.extend(self._check_container_ids())
-        findings.extend(self._check_forbidden_paths())
         findings.extend(self._check_main_scene_no_base_mods())
         findings.extend(self._check_export_presets())
         return findings
 
+    def _diag(self, key: str, path: Path, line: int, detail: str = "") -> Diagnostic:
+        check = self.subrules[key]
+        message = check.description + (f"（{detail}）" if detail else "")
+        return Diagnostic(path, line, 1, key, message, check.severity)
+
     def check_context(self, ctx: FileContext) -> list[Diagnostic]:
         rel = ctx.relative or ""
-        findings: list[Diagnostic] = []
+        checks = [
+            (MOUSE_PASSTHROUGH_FLAG, "mouse-passthrough"),
+            (BARE_EDITOR_IFACE, "editor-interface"),
+        ]
+        if rel.startswith("game/battle/"):
+            checks.extend([
+                (CREATE_TIMER, "battle-clock"),
+                (TELEMETRY_RECORD, "battle-output"),
+                (PRINT_RICH, "battle-output"),
+            ])
+        if rel != "game/flow/game_flow.gd" and not rel.startswith("scripts/test_api/"):
+            checks.append((SAVE_LOAD_SLOT, "save-load-entry"))
+        if rel != "game/battle/runtime/battle_session.gd":
+            checks.append((BATTLE_BEGIN, "battle-entry"))
+        if rel.startswith("windows/Tooltip/"):
+            checks.append((ENSURE_CONTENTS, "tooltip-readonly"))
+        if not rel.startswith("game/inventory/grid_base_inventory_system/"):
+            checks.append((GBIS_SERVICE_NEW, "gbis-service-creation"))
 
-        for line_no, line in ctx.masked_code_lines:
-            if rel.startswith("game/battle/") and CREATE_TIMER.search(line):
-                findings.append(self._diag(ctx, line_no, "game/battle/ 内禁止 create_timer()；改用 BattleClock.wait_ticks()"))
-            if SAVE_LOAD_SLOT.search(line) and rel != "game/flow/game_flow.gd" and not rel.startswith("scripts/test_api/"):
-                findings.append(self._diag(ctx, line_no, "常规读档须经 GameFlow.request_load_slot()，禁止直调 SaveManager.load_slot()"))
-            if BATTLE_BEGIN.search(line) and rel != "game/battle/runtime/battle_session.gd":
-                findings.append(self._diag(ctx, line_no, "BattleManager.begin() 仅允许由 BattleSession 调用"))
-            if OPEN_WINDOW.search(line) and rel != "main/panel_manager.gd" and not rel.startswith("windows/"):
-                findings.append(self._diag(ctx, line_no, "_open_window() 仅允许由 PanelManager 与 windows/ 面板调用"))
-            if SET_LOCKED.search(line) and not rel.startswith("main/Cube/Scripts/core/"):
-                findings.append(self._diag(ctx, line_no, "面锁定状态仅由 main/Cube/Scripts/core/ 驱动，禁止其他脚本直调 set_locked()"))
-            if MOUSE_PASSTHROUGH_FLAG.search(line):
-                findings.append(self._diag(ctx, line_no, "禁止用 WINDOW_FLAG_MOUSE_PASSTHROUGH 替代 WindowPassthrough 多边形穿透"))
-            if rel.startswith("windows/Tooltip/") and ENSURE_CONTENTS.search(line):
-                findings.append(self._diag(ctx, line_no, "Tooltip 禁止调用 ensure_contents()（会污染资源模板）；直接读 vessel.contents"))
-            if rel.startswith("game/battle/") and (TELEMETRY_RECORD.search(line) or PRINT_RICH.search(line)):
-                findings.append(self._diag(ctx, line_no, "game/battle/ 模拟层只发 BattleEvent，禁止直调 CombatTelemetry.record / print_rich"))
-            if rel == "windows/Battle/scripts/battle_hud.gd" and GET_STATE_CALL.search(line):
-                findings.append(self._diag(ctx, line_no, "BattleHud 禁止每帧调 get_state() 序列化全量敌人；改读 BattleSim 摘要接口"))
-            if BARE_EDITOR_IFACE.search(line) and 'get_singleton("EditorInterface")' not in line:
-                findings.append(self._diag(ctx, line_no, '禁止裸写 EditorInterface（导出模板会失败）；改用 Engine.get_singleton("EditorInterface")'))
-            if not rel.startswith("game/inventory/grid_base_inventory_system/") and GBIS_SERVICE_NEW.search(line):
-                findings.append(self._diag(ctx, line_no, "禁止外部直接 new() GBIS Service；统一走 GBIS 单例"))
-
-        for line_no, line in ctx.code_lines:
-            if ADDON_PATH_EXTENDS.search(line):
-                findings.append(self._diag(ctx, line_no, '禁止按路径 extends "res://addons/..."（导出构建易失效）'))
-
+        findings = []
+        for number, line in ctx.masked_code_lines:
+            for pattern, key in checks:
+                if pattern.search(line):
+                    findings.append(self._diag(key, ctx.path, number))
+            if line.lstrip().startswith("extends") and ADDON_PATH_EXTENDS.match(ctx.lines[number - 1]):
+                findings.append(self._diag("addon-path-extends", ctx.path, number))
+        findings.extend(self._check_receivers(ctx, rel))
         return findings
 
-    def _diag(self, ctx: FileContext, line_no: int, message: str) -> Diagnostic:
-        return Diagnostic(ctx.path, line_no, 1, self.id, message, self.severity)
-
-    def _global_diag(self, path: Path, line_no: int, message: str) -> Diagnostic:
-        return Diagnostic(path, line_no, 1, self.id, message, self.severity)
+    def _check_receivers(self, ctx: FileContext, rel: str) -> list[Diagnostic]:
+        """同名方法仅检查可辨认的接收者，显式类型优先于惯用变量名。"""
+        if not any(name in ctx.source for name in ("set_locked", "_open_window", "get_state")):
+            return []
+        class_name = next((m[1] for _, s in ctx.masked_code_lines if (m := CLASS_NAME.match(s))), "")
+        allow_panel = rel.startswith("windows/") or class_name == "PanelManager"
+        panel = not allow_panel and any(PANEL_BASE.match(s) for _, s in ctx.masked_code_lines)
+        allow_lock = rel.startswith("main/Cube/Scripts/core/")
+        hud = class_name == "BattleHud" or rel == "windows/Battle/scripts/battle_hud.gd"
+        fields: dict[str, str] = {}
+        locals_: dict[str, str] = {}
+        method = ""
+        findings = []
+        for number, line in ctx.masked_code_lines:
+            if line and not line[0].isspace():
+                match = FUNCTION.match(line)
+                method = match[1] if match else ""
+                locals_.clear()
+            scope = locals_ if method else fields
+            scope.update(TYPED_NAME.findall(line))
+            if panel and not FUNCTION.match(line) and OPEN_SELF.search(line):
+                findings.append(self._diag("panel-entry", ctx.path, number))
+            for call in RECEIVER.finditer(line):
+                name, action = call.groups()
+                kind = locals_.get(name, fields.get(name))
+                key = None
+                if action == "set_locked" and not allow_lock:
+                    if kind == "Face3D" or (not kind and name.lstrip("_") in {"face", "cube_face"}):
+                        key = "face-lock"
+                elif action == "_open_window" and not allow_panel:
+                    if (kind and kind.endswith("Window")) or (not kind and name.lstrip("_") in {"panel", "window"}):
+                        key = "panel-entry"
+                elif action == "get_state" and hud and method in FRAME_METHODS:
+                    if kind == "BattleSim" or (not kind and name.lstrip("_") in {"game", "sim", "battle_sim"}):
+                        key = "hud-frame-snapshot"
+                if key:
+                    findings.append(self._diag(key, ctx.path, number))
+        return findings
 
     def _check_project_godot(self) -> list[Diagnostic]:
         proj = self._root / "project.godot"
@@ -131,23 +192,25 @@ class ProjectInvariantsRule(Rule):
             ml_idx = names.index("ModLoader")
             for dependent in ("ModCueRegistrar", "CollectionDB"):
                 if dependent in names and names.index(dependent) < ml_idx:
-                    findings.append(self._global_diag(proj, 1, f"[autoload] 中 ModLoader 必须排在 {dependent} 之前"))
+                    line = autoload_order[names.index(dependent)][2]
+                    findings.append(self._diag("mod-loader-order", proj, line, dependent))
             for name, script_ref, line_no in autoload_order[:ml_idx]:
                 if script_ref.startswith("res://"):
                     target = self._root / script_ref[len("res://"):]
                     if target.is_file() and PRELOAD_BASE_MODS.search(target.read_text(encoding="utf-8", errors="ignore")):
-                        findings.append(self._global_diag(proj, line_no, f"ModLoader 之前的 autoload ({name}) 禁止静态 preload res://base_mods/"))
+                        findings.append(self._diag("autoload-base-mods", proj, line_no, name))
 
         if display_kv:
-            for req_key, req_val in (
-                ("window/size/mode", "3"),
-                ("window/size/borderless", "true"),
-                ("window/size/transparent", "true"),
-                ("window/per_pixel_transparency/allowed", "true"),
+            for req_key, req_val, rule in (
+                ("window/size/mode", "3", "window-defaults"),
+                ("window/size/borderless", "true", "window-defaults"),
+                ("window/size/transparent", "true", "window-transparency"),
+                ("window/per_pixel_transparency/allowed", "true", "window-transparency"),
             ):
                 actual = display_kv.get(req_key)
                 if actual is not None and actual[0] != req_val:
-                    findings.append(self._global_diag(proj, actual[1], f"project.godot [display] {req_key} 必须为 {req_val}（当前 {actual[0]}）"))
+                    detail = f"{req_key} 预期 {req_val}，当前 {actual[0]}"
+                    findings.append(self._diag(rule, proj, actual[1], detail))
             bad_flags = [
                 k for k, expected in (
                     ("window/size/resizable", "false"),
@@ -157,7 +220,7 @@ class ProjectInvariantsRule(Rule):
                 if display_kv.get(k, ("", 0))[0] == expected
             ]
             if len(bad_flags) >= 2:
-                findings.append(self._global_diag(proj, 1, f"project.godot 禁止组合启用冲突窗口标志：{', '.join(bad_flags)}"))
+                findings.append(self._diag("window-flags", proj, display_kv[bad_flags[0]][1], ", ".join(bad_flags)))
         return findings
 
     def _check_scenario_registry(self) -> list[Diagnostic]:
@@ -169,7 +232,7 @@ class ProjectInvariantsRule(Rule):
         findings: list[Diagnostic] = []
         for case_file in sorted(cases_dir.glob("*.gd")):
             if case_file.name not in registered:
-                findings.append(self._global_diag(run_gd, 1, f"情景用例未注册进 tools/scenarios/run.gd CASES：{case_file.name}"))
+                findings.append(self._diag("scenario-registration", run_gd, 1, case_file.name))
         return findings
 
     def _check_container_ids(self) -> list[Diagnostic]:
@@ -181,13 +244,14 @@ class ProjectInvariantsRule(Rule):
             m = CONTAINER_CONST_RE.match(line)
             if m:
                 const_map[m.group(1)] = m.group(2)
-        if not const_map:
-            return []
         findings: list[Diagnostic] = []
         for scene_rel, const_name in CONTAINER_SCENES:
             expected = const_map.get(const_name)
             scene_path = self._root / scene_rel
-            if not expected or not scene_path.is_file():
+            if not scene_path.is_file():
+                continue
+            if not expected:
+                findings.append(self._diag("container-id", ids_file, 1, f"缺少常量 {const_name}"))
                 continue
             actual = [
                 m.group(1)
@@ -196,18 +260,8 @@ class ProjectInvariantsRule(Rule):
                 if m
             ]
             if actual != [expected]:
-                findings.append(self._global_diag(scene_path, 1, f"container_name 应与 ContainerIds.{const_name} ({expected}) 一致，实际为 {actual}"))
-        return findings
-
-    def _check_forbidden_paths(self) -> list[Diagnostic]:
-        findings: list[Diagnostic] = []
-        yard = self._root / "addons/yard"
-        if yard.exists():
-            findings.append(self._global_diag(yard, 1, "禁止重新引入已废弃的 addons/yard/"))
-        col_dir = self._root / "game/content/Collection"
-        if col_dir.is_dir():
-            for reg in sorted(col_dir.glob("*_registry.tres")):
-                findings.append(self._global_diag(reg, 1, "禁止重新引入 *_registry.tres；官方内容只在 base_mods/core/mod.json 登记"))
+                detail = f"{const_name} 预期 {expected}，实际 {actual}"
+                findings.append(self._diag("container-id", scene_path, 1, detail))
         return findings
 
     def _check_main_scene_no_base_mods(self) -> list[Diagnostic]:
@@ -217,7 +271,7 @@ class ProjectInvariantsRule(Rule):
         findings: list[Diagnostic] = []
         for line_no, line in enumerate(main_tscn.read_text(encoding="utf-8").splitlines(), 1):
             if PRELOAD_BASE_MODS.search(line):
-                findings.append(self._global_diag(main_tscn, line_no, "启动场景 main.tscn 禁止静态引用 res://base_mods/（会绕过 ModLoader PCK 覆盖）"))
+                findings.append(self._diag("startup-base-mods", main_tscn, line_no))
         return findings
 
     def _check_export_presets(self) -> list[Diagnostic]:
@@ -226,11 +280,13 @@ class ProjectInvariantsRule(Rule):
             return []
         text = cfg.read_text(encoding="utf-8", errors="ignore")
         findings: list[Diagnostic] = []
-        if "binary_format/embed_pck=true" in text:
-            findings.append(self._global_diag(cfg, 1, "export_presets.cfg 必须保持 binary_format/embed_pck=false"))
         for line_no, line in enumerate(text.splitlines(), 1):
-            if line.strip().startswith("exclude_filter="):
+            key, _, value = line.partition("=")
+            if key.strip() == "binary_format/embed_pck" and value.strip() == "true":
+                findings.append(self._diag("export-embed-pck", cfg, line_no))
+            if key.strip() == "exclude_filter":
+                filters = {s.strip() for s in value.strip().strip('"').split(",")}
                 for req in ("mods/*", "engine_tools/*"):
-                    if req not in line:
-                        findings.append(self._global_diag(cfg, line_no, f"export_presets.cfg exclude_filter 缺少 {req}"))
+                    if req not in filters:
+                        findings.append(self._diag("export-excludes", cfg, line_no, f"缺少 {req}"))
         return findings

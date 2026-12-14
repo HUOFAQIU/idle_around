@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from boundaries import DependencyBoundaryRule
+from dependency.rule import DependencyBoundaryRule
 from lexer import code_lines, iter_comments
 from rules import (
     FileAccessBoundaryRule,
@@ -320,6 +320,35 @@ reads = []
             "game/battle/a.gd", 'var label := "SoulData"\n'
         )
         self.assertEqual(findings, [])
+
+    def test_ignores_member_names_but_checks_global_receiver(self) -> None:
+        findings = self.check(
+            "game/a.gd", "var x = catalog.SoulData\nWarehouse.SoulData()\n"
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertIn("warehouse.gd", findings[0].message)
+
+    def test_ignores_class_declaration_inside_multiline_string(self) -> None:
+        self.write("game/example.gd", 'const TEXT = """\nclass_name SoulData\n"""\n')
+        rule = DependencyBoundaryRule(self.root, self.config)
+        self.assertEqual(rule.check_global(), [])
+        self.assertEqual(rule.index.classes["SoulData"], "scripts/soul.gd")
+
+    def test_normalizes_paths_before_layer_lookup(self) -> None:
+        for file in ("game/a.gd", "game/a.tscn", "game/a.tres"):
+            with self.subTest(file=file):
+                findings = self.check(file, 'path="res://game/../scripts/soul.gd"\n')
+                self.assertEqual(len(findings), 1)
+                self.assertIn("scripts/soul.gd", findings[0].message)
+        self.assertEqual(self.check("game/a.gd", 'load("res://scripts/./config/game_colors.gd")'), [])
+
+    def test_mixed_references_report_earliest_position(self) -> None:
+        findings = self.check(
+            "game/a.gd", 'var x: SoulData\nload("res://scripts/soul.gd")\n'
+        )
+        self.assertEqual(len(findings), 1)
+        self.assertEqual((findings[0].line, findings[0].column), (1, 8))
+        self.assertIn("2 处引用", findings[0].message)
 
     def test_one_diagnostic_per_target(self) -> None:
         findings = self.check(

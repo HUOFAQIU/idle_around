@@ -89,7 +89,7 @@ class LexerAndBoundaryPhase2Test(unittest.TestCase):
         self.assertIn("RealClass", masked[5])
 
     def test_boundary_ignores_multiline_string_and_flags_duplicate_class(self) -> None:
-        from boundaries import DependencyBoundaryRule
+        from dependency.rule import DependencyBoundaryRule
 
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -149,6 +149,77 @@ class ConfigPhase3Test(unittest.TestCase):
 
 
 class Phase4ReferencesAndCliTest(unittest.TestCase):
+    def test_static_uid_and_path_case(self) -> None:
+        from rules import BrokenResPathRule
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            assets = root / "Assets"
+            assets.mkdir()
+            (assets / "Icon.png").touch()
+            (assets / "Icon.png.import").write_text('[remap]\nuid="uid://icon"')
+            (root / "real.gd").touch()
+            (root / "real.gd.uid").write_text("uid://real")
+            (root / "gone.gd.uid").write_text("uid://gone")
+            rule = BrokenResPathRule(root)
+            source = (
+                'const A = preload("uid://real")\n'
+                'var b = load("uid://gone")\n'
+                'var c = load("res://assets/Icon.png")\n'
+                'var d = load("res://Assets/icon.png")\n'
+                'var e = load("uid://%s" % key)\n'
+            )
+            errors = rule.check(root / "demo.gd", source, root)
+            self.assertEqual([e.line for e in errors], [2, 3, 4])
+            self.assertIn("大小写", errors[1].message)
+            self.assertIn("大小写", errors[2].message)
+            scene = (
+                '[ext_resource uid="uid://icon" path="res://Assets/Icon.png"]\n'
+                '[ext_resource uid="uid://real" path="res://Assets/Icon.png"]\n'
+                '[ext_resource uid="uid://gone" path="res://real.gd"]\n'
+                '[ext_resource uid="uid://external" path="res://mods/demo/icon.png"]\n'
+            )
+            errors = rule.check(root / "demo.tscn", scene, root)
+            self.assertEqual([e.line for e in errors], [2, 3])
+            self.assertIn("不符", errors[0].message)
+
+    def test_binary_and_text_resource_uids(self) -> None:
+        from rules import BrokenResPathRule
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            header = bytes.fromhex(
+                "52535243 00000000 00000000 04000000 08000000 06000000 0a000000"
+                "41727261794d65736800 0000000000000000 03000000 bebd1a3c2b1b9458"
+            )
+            (root / "mesh.res").write_bytes(header)
+            (root / "demo.tres").write_text('[gd_resource uid="uid://demo"]')
+            source = 'load("uid://cw64cioi60d1g")\nload("uid://demo")'
+            rule = BrokenResPathRule(root)
+            self.assertEqual(rule.check(root / "a.gd", source, root), [])
+            (root / "copy.res").write_bytes(header)
+            errors = BrokenResPathRule(root).check(root / "a.gd", source, root)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("重复", errors[0].message)
+
+    def test_builtin_mod_paths(self) -> None:
+        from rules import BrokenResPathRule
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            mod = root / "base_mods/core"
+            mod.mkdir(parents=True)
+            (mod / "hit.tres").touch()
+            (mod / "mod.json").write_text(
+                '{"content":{"cues":[{"scene":"hit.tres"},{"scene":"gone.tres"}],'
+                '"maps":[{"path":"res://base_mods/core/hit.tres"},{"path":"Hit.tres"},'
+                '{"path":"../other.tres"},{}]}}'
+            )
+            errors = BrokenResPathRule(root).check_global()
+            self.assertEqual(len(errors), 4)
+            for error, label in zip(errors, ("cues[1].scene", "maps[1]", "maps[2]", "maps[3]")):
+                self.assertIn(label, error.message)
+
     def test_broken_res_path_flags_missing_and_allows_existing_or_mods(self) -> None:
         from rules import BrokenResPathRule
 
@@ -164,7 +235,7 @@ class Phase4ReferencesAndCliTest(unittest.TestCase):
                 'const D = preload(\n\t"res://scripts/multiline_missing.gd"\n)\n'
                 'var e = ResourceLoader.load("res://scripts/multi_arg_missing.gd", "", ResourceLoader.CACHE_MODE_IGNORE)\n'
             )
-            rule = BrokenResPathRule()
+            rule = BrokenResPathRule(root)
             diags = rule.check(gd, gd_src, root)
             self.assertEqual(len(diags), 3)
             self.assertIn("res://scripts/deleted.gd", diags[0].message)

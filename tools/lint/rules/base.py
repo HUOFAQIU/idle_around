@@ -1,9 +1,15 @@
 """Lint 规则基类。"""
 
 from pathlib import Path
+from typing import NamedTuple
 
 from context import FileContext
 from diagnostics import Diagnostic
+
+
+class Subrule(NamedTuple):
+    description: str
+    severity: str = "error"
 
 
 class Rule:
@@ -11,6 +17,7 @@ class Rule:
     description = ""
     severity = "error"
     extensions: frozenset[str] = frozenset()
+    subrules: dict[str, Subrule] = {}
 
     def applies_to(self, path: Path) -> bool:
         return path.suffix.lower() in self.extensions

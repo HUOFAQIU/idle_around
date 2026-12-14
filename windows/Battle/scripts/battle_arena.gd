@@ -1,7 +1,7 @@
 class_name BattleArena
 extends Control
 
-signal battle_logged(line: String, color: String)
+signal battle_logged(line: String, color: Color)
 
 @onready var view_3d: BattleView3D = %BattleView3D
 @onready var game: BattleSim = %BattleSim
@@ -13,7 +13,7 @@ var _preview_weather_id: StringName = WeatherCatalog.CLEAR_WEATHER_ID
 
 func _ready() -> void:
 	view_3d.initialize()
-	game.battle_logged.connect(func(line: String, color: String) -> void: battle_logged.emit(line, color))
+	game.battle_logged.connect(func(line: String, color: Color) -> void: battle_logged.emit(line, color))
 	game.weather_visual_changed.connect(func(visual: WeatherVisualPreset, immediate: bool) -> void:
 		view_3d.set_weather_visual(visual, immediate)
 	)

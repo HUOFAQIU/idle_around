@@ -123,8 +123,8 @@ func record(
 	event["category"] = category
 	event["type"] = type
 	event["importance"] = importance
-	if not event.has("color"):
-		event["color"] = CombatTelemetrySchema.category_color(category)
+	var color: Color = event.get("color", CombatTelemetrySchema.category_color(category))
+	event["color"] = "#" + color.to_html(false)
 
 	events.append(event)
 	if events.size() > max_events:

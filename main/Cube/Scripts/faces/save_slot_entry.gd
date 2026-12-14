@@ -39,7 +39,7 @@ func _ready() -> void:
 	_delete_button.pressed.connect(_on_delete_pressed)
 	_slot_name_color = _slot_name.get_theme_color("font_color")
 	_character_name_color = _character_name.get_theme_color("font_color")
-	_active_text_color = GameColors.to_color(GameColors.ACCENT_TEXT)
+	_active_text_color = GameTheme.ACCENT_TEXT
 	_accent_normal = _make_accent_style(&"normal")
 	_accent_hover = _make_accent_style(&"hover")
 	_accent_pressed = _make_accent_style(&"pressed")
@@ -150,7 +150,7 @@ func _make_accent_style(state: StringName) -> StyleBoxFlat:
 		style = base.duplicate() as StyleBoxFlat
 	if style == null:
 		style = StyleBoxFlat.new()
-	style.bg_color = GameColors.to_color(GameColors.ACCENT)
+	style.bg_color = GameTheme.ACCENT
 	return style
 
 
@@ -171,12 +171,12 @@ func _update_delete_button_rect() -> void:
 
 
 func _apply_delete_style() -> void:
-	var danger := GameColors.to_color(GameColors.DANGER)
+	var danger := GameTheme.DANGER
 	_delete_button.add_theme_stylebox_override("normal", _make_style(danger))
 	_delete_button.add_theme_stylebox_override("hover", _make_style(danger.lightened(0.14)))
 	_delete_button.add_theme_stylebox_override("pressed", _make_style(danger.darkened(0.16)))
 	_delete_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var text_color := GameColors.to_color(GameColors.TEXT_PRIMARY)
+	var text_color := GameTheme.TEXT_PRIMARY
 	_delete_button.add_theme_color_override("font_color", text_color)
 	_delete_button.add_theme_color_override("font_hover_color", text_color)
 	_delete_button.add_theme_color_override("font_pressed_color", text_color)

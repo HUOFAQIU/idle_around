@@ -6,7 +6,7 @@ const MUTED_TEXT_COLOR := Color(0.55, 0.63, 0.73, 1.0)
 
 @export var face_index: int = 0
 @export var face_name: String = "正面"
-@export var accent_color: Color = Color("#4fb8ff")
+@export var accent_color: Color = GameTheme.FACE_ACCENT
 
 var _backdrop_material: ShaderMaterial
 var _feedback_tween: Tween

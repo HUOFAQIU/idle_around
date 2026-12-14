@@ -114,8 +114,8 @@ func _apply_panel_colors() -> void:
 	var style := get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 	if style == null:
 		return
-	style.bg_color = GameColors.to_color(GameColors.TOOLTIP_BG)
-	style.border_color = GameColors.to_color(GameColors.TOOLTIP_BORDER)
+	style.bg_color = GameTheme.TOOLTIP_BG
+	style.border_color = GameTheme.TOOLTIP_BORDER
 	add_theme_stylebox_override("panel", style)
 
 

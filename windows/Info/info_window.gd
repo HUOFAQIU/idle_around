@@ -22,10 +22,9 @@ func _ready() -> void:
 	visibility_changed.connect(_on_visibility_changed)
 
 
-func append_line(line: String, color: String = "white") -> void:
-	var fg := Color.from_string(color, Color.WHITE)
+func append_line(line: String, color: Color = Color.WHITE) -> void:
 	_lines.append(line)
-	_colors.append(fg)
+	_colors.append(color)
 	while _lines.size() > MAX_LOG_LINES:
 		_lines.remove_at(0)
 		_colors.remove_at(0)
@@ -35,7 +34,7 @@ func append_line(line: String, color: String = "white") -> void:
 	if _needs_rebuild:
 		_rebuild_log()
 	else:
-		_write_line(line, fg)
+		_write_line(line, color)
 
 
 func clear_log() -> void:

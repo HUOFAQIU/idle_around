@@ -37,27 +37,27 @@ signal items_changed
 		grid_border_size = value
 		queue_redraw()
 ## 格子边框颜色
-@export var grid_border_color: Color = GameColors.to_color(GameColors.GRID_BORDER):
+@export var grid_border_color: Color = GameTheme.GRID_BORDER:
 	set(value):
 		grid_border_color = value
 		queue_redraw()
 ## 格子空置颜色
-@export var gird_background_color_empty: Color = GameColors.to_color(GameColors.GRID_EMPTY):
+@export var gird_background_color_empty: Color = GameTheme.GRID_EMPTY:
 	set(value):
 		gird_background_color_empty = value
 		queue_redraw()
 ## 格子占用颜色
-@export var gird_background_color_taken: Color = GameColors.to_color(GameColors.GRID_TAKEN):
+@export var gird_background_color_taken: Color = GameTheme.GRID_TAKEN:
 	set(value):
 		gird_background_color_taken = value
 		queue_redraw()
 ## 格子冲突颜色
-@export var gird_background_color_conflict: Color = GameColors.to_color(GameColors.GRID_CONFLICT):
+@export var gird_background_color_conflict: Color = GameTheme.GRID_CONFLICT:
 	set(value):
 		gird_background_color_conflict = value
 		queue_redraw()
 ## 格子可用颜色
-@export var grid_background_color_avilable: Color = GameColors.to_color(GameColors.GRID_AVAILABLE):
+@export var grid_background_color_avilable: Color = GameTheme.GRID_AVAILABLE:
 	set(value):
 		grid_background_color_avilable = value
 		queue_redraw()
@@ -79,7 +79,7 @@ signal items_changed
 		stack_num_margin = value
 		queue_redraw()
 ## 堆叠数量的颜色
-@export var stack_num_color: Color = GameColors.to_color(GameColors.STACK_NUM):
+@export var stack_num_color: Color = GameTheme.STACK_NUM:
 	set(value):
 		stack_num_color = value
 		queue_redraw()

@@ -137,11 +137,11 @@ func _setup_input() -> void:
 	var ui_font := terminal.get_ui_font()
 	if ui_font != null:
 		input.add_theme_font_override("font", ui_font)
-	input.add_theme_color_override("font_color", TerminalPalette.default_fg())
+	input.add_theme_color_override("font_color", TerminalPalette.DEFAULT_FG_COLOR)
 	input.add_theme_color_override("font_placeholder_color", TerminalPalette.color(8))
 	input.add_theme_color_override("caret_color", TerminalPalette.color(2))
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = TerminalPalette.default_bg()
+	normal.bg_color = TerminalPalette.DEFAULT_BG_COLOR
 	normal.border_color = TerminalPalette.color(8)
 	normal.set_border_width_all(1)
 	normal.set_content_margin_all(4)

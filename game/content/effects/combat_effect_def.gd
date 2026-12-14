@@ -91,8 +91,5 @@ func status_display_name() -> String:
 	return StatusText.display_name(attr)
 
 
-func log_color() -> String:
-	var attr := status_attribute()
-	if attr.is_empty():
-		return "white"
-	return StatusText.log_color(attr)
+func log_color() -> Color:
+	return GameColors.status_color(status_display_name())

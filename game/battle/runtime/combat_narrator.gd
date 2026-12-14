@@ -57,6 +57,7 @@ func _on_event(event: BattleEvent) -> void:
 
 
 func _on_cast_event(event: BattleEvent) -> void:
+	var color := CombatTelemetrySchema.category_color(BattleEvent.CATEGORY_CAST)
 	var caster: BattleUnit = event.fields.get("actor_unit", null)
 	if caster != null and not _should_narrate_unit(caster):
 		return
@@ -67,7 +68,7 @@ func _on_cast_event(event: BattleEvent) -> void:
 				_unit_label(caster),
 				ability,
 				String(event.fields.get("targets", "")),
-			], "#6fb7ff")
+			], color)
 		"soul_targets":
 			var names: Array[String] = []
 			for target_name in event.fields.get("targets", []):
@@ -76,32 +77,34 @@ func _on_cast_event(event: BattleEvent) -> void:
 				_unit_label(caster),
 				ability,
 				"、".join(names),
-			], "#6fb7ff")
+			], color)
 		"empty":
 			if bool(event.fields.get("narrate", false)):
 				_log("%s 的【%s】空放了（%s）" % [
 					_unit_label(caster),
 					ability,
 					String(event.fields.get("detail", "没有目标")),
-				], "gray")
+				], Color.GRAY)
 		"projectiles_finished":
 			var missed := int(event.fields.get("missed", 0))
 			if missed > 0:
-				_log("%s 的【%s】有 %d 支空了" % [_unit_label(caster), ability, missed], "gray")
+				_log("%s 的【%s】有 %d 支空了" % [_unit_label(caster), ability, missed], Color.GRAY)
 
 
 func _on_trigger_fired(event: BattleEvent) -> void:
+	var color := CombatTelemetrySchema.category_color(BattleEvent.CATEGORY_SOUL)
 	var soul := String(event.fields.get("soul", ""))
 	var label := String(event.fields.get("trigger", ""))
 	var count := int(event.fields.get("targets", 0))
 	var trigger_name := String(event.fields.get("trigger_name", ""))
 	if count > 1:
-		_log("%s 触发【%s】：%d 个目标" % [soul, label, count], "#8cd9ff")
+		_log("%s 触发【%s】：%d 个目标" % [soul, label, count], color)
 	elif not trigger_name.is_empty():
-		_log("%s 触发【%s】" % [soul, trigger_name], "#8cd9ff")
+		_log("%s 触发【%s】" % [soul, trigger_name], color)
 
 
 func _on_weather_event(event: BattleEvent) -> void:
+	var color := CombatTelemetrySchema.category_color(BattleEvent.CATEGORY_WEATHER)
 	var wname := String(event.fields.get("display_name", event.fields.get("weather_id", "")))
 	match event.type:
 		"changed":
@@ -109,33 +112,33 @@ func _on_weather_event(event: BattleEvent) -> void:
 			var is_expired := bool(event.fields.get("is_expired", false))
 			var duration := float(event.fields.get("duration", 0.0))
 			if is_initial:
-				_log("当前天气：【%s】" % wname, "#74d3ff")
+				_log("当前天气：【%s】" % wname, color)
 			elif is_expired:
-				_log("天气恢复为【%s】" % wname, "#74d3ff")
+				_log("天气恢复为【%s】" % wname, color)
 			elif duration > 0.0:
-				_log("天气变为【%s】（%.1f 秒）" % [wname, duration], "#74d3ff")
+				_log("天气变为【%s】（%.1f 秒）" % [wname, duration], color)
 			else:
-				_log("天气变为【%s】" % wname, "#74d3ff")
+				_log("天气变为【%s】" % wname, color)
 		"refreshed":
 			var duration := float(event.fields.get("duration", 0.0))
 			if duration > 0.0:
-				_log("天气【%s】刷新为 %.1f 秒" % [wname, duration], "#74d3ff")
+				_log("天气【%s】刷新为 %.1f 秒" % [wname, duration], color)
 		"extended":
 			var added := float(event.fields.get("added", 0.0))
 			var duration := float(event.fields.get("duration", 0.0))
-			_log("天气【%s】延长 %.1f 秒（剩余 %.1f 秒）" % [wname, added, duration], "#74d3ff")
+			_log("天气【%s】延长 %.1f 秒（剩余 %.1f 秒）" % [wname, added, duration], color)
 		"blocked":
 			var req_name := String(event.fields.get("requested_name", event.fields.get("requested_id", "")))
-			_log("天气【%s】未能覆盖当前【%s】" % [req_name, wname], "gray")
+			_log("天气【%s】未能覆盖当前【%s】" % [req_name, wname], Color.GRAY)
 
 
 func _on_drop(event: BattleEvent) -> void:
 	var unit: BattleUnit = event.fields.get("actor_unit", null)
 	var item := String(event.fields.get("item", ""))
 	if bool(event.fields.get("success", false)):
-		_log("%s 掉落了【%s】" % [_unit_label(unit), item], "#ffd866")
+		_log("%s 掉落了【%s】" % [_unit_label(unit), item], CombatTelemetrySchema.category_color(BattleEvent.CATEGORY_BATTLE))
 	else:
-		_log("仓库已满，【%s】掉落丢失" % item, "yellow")
+		_log("仓库已满，【%s】掉落丢失" % item, Color.YELLOW)
 
 
 func _on_effect_received(
@@ -173,7 +176,7 @@ func _on_effect_received(
 		_log_shield_absorb(unit, -shield_delta, source_name, effect_name)
 	if health_delta < 0.0:
 		_log("%s 受到【%s】（来自 %s）%.0f 点伤害%s，HP %.0f → %.0f"
-			% [unit.unit_name, effect_name, source_name, -health_delta, crit_suffix, old_value, current], GameColors.DAMAGE)
+			% [unit.unit_name, effect_name, source_name, -health_delta, crit_suffix, old_value, current], GameColors.CRIT if critical else GameColors.DAMAGE)
 	elif health_delta > 0.0:
 		_log("%s 回复 %.0f 点生命%s，HP %.0f → %.0f"
 			% [unit.unit_name, health_delta, crit_suffix, old_value, current], GameColors.HEAL)
@@ -261,7 +264,7 @@ func _on_active_effect_removed(active_effect: ActiveCombatEffect, unit: BattleUn
 		return
 	if _has_suppressed_state_log(active_effect):
 		return
-	_log("%s 的状态【%s】结束" % [unit.unit_name, CombatNames.effect_name(active_effect.spec)], "gray")
+	_log("%s 的状态【%s】结束" % [unit.unit_name, CombatNames.effect_name(active_effect.spec)], Color.GRAY)
 
 
 func _has_suppressed_state_log(active_effect: ActiveCombatEffect) -> bool:
@@ -281,7 +284,7 @@ func _on_unit_died(unit: BattleUnit) -> void:
 		and _battle.enemies.size() > ENEMY_DEATH_LOG_LIMIT
 	):
 		return
-	_log("%s 倒下了！" % unit.unit_name, "#ffcc44")
+	_log("%s 倒下了！" % unit.unit_name, Color("#ffcc44"))
 
 
 func _on_status_applied(
@@ -294,7 +297,7 @@ func _on_status_applied(
 
 
 func _on_status_expired(status_name: String, ability: ChargedAbility) -> void:
-	_log("%s 的状态【%s】结束" % [ability.ability_name, status_name], "gray")
+	_log("%s 的状态【%s】结束" % [ability.ability_name, status_name], Color.GRAY)
 
 
 func _on_charge_added(
@@ -307,7 +310,7 @@ func _on_charge_added(
 	_log("%s 获得充能（%.1f 秒）" % [ability.ability_name, seconds], GameColors.CHARGE)
 
 
-func _log(text: String, color: String = "white") -> void:
+func _log(text: String, color: Color = Color.WHITE) -> void:
 	if _battle != null:
 		_battle.log_line(text, color)
 

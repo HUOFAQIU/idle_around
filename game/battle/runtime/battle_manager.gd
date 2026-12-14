@@ -207,7 +207,7 @@ func elapsed_seconds() -> float:
 	return float(_tick_count) * tick_seconds()
 
 
-func log_line(text: String, color: String = "white") -> void:
+func log_line(text: String, color: Color = Color.WHITE) -> void:
 	var line := "[%5.2fs] %s" % [elapsed_seconds(), text]
 	events.emit_event(
 		BattleEvent.CATEGORY_LOG,

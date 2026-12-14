@@ -817,16 +817,16 @@ static func _default_emotion_bounds(emo_id: StringName) -> Vector2:
 static func _emotion_color(emo_id: StringName) -> Color:
 	var label := SoulEmotion.display_name(emo_id)
 	if GameColors.STATUS.has(label):
-		return GameColors.to_color(String(GameColors.STATUS[label]))
+		return GameColors.status_color(label)
 	match emo_id:
 		&"cooldown":
-			return GameColors.to_color(GameColors.INFO)
+			return GameTheme.INFO
 		&"cast_times":
-			return GameColors.to_color(GameColors.WARNING)
+			return GameTheme.WARNING
 		&"max_health":
-			return GameColors.to_color(GameColors.HEAL)
+			return GameColors.HEAL
 		&"crit_chance":
-			return GameColors.to_color(GameColors.CRIT)
+			return GameColors.CRIT
 		_:
 			return TITLE_COLOR
 

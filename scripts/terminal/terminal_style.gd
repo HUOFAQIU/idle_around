@@ -1,8 +1,8 @@
 class_name TerminalStyle
 extends RefCounted
 
-var fg: Color = TerminalPalette.default_fg()
-var bg: Color = TerminalPalette.default_bg()
+var fg: Color = TerminalPalette.DEFAULT_FG_COLOR
+var bg: Color = TerminalPalette.DEFAULT_BG_COLOR
 var bold: bool = false
 var italic: bool = false
 var dim: bool = false
@@ -12,8 +12,8 @@ var reverse: bool = false
 
 
 func reset() -> void:
-	fg = TerminalPalette.default_fg()
-	bg = TerminalPalette.default_bg()
+	fg = TerminalPalette.DEFAULT_FG_COLOR
+	bg = TerminalPalette.DEFAULT_BG_COLOR
 	bold = false
 	italic = false
 	dim = false

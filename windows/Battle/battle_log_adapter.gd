@@ -14,5 +14,5 @@ func _on_event(event: BattleEvent) -> void:
 		return
 	_sink.call(
 		String(event.fields.get("text", "")),
-		String(event.fields.get("color", "white"))
+		event.fields.get("color", Color.WHITE)
 	)

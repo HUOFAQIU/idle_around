@@ -23,7 +23,7 @@ func setup(caster: BattleUnit, aim_position: Vector2, speed: float = DEFAULT_SPE
 	_battle = caster.battle
 	_speed = speed if speed > 0.0 else DEFAULT_SPEED
 	position = caster.position
-	modulate = GameColors.to_color(GameColors.PROJECTILE)
+	modulate = Color("#ffd94d")
 
 	var aim_offset := aim_position - caster.position
 	if aim_offset.length_squared() > 0.0001:

@@ -5,7 +5,6 @@ const INITIAL_SLASHES := 32
 const SLASH_DURATION := 0.26
 const SLASH_SHADER := preload("res://windows/Battle/shaders/claw_slash_3d.gdshader")
 const DEFAULT_SLASH_COLOR := Color(1.0, 0.78, 0.38, 1.0)
-const PURE_WHITE := Color(1.0, 1.0, 1.0, 1.0)
 
 var _slashes_mm: MultiMesh
 var _slashes_mat: ShaderMaterial
@@ -39,7 +38,7 @@ func spawn(
 	col: Color = DEFAULT_SLASH_COLOR
 ) -> void:
 	var dir := -1.0 if direction < 0.0 else 1.0
-	var use_col := DEFAULT_SLASH_COLOR if col.is_equal_approx(PURE_WHITE) else col
+	var use_col := DEFAULT_SLASH_COLOR if col.is_equal_approx(Color.WHITE) else col
 	_slashes.append({
 		"p": pos + Vector3(0.0, 0.16, 0.0),
 		"dir": dir,

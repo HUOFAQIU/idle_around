@@ -77,6 +77,7 @@ reads = [
 	"game/content/",
 	"godot_gas/",
 	"scripts/config/game_colors.gd",
+	"scripts/config/game_theme.gd",
 	"scripts/debug/",
 	"scripts/save/",
 	"scripts/mod/mod_loader.gd",

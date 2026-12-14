@@ -31,7 +31,7 @@ func _render_profile() -> void:
 		"[font_size=%d]生命值：%d / %d[/font_size]" % [
 			TooltipWindow.BODY_FONT_SIZE, max_health, max_health,
 		],
-		"[color=%s]%s[/color]" % [GameColors.PANEL_SEPARATOR, TooltipText.SEPARATOR],
+		"[color=#%s]%s[/color]" % [GameTheme.PANEL_SEPARATOR.to_html(false), TooltipText.SEPARATOR],
 	]))
 
 

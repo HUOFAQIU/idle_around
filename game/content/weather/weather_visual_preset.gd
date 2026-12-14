@@ -45,7 +45,7 @@ extends Resource
 ## 草坪风速倍率
 @export_range(0.0, 4.0, 0.05) var grass_wind_mult: float = 1.0
 ## 草坪天气染色目标色
-@export var grass_tint: Color = Color(1.0, 1.0, 1.0, 1.0)
+@export var grass_tint: Color = Color.WHITE
 ## 草坪天气染色混合权重（0 不染色，1 完全按 grass_tint 调制）
 @export_range(0.0, 1.0, 0.02) var grass_tint_amount: float = 0.0
 ## 草坪粗糙度（晴天 0.92，雨天湿润约 0.50）

@@ -5,12 +5,11 @@ signal battle_requested(slot_index: int)
 signal toast_requested(text: String)
 
 const SLOT_TO_CELL: Array[int] = [0, 1, 2, 5, 8, 7, 6, 3]
-const DEFAULT_ACCENT: Color = Color("#4fb8ff")
 const STONE_SLOT_SIZE: Vector2 = Vector2(78, 26)
 const STONE_SLOT_BG := Color(0.08, 0.11, 0.16, 0.94)
 const STONE_SLOT_BORDER_EMPTY := Color(0.32, 0.36, 0.42, 0.8)
 
-var _accent_color: Color = DEFAULT_ACCENT
+var _accent_color: Color = GameTheme.FACE_ACCENT
 var _slot_entries: Array[MapSlotEntry] = []
 var _displayed: Array[MapItemData] = []
 var _auto_placing: bool = false

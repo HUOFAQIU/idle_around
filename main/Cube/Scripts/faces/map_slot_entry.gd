@@ -8,10 +8,9 @@ const EJECT_HEIGHT: float = 16.0
 const EJECT_MARGIN: float = 2.0
 const EJECT_WIDTH: float = 16.0
 const BUTTON_BASE_COLOR: Color = Color("#0b1119")
-const DEFAULT_ACCENT: Color = Color("#4fb8ff")
 
 var _item: MapItemData
-var _accent_color: Color = DEFAULT_ACCENT
+var _accent_color: Color = GameTheme.FACE_ACCENT
 var _appear_tween: Tween
 
 @onready var _main_button: Button = $MainButton
@@ -93,7 +92,7 @@ func _apply_styles() -> void:
 		"pressed", _make_round_style(_accent_color.darkened(0.15))
 	)
 	_eject_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	var text_color := GameColors.to_color(GameColors.TEXT_PRIMARY)
+	var text_color := GameTheme.TEXT_PRIMARY
 	_eject_button.add_theme_color_override("font_color", text_color)
 	_eject_button.add_theme_color_override("font_hover_color", text_color)
 	_eject_button.add_theme_color_override("font_pressed_color", text_color)

@@ -27,25 +27,16 @@ const OUTLINE_OFFSETS: Array[Vector2i] = [
 	Vector2i(-1, 1), Vector2i(0, 1), Vector2i(1, 1),
 ]
 
-const COL_NORMAL := Color(1.0, 0.98, 0.94, 1.0)
-const COL_CRIT := Color(1.0, 0.84, 0.22, 1.0)
-const COL_BURN := Color(1.0, 0.48, 0.16, 1.0)
-const COL_POISON := Color(0.45, 0.96, 0.36, 1.0)
-const COL_HEAL := Color(0.36, 0.98, 0.62, 1.0)
-const COL_SHIELD := Color(0.45, 0.86, 1.0, 1.0)
-const COL_PLAYER_HURT := Color(1.0, 0.28, 0.24, 1.0)
 const COL_OUTLINE := Color(0.05, 0.05, 0.08, 0.94)
-const COL_TRANSPARENT := Color(0.0, 0.0, 0.0, 0.0)
-const COL_WHITE := Color(1.0, 1.0, 1.0, 1.0)
 
 const KIND_COLORS: Array[Color] = [
-	COL_NORMAL,
-	COL_CRIT,
-	COL_BURN,
-	COL_POISON,
-	COL_HEAL,
-	COL_SHIELD,
-	COL_PLAYER_HURT,
+	GameColors.DAMAGE,
+	GameColors.CRIT,
+	GameColors.BURN,
+	GameColors.POISON,
+	GameColors.HEAL,
+	GameColors.SHIELD,
+	GameColors.DAMAGE,
 ]
 
 const KIND_SCALES: PackedFloat32Array = [1.0, 1.35, 0.85, 0.85, 0.95, 0.95, 1.15]
@@ -77,6 +68,7 @@ var _age: PackedFloat32Array = PackedFloat32Array()
 var _dur: PackedFloat32Array = PackedFloat32Array()
 var _amount: PackedInt32Array = PackedInt32Array()
 var _kind: PackedByteArray = PackedByteArray()
+var _colors := PackedColorArray()
 var _unit_id: PackedInt64Array = PackedInt64Array()
 var _pop: PackedFloat32Array = PackedFloat32Array()
 var _digit_buf: PackedInt32Array = PackedInt32Array()
@@ -95,6 +87,7 @@ func _init() -> void:
 	_dur.resize(CAPACITY)
 	_amount.resize(CAPACITY)
 	_kind.resize(CAPACITY)
+	_colors.resize(CAPACITY)
 	_unit_id.resize(CAPACITY)
 	_pop.resize(CAPACITY)
 	_digit_buf.resize(16)
@@ -118,7 +111,13 @@ func amount_at(index: int) -> int:
 	return _amount[index]
 
 
-func spawn(world_pos: Vector3, raw_amount: float, kind: Kind, unit_id: int = 0) -> int:
+func spawn(
+	world_pos: Vector3,
+	raw_amount: float,
+	kind: Kind,
+	unit_id: int = 0,
+	tint: Color = Color.TRANSPARENT
+) -> int:
 	var val := int(roundf(raw_amount))
 	if val <= 0:
 		return -1
@@ -156,6 +155,7 @@ func spawn(world_pos: Vector3, raw_amount: float, kind: Kind, unit_id: int = 0) 
 	_dur[slot] = KIND_DURATIONS[kind_i]
 	_amount[slot] = val
 	_kind[slot] = kind_i
+	_colors[slot] = tint if tint.a > 0.0 else KIND_COLORS[kind_i]
 	_unit_id[slot] = unit_id
 	_pop[slot] = 1.0
 	return slot
@@ -205,7 +205,7 @@ func draw(canvas: CanvasItem, world_to_screen: Callable, ui_scale: float) -> voi
 		var draw_h := float(GLYPH_H) * scale
 		var x := roundf(sp.x - total_w * 0.5)
 		var y := roundf(sp.y - draw_h * 0.5)
-		var col := KIND_COLORS[kind_i]
+		var col := _colors[i]
 		col.a = alpha
 		var step_x := float(GLYPH_ADVANCE) * scale
 		var draw_w := float(GLYPH_W) * scale
@@ -297,7 +297,7 @@ static func _ensure_atlas() -> void:
 		return
 	var glyph_count := GLYPH_ROWS.size()
 	var img := Image.create(glyph_count * GLYPH_W, GLYPH_H, false, Image.FORMAT_RGBA8)
-	img.fill(COL_TRANSPARENT)
+	img.fill(Color(0, 0, 0, 0))
 	_glyph_rects.clear()
 
 	for g in glyph_count:
@@ -319,4 +319,4 @@ static func _stamp_glyph(img: Image, ox: int, rows: Array) -> void:
 		for off in OUTLINE_OFFSETS:
 			img.set_pixel(pt.x + off.x, pt.y + off.y, COL_OUTLINE)
 	for pt in points:
-		img.set_pixel(pt.x, pt.y, COL_WHITE)
+		img.set_pixel(pt.x, pt.y, Color.WHITE)

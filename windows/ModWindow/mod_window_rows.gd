@@ -47,7 +47,7 @@ static func add_mod_row(
 	var meta := Label.new()
 	meta.text = " · ".join(meta_parts)
 	meta.add_theme_font_size_override("font_size", 12)
-	meta.add_theme_color_override("font_color", GameColors.to_color(GameColors.TEXT_SECONDARY))
+	meta.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
 	info.add_child(meta)
 
 	var description := String(mod.get("description", ""))
@@ -56,7 +56,7 @@ static func add_mod_row(
 		desc.text = description
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc.add_theme_font_size_override("font_size", 12)
-		desc.add_theme_color_override("font_color", GameColors.to_color(GameColors.DEBUG_HINT))
+		desc.add_theme_color_override("font_color", GameTheme.DEBUG_HINT)
 		info.add_child(desc)
 
 	var status := Label.new()
@@ -75,11 +75,11 @@ static func add_mod_row(
 	if load_index >= 0:
 		content.text += " · 顺序 %d" % (load_index + 1)
 	content.add_theme_font_size_override("font_size", 12)
-	content.add_theme_color_override("font_color", GameColors.to_color(GameColors.TEXT_SECONDARY))
+	content.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
 	top.add_child(content)
 
-	_append_diag_labels(row, mod.get("errors", []), "! ", GameColors.to_color(GameColors.DAMAGE))
-	_append_diag_labels(row, mod.get("warnings", []), "? ", GameColors.to_color(GameColors.WARNING))
+	_append_diag_labels(row, mod.get("errors", []), "! ", GameTheme.DANGER)
+	_append_diag_labels(row, mod.get("warnings", []), "? ", GameTheme.WARNING)
 	parent.add_child(HSeparator.new())
 
 
@@ -126,7 +126,7 @@ static func add_order_row(
 	var index_label := Label.new()
 	index_label.text = "%d." % (index + 1)
 	index_label.custom_minimum_size = Vector2(32, 0)
-	index_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.TEXT_SECONDARY))
+	index_label.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
 	row.add_child(index_label)
 
 	var name_label := Label.new()
@@ -172,12 +172,12 @@ static func order_state_text(mod: ModInfo) -> String:
 
 static func order_state_color(mod: ModInfo) -> Color:
 	if mod.blocked:
-		return GameColors.to_color(GameColors.DAMAGE)
+		return GameTheme.DANGER
 	if not mod.enabled:
-		return GameColors.to_color(GameColors.TEXT_DISABLED)
+		return GameTheme.TEXT_DISABLED
 	if mod.loaded:
-		return GameColors.to_color(GameColors.SUCCESS)
-	return GameColors.to_color(GameColors.WARNING)
+		return GameTheme.SUCCESS
+	return GameTheme.WARNING
 
 
 static func status_text(mod: Dictionary, has_pending: bool) -> String:
@@ -202,17 +202,17 @@ static func status_text(mod: Dictionary, has_pending: bool) -> String:
 static func status_color(mod: Dictionary, has_pending: bool) -> Color:
 	var mod_errors: Array = mod.get("errors", [])
 	if bool(mod.get("blocked", false)) or not mod_errors.is_empty():
-		return GameColors.to_color(GameColors.DAMAGE)
+		return GameTheme.DANGER
 	var mod_warnings: Array = mod.get("warnings", [])
 	if not mod_warnings.is_empty():
-		return GameColors.to_color(GameColors.WARNING)
+		return GameTheme.WARNING
 	if has_pending:
-		return GameColors.to_color(GameColors.WARNING)
+		return GameTheme.WARNING
 	if not bool(mod.get("enabled", true)):
-		return GameColors.to_color(GameColors.TEXT_DISABLED)
+		return GameTheme.TEXT_DISABLED
 	if bool(mod.get("loaded", false)):
-		return GameColors.to_color(GameColors.SUCCESS)
-	return GameColors.to_color(GameColors.WARNING)
+		return GameTheme.SUCCESS
+	return GameTheme.WARNING
 
 
 static func _append_diag_labels(

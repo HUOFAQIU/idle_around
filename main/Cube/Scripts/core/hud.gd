@@ -32,7 +32,7 @@ func show_face_identified(face_name: String, accent_color: Color) -> void:
 func show_near_cube(text: String, accent_color: Color = Color.TRANSPARENT) -> void:
 	var accent := accent_color
 	if accent.a <= 0.0:
-		accent = GameColors.to_color(GameColors.WARNING)
+		accent = GameTheme.WARNING
 	_show_toast(text, accent, true)
 
 

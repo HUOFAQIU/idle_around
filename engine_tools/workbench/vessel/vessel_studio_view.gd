@@ -193,8 +193,8 @@ func _build_right_preview(parent: Control) -> void:
 
 	var card := PanelContainer.new()
 	var tip_style := StyleBoxFlat.new()
-	tip_style.bg_color = GameColors.to_color(GameColors.TOOLTIP_BG)
-	tip_style.border_color = GameColors.to_color(GameColors.TOOLTIP_BORDER)
+	tip_style.bg_color = GameTheme.TOOLTIP_BG
+	tip_style.border_color = GameTheme.TOOLTIP_BORDER
 	tip_style.set_border_width_all(1)
 	tip_style.content_margin_left = 12.0
 	tip_style.content_margin_right = 12.0

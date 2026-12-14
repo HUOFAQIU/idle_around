@@ -142,9 +142,9 @@ func _draw_link(link: VesselLink) -> void:
 	if points.size() < 2:
 		return
 
-	var line_color := GameColors.to_color(GameColors.WINDOW_TITLE_BAR)
+	var line_color := GameTheme.WINDOW_TITLE_BAR
 	line_color.a = HIGHLIGHT_ALPHA if link.highlighted else NORMAL_ALPHA
-	var outline_color := GameColors.to_color(GameColors.TEXT_OUTLINE_SOFT)
+	var outline_color := GameTheme.TEXT_OUTLINE_SOFT
 	outline_color.a = HIGHLIGHT_OUTLINE_ALPHA if link.highlighted else NORMAL_OUTLINE_ALPHA
 
 	var width := HIGHLIGHT_WIDTH if link.highlighted else NORMAL_WIDTH

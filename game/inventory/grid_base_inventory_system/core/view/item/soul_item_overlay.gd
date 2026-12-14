@@ -60,8 +60,8 @@ func _ensure_scanline_material() -> void:
 		mat.shader = SCANLINE_SHADER
 		_host.material = mat
 	var shader_mat := _host.material as ShaderMaterial
-	shader_mat.set_shader_parameter("line_color", GameColors.to_color(GameColors.SOUL_LINE))
-	shader_mat.set_shader_parameter("freeze_color", GameColors.to_color(GameColors.SOUL_FREEZE))
+	shader_mat.set_shader_parameter("line_color", Color("#8cd9ff"))
+	shader_mat.set_shader_parameter("freeze_color", Color("#94dbff"))
 	shader_mat.set_shader_parameter("enable", 0.0)
 	shader_mat.set_shader_parameter("progress", 0.0)
 	shader_mat.set_shader_parameter("freeze", 0.0)

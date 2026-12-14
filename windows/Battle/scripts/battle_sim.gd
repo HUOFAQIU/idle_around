@@ -1,7 +1,7 @@
 class_name BattleSim
 extends Node3D
 
-signal battle_logged(line: String, color: String)
+signal battle_logged(line: String, color: Color)
 signal weather_visual_changed(visual: WeatherVisualPreset, immediate: bool)
 
 const LOGIC_TO_3D_SCALE := 0.095
@@ -252,7 +252,7 @@ func _on_session_weather_changed(visual: WeatherVisualPreset, is_initial: bool) 
 	weather_visual_changed.emit(visual, is_initial)
 
 
-func _on_session_log_line(text: String, color: String) -> void:
+func _on_session_log_line(text: String, color: Color) -> void:
 	battle_logged.emit(text, color)
 
 

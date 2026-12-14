@@ -103,7 +103,7 @@ func _build_title_bar() -> void:
 	_title_bar.custom_minimum_size = Vector2(0, TITLE_BAR_HEIGHT)
 	_title_bar.mouse_filter = Control.MOUSE_FILTER_STOP
 	var title_style := StyleBoxFlat.new()
-	title_style.bg_color = GameColors.to_color(GameColors.WINDOW_TITLE_BAR)
+	title_style.bg_color = GameTheme.WINDOW_TITLE_BAR
 	title_style.set_content_margin_all(0)
 	_title_bar.add_theme_stylebox_override("panel", title_style)
 	_ui_root.add_child(_title_bar)
@@ -130,7 +130,7 @@ func _build_title_bar() -> void:
 	_title_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_title_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_label.add_theme_font_size_override("font_size", TITLE_FONT_SIZE)
-	_title_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.TEXT_OUTLINE))
+	_title_label.add_theme_color_override("font_color", GameTheme.TEXT_OUTLINE)
 	title_margin.add_child(_title_label)
 
 	_close_button = Button.new()
@@ -163,11 +163,11 @@ func _style_title_bar_button(button : Button) -> void:
 	var pressed_style := button.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
 	if pressed_style == null:
 		return
-	pressed_style.bg_color = GameColors.to_color(GameColors.ACCENT)
+	pressed_style.bg_color = GameTheme.ACCENT
 	button.add_theme_stylebox_override("pressed", pressed_style)
 	button.add_theme_stylebox_override("hover_pressed", pressed_style)
-	button.add_theme_color_override("font_pressed_color", GameColors.to_color(GameColors.ACCENT_TEXT))
-	button.add_theme_color_override("font_hover_pressed_color", GameColors.to_color(GameColors.ACCENT_TEXT))
+	button.add_theme_color_override("font_pressed_color", GameTheme.ACCENT_TEXT)
+	button.add_theme_color_override("font_hover_pressed_color", GameTheme.ACCENT_TEXT)
 
 
 func _wrap_content() -> void:

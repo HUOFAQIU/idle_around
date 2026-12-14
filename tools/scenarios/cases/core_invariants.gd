@@ -119,6 +119,28 @@ func _test_color_catalog_validator(ctx: ScenarioContext) -> void:
 		errors.is_empty(),
 		"GameColorCatalog 校验失败：%s" % "; ".join(PackedStringArray(errors))
 	)
+	var palette := GameColorCatalog.colors()
+	ctx.equal(palette.get("SHIELD"), Color("#f4cf20"), "护盾保留原有黄色")
+	ctx.equal(palette.get("FACE_ACCENT"), GameTheme.FACE_ACCENT, "颜色目录包含 UI 配色")
+	ctx.check(GameColorCatalog.ungrouped().is_empty(), "所有颜色均应归类")
+	ctx.equal(GameColorCatalog.terminal_palette()["colors"].size(), 16, "终端保留 16 种基础色")
+	ctx.check(GameColors.CRIT.v < GameColors.DAMAGE.v, "暴击色比伤害色更暗")
+	ctx.near(GameColors.CRIT.h, GameColors.DAMAGE.h, 0.005, "暴击与伤害保持相同色相")
+	ctx.equal(
+		TooltipText.to_bbcode("暴击率 20%\n护盾"),
+		"[color=#%s]暴击率 20%%[/color]\n[color=#f4cf20]护盾[/color]" % GameColors.CRIT.to_html(false),
+		"提示框使用统一的暴击与护盾颜色"
+	)
+	ctx.equal(TooltipText.to_ansi("护盾"), "\u001b[38;2;244;207;32m护盾\u001b[0m", "终端护盾为黄色")
+	var battle := BattleManager.new()
+	battle.setup()
+	var colors: Array[Color] = []
+	var _adapter := BattleLogAdapter.new(battle.events, func(_line: String, color: Color) -> void:
+		colors.append(color)
+	)
+	battle.log_line("护盾", GameColors.SHIELD)
+	ctx.equal(colors, [GameColors.SHIELD], "战斗日志传递原生颜色")
+	battle.free()
 
 
 func _test_vessel_tooltip_does_not_mutate_template(ctx: ScenarioContext) -> void:

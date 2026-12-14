@@ -50,7 +50,7 @@ func _prepare_preview_window() -> void:
 
 func _build_ui() -> void:
 	var background := ColorRect.new()
-	background.color = TerminalPalette.default_bg()
+	background.color = TerminalPalette.DEFAULT_BG_COLOR
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(background)

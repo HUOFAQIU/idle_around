@@ -70,10 +70,10 @@ func _draw() -> void:
 		return
 	var row_height := _row_height()
 	var draw_font := _draw_font()
-	var text_color := TerminalPalette.default_fg()
+	var text_color := TerminalPalette.DEFAULT_FG_COLOR
 	var selected_bg := TerminalPalette.color(6)
-	var selected_fg := TerminalPalette.default_bg()
-	draw_rect(Rect2(Vector2.ZERO, size), TerminalPalette.default_bg(), true)
+	var selected_fg := TerminalPalette.DEFAULT_BG_COLOR
+	draw_rect(Rect2(Vector2.ZERO, size), TerminalPalette.DEFAULT_BG_COLOR, true)
 	draw_rect(Rect2(Vector2.ZERO, size), TerminalPalette.color(8), false, BORDER_WIDTH)
 	if not _hint.is_empty():
 		var hint_baseline := ROW_PADDING

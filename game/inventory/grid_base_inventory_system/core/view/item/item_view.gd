@@ -10,7 +10,7 @@ const ITEM_NAME_OUTLINE_SIZE : int = 2
 var stack_num_font: Font
 var stack_num_font_size: int
 var stack_num_margin: int = 4
-var stack_num_color: Color = GameColors.STACK_NUM_COLOR
+var stack_num_color: Color = GameTheme.STACK_NUM
 
 var data: ItemData
 var base_size: int:
@@ -24,7 +24,7 @@ var _soul_overlay
 
 
 @warning_ignore("shadowed_variable")
-func _init(data: ItemData, base_size: int, stack_num_font: Font = null, stack_num_font_size: int = 16, stack_num_margin: int = 2, stack_num_color: Color = GameColors.STACK_NUM_COLOR) -> void:
+func _init(data: ItemData, base_size: int, stack_num_font: Font = null, stack_num_font_size: int = 16, stack_num_margin: int = 2, stack_num_color: Color = GameTheme.STACK_NUM) -> void:
 	self.data = data
 	self.base_size = base_size
 	self.stack_num_font = stack_num_font if stack_num_font else get_theme_font("font")
@@ -104,8 +104,8 @@ func _make_name_label() -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	label.clip_text = true
-	label.add_theme_color_override("font_color", GameColors.to_color(GameColors.SOUL_NAME))
-	label.add_theme_color_override("font_outline_color", GameColors.to_color(GameColors.SOUL_NAME_OUTLINE))
+	label.add_theme_color_override("font_color", GameTheme.TEXT_PRIMARY)
+	label.add_theme_color_override("font_outline_color", GameTheme.SOUL_NAME_OUTLINE)
 	label.add_theme_constant_override("outline_size", ITEM_NAME_OUTLINE_SIZE)
 	add_child(label)
 	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

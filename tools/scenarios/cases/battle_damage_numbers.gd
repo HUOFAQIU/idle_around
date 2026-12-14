@@ -11,6 +11,16 @@ func needs_main_scene() -> bool:
 
 func run(ctx: ScenarioContext) -> void:
 	var pool := BattleDamageNumbers.new()
+	var expected := {
+		BattleDamageNumbers.Kind.NORMAL: GameColors.DAMAGE,
+		BattleDamageNumbers.Kind.CRIT: GameColors.CRIT,
+		BattleDamageNumbers.Kind.BURN: GameColors.BURN,
+		BattleDamageNumbers.Kind.POISON: GameColors.POISON,
+		BattleDamageNumbers.Kind.HEAL: GameColors.HEAL,
+		BattleDamageNumbers.Kind.SHIELD: GameColors.SHIELD,
+	}
+	for kind in expected:
+		ctx.equal(BattleDamageNumbers.KIND_COLORS[kind], expected[kind], "飘字颜色应与战斗语义色一致 %d" % kind)
 
 	var s0 := pool.spawn(Vector3.ZERO, 42.0, BattleDamageNumbers.Kind.NORMAL, 101)
 	ctx.check(s0 >= 0 and pool.active_count() == 1, "普通伤害数字成功入池")

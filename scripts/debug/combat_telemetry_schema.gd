@@ -17,17 +17,17 @@ const LOG: String = BattleEvent.CATEGORY_LOG
 const SYSTEM: String = BattleEvent.CATEGORY_SYSTEM
 
 const CATEGORY_COLORS := {
-	BATTLE: "#ffd866",
-	CAST: "#6fb7ff",
-	SOUL: "#8cd9ff",
-	TRIGGER: "#c792ea",
-	EFFECT: "#57d9e8",
-	ATTRIBUTE: "#f0f0f0",
-	TAG: "#9aa7b0",
-	CUE: "#ff9f43",
-	WEATHER: "#74d3ff",
-	LOG: "#d0d0d0",
-	SYSTEM: "#ff6e6e",
+	BATTLE: Color("#ffd866"),
+	CAST: Color("#6fb7ff"),
+	SOUL: Color("#8cd9ff"),
+	TRIGGER: Color("#c792ea"),
+	EFFECT: Color("#57d9e8"),
+	ATTRIBUTE: Color("#f0f0f0"),
+	TAG: Color("#9aa7b0"),
+	CUE: Color("#ff9f43"),
+	WEATHER: Color("#74d3ff"),
+	LOG: Color("#d0d0d0"),
+	SYSTEM: Color("#ff6e6e"),
 }
 
 
@@ -45,5 +45,5 @@ static func team_name(team_id: int) -> String:
 	return "PLAYER" if team_id == 0 else "ENEMY"
 
 
-static func category_color(category: String) -> String:
-	return CATEGORY_COLORS.get(category, "#ffffff")
+static func category_color(category: String) -> Color:
+	return CATEGORY_COLORS.get(category, Color.WHITE)

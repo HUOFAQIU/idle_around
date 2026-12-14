@@ -7,7 +7,7 @@ const OFFSCREEN_POINTER := Vector2(-96.0, -96.0)
 
 @export var face_index: int = 0
 @export var face_name: String = "正面"
-@export var accent_color: Color = Color("#4fb8ff")
+@export var accent_color: Color = GameTheme.FACE_ACCENT
 ## 面内容优先接收鼠标：用于承载存档位/主菜单/角色选择等可交互 UI 的面
 @export var ui_capture: bool = false
 ## 该面承载的 2D 内容场景，实例化到 Viewport 下；所有面共用同一个 Face3D 模板

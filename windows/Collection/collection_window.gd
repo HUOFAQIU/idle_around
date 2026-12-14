@@ -21,7 +21,7 @@ func _ready() -> void:
 	CollectionDB.entry_unlocked.connect(_on_entry_unlocked)
 	CollectionDB.state_reloaded.connect(_on_state_reloaded)
 	visibility_changed.connect(_on_visibility_changed)
-	hint_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.TEXT_SECONDARY))
+	hint_label.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
 	_select_kind(ContentKind.Kind.MONSTER)
 
 
@@ -105,7 +105,7 @@ func _make_entry_cell(id: StringName) -> Control:
 	button.icon = _entry_icon(id)
 	button.expand_icon = true
 	if not seen:
-		button.modulate = GameColors.to_color(GameColors.LOCKED_MODULATE)
+		button.modulate = GameTheme.TEXT_DISABLED
 	elif _kind == ContentKind.Kind.SOUL or _kind == ContentKind.Kind.VESSEL:
 		button.mouse_entered.connect(_show_entry_tooltip.bind(id))
 		button.mouse_exited.connect(_hide_tooltip)

@@ -9,15 +9,3 @@ const NAMES := {
 
 static func display_name(attribute_name: String) -> String:
 	return NAMES.get(attribute_name, attribute_name)
-
-
-static func log_color(attribute_name: String) -> String:
-	match attribute_name:
-		"burn":
-			return GameColors.BURN
-		"poison":
-			return GameColors.POISON
-		"regen":
-			return GameColors.REGEN
-		_:
-			return GameColors.TEXT_PRIMARY

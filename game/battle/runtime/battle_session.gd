@@ -82,9 +82,9 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 	CombatTelemetry.watch_unit(battle.player)
 	session_state = SessionState.RUNNING
 	battle.begin()
-	battle.log_line("========== 战斗开始 ==========", "yellow")
+	battle.log_line("========== 战斗开始 ==========", Color.YELLOW)
 	for unit in battle.units:
-		battle.log_line("%s  HP %.0f" % [unit.unit_name, unit.health_attr.current_value], "white")
+		battle.log_line("%s  HP %.0f" % [unit.unit_name, unit.health_attr.current_value])
 	if _map_run != null:
 		_enqueue_spawns(_map_run.take_initial_spawns(battle.rng))
 	_drain_pending_spawns()
@@ -268,7 +268,7 @@ func _announce_boss_spawn(req: Dictionary) -> void:
 	var boss_data := ModLoader.get_monster(boss_id)
 	var boss_name := boss_data.display_name if boss_data != null and not boss_data.display_name.is_empty() else String(boss_id)
 	var boss_level := maxi(int(req.get("level", 1)), 1)
-	battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], "yellow")
+	battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], Color.YELLOW)
 	battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_spawned", {
 		"monster_id": String(boss_id),
 		"display_name": boss_name,
@@ -306,7 +306,7 @@ func _spawn_player() -> BattleUnit:
 		if ability != null:
 			granted += 1
 	if granted == 0:
-		battle.log_line("没有装备主动魂灵 —— 角色不会任何技能", "yellow")
+		battle.log_line("没有装备主动魂灵 —— 角色不会任何技能", Color.YELLOW)
 	return unit
 
 
@@ -364,7 +364,7 @@ func _spawn_enemy(req: Dictionary) -> bool:
 					unit.absorbed_elite_count,
 					int(roundf(hp_bonus * 100.0)),
 				],
-				"yellow"
+				Color.YELLOW
 			)
 			battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_absorbed", _last_boss_absorb.duplicate(), BattleEvent.IMPORTANCE_IMPORTANT)
 	unit.anim_phase = battle.rng.randf() * TAU
@@ -452,7 +452,7 @@ func _on_enemy_died(unit: BattleUnit) -> void:
 			var boss_data := ModLoader.get_monster(boss_id)
 			var boss_name := boss_data.display_name if boss_data != null and not boss_data.display_name.is_empty() else String(boss_id)
 			var boss_level := maxi(int(req.get("level", 1)), 1)
-			battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], "yellow")
+			battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], Color.YELLOW)
 			battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_spawned", {
 				"monster_id": String(boss_id),
 				"display_name": boss_name,
@@ -470,7 +470,7 @@ func _check_map_finished() -> void:
 		if unit != null and not unit.is_dead:
 			return
 	session_state = SessionState.MAP_CLEARED_WAIT
-	battle.log_line("地图完成，%.0f 秒后重新开始……" % MAP_RESTART_DELAY, "yellow")
+	battle.log_line("地图完成，%.0f 秒后重新开始……" % MAP_RESTART_DELAY, Color.YELLOW)
 	var current_run := run_id
 	@warning_ignore("missing_await")
 	_restart_map_later(battle.clock, current_run)
@@ -491,7 +491,7 @@ func _restart_map_later(clock: BattleClock, current_run: int) -> void:
 
 func _on_player_died(_unit: BattleUnit) -> void:
 	session_state = SessionState.PLAYER_DEAD_WAIT
-	battle.log_line("角色倒下了，%.0f 秒后重来……" % REVIVE_DELAY, "yellow")
+	battle.log_line("角色倒下了，%.0f 秒后重来……" % REVIVE_DELAY, Color.YELLOW)
 	var current_run := run_id
 	var next_slots: Array[SoulSlot] = []
 	next_slots.append_array(slots)

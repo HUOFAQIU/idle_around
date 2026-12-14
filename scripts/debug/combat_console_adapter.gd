@@ -15,5 +15,5 @@ func _on_event(event: BattleEvent) -> void:
 	if not enabled or event.category != BattleEvent.CATEGORY_LOG:
 		return
 	var text := String(event.fields.get("text", ""))
-	var color := String(event.fields.get("color", "white"))
-	print_rich("[color=%s]%s[/color]" % [color, text])
+	var color: Color = event.fields.get("color", Color.WHITE)
+	print_rich("[color=#%s]%s[/color]" % [color.to_html(false), text])

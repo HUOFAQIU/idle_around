@@ -52,16 +52,16 @@ func refresh() -> void:
 		var empty := Label.new()
 		empty.text = "没有发现内置 core 或 user://mods 下的 mod。\n第三方 mod：把 mod.json（可选 content.pck）放进 user://mods/<mod_id>/ 后重启游戏。"
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.add_theme_color_override("font_color", GameColors.to_color(GameColors.TEXT_SECONDARY))
+		empty.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
 		_list_box.add_child(empty)
 
 	MOD_ROWS.add_global_messages(
 		_list_box, mods, "errors", ModLoader.get_errors(), "加载器错误", "! ",
-		GameColors.to_color(GameColors.DAMAGE)
+		GameTheme.DANGER
 	)
 	MOD_ROWS.add_global_messages(
 		_list_box, mods, "warnings", ModLoader.get_warnings(), "加载器警告", "? ",
-		GameColors.to_color(GameColors.WARNING)
+		GameTheme.WARNING
 	)
 	_rebuild_order()
 	_summary_label.text = "%d 个 mod · %d 个已加载 · %d 个被阻止 · %d 个错误 · %d 个警告" % [
@@ -135,7 +135,7 @@ func _build_ui() -> void:
 
 	_summary_label = Label.new()
 	_summary_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_summary_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.TEXT_SECONDARY))
+	_summary_label.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
 	header.add_child(_summary_label)
 
 	var refresh_button := Button.new()
@@ -164,7 +164,7 @@ func _build_ui() -> void:
 	_status_label = Label.new()
 	_status_label.name = "Status"
 	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.DEBUG_TEXT))
+	_status_label.add_theme_color_override("font_color", GameTheme.DEBUG_TEXT)
 	vbox.add_child(_status_label)
 
 
@@ -196,7 +196,7 @@ func _build_order_tab() -> void:
 	var hint := Label.new()
 	hint.text = "调整基础加载顺序；dependencies 和 load_after 仍会强制调整，冲突时以依赖为准。修改后重启游戏生效。"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_color_override("font_color", GameColors.to_color(GameColors.DEBUG_HINT))
+	hint.add_theme_color_override("font_color", GameTheme.DEBUG_HINT)
 	tab.add_child(hint)
 
 	var scroll := ScrollContainer.new()
@@ -246,7 +246,7 @@ func _move_order(index: int, delta: int) -> void:
 	refresh()
 	if not saved:
 		_status_label.text = "写入 user://mods.cfg 失败；重启后可能恢复原顺序。"
-		_status_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.DAMAGE))
+		_status_label.add_theme_color_override("font_color", GameTheme.DANGER)
 
 
 func _has_pending(mod: Dictionary) -> bool:
@@ -264,7 +264,7 @@ func _update_status(pending: int) -> void:
 	var order_pending := _order_pending()
 	if pending == 0 and not order_pending:
 		_status_label.text = "启用状态和加载顺序保存到 user://mods.cfg；重启游戏后生效。"
-		_status_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.DEBUG_TEXT))
+		_status_label.add_theme_color_override("font_color", GameTheme.DEBUG_TEXT)
 		return
 	var parts: Array[String] = []
 	if pending > 0:
@@ -272,7 +272,7 @@ func _update_status(pending: int) -> void:
 	if order_pending:
 		parts.append("加载顺序改动")
 	_status_label.text = "有 %s，重启游戏后生效。" % "、".join(parts)
-	_status_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.WARNING))
+	_status_label.add_theme_color_override("font_color", GameTheme.WARNING)
 
 
 func _on_mod_toggled(pressed: bool, mod_id: StringName) -> void:
@@ -280,7 +280,7 @@ func _on_mod_toggled(pressed: bool, mod_id: StringName) -> void:
 	refresh()
 	if not saved:
 		_status_label.text = "写入 user://mods.cfg 失败：%s；重启后可能恢复原状态。" % mod_id
-		_status_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.DAMAGE))
+		_status_label.add_theme_color_override("font_color", GameTheme.DANGER)
 
 
 func _on_visibility_changed() -> void:
@@ -293,4 +293,4 @@ func _open_mods_dir() -> void:
 	var err := OS.shell_open(path)
 	if err != OK:
 		_status_label.text = "无法打开目录：%s" % path
-		_status_label.add_theme_color_override("font_color", GameColors.to_color(GameColors.DAMAGE))
+		_status_label.add_theme_color_override("font_color", GameTheme.DANGER)

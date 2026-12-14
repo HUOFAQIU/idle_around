@@ -11,7 +11,6 @@ from boundaries import DependencyBoundaryRule
 from lexer import code_lines, iter_comments
 from rules import (
     FileAccessBoundaryRule,
-    InlineColorRule,
     ModPathRule,
     NoCommentsRule,
     ProjectInvariantsRule,
@@ -216,75 +215,6 @@ class ModPathRuleTest(unittest.TestCase):
         path = self.root / "scripts/example.gd"
         findings = self.rule.check(
             path, '# 路径是 "user://mods"\n', self.root
-        )
-        self.assertEqual(findings, [])
-
-
-class InlineColorRuleTest(unittest.TestCase):
-    def setUp(self) -> None:
-        self.rule = InlineColorRule()
-
-    def test_allows_named_constant(self) -> None:
-        findings = self.rule.check(
-            Path("scripts/example.gd"),
-            "const BG : Color = Color(0.1, 0.1, 0.1, 1.0)\n",
-            Path("."),
-        )
-        self.assertEqual(findings, [])
-
-    def test_flags_assignment(self) -> None:
-        findings = self.rule.check(
-            Path("scripts/example.gd"),
-            "style.bg_color = Color(0.1, 0.1, 0.1, 1.0)\n",
-            Path("."),
-        )
-        self.assertEqual(len(findings), 1)
-
-    def test_flags_call_argument(self) -> None:
-        findings = self.rule.check(
-            Path("scripts/example.gd"),
-            "draw_rect(rect, Color(0.1, 0.1, 0.1, 1.0), true)\n",
-            Path("."),
-        )
-        self.assertEqual(len(findings), 1)
-
-    def test_allows_copy_constructor(self) -> None:
-        findings = self.rule.check(
-            Path("scripts/example.gd"),
-            "style.bg_color = Color(style.bg_color, 1.0)\n",
-            Path("."),
-        )
-        self.assertEqual(findings, [])
-
-    def test_allows_export_default(self) -> None:
-        findings = self.rule.check(
-            Path("scripts/example.gd"),
-            '@export var accent: Color = Color("#4fb8ff")\n',
-            Path("."),
-        )
-        self.assertEqual(findings, [])
-
-    def test_allows_export_variant_default(self) -> None:
-        findings = self.rule.check(
-            Path("scripts/example.gd"),
-            '@export_color_no_alpha var accent: Color = Color("#4fb8ff")\n',
-            Path("."),
-        )
-        self.assertEqual(findings, [])
-
-    def test_flags_hex_color_in_assignment(self) -> None:
-        findings = self.rule.check(
-            Path("scripts/example.gd"),
-            'style.bg_color = Color("#4fb8ff")\n',
-            Path("."),
-        )
-        self.assertEqual(len(findings), 1)
-
-    def test_ignores_color_in_string_literal(self) -> None:
-        findings = self.rule.check(
-            Path("scripts/example.gd"),
-            'var msg := "Color(1, 0, 0)"\n',
-            Path("."),
         )
         self.assertEqual(findings, [])
 

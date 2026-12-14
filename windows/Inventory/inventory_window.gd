@@ -114,9 +114,9 @@ func _apply_selected_style(button: Button) -> void:
 	var pressed_style := button.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
 	if pressed_style == null:
 		pressed_style = StyleBoxFlat.new()
-	pressed_style.bg_color = GameColors.to_color(GameColors.ACCENT)
+	pressed_style.bg_color = GameTheme.ACCENT
 	button.add_theme_stylebox_override("pressed", pressed_style)
 	button.add_theme_stylebox_override("hover_pressed", pressed_style)
-	var text_color := GameColors.to_color(GameColors.ACCENT_TEXT)
+	var text_color := GameTheme.ACCENT_TEXT
 	button.add_theme_color_override("font_pressed_color", text_color)
 	button.add_theme_color_override("font_hover_pressed_color", text_color)

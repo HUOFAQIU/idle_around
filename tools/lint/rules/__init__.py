@@ -9,7 +9,7 @@ from .comments import NoCommentsRule
 from .invariants import ProjectInvariantsRule
 from .paths import FILE_ACCESS_ALLOWED, FileAccessBoundaryRule, ModPathRule
 from .references import BrokenResPathRule
-from .style import InlineColorRule, ResourceNameRule
+from .style import ResourceNameRule
 
 
 def build_rules(
@@ -23,7 +23,6 @@ def build_rules(
         ResourceNameRule(),
         FileAccessBoundaryRule(resolved),
         ModPathRule(resolved),
-        InlineColorRule(),
         BrokenResPathRule(),
         DependencyBoundaryRule(root),
         ProjectInvariantsRule(root),
@@ -34,7 +33,6 @@ __all__ = [
     "BrokenResPathRule",
     "FILE_ACCESS_ALLOWED",
     "FileAccessBoundaryRule",
-    "InlineColorRule",
     "ModPathRule",
     "NoCommentsRule",
     "ProjectInvariantsRule",

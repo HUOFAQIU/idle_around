@@ -13,7 +13,6 @@ const ARENA_SCENE: PackedScene = preload("res://windows/Battle/scenes/battle_are
 const UNIT_SHADER: Shader = preload("res://windows/Battle/shaders/lit_unit.gdshader")
 const TEX_ALBEDO_DIRT: Texture2D = preload("res://windows/Battle/assets/textures/albedo_00_dirt.png")
 const FALLBACK_DUMMY_MONSTER: MonsterData = preload("res://base_mods/core/monsters/green_slime/green_slime_monster.tres")
-const WHITE_COLOR := Color(1.0, 1.0, 1.0, 1.0)
 const LOOT_NORMAL := Color(0.55, 2.15, 1.95, 0.92)
 const LOOT_BOSS := Color(2.20, 0.95, 2.60, 0.96)
 const DEATH_RESPAWN_DELAY: float = 1.1
@@ -437,7 +436,7 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 			else:
 				_swing = 1.0
 		_dummy_flash = 0.9
-		var cast_tint := cue_def.spark_color if cue_def.color.is_equal_approx(WHITE_COLOR) else cue_def.color
+		var cast_tint := cue_def.spark_color if cue_def.color.is_equal_approx(Color.WHITE) else cue_def.color
 		var cast_origin := _current_cast_origin(origin3)
 		var is_self_status := (tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield")
 		if is_self_status or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT or cue_def.kind == BattleCueDef.Kind.TRIDENT_THRUST:
@@ -667,7 +666,7 @@ func _push_unit_buffers(mv: float) -> void:
 	_unit_buf[0] = cy; _unit_buf[1] = 0.0; _unit_buf[2] = sy; _unit_buf[3] = 0.0
 	_unit_buf[4] = 0.0; _unit_buf[5] = sc; _unit_buf[6] = 0.0; _unit_buf[7] = py
 	_unit_buf[8] = -sy; _unit_buf[9] = 0.0; _unit_buf[10] = cy; _unit_buf[11] = 0.0
-	_unit_buf[12] = WHITE_COLOR.r; _unit_buf[13] = WHITE_COLOR.g; _unit_buf[14] = WHITE_COLOR.b; _unit_buf[15] = WHITE_COLOR.a
+	_unit_buf[12] = Color.WHITE.r; _unit_buf[13] = Color.WHITE.g; _unit_buf[14] = Color.WHITE.b; _unit_buf[15] = Color.WHITE.a
 	_unit_buf[16] = _phase
 	_unit_buf[17] = _swing
 	_unit_buf[18] = _flash
@@ -692,7 +691,7 @@ func _push_attached_vessel_buffer() -> void:
 	_vessel_buf[0] = cy; _vessel_buf[1] = 0.0; _vessel_buf[2] = sy; _vessel_buf[3] = vx
 	_vessel_buf[4] = 0.0; _vessel_buf[5] = sc; _vessel_buf[6] = 0.0; _vessel_buf[7] = vy
 	_vessel_buf[8] = -sy; _vessel_buf[9] = 0.0; _vessel_buf[10] = cy; _vessel_buf[11] = vz
-	_vessel_buf[12] = WHITE_COLOR.r; _vessel_buf[13] = WHITE_COLOR.g; _vessel_buf[14] = WHITE_COLOR.b; _vessel_buf[15] = WHITE_COLOR.a
+	_vessel_buf[12] = Color.WHITE.r; _vessel_buf[13] = Color.WHITE.g; _vessel_buf[14] = Color.WHITE.b; _vessel_buf[15] = Color.WHITE.a
 	_vessel_buf[16] = _phase
 	_vessel_buf[17] = 0.0
 	_vessel_buf[18] = 0.0

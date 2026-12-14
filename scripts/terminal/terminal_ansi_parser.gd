@@ -138,11 +138,11 @@ func _apply_sgr(param_text: String) -> void:
 		elif code >= 30 and code <= 37:
 			style.fg = TerminalPalette.color(code - 30)
 		elif code == 39:
-			style.fg = TerminalPalette.default_fg()
+			style.fg = TerminalPalette.DEFAULT_FG_COLOR
 		elif code >= 40 and code <= 47:
 			style.bg = TerminalPalette.color(code - 40)
 		elif code == 49:
-			style.bg = TerminalPalette.default_bg()
+			style.bg = TerminalPalette.DEFAULT_BG_COLOR
 		elif code >= 90 and code <= 97:
 			style.fg = TerminalPalette.color(code - 90 + 8)
 		elif code >= 100 and code <= 107:

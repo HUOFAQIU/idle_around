@@ -11,7 +11,6 @@ enum Kind {
 	POISON_BUBBLES = 5,
 }
 
-const DEFAULT_COLOR := Color(1.0, 1.0, 1.0, 1.0)
 const DEFAULT_SPARK_COLOR := Color(2.4, 1.7, 0.6, 1.0)
 
 ## 编辑器与下拉框展示名称
@@ -19,7 +18,7 @@ const DEFAULT_SPARK_COLOR := Color(2.4, 1.7, 0.6, 1.0)
 ## 3D 表现类型
 @export var kind: Kind = Kind.RING_PARTICLES
 ## 主色调（光环 / 闪电 / 状态粒子）
-@export var color: Color = DEFAULT_COLOR
+@export var color: Color = Color.WHITE
 ## 火花粒子色调
 @export var spark_color: Color = DEFAULT_SPARK_COLOR
 ## 基础半径（米）

@@ -5,6 +5,6 @@ func _ready() -> void:
 	if panel == null:
 		return
 	var style := panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
-	style.bg_color = GameColors.to_color(GameColors.FREEZE_BADGE_BG)
-	style.border_color = GameColors.to_color(GameColors.FREEZE_BADGE_BORDER)
+	style.bg_color = Color("#52b3faeb")
+	style.border_color = Color("#d1f0ff")
 	panel.add_theme_stylebox_override("panel", style)

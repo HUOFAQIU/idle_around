@@ -22,7 +22,7 @@ description: Tooltip 优先的魂灵制作流程：接收用户撰写的 Tooltip
 1. 新建 `base_mods/core/souls/<stem>/<stem>_soul.gd`，`extends SoulData`：
    - 在 `_configure()` 中设置 `item_name`、`set_size(...)`、`set_types(...)`、`set_tags(...)`、`use_rings`、`base_attributes`、`emotion_ranges` 与 `set_tooltip(...)`。
    - 主动释放实现 `on_use(ctx: SoulCombatCtx)`；光环/派生实现 `compute_auras(ctx: SoulAuraCtx)` 与 `compute_derived(ctx: SoulAuraCtx)`；被动事件实现 `event_hooks() -> Array[Dictionary]`；固定文案变量实现 `tooltip_vars(preview)` 或 `ctx.set_var(...)`。
-   - 遵循项目 lint 约束：不写普通 `#` 注释、不内联 `Color(...)`、不跨层引用 `GameplayTags` 或 `GameColors`。
+   - 遵循项目 lint 约束：不写普通 `#` 注释、不跨层引用 `GameplayTags` 或 `GameColors`。
 2. 在 `base_mods/core/mod.json` 的 `content.souls` 中按字母序登记 `{"id": "<stem>_soul", "path": "souls/<stem>/<stem>_soul.gd"}`。
 
 ## 第 3 步：自证与验收

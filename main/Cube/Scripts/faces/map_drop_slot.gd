@@ -5,10 +5,9 @@ signal clicked
 
 const ITEM_BASE_SIZE: int = 32
 const SLOT_BG: Color = Color(0.043, 0.067, 0.098, 0.85)
-const DEFAULT_ACCENT: Color = Color("#4fb8ff")
 
 var _pending: MapItemData
-var _accent_color: Color = DEFAULT_ACCENT
+var _accent_color: Color = GameTheme.FACE_ACCENT
 var _hovering: bool = false
 var _item_view: ItemView
 

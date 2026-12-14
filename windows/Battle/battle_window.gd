@@ -105,7 +105,7 @@ func _ensure_arena() -> BattleArena:
 	return battle_arena
 
 
-func _on_battle_logged(line: String, color: String = "white") -> void:
+func _on_battle_logged(line: String, color: Color = Color.WHITE) -> void:
 	if InfoWindow.instance != null:
 		InfoWindow.instance.append_line(line, color)
 

@@ -41,7 +41,7 @@ func setup(tab_names: Array[String], initial_session: String, ui_font: Font = nu
 		add_child(btn)
 		_tab_buttons.append(btn)
 
-	var slot_pill := _make_pill(initial_session, TerminalPalette.color(4), TerminalPalette.default_bg())
+	var slot_pill := _make_pill(initial_session, TerminalPalette.color(4), TerminalPalette.DEFAULT_BG_COLOR)
 	_slot_label = slot_pill.get_child(0) as Label
 	add_child(slot_pill)
 
@@ -49,7 +49,7 @@ func setup(tab_names: Array[String], initial_session: String, ui_font: Font = nu
 	_status_label = status_pill.get_child(0) as Label
 	add_child(status_pill)
 
-	_scroll_pill = _make_pill("", TerminalPalette.color(3), TerminalPalette.default_bg())
+	_scroll_pill = _make_pill("", TerminalPalette.color(3), TerminalPalette.DEFAULT_BG_COLOR)
 	_scroll_label = _scroll_pill.get_child(0) as Label
 	_scroll_pill.visible = false
 	add_child(_scroll_pill)
@@ -58,7 +58,7 @@ func setup(tab_names: Array[String], initial_session: String, ui_font: Font = nu
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(spacer)
 
-	var clock_pill := _make_pill(_clock_text(), TerminalPalette.color(5), TerminalPalette.default_bg())
+	var clock_pill := _make_pill(_clock_text(), TerminalPalette.color(5), TerminalPalette.DEFAULT_BG_COLOR)
 	_clock_label = clock_pill.get_child(0) as Label
 	add_child(clock_pill)
 
@@ -135,7 +135,7 @@ func _make_tab_button(label_text: String, idx: int) -> Button:
 
 func _apply_tab_style(btn: Button, active: bool) -> void:
 	var bg := TerminalPalette.color(2) if active else TerminalPalette.color(0)
-	var fg := TerminalPalette.default_bg() if active else TerminalPalette.color(7)
+	var fg := TerminalPalette.DEFAULT_BG_COLOR if active else TerminalPalette.color(7)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = bg
 	sb.border_color = TerminalPalette.color(2) if active else TerminalPalette.color(8)

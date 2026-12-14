@@ -11,11 +11,11 @@ func _ready() -> void:
 	button_2.tooltip_text = "主窗口置顶 / 取消置顶"
 	button_2.toggled.connect(_on_button_2_toggled)
 	var pressed_style := button_2.get_theme_stylebox("pressed").duplicate() as StyleBoxFlat
-	pressed_style.bg_color = GameColors.to_color(GameColors.ACCENT)
+	pressed_style.bg_color = GameTheme.ACCENT
 	button_2.add_theme_stylebox_override("pressed", pressed_style)
 	button_2.add_theme_stylebox_override("hover_pressed", pressed_style)
-	button_2.add_theme_color_override("font_pressed_color", GameColors.to_color(GameColors.ACCENT_TEXT))
-	button_2.add_theme_color_override("font_hover_pressed_color", GameColors.to_color(GameColors.ACCENT_TEXT))
+	button_2.add_theme_color_override("font_pressed_color", GameTheme.ACCENT_TEXT)
+	button_2.add_theme_color_override("font_hover_pressed_color", GameTheme.ACCENT_TEXT)
 
 
 func _on_button_2_toggled(on: bool) -> void:

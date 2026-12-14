@@ -8,14 +8,7 @@ const LOOT_SOUL := Color(0.55, 2.15, 1.95, 0.92)
 const LOOT_GOLD := Color(2.55, 1.85, 0.45, 0.95)
 const LOOT_BOSS := Color(2.20, 0.95, 2.60, 0.96)
 const CLEAR_COLOR := Color(0, 0, 0, 0)
-const PURE_WHITE := Color(1.0, 1.0, 1.0, 1.0)
 const CAST_DEFAULT := Color(0.45, 0.95, 0.88, 1.0)
-const CAST_POISON := Color(0.36, 0.98, 0.46, 1.0)
-const CAST_BURN := Color(1.0, 0.56, 0.22, 1.0)
-const CAST_FREEZE := Color(0.45, 0.86, 1.0, 1.0)
-const CAST_HEAL := Color(0.42, 0.98, 0.62, 1.0)
-const CAST_SLOW := Color(0.68, 0.62, 1.0, 1.0)
-const CAST_HASTE := Color(1.0, 0.86, 0.36, 1.0)
 const CAST_WEAPON := Color(0.55, 0.90, 1.0, 1.0)
 
 var _battle: BattleManager
@@ -194,22 +187,22 @@ func _resolve_cast_color(soul: SoulData, cue_tag: String, fallback_tint: Color) 
 	if not cue_tag.is_empty():
 		var cue_def := BattleCuePresets.get_def(cue_tag)
 		if cue_def != null:
-			if not cue_def.color.is_equal_approx(PURE_WHITE):
+			if not cue_def.color.is_equal_approx(Color.WHITE):
 				return cue_def.color
 			return cue_def.spark_color
 	if soul != null:
 		if soul.tags.has(&"Soul.tags.Poison"):
-			return CAST_POISON
+			return GameColors.POISON
 		if soul.tags.has(&"Soul.tags.Burn"):
-			return CAST_BURN
+			return GameColors.BURN
 		if soul.tags.has(&"Soul.tags.Freeze"):
-			return CAST_FREEZE
+			return GameColors.FREEZE
 		if soul.tags.has(&"Soul.tags.Heal"):
-			return CAST_HEAL
+			return GameColors.HEAL
 		if soul.tags.has(&"Soul.tags.Slow"):
-			return CAST_SLOW
+			return GameColors.SLOW
 		if soul.tags.has(&"Soul.tags.Haste"):
-			return CAST_HASTE
+			return GameColors.HASTE
 		if soul.types.has(&"Soul.types.Weapon"):
 			return CAST_WEAPON
 	return CAST_DEFAULT
@@ -266,7 +259,8 @@ func _on_effect_received(_source_asc: CombatComponent, spec: CombatEffectSpec, u
 	else:
 		unit.flash = 0.50
 		if _dmg_nums != null and CombatTelemetry.show_damage_numbers and dmg_total > 0.0:
-			_dmg_nums.spawn(pos3 + Vector3(0.0, 1.35, 0.0), dmg_total, BattleDamageNumbers.Kind.PLAYER_HURT, unit.get_instance_id())
+			var tint := GameColors.CRIT if spec.has_tag(GameplayTags.Event_Combat_Critical) else GameColors.DAMAGE
+			_dmg_nums.spawn(pos3 + Vector3(0.0, 1.35, 0.0), dmg_total, BattleDamageNumbers.Kind.PLAYER_HURT, unit.get_instance_id(), tint)
 		_fx.spawn_sparks(pos3 + Vector3(0.0, 0.9, 0.0), 3, SPARK_BLOOD, 3.0)
 		_sfx.play("clash", 0.30)
 
@@ -349,12 +343,15 @@ func _spawn_periodic_number(def: CombatEffectDef, spec: CombatEffectSpec, unit: 
 	var dmg := maxf(-health_delta, 0.0) + maxf(-shield_delta, 0.0)
 	if dmg <= 0.0:
 		return
-	var kind := BattleDamageNumbers.Kind.BURN
-	if def.granted_tags.has(GameplayTags.State_Poisoned):
+	var kind := BattleDamageNumbers.Kind.NORMAL
+	if def.kind == CombatEffectDef.Kind.POISON_TICK:
 		kind = BattleDamageNumbers.Kind.POISON
-	elif unit.team == BattleUnit.Team.PLAYER:
+	elif def.kind == CombatEffectDef.Kind.BURN_TICK:
+		kind = BattleDamageNumbers.Kind.BURN
+	var tint := BattleDamageNumbers.KIND_COLORS[kind]
+	if unit.team == BattleUnit.Team.PLAYER and kind != BattleDamageNumbers.Kind.POISON:
 		kind = BattleDamageNumbers.Kind.PLAYER_HURT
-	_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.25, 0.0), dmg, kind, unit.get_instance_id())
+	_dmg_nums.spawn(pos3 + Vector3(0.0, hh + 0.25, 0.0), dmg, kind, unit.get_instance_id(), tint)
 
 
 func _on_drop(event: BattleEvent) -> void:

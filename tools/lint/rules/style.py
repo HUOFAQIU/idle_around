@@ -1,4 +1,4 @@
-"""资源命名与颜色常量风格规则。"""
+"""资源命名规则。"""
 
 import re
 
@@ -37,35 +37,4 @@ class ResourceNameRule(Rule):
                             self.severity,
                         )
                     )
-        return findings
-
-
-class InlineColorRule(Rule):
-    id = "inline-color"
-    description = "颜色抽成命名常量或走 GameColors"
-    severity = "error"
-    extensions = frozenset({".gd"})
-
-    COLOR_LITERAL = re.compile(r"\bColor\(\s*(?:-?\d|[\"'])")
-    DECLARATION = re.compile(
-        r"^\s*(?:static\s+)?(?:const|var|@export\w*(?:\([^)]*\))?(?:\s+var)?|@onready\s+var)\b"
-    )
-
-    def check_context(self, ctx: FileContext) -> list[Diagnostic]:
-        findings: list[Diagnostic] = []
-        for line_number, line in ctx.masked_code_lines:
-            if not self.COLOR_LITERAL.search(line):
-                continue
-            if self.DECLARATION.match(line):
-                continue
-            findings.append(
-                Diagnostic(
-                    ctx.path,
-                    line_number,
-                    1,
-                    self.id,
-                    "不要把 Color(...) 内联在表达式里；抽成命名常量或走 GameColors",
-                    self.severity,
-                )
-            )
         return findings

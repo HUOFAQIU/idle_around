@@ -2,10 +2,10 @@ class_name ModWindowRows extends RefCounted
 
 
 static func add_mod_row(
-	parent: VBoxContainer,
-	mod: Dictionary,
-	has_pending: bool,
-	on_toggled: Callable
+		parent: VBoxContainer,
+		mod: Dictionary,
+		has_pending: bool,
+		on_toggled: Callable
 ) -> void:
 	var mod_id := StringName(mod.get("id", ""))
 	var builtin := bool(mod.get("builtin", false))
@@ -84,13 +84,13 @@ static func add_mod_row(
 
 
 static func add_global_messages(
-	parent: VBoxContainer,
-	mods: Array[Dictionary],
-	mod_field: String,
-	all_messages: Array[String],
-	heading_text: String,
-	prefix: String,
-	color: Color
+		parent: VBoxContainer,
+		mods: Array[Dictionary],
+		mod_field: String,
+		all_messages: Array[String],
+		heading_text: String,
+		prefix: String,
+		color: Color
 ) -> void:
 	var known: Dictionary[String, bool] = {}
 	for mod in mods:
@@ -112,12 +112,12 @@ static func add_global_messages(
 
 
 static func add_order_row(
-	parent: VBoxContainer,
-	index: int,
-	mod: ModInfo,
-	count: int,
-	previous_builtin: bool,
-	on_move: Callable
+		parent: VBoxContainer,
+		index: int,
+		mod: ModInfo,
+		count: int,
+		previous_builtin: bool,
+		on_move: Callable
 ) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -216,10 +216,10 @@ static func status_color(mod: Dictionary, has_pending: bool) -> Color:
 
 
 static func _append_diag_labels(
-	parent: VBoxContainer,
-	messages: Array,
-	prefix: String,
-	color: Color
+		parent: VBoxContainer,
+		messages: Array,
+		prefix: String,
+		color: Color
 ) -> void:
 	for message in messages:
 		var label := Label.new()

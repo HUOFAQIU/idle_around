@@ -50,10 +50,10 @@ static func collect_problems() -> Array[String]:
 
 
 static func _check_pool_monsters(
-	problems: Array[String],
-	map_id: StringName,
-	pool: Array[MapSpawnPoolEntry],
-	label: String
+		problems: Array[String],
+		map_id: StringName,
+		pool: Array[MapSpawnPoolEntry],
+		label: String
 ) -> void:
 	for entry in pool:
 		if entry == null or entry.monster_id.is_empty():

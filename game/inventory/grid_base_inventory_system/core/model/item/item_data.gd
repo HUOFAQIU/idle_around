@@ -24,6 +24,7 @@ signal sig_refresh
 ## 把 shader 需要修改的参数设置在这里
 @export var shader_params: Dictionary[String, Variant]
 
+
 func get_shape() -> Vector2i:
 	return Vector2i(columns, rows)
 
@@ -43,10 +44,12 @@ func activate() -> bool:
 func container_kind_tag() -> String:
 	return ""
 
+
 func set_shader_param(param: String, value: Variant) -> void:
 	shader_params = shader_params.duplicate()
 	shader_params[param] = value
 	sig_refresh.emit()
+
 
 func can_drop() -> bool:
 	return true

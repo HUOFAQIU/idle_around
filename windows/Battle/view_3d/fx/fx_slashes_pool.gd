@@ -32,10 +32,10 @@ func clear() -> void:
 
 
 func spawn(
-	pos: Vector3,
-	direction: float = 1.0,
-	scale: float = 1.65,
-	col: Color = DEFAULT_SLASH_COLOR
+		pos: Vector3,
+		direction: float = 1.0,
+		scale: float = 1.65,
+		col: Color = DEFAULT_SLASH_COLOR
 ) -> void:
 	var dir := -1.0 if direction < 0.0 else 1.0
 	var use_col := DEFAULT_SLASH_COLOR if col.is_equal_approx(Color.WHITE) else col
@@ -54,7 +54,7 @@ func step(dt: float) -> void:
 	if _slashes_mm == null:
 		return
 	_slashes_buf = FxPoolUtil.ensure_mm_capacity(_slashes_mm, _slashes_buf, _slashes.size(), 20)
-	var clc := 0
+	var clc: int = 0
 	for i in range(_slashes.size() - 1, -1, -1):
 		var sl := _slashes[i]
 		sl["t"] = float(sl["t"]) + dt
@@ -66,9 +66,18 @@ func step(dt: float) -> void:
 		var p: Vector3 = sl["p"]
 		var col: Color = sl["col"]
 		var off := clc * 20
-		_slashes_buf[off] = 1.0; _slashes_buf[off + 1] = 0.0; _slashes_buf[off + 2] = 0.0; _slashes_buf[off + 3] = p.x
-		_slashes_buf[off + 4] = 0.0; _slashes_buf[off + 5] = 1.0; _slashes_buf[off + 6] = 0.0; _slashes_buf[off + 7] = p.y
-		_slashes_buf[off + 8] = 0.0; _slashes_buf[off + 9] = 0.0; _slashes_buf[off + 10] = 1.0; _slashes_buf[off + 11] = p.z
+		_slashes_buf[off] = 1.0
+		_slashes_buf[off + 1] = 0.0
+		_slashes_buf[off + 2] = 0.0
+		_slashes_buf[off + 3] = p.x
+		_slashes_buf[off + 4] = 0.0
+		_slashes_buf[off + 5] = 1.0
+		_slashes_buf[off + 6] = 0.0
+		_slashes_buf[off + 7] = p.y
+		_slashes_buf[off + 8] = 0.0
+		_slashes_buf[off + 9] = 0.0
+		_slashes_buf[off + 10] = 1.0
+		_slashes_buf[off + 11] = p.z
 		_slashes_buf[off + 12] = col.r
 		_slashes_buf[off + 13] = col.g
 		_slashes_buf[off + 14] = col.b

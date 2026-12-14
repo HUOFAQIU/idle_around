@@ -1,7 +1,7 @@
 class_name TerminalTui
 extends RefCounted
 
-const TERMINAL_ICONS = preload("res://scripts/terminal/terminal_icons.gd")
+const TerminalIconsScript = preload("res://scripts/terminal/terminal_icons.gd")
 const ESC: String = "\u001B"
 const RESET: String = "\u001B[0m"
 const MAX_COLUMN_WIDTH: int = 36
@@ -21,12 +21,16 @@ static func dim(text: String, italic_on: bool = false) -> String:
 	return sgr("2;3" if italic_on else "2", text)
 
 
-static func pills(segments: Array[Dictionary], use_nerd: bool = false, rounded: bool = false) -> String:
+static func pills(
+		segments: Array[Dictionary],
+		use_nerd: bool = false,
+		rounded: bool = false
+) -> String:
 	if segments.is_empty():
 		return ""
-	var arrow := TERMINAL_ICONS.get_icon("powerline", use_nerd)
-	var left_cap := TERMINAL_ICONS.get_icon("pill_left", use_nerd) if rounded else ""
-	var right_cap := TERMINAL_ICONS.get_icon("pill_right", use_nerd) if rounded else ""
+	var arrow := TerminalIconsScript.get_icon("powerline", use_nerd)
+	var left_cap := TerminalIconsScript.get_icon("pill_left", use_nerd) if rounded else ""
+	var right_cap := TerminalIconsScript.get_icon("pill_right", use_nerd) if rounded else ""
 	var out := ""
 	for index in segments.size():
 		var seg := segments[index]
@@ -57,8 +61,8 @@ static func progress_bar(ratio: float, width: int = 16, fill_color: int = 2) -> 
 	var clamped := clampf(ratio, 0.0, 1.0)
 	var filled := clampi(roundi(clamped * float(width)), 0, width)
 	var empty := width - filled
-	var full_part := fg(fill_color, TERMINAL_ICONS.BAR_FULL.repeat(filled))
-	var empty_part := dim(TERMINAL_ICONS.BAR_EMPTY.repeat(empty))
+	var full_part := fg(fill_color, TerminalIconsScript.BAR_FULL.repeat(filled))
+	var empty_part := dim(TerminalIconsScript.BAR_EMPTY.repeat(empty))
 	return "%s%s%s %s" % [
 		dim("["),
 		full_part + empty_part,
@@ -77,41 +81,57 @@ static func sparkline(values: Array, color_index: int = 6) -> String:
 		lo = minf(lo, fv)
 		hi = maxf(hi, fv)
 	var span := maxf(hi - lo, 0.0001)
-	var levels := TERMINAL_ICONS.SPARK_BLOCKS.length() - 1
+	var levels := TerminalIconsScript.SPARK_BLOCKS.length() - 1
 	var bars := ""
 	for v in values:
 		var idx := clampi(roundi((float(v) - lo) / span * float(levels)), 0, levels)
-		bars += TERMINAL_ICONS.SPARK_BLOCKS[idx]
+		bars += TerminalIconsScript.SPARK_BLOCKS[idx]
 	return fg(color_index, bars)
 
 
-static func box(title: String, body_lines: PackedStringArray, border_color: int = 8) -> PackedStringArray:
+static func box(
+		title: String,
+		body_lines: PackedStringArray,
+		border_color: int = 8
+) -> PackedStringArray:
 	var inner_w := _visible_columns(title) + (2 if not title.is_empty() else 0)
 	for line in body_lines:
 		inner_w = maxi(inner_w, _visible_columns(line))
 	inner_w = maxi(inner_w, 8)
 	var out := PackedStringArray()
 	if title.is_empty():
-		out.append(fg(border_color, TERMINAL_ICONS.BOX_TL + TERMINAL_ICONS.BOX_H.repeat(inner_w + 2) + TERMINAL_ICONS.BOX_TR))
+		out.append(fg(
+				border_color,
+				TerminalIconsScript.BOX_TL
+				+ TerminalIconsScript.BOX_H.repeat(inner_w
+						+ 2)
+				+ TerminalIconsScript.BOX_TR
+		))
 	else:
 		var title_w := _visible_columns(title)
 		var fill_w := maxi(inner_w - title_w, 0)
 		out.append(
-			fg(border_color, TERMINAL_ICONS.BOX_TL + TERMINAL_ICONS.BOX_H + " ")
-			+ fg(4, title, true)
-			+ fg(border_color, " " + TERMINAL_ICONS.BOX_H.repeat(fill_w) + TERMINAL_ICONS.BOX_TR)
+				fg(border_color, TerminalIconsScript.BOX_TL + TerminalIconsScript.BOX_H + " ")
+				+ fg(4, title, true)
+				+ fg(border_color, " " + TerminalIconsScript.BOX_H.repeat(fill_w) + TerminalIconsScript.BOX_TR)
 		)
-	var vbar := fg(border_color, TERMINAL_ICONS.BOX_V)
+	var vbar := fg(border_color, TerminalIconsScript.BOX_V)
 	for line in body_lines:
 		out.append("%s %s %s" % [vbar, _pad_ansi(line, inner_w), vbar])
-	out.append(fg(border_color, TERMINAL_ICONS.BOX_BL + TERMINAL_ICONS.BOX_H.repeat(inner_w + 2) + TERMINAL_ICONS.BOX_BR))
+	out.append(fg(
+			border_color,
+			TerminalIconsScript.BOX_BL
+			+ TerminalIconsScript.BOX_H.repeat(inner_w
+					+ 2)
+			+ TerminalIconsScript.BOX_BR
+	))
 	return out
 
 
 static func table(
-	rows: Array,
-	columns: Array[String] = [],
-	max_col_width: int = MAX_COLUMN_WIDTH
+		rows: Array,
+		columns: Array[String] = [],
+		max_col_width: int = MAX_COLUMN_WIDTH
 ) -> PackedStringArray:
 	var out := PackedStringArray()
 	if rows.is_empty():
@@ -123,7 +143,7 @@ static func table(
 	var widths: Array[int] = []
 	for col in cols:
 		widths.append(mini(TerminalWidth.text_columns(col), cap))
-	var formatted_rows: Array = []
+	var formatted_rows: Array[Array] = []
 	for row in rows:
 		if not row is Dictionary:
 			continue
@@ -154,7 +174,11 @@ static func table(
 	return out
 
 
-static func tree(value: Variant, root_label: String = "", use_nerd: bool = false) -> PackedStringArray:
+static func tree(
+		value: Variant,
+		root_label: String = "",
+		use_nerd: bool = false
+) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not root_label.is_empty():
 		out.append(fg(4, root_label, true))
@@ -163,10 +187,10 @@ static func tree(value: Variant, root_label: String = "", use_nerd: bool = false
 
 
 static func _append_tree_children(
-	out: PackedStringArray,
-	value: Variant,
-	prefix: String,
-	use_nerd: bool
+		out: PackedStringArray,
+		value: Variant,
+		prefix: String,
+		use_nerd: bool
 ) -> void:
 	if value is Dictionary:
 		var dict := value as Dictionary
@@ -175,10 +199,14 @@ static func _append_tree_children(
 			var key := String(keys[index])
 			var child: Variant = dict[keys[index]]
 			var is_last := index == keys.size() - 1
-			var branch := dim(TERMINAL_ICONS.TREE_LAST if is_last else TERMINAL_ICONS.TREE_BRANCH)
-			var next_prefix := prefix + (TERMINAL_ICONS.TREE_SPACE if is_last else dim(TERMINAL_ICONS.TREE_PIPE))
+			var branch := dim(TerminalIconsScript.TREE_LAST if is_last else TerminalIconsScript.TREE_BRANCH)
+			var next_prefix := prefix + (
+					TerminalIconsScript.TREE_SPACE
+					if is_last
+					else dim(TerminalIconsScript.TREE_PIPE)
+			)
 			if _is_container(child) and not _is_empty_container(child):
-				var folder := fg(4, TERMINAL_ICONS.get_icon("folder", use_nerd))
+				var folder := fg(4, TerminalIconsScript.get_icon("folder", use_nerd))
 				out.append("%s%s%s %s" % [prefix, branch, folder, fg(6, key, true)])
 				_append_tree_children(out, child, next_prefix, use_nerd)
 			else:
@@ -188,8 +216,12 @@ static func _append_tree_children(
 		for index in arr.size():
 			var child: Variant = arr[index]
 			var is_last := index == arr.size() - 1
-			var branch := dim(TERMINAL_ICONS.TREE_LAST if is_last else TERMINAL_ICONS.TREE_BRANCH)
-			var next_prefix := prefix + (TERMINAL_ICONS.TREE_SPACE if is_last else dim(TERMINAL_ICONS.TREE_PIPE))
+			var branch := dim(TerminalIconsScript.TREE_LAST if is_last else TerminalIconsScript.TREE_BRANCH)
+			var next_prefix := prefix + (
+					TerminalIconsScript.TREE_SPACE
+					if is_last
+					else dim(TerminalIconsScript.TREE_PIPE)
+			)
 			if _is_container(child) and not _is_empty_container(child):
 				out.append("%s%s%s" % [prefix, branch, fg(5, "[%d]" % index, true)])
 				_append_tree_children(out, child, next_prefix, use_nerd)
@@ -265,9 +297,9 @@ static func _truncate_ansi(text: String, max_width: int) -> String:
 		return text
 	var limit := maxi(max_width - 1, 1)
 	var out := ""
-	var cols := 0
+	var cols: int = 0
 	var has_esc := false
-	var index := 0
+	var index: int = 0
 	var length := text.length()
 	while index < length:
 		var code := text.unicode_at(index)
@@ -295,8 +327,8 @@ static func _truncate_ansi(text: String, max_width: int) -> String:
 
 
 static func _visible_columns(text: String) -> int:
-	var total := 0
-	var index := 0
+	var total: int = 0
+	var index: int = 0
 	var length := text.length()
 	while index < length:
 		var code := text.unicode_at(index)

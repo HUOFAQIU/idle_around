@@ -271,7 +271,7 @@ func _should_hold_shrink(region: PackedVector2Array) -> bool:
 	var region_area := _polygon_area(region)
 	if region_area >= _polygon_area(_last_polygon) - 1.0:
 		return false
-	var overlap_area := 0.0
+	var overlap_area: float = 0.0
 	for piece in Geometry2D.intersect_polygons(_last_polygon, region):
 		overlap_area += _polygon_area(piece)
 	return overlap_area >= region_area - 1.0
@@ -294,7 +294,7 @@ func _cancel_held_region() -> void:
 
 
 func _polygon_area(polygon: PackedVector2Array) -> float:
-	var area := 0.0
+	var area: float = 0.0
 	for index in polygon.size():
 		var current := polygon[index]
 		var next := polygon[(index + 1) % polygon.size()]

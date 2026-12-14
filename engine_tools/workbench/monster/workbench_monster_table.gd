@@ -198,7 +198,7 @@ func _build_ui() -> void:
 	s_scroll.add_child(_soul_rows_box)
 
 
-func _make_header_row(cols: Array) -> HBoxContainer:
+func _make_header_row(cols: Array[Array]) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	for col in cols:
@@ -213,7 +213,7 @@ func _make_header_row(cols: Array) -> HBoxContainer:
 func _rebuild_monster_table() -> void:
 	for c in _monster_rows_box.get_children():
 		c.queue_free()
-	var friend_cnt := 0
+	var friend_cnt: int = 0
 	for i in range(_data.monsters.size()):
 		var entry := _data.monsters[i]
 		var m := entry.get("resource") as MonsterData
@@ -308,7 +308,11 @@ func _rebuild_soul_reverse_table() -> void:
 				continue
 			for se in m.soul_entries:
 				if se != null and not soul_id.is_empty() and se.soul_id == soul_id:
-					var m_name: String = m.display_name if not m.display_name.is_empty() else String(m_entry.get("id", ""))
+					var m_name: String = (
+							m.display_name
+							if not m.display_name.is_empty()
+							else String(m_entry.get("id", ""))
+					)
 					carriers.append("%s (%.0f%%)" % [m_name, se.drop_chance * 100.0])
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
@@ -337,7 +341,12 @@ func _rebuild_soul_reverse_table() -> void:
 		row.add_child(c_lbl)
 
 
-func _make_opt(items: Array[String], selected_idx: int, min_w: float, cb: Callable) -> OptionButton:
+func _make_opt(
+		items: Array[String],
+		selected_idx: int,
+		min_w: float,
+		cb: Callable
+) -> OptionButton:
 	var opt := OptionButton.new()
 	opt.custom_minimum_size = Vector2(min_w, 0)
 	for it in items:
@@ -347,7 +356,14 @@ func _make_opt(items: Array[String], selected_idx: int, min_w: float, cb: Callab
 	return opt
 
 
-func _make_spin(val: float, min_v: float, max_v: float, step_v: float, min_w: float, cb: Callable) -> SpinBox:
+func _make_spin(
+		val: float,
+		min_v: float,
+		max_v: float,
+		step_v: float,
+		min_w: float,
+		cb: Callable
+) -> SpinBox:
 	var sp := SpinBox.new()
 	sp.custom_minimum_size = Vector2(min_w, 0)
 	sp.min_value = min_v
@@ -359,7 +375,7 @@ func _make_spin(val: float, min_v: float, max_v: float, step_v: float, min_w: fl
 
 
 func _on_save_all() -> void:
-	var saved := 0
+	var saved: int = 0
 	for entry in _data.monsters:
 		var res := _data.save_monster(entry)
 		if bool(res.get("ok", false)):

@@ -14,11 +14,11 @@ static var instance: ContainerRepository:
 
 
 func add_container(
-	inv_name: String,
-	columns: int,
-	rows: int,
-	avilable_types: Array[String],
-	is_shop: bool = false
+		inv_name: String,
+		columns: int,
+		rows: int,
+		avilable_types: Array[String],
+		is_shop: bool = false
 ) -> ContainerData:
 	var inv := get_container(inv_name)
 	if not inv:
@@ -73,7 +73,11 @@ func get_all_names() -> PackedStringArray:
 	return names
 
 
-func register_container_data(container_name: String, container: ContainerData, is_shop: bool = false) -> void:
+func register_container_data(
+		container_name: String,
+		container: ContainerData,
+		is_shop: bool = false
+) -> void:
 	if container == null:
 		return
 	container.container_name = container_name
@@ -87,7 +91,7 @@ func remove_container(container_name: String) -> void:
 
 func add_quick_move_relation(inv_name: String, target_inv_name: String) -> void:
 	if _quick_move_relations_map.has(inv_name):
-		var relations = _quick_move_relations_map[inv_name]
+		var relations := _quick_move_relations_map[inv_name]
 		relations.append(target_inv_name)
 	else:
 		var arr: Array[String] = [target_inv_name]
@@ -96,7 +100,7 @@ func add_quick_move_relation(inv_name: String, target_inv_name: String) -> void:
 
 func remove_quick_move_relation(inv_name: String, target_inv_name: String) -> void:
 	if _quick_move_relations_map.has(inv_name):
-		var relations = _quick_move_relations_map[inv_name]
+		var relations := _quick_move_relations_map[inv_name]
 		relations.erase(target_inv_name)
 
 

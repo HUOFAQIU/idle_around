@@ -2,7 +2,11 @@ class_name CombatResolver
 extends RefCounted
 
 
-static func evaluate(spec: CombatEffectSpec, target: CombatComponent, source: CombatComponent = null) -> Dictionary:
+static func evaluate(
+		spec: CombatEffectSpec,
+		target: CombatComponent,
+		source: CombatComponent = null
+) -> Dictionary:
 	if spec == null or spec.effect_def == null or target == null:
 		return {}
 	var def := spec.effect_def
@@ -31,9 +35,9 @@ static func evaluate(spec: CombatEffectSpec, target: CombatComponent, source: Co
 
 
 static func split_damage(
-	target: CombatComponent,
-	damage: float,
-	shield_factor: float = 1.0
+		target: CombatComponent,
+		damage: float,
+		shield_factor: float = 1.0
 ) -> Dictionary:
 	var result: Dictionary = {}
 	var total_damage := floorf(maxf(damage, 0.0))
@@ -42,7 +46,7 @@ static func split_damage(
 
 	var shield_attr := target.get_attribute("shield")
 	var shield_value := floorf(maxf(shield_attr.current_value, 0.0)) if shield_attr != null else 0.0
-	var shield_loss := 0.0
+	var shield_loss: float = 0.0
 	var health_loss := total_damage
 
 	if shield_value > 0.0:
@@ -65,13 +69,13 @@ static func split_damage(
 
 
 static func _eval_damage(
-	spec: CombatEffectSpec,
-	def: CombatEffectDef,
-	target: CombatComponent,
-	source: CombatComponent,
-	weather: WeatherDef = null
+		spec: CombatEffectSpec,
+		def: CombatEffectDef,
+		target: CombatComponent,
+		source: CombatComponent,
+		weather: WeatherDef = null
 ) -> Dictionary:
-	var damage_bonus := 0.0
+	var damage_bonus: float = 0.0
 	if source != null:
 		var attr := source.get_attribute("damage_bonus")
 		if attr != null:
@@ -89,11 +93,11 @@ static func _eval_damage(
 
 
 static func _eval_shield(
-	spec: CombatEffectSpec,
-	def: CombatEffectDef,
-	target: CombatComponent,
-	source: CombatComponent,
-	weather: WeatherDef = null
+		spec: CombatEffectSpec,
+		def: CombatEffectDef,
+		target: CombatComponent,
+		source: CombatComponent,
+		weather: WeatherDef = null
 ) -> Dictionary:
 	var raw := spec.skill_magnitude if spec.skill_magnitude >= 0.0 else def.base_amount
 	var crit_mult := maxf(spec.crit_multiplier, 0.0)
@@ -109,11 +113,11 @@ static func _eval_shield(
 
 
 static func _eval_heal(
-	spec: CombatEffectSpec,
-	def: CombatEffectDef,
-	target: CombatComponent,
-	source: CombatComponent,
-	weather: WeatherDef = null
+		spec: CombatEffectSpec,
+		def: CombatEffectDef,
+		target: CombatComponent,
+		source: CombatComponent,
+		weather: WeatherDef = null
 ) -> Dictionary:
 	var raw := spec.skill_magnitude if spec.skill_magnitude >= 0.0 else def.base_amount
 	var crit_mult := maxf(spec.crit_multiplier, 0.0)
@@ -135,11 +139,11 @@ static func _eval_heal(
 
 
 static func _eval_status_apply(
-	spec: CombatEffectSpec,
-	def: CombatEffectDef,
-	target: CombatComponent,
-	source: CombatComponent,
-	weather: WeatherDef = null
+		spec: CombatEffectSpec,
+		def: CombatEffectDef,
+		target: CombatComponent,
+		source: CombatComponent,
+		weather: WeatherDef = null
 ) -> Dictionary:
 	if def.attribute_name.is_empty():
 		return {}
@@ -155,11 +159,11 @@ static func _eval_status_apply(
 
 
 static func _eval_burn_tick(
-	spec: CombatEffectSpec,
-	def: CombatEffectDef,
-	target: CombatComponent,
-	source: CombatComponent,
-	weather: WeatherDef = null
+		spec: CombatEffectSpec,
+		def: CombatEffectDef,
+		target: CombatComponent,
+		source: CombatComponent,
+		weather: WeatherDef = null
 ) -> Dictionary:
 	var burn_attr := target.get_attribute("burn")
 	if burn_attr == null:
@@ -178,11 +182,11 @@ static func _eval_burn_tick(
 
 
 static func _eval_poison_tick(
-	spec: CombatEffectSpec,
-	def: CombatEffectDef,
-	target: CombatComponent,
-	source: CombatComponent,
-	weather: WeatherDef = null
+		spec: CombatEffectSpec,
+		def: CombatEffectDef,
+		target: CombatComponent,
+		source: CombatComponent,
+		weather: WeatherDef = null
 ) -> Dictionary:
 	var net := _stacks(target, "poison") - _stacks(target, "regen")
 	if net <= 0:
@@ -198,11 +202,11 @@ static func _eval_poison_tick(
 
 
 static func _eval_regen_tick(
-	spec: CombatEffectSpec,
-	def: CombatEffectDef,
-	target: CombatComponent,
-	source: CombatComponent,
-	weather: WeatherDef = null
+		spec: CombatEffectSpec,
+		def: CombatEffectDef,
+		target: CombatComponent,
+		source: CombatComponent,
+		weather: WeatherDef = null
 ) -> Dictionary:
 	var net := _stacks(target, "regen") - _stacks(target, "poison")
 	if net <= 0:

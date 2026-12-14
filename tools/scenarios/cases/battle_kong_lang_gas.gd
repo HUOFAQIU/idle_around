@@ -53,9 +53,9 @@ func run(ctx: ScenarioContext) -> void:
 
 	var enemy := battle.enemies[0]
 	ctx.equal(
-		enemy.is_physics_processing(),
-		false,
-		"射程外且无持续效果时怪物自动休眠"
+			enemy.is_physics_processing(),
+			false,
+			"射程外且无持续效果时怪物自动休眠"
 	)
 
 	enemy.position = battle.player.position + Vector2(20.0, 0.0)
@@ -68,8 +68,8 @@ func run(ctx: ScenarioContext) -> void:
 			break
 
 	ctx.check(
-		enemy.is_dead or enemy.health_attr.current_value < hp_before,
-		"恐狼通过 GAS 自动施法命中并造成伤害"
+			enemy.is_dead or enemy.health_attr.current_value < hp_before,
+			"恐狼通过 GAS 自动施法命中并造成伤害"
 	)
 	ctx.check(cue_tags.size() >= 2, "恐狼多重触发发出至少 2 次命中 Cue 事件")
 	if cue_tags.size() >= 2:

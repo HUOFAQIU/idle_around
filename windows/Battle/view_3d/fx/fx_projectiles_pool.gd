@@ -23,13 +23,17 @@ func clear() -> void:
 		_proj_mm.visible_instance_count = 0
 
 
-func sync(nodes: Array, to_3d_fn: Callable, particles: FxParticlesPool = null) -> void:
+func sync(
+		nodes: Array[SoulProjectile],
+		to_3d_fn: Callable,
+		particles: FxParticlesPool = null
+) -> void:
 	if _proj_mm == null:
 		return
 	_proj_buf = FxPoolUtil.ensure_mm_capacity(_proj_mm, _proj_buf, nodes.size(), 16)
 	_trail_tick += 1
 	var emit_trail := particles != null and (_trail_tick % 2 == 0)
-	var pc := 0
+	var pc: int = 0
 	for node in nodes:
 		if not node is SoulProjectile:
 			continue
@@ -43,11 +47,23 @@ func sync(nodes: Array, to_3d_fn: Callable, particles: FxParticlesPool = null) -
 		var cy := cos(yaw)
 		var sy := sin(yaw)
 		var off := pc * 16
-		_proj_buf[off] = cy; _proj_buf[off + 1] = 0.0; _proj_buf[off + 2] = sy; _proj_buf[off + 3] = pos3.x
-		_proj_buf[off + 4] = 0.0; _proj_buf[off + 5] = 1.0; _proj_buf[off + 6] = 0.0; _proj_buf[off + 7] = pos3.y
-		_proj_buf[off + 8] = -sy; _proj_buf[off + 9] = 0.0; _proj_buf[off + 10] = cy; _proj_buf[off + 11] = pos3.z
+		_proj_buf[off] = cy
+		_proj_buf[off + 1] = 0.0
+		_proj_buf[off + 2] = sy
+		_proj_buf[off + 3] = pos3.x
+		_proj_buf[off + 4] = 0.0
+		_proj_buf[off + 5] = 1.0
+		_proj_buf[off + 6] = 0.0
+		_proj_buf[off + 7] = pos3.y
+		_proj_buf[off + 8] = -sy
+		_proj_buf[off + 9] = 0.0
+		_proj_buf[off + 10] = cy
+		_proj_buf[off + 11] = pos3.z
 		var col := proj.modulate
-		_proj_buf[off + 12] = col.r * 1.8; _proj_buf[off + 13] = col.g * 1.8; _proj_buf[off + 14] = col.b * 1.8; _proj_buf[off + 15] = 1.0
+		_proj_buf[off + 12] = col.r * 1.8
+		_proj_buf[off + 13] = col.g * 1.8
+		_proj_buf[off + 14] = col.b * 1.8
+		_proj_buf[off + 15] = 1.0
 		if emit_trail:
 			particles.spawn_trail_dot(pos3, col * 1.6)
 		pc += 1

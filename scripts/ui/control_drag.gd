@@ -15,9 +15,17 @@ var _start_position : Vector2 = Vector2.ZERO
 func bind(target : Control, handle : Control, bounds : Control = null) -> void:
 	if _dragging:
 		_stop_drag()
-	if _target != null and is_instance_valid(_target) and _target.tree_exiting.is_connected(_stop_drag):
+	if (
+			_target != null
+			and is_instance_valid(_target)
+			and _target.tree_exiting.is_connected(_stop_drag)
+	):
 		_target.tree_exiting.disconnect(_stop_drag)
-	if _handle != null and is_instance_valid(_handle) and _handle.gui_input.is_connected(_on_handle_gui_input):
+	if (
+			_handle != null
+			and is_instance_valid(_handle)
+			and _handle.gui_input.is_connected(_on_handle_gui_input)
+	):
 		_handle.gui_input.disconnect(_on_handle_gui_input)
 	_target = target
 	_handle = handle

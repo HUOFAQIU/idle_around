@@ -10,9 +10,9 @@ var event_runners: Array[SoulEventRunner] = []
 
 
 func _init(
-	owner_unit: BattleUnit,
-	soul_list: Array[SoulData],
-	provided_slots: Array[SoulSlot] = []
+		owner_unit: BattleUnit,
+		soul_list: Array[SoulData],
+		provided_slots: Array[SoulSlot] = []
 ) -> void:
 	unit = owner_unit
 	souls = soul_list
@@ -89,9 +89,9 @@ func _create_abilities() -> void:
 		if soul != null and soul.is_active_soul():
 			ability = AutoCastAbility.new()
 			var base_cd := float(
-				soul.base_attributes.get(
-					SoulAttrKeys.COOLDOWN_MAX,
-					soul.base_attributes.get(String(SoulAttrKeys.COOLDOWN_MAX), 0.0)
+					soul.base_attributes.get(
+							SoulAttrKeys.COOLDOWN_MAX,
+							soul.base_attributes.get(String(SoulAttrKeys.COOLDOWN_MAX), 0.0)
 				)
 			)
 			ability.apply_soul(soul, base_cd)
@@ -185,12 +185,12 @@ func _create_event_runners() -> void:
 		var shared_state := SoulEventRunner.SharedState.new()
 		for tag in item["events"]:
 			var runner := SoulEventRunner.new(
-				hook,
-				tag as StringName,
-				runtime,
-				source_index,
-				unit,
-				shared_state
+					hook,
+					tag as StringName,
+					runtime,
+					source_index,
+					unit,
+					shared_state
 			)
 			runner.owner_asc = unit.asc
 			unit.asc.grant_ability(runner)

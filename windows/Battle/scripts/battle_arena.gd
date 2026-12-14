@@ -13,7 +13,8 @@ var _preview_weather_id: StringName = WeatherCatalog.CLEAR_WEATHER_ID
 
 func _ready() -> void:
 	view_3d.initialize()
-	game.battle_logged.connect(func(line: String, color: Color) -> void: battle_logged.emit(line, color))
+	game.battle_logged.connect(func(line: String, color: Color) -> void:
+		battle_logged.emit(line, color))
 	game.weather_visual_changed.connect(func(visual: WeatherVisualPreset, immediate: bool) -> void:
 		view_3d.set_weather_visual(visual, immediate)
 	)
@@ -38,14 +39,14 @@ func _process(delta: float) -> void:
 
 	ui.update_ui(rdt)
 	ui.update_perf_overlay(
-		rdt,
-		int(Engine.get_frames_per_second()),
-		game.get_enemy_count(),
-		game.kills,
-		game.get_gpu_unit_count(),
-		game.perf_sim_ms,
-		game.perf_batch_ms,
-		view_3d.get_viewport_size()
+			rdt,
+			int(Engine.get_frames_per_second()),
+			game.get_enemy_count(),
+			game.kills,
+			game.get_gpu_unit_count(),
+			game.perf_sim_ms,
+			game.perf_batch_ms,
+			view_3d.get_viewport_size()
 	)
 
 
@@ -64,7 +65,10 @@ func get_weather_tooltip() -> String:
 	var def := WeatherCatalog.get_weather(_preview_weather_id)
 	if def == null:
 		def = WeatherCatalog.default_weather()
-	return "%s\n%s" % [def.display_name, def.description] if not def.description.is_empty() else def.display_name
+	return "%s\n%s" % [
+		def.display_name,
+		def.description,
+	] if not def.description.is_empty() else def.display_name
 
 
 func is_dof_enabled() -> bool:

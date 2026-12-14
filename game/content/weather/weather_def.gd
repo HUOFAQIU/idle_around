@@ -1,7 +1,7 @@
 class_name WeatherDef
 extends Resource
 
-const CONTENT_NAMING: GDScript = preload("res://scripts/mod/content_naming.gd")
+const ContentNamingScript: GDScript = preload("res://scripts/mod/content_naming.gd")
 
 @export_group("Identity")
 ## 运行期稳定天气 ID（如 clear_weather / rain_weather）
@@ -65,20 +65,20 @@ func apply_aura(_ctx: Variant) -> void:
 
 
 func modify_effect_magnitude(
-	_spec: Variant,
-	_target: Variant,
-	_source: Variant,
-	_effect_kind: int,
-	amount: float
+		_spec: Variant,
+		_target: Variant,
+		_source: Variant,
+		_effect_kind: int,
+		amount: float
 ) -> float:
 	return amount
 
 
 func modify_combat_deltas(
-	_spec: Variant,
-	_target: Variant,
-	_source: Variant,
-	_deltas: Dictionary
+		_spec: Variant,
+		_target: Variant,
+		_source: Variant,
+		_deltas: Dictionary
 ) -> void:
 	pass
 
@@ -102,6 +102,6 @@ func collect_problems() -> Array[String]:
 		problems.append("天气 %s 的 tick_interval 不能为负：%s" % [content_id, tick_interval])
 	for tag in tags:
 		var text := String(tag)
-		if not text.begins_with("Weather.") or not CONTENT_NAMING.is_valid_tag(text):
+		if not text.begins_with("Weather.") or not ContentNamingScript.is_valid_tag(text):
 			problems.append("天气 %s 的标签须为 Weather.<PascalName> 且符合 GAS 标签规范：%s" % [content_id, text])
 	return problems

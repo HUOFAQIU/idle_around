@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cf2t8qpdn820p"]
 
-[ext_resource type="Script" uid="uid://bykipvqgfvhwl" path="res://main/control.gd" id="1_6fago"]
+[ext_resource type="Script" uid="uid://bykipvqgfvhwl" path="res://main/game_ui.gd" id="1_6fago"]
 [ext_resource type="PackedScene" uid="uid://b87wi6f58te5u" path="res://windows/Item/item_window.tscn" id="11_n2hic"]
 [ext_resource type="Script" uid="uid://cvrphgarwhs83" path="res://main/panel_manager.gd" id="14_panel_manager"]
 

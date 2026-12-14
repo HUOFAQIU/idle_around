@@ -66,14 +66,14 @@ static func columns(code: int) -> int:
 
 
 static func text_columns(text: String) -> int:
-	var total := 0
+	var total: int = 0
 	for i in text.length():
 		total += columns(text.unicode_at(i))
 	return total
 
 
 static func _in_ranges(code: int, ranges: Array[Vector2i]) -> bool:
-	var low := 0
+	var low: int = 0
 	var high := ranges.size() - 1
 	while low <= high:
 		var mid := (low + high) >> 1

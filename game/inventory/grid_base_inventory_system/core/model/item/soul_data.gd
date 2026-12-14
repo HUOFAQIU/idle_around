@@ -146,7 +146,10 @@ func set_tooltip(text: String) -> void:
 
 
 func is_active_soul() -> bool:
-	return float(base_attributes.get(SoulAttrKeys.COOLDOWN_MAX, 0.0)) > 0.0 or emotion_ranges.has(SoulEmotion.COOLDOWN)
+	return (
+			float(base_attributes.get(SoulAttrKeys.COOLDOWN_MAX, 0.0)) > 0.0
+			or emotion_ranges.has(SoulEmotion.COOLDOWN)
+	)
 
 
 func on_use(_ctx: SoulCombatCtx) -> void:
@@ -214,7 +217,7 @@ func collect_problems() -> Array[String]:
 	for type in types:
 		if not _is_prefixed_tag(type, "Soul.types."):
 			problems.append("魂灵 %s 的类型应为 Soul.types.<PascalName>：%s" % [content_id, type])
-	var size_count := 0
+	var size_count: int = 0
 	for tag in tags:
 		if not _is_prefixed_tag(tag, "Soul.tags."):
 			problems.append("魂灵 %s 的标签应为 Soul.tags.<PascalName>：%s" % [content_id, tag])
@@ -290,7 +293,7 @@ func _known_placeholders() -> Dictionary:
 		known[alias] = true
 	for raw_k in tooltip_vars(null):
 		known[String(raw_k)] = true
-	var dummy := _DummyPreviewEntry.new()
+	var dummy := DummyPreviewEntry.new()
 	dummy.soul = self
 	dummy.slot = SoulSlot.new()
 	dummy.slot.soul = self
@@ -305,10 +308,10 @@ func _known_placeholders() -> Dictionary:
 
 
 static func collect_effect_problems(
-	problems: Array[String],
-	effect: CombatEffectDef,
-	owner_id: StringName,
-	checked_effects: Dictionary
+		problems: Array[String],
+		effect: CombatEffectDef,
+		owner_id: StringName,
+		checked_effects: Dictionary
 ) -> void:
 	if effect == null:
 		return
@@ -334,11 +337,19 @@ static func collect_effect_problems(
 	elif effect.kind == CombatEffectDef.Kind.DEAL_DAMAGE or effect.kind == CombatEffectDef.Kind.HEAL:
 		if effect.base_amount < 0.0:
 			problems.append("效果 %s 的 base_amount 不能为负：%s" % [owner_id, effect.base_amount])
-		if effect.kind == CombatEffectDef.Kind.HEAL and (effect.cleanse_ratio < 0.0 or effect.cleanse_ratio > 1.0):
+		if (
+				effect.kind == CombatEffectDef.Kind.HEAL
+				and (effect.cleanse_ratio < 0.0 or effect.cleanse_ratio > 1.0)
+		):
 			problems.append("效果 %s 的 cleanse_ratio 必须在 0～1：%s" % [owner_id, effect.cleanse_ratio])
 
 
-static func _check_tag(problems: Array[String], tag: StringName, required_prefix: String, context: String) -> void:
+static func _check_tag(
+		problems: Array[String],
+		tag: StringName,
+		required_prefix: String,
+		context: String
+) -> void:
 	if tag.is_empty():
 		return
 	var text := String(tag)
@@ -382,7 +393,7 @@ static func _build_default_scanline_material() -> ShaderMaterial:
 	return mat
 
 
-class _DummyPreviewEntry:
+class DummyPreviewEntry:
 	extends RefCounted
 
 	var soul: SoulData

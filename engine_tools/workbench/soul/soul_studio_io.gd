@@ -63,7 +63,7 @@ static func sync_mod_json() -> Dictionary:
 	var root_dict := parsed as Dictionary
 	var content: Dictionary = root_dict.get("content", {})
 	var souls := scan_souls()
-	var soul_list: Array = []
+	var soul_list: Array[Dictionary] = []
 	for entry in souls:
 		var folder := String(entry["folder"])
 		soul_list.append({

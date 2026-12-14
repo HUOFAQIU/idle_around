@@ -22,6 +22,8 @@
 
 在仓库根目录运行。单项情景名见各专题，可一次指定多个。
 
+用 `bash tools/check.sh --format-check` 只读列出需要格式化的首方脚本，有待处理文件时返回 1。用 `bash tools/check.sh --format` 写回可自动修复的格式，随后运行全量校验。格式化会跳过生成文件，复杂表达式和回调需结合 lint 明细人工核对。
+
 ```bash
 bash tools/check.sh --scenario vessel_multi_window save_roundtrip
 bash tools/check.sh --lint

@@ -35,9 +35,9 @@ func _extract_surface(mesh: ArrayMesh) -> Dictionary:
 	var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var cols: PackedColorArray = arr[Mesh.ARRAY_COLOR]
 	var idx: Variant = arr[Mesh.ARRAY_INDEX]
-	var v_list: Array = []
-	var n_list: Array = []
-	var c_list: Array = []
+	var v_list: Array[Array] = []
+	var n_list: Array[Array] = []
+	var c_list: Array[Array] = []
 	if idx is PackedInt32Array and (idx as PackedInt32Array).size() > 0:
 		for k in (idx as PackedInt32Array):
 			v_list.append([verts[k].x, verts[k].y, verts[k].z])

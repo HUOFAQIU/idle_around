@@ -59,30 +59,30 @@ func _test_attributes_three_layers_and_clamps(ctx: ScenarioContext) -> void:
 	attrs.add_aura_mul(SoulAttrKeys.DAMAGE, 0.2)
 	attrs.add_aura_derived(SoulAttrKeys.DAMAGE, 4.0)
 	ctx.check(
-		is_equal_approx(attrs.get_pre_derived(SoulAttrKeys.DAMAGE), 42.0),
-		"ADD+MUL pre_derived 应为 (20+10+5)*1.2=42，实际=%.2f" % attrs.get_pre_derived(SoulAttrKeys.DAMAGE)
+			is_equal_approx(attrs.get_pre_derived(SoulAttrKeys.DAMAGE), 42.0),
+			"ADD+MUL pre_derived 应为 (20+10+5)*1.2=42，实际=%.2f" % attrs.get_pre_derived(SoulAttrKeys.DAMAGE)
 	)
 	ctx.check(
-		is_equal_approx(attrs.get_value(SoulAttrKeys.DAMAGE), 46.0),
-		"三层合计应为 42+4=46，实际=%.2f" % attrs.get_value(SoulAttrKeys.DAMAGE)
+			is_equal_approx(attrs.get_value(SoulAttrKeys.DAMAGE), 46.0),
+			"三层合计应为 42+4=46，实际=%.2f" % attrs.get_value(SoulAttrKeys.DAMAGE)
 	)
 
 	attrs.add_aura_add(SoulAttrKeys.COOLDOWN_MAX, -1.0)
 	ctx.check(
-		is_equal_approx(attrs.get_value(SoulAttrKeys.COOLDOWN_MAX), 1.0),
-		"主动冷却下限应锁在 1.0s，实际=%.2f" % attrs.get_value(SoulAttrKeys.COOLDOWN_MAX)
+			is_equal_approx(attrs.get_value(SoulAttrKeys.COOLDOWN_MAX), 1.0),
+			"主动冷却下限应锁在 1.0s，实际=%.2f" % attrs.get_value(SoulAttrKeys.COOLDOWN_MAX)
 	)
 
 	attrs.add_aura_add(SoulAttrKeys.CRIT_CHANCE, 40.0)
 	ctx.check(
-		is_equal_approx(attrs.get_value(SoulAttrKeys.CRIT_CHANCE), 100.0),
-		"暴击率上限应锁在 100，实际=%.2f" % attrs.get_value(SoulAttrKeys.CRIT_CHANCE)
+			is_equal_approx(attrs.get_value(SoulAttrKeys.CRIT_CHANCE), 100.0),
+			"暴击率上限应锁在 100，实际=%.2f" % attrs.get_value(SoulAttrKeys.CRIT_CHANCE)
 	)
 
 	attrs.clear_aura()
 	ctx.check(
-		is_equal_approx(attrs.get_value(SoulAttrKeys.DAMAGE), 30.0),
-		"clear_aura 后应保留 Base+Mod=30，实际=%.2f" % attrs.get_value(SoulAttrKeys.DAMAGE)
+			is_equal_approx(attrs.get_value(SoulAttrKeys.DAMAGE), 30.0),
+			"clear_aura 后应保留 Base+Mod=30，实际=%.2f" % attrs.get_value(SoulAttrKeys.DAMAGE)
 	)
 
 
@@ -101,20 +101,20 @@ func _test_attributes_emotion_seeding(ctx: ScenarioContext) -> void:
 	var attrs := SoulAttributes.new()
 	attrs.seed_from_soul(soul, {SoulAttrKeys.SHIELD: 25.0})
 	ctx.check(
-		is_equal_approx(attrs.get_value(SoulAttrKeys.DAMAGE), 20.0),
-		"情绪伤害 50%% 应为 20，实际=%.2f" % attrs.get_value(SoulAttrKeys.DAMAGE)
+			is_equal_approx(attrs.get_value(SoulAttrKeys.DAMAGE), 20.0),
+			"情绪伤害 50%% 应为 20，实际=%.2f" % attrs.get_value(SoulAttrKeys.DAMAGE)
 	)
 	ctx.check(
-		is_equal_approx(attrs.get_value(SoulAttrKeys.COOLDOWN_MAX), 4.0),
-		"情绪冷却 50%% 应为 4.0s，实际=%.2f" % attrs.get_value(SoulAttrKeys.COOLDOWN_MAX)
+			is_equal_approx(attrs.get_value(SoulAttrKeys.COOLDOWN_MAX), 4.0),
+			"情绪冷却 50%% 应为 4.0s，实际=%.2f" % attrs.get_value(SoulAttrKeys.COOLDOWN_MAX)
 	)
 	ctx.check(
-		attrs.get_int(SoulAttrKeys.MULTICAST) == 3,
-		"情绪多重触发 100%% 应为 3，实际=%d" % attrs.get_int(SoulAttrKeys.MULTICAST)
+			attrs.get_int(SoulAttrKeys.MULTICAST) == 3,
+			"情绪多重触发 100%% 应为 3，实际=%d" % attrs.get_int(SoulAttrKeys.MULTICAST)
 	)
 	ctx.check(
-		is_equal_approx(attrs.get_value(SoulAttrKeys.SHIELD), 25.0),
-		"未被情绪覆盖的模板基础护盾应保留 25，实际=%.2f" % attrs.get_value(SoulAttrKeys.SHIELD)
+			is_equal_approx(attrs.get_value(SoulAttrKeys.SHIELD), 25.0),
+			"未被情绪覆盖的模板基础护盾应保留 25，实际=%.2f" % attrs.get_value(SoulAttrKeys.SHIELD)
 	)
 
 
@@ -144,16 +144,16 @@ func _test_aura_ctx_queries_and_stages(ctx: ScenarioContext) -> void:
 	SoulAuraSolver.recompute(board)
 
 	ctx.check(
-		is_equal_approx(drill.attributes.get_pre_derived(SoulAttrKeys.DAMAGE), 180.0),
-		"电钻 Stage 1+2 伤害应为 (100+20)*1.5=180，实际=%.2f" % drill.attributes.get_pre_derived(SoulAttrKeys.DAMAGE)
+			is_equal_approx(drill.attributes.get_pre_derived(SoulAttrKeys.DAMAGE), 180.0),
+			"电钻 Stage 1+2 伤害应为 (100+20)*1.5=180，实际=%.2f" % drill.attributes.get_pre_derived(SoulAttrKeys.DAMAGE)
 	)
 	ctx.check(
-		is_equal_approx(drill.attributes.get_value(SoulAttrKeys.DAMAGE), 210.0),
-		"电钻含 2 狼 BOARD_COUNT 派生后伤害应为 180+30=210，实际=%.2f" % drill.attributes.get_value(SoulAttrKeys.DAMAGE)
+			is_equal_approx(drill.attributes.get_value(SoulAttrKeys.DAMAGE), 210.0),
+			"电钻含 2 狼 BOARD_COUNT 派生后伤害应为 180+30=210，实际=%.2f" % drill.attributes.get_value(SoulAttrKeys.DAMAGE)
 	)
 	ctx.check(
-		is_equal_approx(drill.attributes.get_value(SoulAttrKeys.POISON), 18.0),
-		"电钻 0.1×pre_derived 剧毒派生应为 floor(180*0.1)=18，实际=%.2f" % drill.attributes.get_value(SoulAttrKeys.POISON)
+			is_equal_approx(drill.attributes.get_value(SoulAttrKeys.POISON), 18.0),
+			"电钻 0.1×pre_derived 剧毒派生应为 floor(180*0.1)=18，实际=%.2f" % drill.attributes.get_value(SoulAttrKeys.POISON)
 	)
 
 
@@ -166,16 +166,16 @@ func _test_vessel_stat_bonuses_scoping(ctx: ScenarioContext) -> void:
 	lamp.stat_bonuses = {SoulAttrKeys.DAMAGE: 10.0}
 
 	SoulAuraSolver.recompute(
-		[in_lamp, out_lamp],
-		[{"container_name": "vessel_lamp", "vessel": lamp}]
+			[in_lamp, out_lamp],
+			[{"container_name": "vessel_lamp", "vessel": lamp}]
 	)
 	ctx.check(
-		is_equal_approx(in_lamp.attributes.get_value(SoulAttrKeys.DAMAGE), 30.0),
-		"煤油灯容器内魂灵应获得 +10 伤害（30），实际=%.2f" % in_lamp.attributes.get_value(SoulAttrKeys.DAMAGE)
+			is_equal_approx(in_lamp.attributes.get_value(SoulAttrKeys.DAMAGE), 30.0),
+			"煤油灯容器内魂灵应获得 +10 伤害（30），实际=%.2f" % in_lamp.attributes.get_value(SoulAttrKeys.DAMAGE)
 	)
 	ctx.check(
-		is_equal_approx(out_lamp.attributes.get_value(SoulAttrKeys.DAMAGE), 20.0),
-		"其他魂器内魂灵不应吃到煤油灯容器光环（20），实际=%.2f" % out_lamp.attributes.get_value(SoulAttrKeys.DAMAGE)
+			is_equal_approx(out_lamp.attributes.get_value(SoulAttrKeys.DAMAGE), 20.0),
+			"其他魂器内魂灵不应吃到煤油灯容器光环（20），实际=%.2f" % out_lamp.attributes.get_value(SoulAttrKeys.DAMAGE)
 	)
 
 
@@ -208,8 +208,8 @@ func _test_preview_for_vessels_preserves_containers(ctx: ScenarioContext) -> voi
 
 	var preview := SoulPreview.for_vessels(target, [v1, v2])
 	ctx.check(
-		is_equal_approx(preview.total_damage(), 40.0),
-		"SoulPreview.for_vessels 应正确识别同魂器 2 颗（20+2*10=40），实际=%.1f" % preview.total_damage()
+			is_equal_approx(preview.total_damage(), 40.0),
+			"SoulPreview.for_vessels 应正确识别同魂器 2 颗（20+2*10=40），实际=%.1f" % preview.total_damage()
 	)
 
 
@@ -227,7 +227,7 @@ func _test_scripted_soul_clone_and_tooltip(ctx: ScenarioContext) -> void:
 	ctx.check(not base_tip.contains("{") and not base_tip.contains("}"), "Tooltip 不得残留未替换占位符")
 
 
-func _plain_soul(p_types: Array, p_tags: Array) -> SoulData:
+func _plain_soul(p_types: Array[StringName], p_tags: Array[StringName]) -> SoulData:
 	var s := SoulData.new()
 	s.set_types(p_types)
 	s.set_tags(p_tags)
@@ -235,12 +235,12 @@ func _plain_soul(p_types: Array, p_tags: Array) -> SoulData:
 
 
 func _make_entry(
-	container_name: String,
-	column: int,
-	width: int,
-	soul: SoulData,
-	cooldown: float,
-	damage: float
+		container_name: String,
+		column: int,
+		width: int,
+		soul: SoulData,
+		cooldown: float,
+		damage: float
 ) -> MockSoulEntry:
 	var entry := MockSoulEntry.new()
 	entry.soul = soul

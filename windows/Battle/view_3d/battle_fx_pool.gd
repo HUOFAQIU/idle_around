@@ -5,9 +5,9 @@ extends RefCounted
 class HitLight:
 	extends OmniLight3D
 
-	var peak := 0.0
-	var life := 0.0
-	var duration := 0.0
+	var peak: float = 0.0
+	var life: float = 0.0
+	var duration: float = 0.0
 
 	func strength() -> float:
 		return peak * life * life
@@ -104,7 +104,11 @@ func _flash(pos: Vector3, tint: Color, energy: float, radius: float, duration: f
 		slot = weakest
 	else:
 		for lamp in _lights:
-			if lamp != slot and lamp.life > 0.0 and lamp.position.distance_squared_to(pos) < MERGE_DISTANCE * MERGE_DISTANCE:
+			if (
+					lamp != slot
+					and lamp.life > 0.0
+					and lamp.position.distance_squared_to(pos) < MERGE_DISTANCE * MERGE_DISTANCE
+			):
 				lamp.extinguish()
 	slot.position = pos
 	slot.light_color = tint
@@ -116,7 +120,7 @@ func _flash(pos: Vector3, tint: Color, energy: float, radius: float, duration: f
 
 func _step_lights(dt: float) -> void:
 	# invariant: 限幅只作用于本帧输出，不改变每盏灯自身的衰减曲线。
-	var total := 0.0
+	var total: float = 0.0
 	for lamp in _lights:
 		if lamp.life <= 0.0:
 			continue
@@ -142,11 +146,11 @@ func spawn_status_particles(pos: Vector3, count: int, col: Color, rise_speed: fl
 
 
 func spawn_wisp_streak(
-	from_pos: Vector3,
-	to_pos: Vector3,
-	col: Color,
-	dur: float = 0.12,
-	scale_val: float = 1.0
+		from_pos: Vector3,
+		to_pos: Vector3,
+		col: Color,
+		dur: float = 0.12,
+		scale_val: float = 1.0
 ) -> void:
 	_particles.spawn_wisp_streak(from_pos, to_pos, col, dur, scale_val)
 
@@ -156,12 +160,12 @@ func spawn_cast_motes(origin_pos: Vector3, col: Color, count: int = 4) -> void:
 
 
 func spawn_ring(
-	pos: Vector3,
-	col: Color,
-	radius: float = 1.2,
-	dur: float = 0.36,
-	width: float = 0.16,
-	rise_y: float = 0.0
+		pos: Vector3,
+		col: Color,
+		radius: float = 1.2,
+		dur: float = 0.36,
+		width: float = 0.16,
+		rise_y: float = 0.0
 ) -> void:
 	_rings.spawn(pos, col, radius, dur, width, rise_y)
 
@@ -177,15 +181,15 @@ func spawn_ground_slam(center: Vector3, radius: float, cue: BattleCueDef) -> voi
 	_flash(center + Vector3.UP * 1.05, SLAM_LIGHT, 1.4, 3.2, 0.18)
 
 
-func sync_projectiles(nodes: Array, to_3d_fn: Callable) -> void:
+func sync_projectiles(nodes: Array[SoulProjectile], to_3d_fn: Callable) -> void:
 	_projectiles.sync(nodes, to_3d_fn, _particles)
 
 
 func spawn_bolt(
-	a: Vector3,
-	b: Vector3,
-	col: Color = FxBoltsPool.DEFAULT_BOLT_COLOR,
-	dur: float = FxBoltsPool.DEFAULT_DURATION
+		a: Vector3,
+		b: Vector3,
+		col: Color = FxBoltsPool.DEFAULT_BOLT_COLOR,
+		dur: float = FxBoltsPool.DEFAULT_DURATION
 ) -> void:
 	if a.distance_squared_to(b) < 0.0001:
 		return
@@ -195,22 +199,22 @@ func spawn_bolt(
 
 
 func spawn_trident_thrust(
-	from_pos: Vector3,
-	to_pos: Vector3,
-	width: float = 2.1,
-	col: Color = FxThrustsPool.DEFAULT_THRUST_COLOR,
-	dur: float = FxThrustsPool.DEFAULT_DURATION,
-	override_length: float = 0.0
+		from_pos: Vector3,
+		to_pos: Vector3,
+		width: float = 2.1,
+		col: Color = FxThrustsPool.DEFAULT_THRUST_COLOR,
+		dur: float = FxThrustsPool.DEFAULT_DURATION,
+		override_length: float = 0.0
 ) -> void:
 	_thrusts.spawn(from_pos, to_pos, width, col, dur, override_length)
 	_flash(to_pos + Vector3.UP * 1.18, ICE_LIGHT, 2.0, 2.9, 0.24)
 
 
 func spawn_claw_slash(
-	pos: Vector3,
-	direction: float = 1.0,
-	scale: float = 1.65,
-	col: Color = FxSlashesPool.DEFAULT_SLASH_COLOR
+		pos: Vector3,
+		direction: float = 1.0,
+		scale: float = 1.65,
+		col: Color = FxSlashesPool.DEFAULT_SLASH_COLOR
 ) -> void:
 	_slashes.spawn(pos, direction, scale, col)
 

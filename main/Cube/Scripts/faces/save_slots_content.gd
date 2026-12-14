@@ -31,7 +31,7 @@ func content_id() -> StringName:
 	return &"save_slots"
 
 
-func set_slots(slots: Array) -> void:
+func set_slots(slots: Array[Dictionary]) -> void:
 	for index in _slot_entries.size():
 		var occupied := false
 		var character_name := ""

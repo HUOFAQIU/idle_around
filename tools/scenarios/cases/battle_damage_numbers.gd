@@ -42,6 +42,6 @@ func run(ctx: ScenarioContext) -> void:
 	for i in 30:
 		pool.spawn(Vector3(float(i), 0.0, 0.0), 10.0, BattleDamageNumbers.Kind.NORMAL, 1000 + i)
 	ctx.check(
-		pool.active_count() <= BattleDamageNumbers.MAX_SPAWN_PER_FRAME,
-		"单帧普通伤害生成数应受每帧预算节流（实际=%d）" % pool.active_count()
+			pool.active_count() <= BattleDamageNumbers.MAX_SPAWN_PER_FRAME,
+			"单帧普通伤害生成数应受每帧预算节流（实际=%d）" % pool.active_count()
 	)

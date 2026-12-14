@@ -72,7 +72,7 @@ var _bold_italic_cjk_font: FontVariation
 var _ansi_parser: TerminalAnsiParser
 var _cursor_on: bool = true
 var _blink_timer: Timer
-var _overlay: _Overlay
+var _overlay: Overlay
 var _span_renderer := TerminalSpanRenderer.new()
 var _selecting: bool = false
 var _sel_anchor: Vector2i = Vector2i(-1, -1)
@@ -80,7 +80,7 @@ var _sel_focus: Vector2i = Vector2i(-1, -1)
 var _counted_instance: bool = false
 
 
-class _Overlay:
+class Overlay:
 	extends Control
 
 	var owner_view: TerminalView
@@ -111,7 +111,7 @@ func _ready() -> void:
 	clip_contents = true
 	_ensure_font()
 	_refresh_metrics()
-	_overlay = _Overlay.new()
+	_overlay = Overlay.new()
 	_overlay.owner_view = self
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -160,7 +160,12 @@ func _gui_input(event: InputEvent) -> void:
 				if _sel_anchor == _sel_focus:
 					clear_selection()
 			return
-		if selection_enabled and button.pressed and button.button_index == MOUSE_BUTTON_RIGHT and has_selection():
+		if (
+				selection_enabled
+				and button.pressed
+				and button.button_index == MOUSE_BUTTON_RIGHT
+				and has_selection()
+		):
 			copy_selection()
 			clear_selection()
 			accept_event()
@@ -218,7 +223,7 @@ func get_selected_text() -> String:
 		c_from = clampi(c_from, 0, cols - 1)
 		c_to = clampi(c_to, 0, cols - 1)
 		var chars: PackedInt32Array
-		var base := -1
+		var base: int = -1
 		var row_limit := cols
 		if combined >= 0 and combined < history.count:
 			chars = history.get_row_chars(combined)
@@ -295,7 +300,7 @@ func has_nerd_font() -> bool:
 
 
 func set_content(
-	lines: PackedStringArray, style: TerminalStyle = null, start_row: int = 0
+		lines: PackedStringArray, style: TerminalStyle = null, start_row: int = 0
 ) -> void:
 	if buffer == null:
 		return
@@ -428,7 +433,7 @@ func measure_span(text: String, rows: int = 2, style: TerminalStyle = null) -> V
 	_ensure_font()
 	_refresh_metrics()
 	return _span_renderer.measure_span(
-		text, rows, style, font, cjk_font, font_size, _cell_size, _pick_font
+			text, rows, style, font, cjk_font, font_size, _cell_size, _pick_font
 	)
 
 
@@ -437,12 +442,12 @@ func fit_text(text: String, reserved_rows: int = 0, min_cols: int = 1) -> Vector
 	_refresh_metrics()
 	var normalized := text.replace("\r\n", "\n").replace("\r", "")
 	var cols := maxi(min_cols, 1)
-	var body_rows := 0
+	var body_rows: int = 0
 	if not normalized.is_empty():
 		var lines := normalized.split("\n")
 		body_rows = maxi(lines.size(), 1)
 		for line in lines:
-			var width := 0
+			var width: int = 0
 			for i in line.length():
 				width += TerminalWidth.columns(line.unicode_at(i))
 			cols = maxi(cols, width)
@@ -514,7 +519,16 @@ func _draw() -> void:
 				continue
 			var screen_base := buffer.get_row_base(screen_row)
 			_draw_row_background(row, cols, screen_fg, screen_bg, screen_attrs, screen_base)
-			_draw_row_glyphs(canvas_item, row, cols, screen_chars, screen_fg, screen_bg, screen_attrs, screen_base)
+			_draw_row_glyphs(
+					canvas_item,
+					row,
+					cols,
+					screen_chars,
+					screen_fg,
+					screen_bg,
+					screen_attrs,
+					screen_base
+			)
 	if view_offset == 0:
 		_span_renderer.draw_spans(self)
 	if debug_grid:
@@ -543,36 +557,36 @@ func _draw_overlay(overlay: Control) -> void:
 			c_to = clampi(c_to, 0, cols - 1)
 			if c_to >= c_from:
 				overlay.draw_rect(
-					Rect2(
-						Vector2(c_from * _cell_size.x, view_row * _cell_size.y),
-						Vector2((c_to - c_from + 1) * _cell_size.x, _cell_size.y)
+						Rect2(
+								Vector2(c_from * _cell_size.x, view_row * _cell_size.y),
+								Vector2((c_to - c_from + 1) * _cell_size.x, _cell_size.y)
 					),
-					SELECTION_COLOR,
-					true
+						SELECTION_COLOR,
+						true
 				)
 	if view_offset == 0:
 		_draw_cursor_on(
-			overlay,
-			cols,
-			rows,
-			buffer.get_chars(),
-			buffer.get_fg_colors(),
-			buffer.get_bg_colors(),
-			buffer.get_attrs()
+				overlay,
+				cols,
+				rows,
+				buffer.get_chars(),
+				buffer.get_fg_colors(),
+				buffer.get_bg_colors(),
+				buffer.get_attrs()
 		)
 
 
 func _draw_row_background(
-	view_row: int,
-	cols: int,
-	fg_colors: PackedColorArray,
-	bg_colors: PackedColorArray,
-	attrs: PackedByteArray,
-	base: int
+		view_row: int,
+		cols: int,
+		fg_colors: PackedColorArray,
+		bg_colors: PackedColorArray,
+		attrs: PackedByteArray,
+		base: int
 ) -> void:
 	var cell := _cell_size
 	var default_bg := TerminalPalette.DEFAULT_BG_COLOR
-	var col := 0
+	var col: int = 0
 	while col < cols:
 		var bg := bg_colors[base + col]
 		if (attrs[base + col] & TerminalBuffer.ATTR_REVERSE) != 0:
@@ -588,12 +602,12 @@ func _draw_row_background(
 			col += 1
 		if bg != default_bg:
 			draw_rect(
-				Rect2(
-					Vector2(run_start * cell.x, view_row * cell.y),
-					Vector2((col - run_start) * cell.x, cell.y)
+					Rect2(
+							Vector2(run_start * cell.x, view_row * cell.y),
+							Vector2((col - run_start) * cell.x, cell.y)
 				),
-				bg,
-				true
+					bg,
+					true
 			)
 
 
@@ -606,7 +620,10 @@ func _combined_cell_at(local_pos: Vector2) -> Vector2i:
 
 
 func _selection_bounds() -> Array[Vector2i]:
-	if _sel_anchor.y < _sel_focus.y or (_sel_anchor.y == _sel_focus.y and _sel_anchor.x <= _sel_focus.x):
+	if (
+			_sel_anchor.y < _sel_focus.y
+			or (_sel_anchor.y == _sel_focus.y and _sel_anchor.x <= _sel_focus.x)
+	):
 		return [_sel_anchor, _sel_focus]
 	return [_sel_focus, _sel_anchor]
 
@@ -624,20 +641,20 @@ func _effective_fg(fg: Color, bg: Color, attr: int) -> Color:
 
 
 func _draw_row_glyphs(
-	canvas_item: RID,
-	view_row: int,
-	cols: int,
-	chars: PackedInt32Array,
-	fg_colors: PackedColorArray,
-	bg_colors: PackedColorArray,
-	attrs: PackedByteArray,
-	base: int
+		canvas_item: RID,
+		view_row: int,
+		cols: int,
+		chars: PackedInt32Array,
+		fg_colors: PackedColorArray,
+		bg_colors: PackedColorArray,
+		attrs: PackedByteArray,
+		base: int
 ) -> void:
 	var cell := _cell_size
 	var row_y := view_row * cell.y
 	var baseline_y := row_y + _ascent
 	var check_span := view_offset == 0 and not _span_renderer.is_empty()
-	var col := 0
+	var col: int = 0
 	while col < cols:
 		if check_span and _span_renderer.cell_in_span(view_row, col):
 			col += 1
@@ -688,7 +705,7 @@ func _draw_powerline_glyph(code: int, x0: float, y0: float, cell: Vector2, fg: C
 		return true
 	var rx := minf(cell.x, ry)
 	var pts := PackedVector2Array()
-	var segs := 12
+	var segs: int = 12
 	if code == 0xE0B6:
 		pts.append(Vector2(x1 + 0.5, y0))
 		for i in range(segs + 1):
@@ -713,13 +730,13 @@ func _draw_text_decorations(x: float, y: float, span_w: float, fg: Color, attr: 
 
 
 func _draw_cursor_on(
-	overlay: Control,
-	cols: int,
-	rows: int,
-	chars: PackedInt32Array,
-	fg_colors: PackedColorArray,
-	bg_colors: PackedColorArray,
-	attrs: PackedByteArray
+		overlay: Control,
+		cols: int,
+		rows: int,
+		chars: PackedInt32Array,
+		fg_colors: PackedColorArray,
+		bg_colors: PackedColorArray,
+		attrs: PackedByteArray
 ) -> void:
 	if not cursor_visible or not _cursor_on:
 		return
@@ -739,17 +756,28 @@ func _draw_cursor_on(
 		cursor_color = bg_colors[index]
 		text_color = fg_colors[index]
 	var rect := Rect2(
-		Vector2(col * cell.x, row * cell.y),
-		Vector2(cell.x * (2.0 if wide else 1.0), cell.y)
+			Vector2(col * cell.x, row * cell.y),
+			Vector2(cell.x * (2.0 if wide else 1.0), cell.y)
 	)
 	overlay.draw_rect(rect, cursor_color, true)
 	if code <= 0 or code == TerminalBuffer.SPACE:
 		return
-	var draw_font := _pick_font(code, wide, (attr & TerminalBuffer.ATTR_BOLD) != 0, (attr & TerminalBuffer.ATTR_ITALIC) != 0)
+	var draw_font := _pick_font(
+			code,
+			wide,
+			(attr & TerminalBuffer.ATTR_BOLD) != 0,
+			(attr & TerminalBuffer.ATTR_ITALIC) != 0
+	)
 	var gx := col * cell.x
 	if wide:
 		gx += _wide_center_offset(code, draw_font)
-	draw_font.draw_char(overlay.get_canvas_item(), Vector2(gx, row * cell.y + _ascent), code, font_size, text_color)
+	draw_font.draw_char(
+			overlay.get_canvas_item(),
+			Vector2(gx, row * cell.y + _ascent),
+			code,
+			font_size,
+			text_color
+	)
 
 
 func _draw_grid(cols: int, rows: int) -> void:
@@ -775,7 +803,7 @@ func _vertical_grid_segments(col: int, max_y: float) -> Array[Vector2]:
 		if col <= rect.position.x or col >= rect.end.x:
 			continue
 		segments = _subtract_interval(
-			segments, rect.position.y * _cell_size.y, rect.end.y * _cell_size.y
+				segments, rect.position.y * _cell_size.y, rect.end.y * _cell_size.y
 		)
 	return segments
 
@@ -788,13 +816,13 @@ func _horizontal_grid_segments(row: int, max_x: float) -> Array[Vector2]:
 		if row <= rect.position.y or row >= rect.end.y:
 			continue
 		segments = _subtract_interval(
-			segments, rect.position.x * _cell_size.x, rect.end.x * _cell_size.x
+				segments, rect.position.x * _cell_size.x, rect.end.x * _cell_size.x
 		)
 	return segments
 
 
 func _subtract_interval(
-	segments: Array[Vector2], cut_start: float, cut_end: float
+		segments: Array[Vector2], cut_start: float, cut_end: float
 ) -> Array[Vector2]:
 	var result: Array[Vector2] = []
 	for segment in segments:
@@ -843,7 +871,7 @@ func _wide_center_offset(code: int, draw_font: Font) -> float:
 	if cached != null:
 		return float(cached)
 	var glyph_width := draw_font.get_char_size(code, font_size).x
-	var offset := 0.0
+	var offset: float = 0.0
 	var double_w := _cell_size.x * 2.0
 	if glyph_width > 0.0 and glyph_width < double_w:
 		offset = (double_w - glyph_width) * 0.5
@@ -956,11 +984,19 @@ static func _get_shared_variations(base: Font) -> Array[FontVariation]:
 	bold_v.variation_embolden = BOLD_EMBOLDEN
 	var italic_v := FontVariation.new()
 	italic_v.base_font = base
-	italic_v.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(ITALIC_SKEW, 1.0), Vector2.ZERO)
+	italic_v.variation_transform = Transform2D(
+			Vector2(1.0, 0.0),
+			Vector2(ITALIC_SKEW, 1.0),
+			Vector2.ZERO
+	)
 	var bold_italic_v := FontVariation.new()
 	bold_italic_v.base_font = base
 	bold_italic_v.variation_embolden = BOLD_EMBOLDEN
-	bold_italic_v.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(ITALIC_SKEW, 1.0), Vector2.ZERO)
+	bold_italic_v.variation_transform = Transform2D(
+			Vector2(1.0, 0.0),
+			Vector2(ITALIC_SKEW, 1.0),
+			Vector2.ZERO
+	)
 	var tuple: Array[FontVariation] = [bold_v, italic_v, bold_italic_v]
 	_shared_variations[key] = tuple
 	return tuple

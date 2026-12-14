@@ -80,12 +80,12 @@ func init_ui(main_ref: BattleArena, game_ref: BattleSim, view_ref: BattleView3D)
 
 	overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	overlay.draw.connect(_on_overlay_draw)
-	pause_btn.pressed.connect(func(): _main.toggle_pause())
-	mute_btn.pressed.connect(func(): _main.toggle_mute())
-	dof_btn.pressed.connect(func(): _main.toggle_dof())
-	weather_btn.pressed.connect(func(): _main.toggle_weather())
-	perf_btn.pressed.connect(func(): _main.toggle_perf_overlay())
-	reset_btn.pressed.connect(func(): _main.reset_run())
+	pause_btn.pressed.connect(func() -> void: _main.toggle_pause())
+	mute_btn.pressed.connect(func() -> void: _main.toggle_mute())
+	dof_btn.pressed.connect(func() -> void: _main.toggle_dof())
+	weather_btn.pressed.connect(func() -> void: _main.toggle_weather())
+	perf_btn.pressed.connect(func() -> void: _main.toggle_perf_overlay())
+	reset_btn.pressed.connect(func() -> void: _main.reset_run())
 	perf_plate.visible = false
 	banner_lbl.visible = false
 
@@ -114,7 +114,16 @@ func toggle_perf_overlay() -> void:
 	_perf_acc_t = 0.25
 
 
-func update_perf_overlay(dt: float, fps: int, mons_n: int, kills_n: int, gpu_units: int, sim_ms: float, batch_ms: float, vp_sz: Vector2i) -> void:
+func update_perf_overlay(
+		dt: float,
+		fps: int,
+		mons_n: int,
+		kills_n: int,
+		gpu_units: int,
+		sim_ms: float,
+		batch_ms: float,
+		vp_sz: Vector2i
+) -> void:
 	if not show_perf:
 		return
 	_perf_sim_avg = lerpf(_perf_sim_avg, sim_ms, 0.25)
@@ -240,7 +249,7 @@ func _exit_tree() -> void:
 
 
 func _on_item_focused(item_data: ItemData, _container_name: String) -> void:
-	var mask := 0
+	var mask: int = 0
 	if item_data is SoulData:
 		mask = (item_data as SoulData).use_ring_mask()
 	if mask != _hovered_ring_mask:
@@ -258,8 +267,15 @@ func _on_item_focus_lost(_item_data: ItemData) -> void:
 			overlay.queue_redraw()
 
 
-func _draw_ground_ring_band(center: Vector3, inner_r: float, outer_r: float, fill_col: Color, line_col: Color, width: float) -> void:
-	var segs := 36
+func _draw_ground_ring_band(
+		center: Vector3,
+		inner_r: float,
+		outer_r: float,
+		fill_col: Color,
+		line_col: Color,
+		width: float
+) -> void:
+	var segs: int = 36
 	var outer_pts := PackedVector2Array()
 	outer_pts.resize(segs + 1)
 	for i in range(segs + 1):
@@ -290,7 +306,7 @@ func _on_overlay_draw() -> void:
 	if _hovered_ring_mask > 0:
 		var scale_3d := BattleSim.LOGIC_TO_3D_SCALE
 		var center_3d := _game.soldier_pos
-		var r := 1
+		var r: int = 1
 		while r <= NineRings.RING_COUNT:
 			if not NineRings.mask_contains_ring(_hovered_ring_mask, r):
 				r += 1
@@ -300,7 +316,12 @@ func _on_overlay_draw() -> void:
 				r += 1
 			var inner_m := NineRings.ring_inner_radius(start_r) * scale_3d
 			var outer_m := NineRings.ring_visual_outer_radius(r) * scale_3d
-			var fill_c := Color(0.28, 0.82, 1.0, 0.14) if r <= 3 else (Color(1.0, 0.84, 0.30, 0.13) if r <= 6 else Color(0.95, 0.48, 0.35, 0.12))
+			var fill_c := Color(
+					0.28,
+					0.82,
+					1.0,
+					0.14
+			) if r <= 3 else (Color(1.0, 0.84, 0.30, 0.13) if r <= 6 else Color(0.95, 0.48, 0.35, 0.12))
 			var line_c := Color(fill_c.r, fill_c.g, fill_c.b, 0.65)
 			_draw_ground_ring_band(center_3d, inner_m, outer_m, fill_c, line_c, maxf(1.2, s * 0.5))
 			r += 1
@@ -314,7 +335,9 @@ func _on_overlay_draw() -> void:
 			_draw_ground_ring(pos3, r, col, maxf(1.5, s * 0.6))
 
 	if not _game.soldier_dead:
-		var sp := _view_3d.world_to_screen(_game.soldier_pos + Vector3(0.0, _game.get_player_hp_bar_height(), 0.0))
+		var sp := _view_3d.world_to_screen(
+				_game.soldier_pos + Vector3(0.0, _game.get_player_hp_bar_height(), 0.0)
+		)
 		var bw := 16.0 * s
 		var bh := 2.0 * s
 		var bx := roundf(sp.x - bw * 0.5)

@@ -32,10 +32,10 @@ var counters: Dictionary = {
 
 
 func _init(
-	p_soul: SoulData = null,
-	p_slot: SoulSlot = null,
-	p_ability: ChargedAbility = null,
-	p_owner: BattleUnit = null
+		p_soul: SoulData = null,
+		p_slot: SoulSlot = null,
+		p_ability: ChargedAbility = null,
+		p_owner: BattleUnit = null
 ) -> void:
 	id = _next_id
 	_next_id += 1
@@ -63,10 +63,10 @@ func refresh_from_ability() -> void:
 		set_display(0.0, 0.0, 0.0, 0.0)
 		return
 	set_display(
-		snappedf(ability.charge_ratio(), 0.01),
-		snappedf(ability.haste_seconds(), 0.1),
-		snappedf(ability.slow_seconds(), 0.1),
-		snappedf(ability.freeze_seconds(), 0.1)
+			snappedf(ability.charge_ratio(), 0.01),
+			snappedf(ability.haste_seconds(), 0.1),
+			snappedf(ability.slow_seconds(), 0.1),
+			snappedf(ability.freeze_seconds(), 0.1)
 	)
 
 
@@ -76,10 +76,10 @@ func set_display(progress: float, haste: float, slow: float, freeze: float) -> v
 	var new_slow := maxf(slow, 0.0)
 	var new_freeze := maxf(freeze, 0.0)
 	if (
-		is_equal_approx(new_progress, scanline_progress)
-		and is_equal_approx(new_haste, haste_seconds)
-		and is_equal_approx(new_slow, slow_seconds)
-		and is_equal_approx(new_freeze, freeze_seconds)
+			is_equal_approx(new_progress, scanline_progress)
+			and is_equal_approx(new_haste, haste_seconds)
+			and is_equal_approx(new_slow, slow_seconds)
+			and is_equal_approx(new_freeze, freeze_seconds)
 	):
 		return
 	scanline_progress = new_progress
@@ -106,7 +106,7 @@ func counter(key: String) -> float:
 
 
 func to_dict() -> Dictionary:
-	var trigger_rows: Array = []
+	var trigger_rows: Array[Dictionary] = []
 	for runner in event_runners:
 		if runner == null:
 			continue

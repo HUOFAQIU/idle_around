@@ -44,7 +44,7 @@ static func cast_times(soul: SoulData) -> int:
 	if not declared(soul, SoulEmotion.CAST_TIMES):
 		return 0
 	var span := SoulEmotion.dict_get(
-		soul.emotion_ranges, SoulEmotion.CAST_TIMES, Vector2.ZERO
+			soul.emotion_ranges, SoulEmotion.CAST_TIMES, Vector2.ZERO
 	) as Vector2
 	var low := roundi(span.x)
 	var high := roundi(span.y)

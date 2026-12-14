@@ -30,12 +30,12 @@ func clear() -> void:
 
 
 func spawn_drop(
-	pos: Vector3,
-	target_pos: Vector3,
-	col: Color,
-	importance: int,
-	rings: FxRingsPool,
-	particles: FxParticlesPool
+		pos: Vector3,
+		target_pos: Vector3,
+		col: Color,
+		importance: int,
+		rings: FxRingsPool,
+		particles: FxParticlesPool
 ) -> void:
 	var beam_h := 4.6 if importance >= 2 else (3.4 if importance == 1 else 2.2)
 	var beam_dur := 1.05 if importance >= 2 else (0.82 if importance == 1 else 0.60)
@@ -94,7 +94,7 @@ func step_beams(dt: float) -> void:
 	if _beams_mm == null:
 		return
 	_beams_buf = FxPoolUtil.ensure_mm_capacity(_beams_mm, _beams_buf, _beams.size(), 16)
-	var bc := 0
+	var bc: int = 0
 	for i in range(_beams.size() - 1, -1, -1):
 		var bm := _beams[i]
 		bm["t"] = float(bm["t"]) + dt
@@ -108,11 +108,23 @@ func step_beams(dt: float) -> void:
 		var w := float(bm["w"]) * (0.35 + 0.65 * (1.0 - u))
 		var p: Vector3 = bm["p"]
 		var off := bc * 16
-		_beams_buf[off] = w; _beams_buf[off + 1] = 0.0; _beams_buf[off + 2] = 0.0; _beams_buf[off + 3] = p.x
-		_beams_buf[off + 4] = 0.0; _beams_buf[off + 5] = h; _beams_buf[off + 6] = 0.0; _beams_buf[off + 7] = p.y + h * 0.5
-		_beams_buf[off + 8] = 0.0; _beams_buf[off + 9] = 0.0; _beams_buf[off + 10] = w; _beams_buf[off + 11] = p.z
+		_beams_buf[off] = w
+		_beams_buf[off + 1] = 0.0
+		_beams_buf[off + 2] = 0.0
+		_beams_buf[off + 3] = p.x
+		_beams_buf[off + 4] = 0.0
+		_beams_buf[off + 5] = h
+		_beams_buf[off + 6] = 0.0
+		_beams_buf[off + 7] = p.y + h * 0.5
+		_beams_buf[off + 8] = 0.0
+		_beams_buf[off + 9] = 0.0
+		_beams_buf[off + 10] = w
+		_beams_buf[off + 11] = p.z
 		var col: Color = bm["col"]
-		_beams_buf[off + 12] = col.r * fade; _beams_buf[off + 13] = col.g * fade; _beams_buf[off + 14] = col.b * fade; _beams_buf[off + 15] = fade * 0.82
+		_beams_buf[off + 12] = col.r * fade
+		_beams_buf[off + 13] = col.g * fade
+		_beams_buf[off + 14] = col.b * fade
+		_beams_buf[off + 15] = fade * 0.82
 		bc += 1
 	_beams_mm.visible_instance_count = bc
 	if bc > 0:

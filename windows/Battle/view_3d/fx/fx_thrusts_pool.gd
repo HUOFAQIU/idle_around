@@ -15,7 +15,14 @@ var _thrusts: Array[Dictionary] = []
 func init(owner: Node3D) -> void:
 	_thrusts_mat = ShaderMaterial.new()
 	_thrusts_mat.shader = THRUST_SHADER
-	_thrusts_mm = FxPoolUtil.create_mm_pool(owner, _make_thrust_mesh(), INITIAL_THRUSTS, _thrusts_mat, true, true)
+	_thrusts_mm = FxPoolUtil.create_mm_pool(
+			owner,
+			_make_thrust_mesh(),
+			INITIAL_THRUSTS,
+			_thrusts_mat,
+			true,
+			true
+	)
 	_thrusts_buf.resize(INITIAL_THRUSTS * 20)
 
 
@@ -56,12 +63,12 @@ func clear() -> void:
 
 
 func spawn(
-	from_pos: Vector3,
-	to_pos: Vector3,
-	width: float = 2.1,
-	col: Color = DEFAULT_THRUST_COLOR,
-	dur: float = DEFAULT_DURATION,
-	override_length: float = 0.0
+		from_pos: Vector3,
+		to_pos: Vector3,
+		width: float = 2.1,
+		col: Color = DEFAULT_THRUST_COLOR,
+		dur: float = DEFAULT_DURATION,
+		override_length: float = 0.0
 ) -> void:
 	var delta := to_pos - from_pos
 	delta.y = 0.0
@@ -87,7 +94,7 @@ func step(dt: float) -> void:
 	if _thrusts_mm == null:
 		return
 	_thrusts_buf = FxPoolUtil.ensure_mm_capacity(_thrusts_mm, _thrusts_buf, _thrusts.size(), 20)
-	var count := 0
+	var count: int = 0
 	for i in range(_thrusts.size() - 1, -1, -1):
 		var item := _thrusts[i]
 		item["t"] = float(item["t"]) + dt
@@ -101,9 +108,18 @@ func step(dt: float) -> void:
 		var fz: Vector3 = item["fwd"]
 		var col: Color = item["col"]
 		var off := count * 20
-		_thrusts_buf[off] = rx.x; _thrusts_buf[off + 1] = 0.0; _thrusts_buf[off + 2] = fz.x; _thrusts_buf[off + 3] = mid.x
-		_thrusts_buf[off + 4] = 0.0; _thrusts_buf[off + 5] = 1.0; _thrusts_buf[off + 6] = 0.0; _thrusts_buf[off + 7] = mid.y
-		_thrusts_buf[off + 8] = rx.z; _thrusts_buf[off + 9] = 0.0; _thrusts_buf[off + 10] = fz.z; _thrusts_buf[off + 11] = mid.z
+		_thrusts_buf[off] = rx.x
+		_thrusts_buf[off + 1] = 0.0
+		_thrusts_buf[off + 2] = fz.x
+		_thrusts_buf[off + 3] = mid.x
+		_thrusts_buf[off + 4] = 0.0
+		_thrusts_buf[off + 5] = 1.0
+		_thrusts_buf[off + 6] = 0.0
+		_thrusts_buf[off + 7] = mid.y
+		_thrusts_buf[off + 8] = rx.z
+		_thrusts_buf[off + 9] = 0.0
+		_thrusts_buf[off + 10] = fz.z
+		_thrusts_buf[off + 11] = mid.z
 		_thrusts_buf[off + 12] = col.r
 		_thrusts_buf[off + 13] = col.g
 		_thrusts_buf[off + 14] = col.b

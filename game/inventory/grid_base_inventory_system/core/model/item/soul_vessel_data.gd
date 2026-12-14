@@ -154,7 +154,7 @@ func _new_contents() -> ContainerData:
 	var types: Array[String] = ["SOUL"]
 	var container_name := "vessel_%d" % get_instance_id()
 	var data := ContainerData.new(
-		container_name, container_columns, container_rows, types
+			container_name, container_columns, container_rows, types
 	)
 	data.set_owner_item(self)
 	return data

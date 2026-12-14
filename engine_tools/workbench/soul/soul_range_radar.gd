@@ -33,8 +33,14 @@ func _tier_color(ring: int) -> Color:
 	return FAR_COLOR
 
 
-func _draw_ring_band(center: Vector2, inner_r: float, outer_r: float, fill_col: Color, stroke_col: Color) -> void:
-	var segs := 48
+func _draw_ring_band(
+		center: Vector2,
+		inner_r: float,
+		outer_r: float,
+		fill_col: Color,
+		stroke_col: Color
+) -> void:
+	var segs: int = 48
 	var outer_pts := PackedVector2Array()
 	outer_pts.resize(segs + 1)
 	for i in range(segs + 1):
@@ -72,7 +78,13 @@ func _draw() -> void:
 		if active:
 			var alpha := 0.14 if is_unlimited else 0.24
 			var stroke_a := 0.42 if is_unlimited else 0.85
-			_draw_ring_band(center, inner_r, outer_r, Color(tc.r, tc.g, tc.b, alpha), Color(tc.r, tc.g, tc.b, stroke_a))
+			_draw_ring_band(
+					center,
+					inner_r,
+					outer_r,
+					Color(tc.r, tc.g, tc.b, alpha),
+					Color(tc.r, tc.g, tc.b, stroke_a)
+			)
 		else:
 			draw_arc(center, outer_r, 0.0, TAU, 40, RING_IDLE_COLOR, 0.9, true)
 
@@ -80,10 +92,10 @@ func _draw() -> void:
 	draw_circle(center, 3.2, PLAYER_COLOR)
 
 	var fnt := get_theme_default_font()
-	var fs := 12
+	var fs: int = 12
 	var lx := center.x + radar_r + 16.0
-	var y := 24.0
-	var line_step := 19.0
+	var y: float = 24.0
+	var line_step: float = 19.0
 	var label := NineRings.format_mask(_ring_mask)
 	var title_col := NEAR_COLOR if not is_unlimited else TEXT_DIM
 	draw_string(fnt, Vector2(lx, y), "使用范围：%s" % label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, title_col)
@@ -96,4 +108,12 @@ func _draw() -> void:
 	y += line_step
 	draw_string(fnt, Vector2(lx, y), "◎ 远环 ( 远一，远三 )", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, FAR_COLOR)
 	y += line_step
-	draw_string(fnt, Vector2(lx, y), "环宽 d=%.0f · R=%.0f" % [NineRings.ring_width(), NineRings.base_radius], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, TEXT_DIM)
+	draw_string(
+			fnt,
+			Vector2(lx, y),
+			"环宽 d=%.0f · R=%.0f" % [NineRings.ring_width(), NineRings.base_radius],
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			fs,
+			TEXT_DIM
+	)

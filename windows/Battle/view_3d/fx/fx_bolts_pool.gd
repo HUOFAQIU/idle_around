@@ -41,7 +41,7 @@ func step(dt: float) -> void:
 		return
 	if _bolts.size() > _bolts_mm.instance_count:
 		_bolts_mm.instance_count = _bolts.size() * 2
-	var count := 0
+	var count: int = 0
 	for i in range(_bolts.size() - 1, -1, -1):
 		var bolt := _bolts[i]
 		bolt["t"] = float(bolt["t"]) + dt
@@ -51,6 +51,9 @@ func step(dt: float) -> void:
 			continue
 		_bolts_mm.set_instance_transform(count, bolt["transform"])
 		_bolts_mm.set_instance_color(count, bolt["col"])
-		_bolts_mm.set_instance_custom_data(count, Color(u, float(bolt["seed"]), floorf(float(bolt["t"]) / 0.045), 0.0))
+		_bolts_mm.set_instance_custom_data(
+				count,
+				Color(u, float(bolt["seed"]), floorf(float(bolt["t"]) / 0.045), 0.0)
+		)
 		count += 1
 	_bolts_mm.visible_instance_count = count

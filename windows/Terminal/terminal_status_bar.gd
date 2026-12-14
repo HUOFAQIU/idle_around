@@ -41,7 +41,11 @@ func setup(tab_names: Array[String], initial_session: String, ui_font: Font = nu
 		add_child(btn)
 		_tab_buttons.append(btn)
 
-	var slot_pill := _make_pill(initial_session, TerminalPalette.color(4), TerminalPalette.DEFAULT_BG_COLOR)
+	var slot_pill := _make_pill(
+			initial_session,
+			TerminalPalette.color(4),
+			TerminalPalette.DEFAULT_BG_COLOR
+	)
 	_slot_label = slot_pill.get_child(0) as Label
 	add_child(slot_pill)
 
@@ -58,7 +62,11 @@ func setup(tab_names: Array[String], initial_session: String, ui_font: Font = nu
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	add_child(spacer)
 
-	var clock_pill := _make_pill(_clock_text(), TerminalPalette.color(5), TerminalPalette.DEFAULT_BG_COLOR)
+	var clock_pill := _make_pill(
+			_clock_text(),
+			TerminalPalette.color(5),
+			TerminalPalette.DEFAULT_BG_COLOR
+	)
 	_clock_label = clock_pill.get_child(0) as Label
 	add_child(clock_pill)
 

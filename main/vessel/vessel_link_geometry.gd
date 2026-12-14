@@ -11,12 +11,12 @@ const PASSTHROUGH_HALF_WIDTH: float = 6.0
 
 
 static func build_link(
-	source_item_rect: Rect2,
-	source_win_rect: Rect2,
-	source_output_ports: int,
-	target_rect: Rect2,
-	target_input_ports: int,
-	layer_origin: Vector2 = Vector2.ZERO
+		source_item_rect: Rect2,
+		source_win_rect: Rect2,
+		source_output_ports: int,
+		target_rect: Rect2,
+		target_input_ports: int,
+		layer_origin: Vector2 = Vector2.ZERO
 ) -> VesselLink:
 	var out_ports := LinkPorts.sides(source_output_ports)
 	var in_ports := LinkPorts.sides(target_input_ports)
@@ -44,14 +44,14 @@ static func build_link(
 
 	for out_port in nearest_out_ports:
 		var cand_start := (
-			LinkPorts.edge_point(out_port, source_win_rect, item_center, EDGE_INSET) - layer_origin
+				LinkPorts.edge_point(out_port, source_win_rect, item_center, EDGE_INSET) - layer_origin
 		)
 		var cand_start_normal := LinkPorts.normal(out_port)
 		for in_port in in_ports:
 			var cand_end := LinkPorts.center_point(in_port, target_rect) - layer_origin
 			var cand_end_normal := LinkPorts.normal(in_port)
 			var cand_cubics := LinkCurve.route(
-				cand_start, cand_end, cand_start_normal, cand_end_normal
+					cand_start, cand_end, cand_start_normal, cand_end_normal
 			)
 			var cost := LinkCurve.control_length(cand_cubics)
 			if cost < best_cost:
@@ -76,9 +76,9 @@ static func build_link(
 
 
 static func build_passthrough_polygons(
-	links: Array[VesselLink],
-	layer_origin: Vector2,
-	half_width: float = PASSTHROUGH_HALF_WIDTH
+		links: Array[VesselLink],
+		layer_origin: Vector2,
+		half_width: float = PASSTHROUGH_HALF_WIDTH
 ) -> Array[PackedVector2Array]:
 	var polygons: Array[PackedVector2Array] = []
 	for link in links:
@@ -90,10 +90,10 @@ static func build_passthrough_polygons(
 		for i in range(coarse_points.size()):
 			global_points[i] = coarse_points[i] + layer_origin
 		var ribbons := Geometry2D.offset_polyline(
-			global_points,
-			half_width,
-			Geometry2D.JOIN_SQUARE,
-			Geometry2D.END_SQUARE
+				global_points,
+				half_width,
+				Geometry2D.JOIN_SQUARE,
+				Geometry2D.END_SQUARE
 		)
 		for poly in ribbons:
 			var simplified := _simplify_polygon(poly, PASSTHROUGH_MIN_VERTEX_DIST)

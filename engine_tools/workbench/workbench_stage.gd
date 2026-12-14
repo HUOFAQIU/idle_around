@@ -83,7 +83,7 @@ func setup(host: Control) -> void:
 			arena.remove_child(child)
 			child.free()
 	var view_node := arena.get_node("BattleView3D") as BattleView3D
-	var sim_node := view_node.get_node_or_null("SubViewport/World/BattleSim")
+	var sim_node: Node3D = view_node.get_node_or_null("SubViewport/World/BattleSim")
 	if sim_node != null:
 		sim_node.get_parent().remove_child(sim_node)
 		sim_node.free()
@@ -157,7 +157,11 @@ func _setup_unit_meshes() -> void:
 	_dummy_mm = MultiMesh.new()
 	_dummy_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_dummy_mm.use_custom_data = true
-	var dummy_mesh := FALLBACK_DUMMY_MONSTER.resolve_mesh_3d() if FALLBACK_DUMMY_MONSTER != null else null
+	var dummy_mesh := (
+			FALLBACK_DUMMY_MONSTER.resolve_mesh_3d()
+			if FALLBACK_DUMMY_MONSTER != null
+			else null
+	)
 	if dummy_mesh != null:
 		_dummy_mm.mesh = dummy_mesh
 	_dummy_mm.instance_count = 1
@@ -217,7 +221,11 @@ func set_attached_vessel(vessel: SoulVesselData) -> void:
 func _sync_attached_vessel_mesh() -> void:
 	if _vessel_mm == null or _vessel_mmi == null:
 		return
-	var mesh: Mesh = _attached_vessel.resolve_mesh_3d() if (is_player_mode() and _attached_vessel != null) else null
+	var mesh: Mesh = (
+			_attached_vessel.resolve_mesh_3d()
+			if (is_player_mode() and _attached_vessel != null)
+			else null
+	)
 	if mesh != null:
 		if _vessel_mm.mesh != mesh:
 			_vessel_mm.mesh = mesh
@@ -242,7 +250,11 @@ func _reset_subject_motion() -> void:
 func _apply_mesh_material(mat: ShaderMaterial, mesh: Mesh) -> void:
 	if mat == null or mesh == null:
 		return
-	var surface_mat := mesh.surface_get_material(0) as StandardMaterial3D if mesh.get_surface_count() > 0 else null
+	var surface_mat := (
+			mesh.surface_get_material(0) as StandardMaterial3D
+			if mesh.get_surface_count() > 0
+			else null
+	)
 	var albedo_tex: Texture2D = surface_mat.albedo_texture if surface_mat != null else null
 	mat.set_shader_parameter("u_use_albedo_tex", albedo_tex != null)
 	if albedo_tex != null:
@@ -306,11 +318,11 @@ func set_grass_visible(enabled: bool) -> void:
 	_grass_on = enabled
 	if _view != null and _view._grass_sys != null:
 		_view._grass_sys.configure(
-			_grass_on,
-			_view.grass_spacing,
-			_view.grass_blade_size,
-			_view.dirt_clearing_radius,
-			_view.height_at
+				_grass_on,
+				_view.grass_spacing,
+				_view.grass_blade_size,
+				_view.dirt_clearing_radius,
+				_view.height_at
 		)
 
 
@@ -436,10 +448,19 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 			else:
 				_swing = 1.0
 		_dummy_flash = 0.9
-		var cast_tint := cue_def.spark_color if cue_def.color.is_equal_approx(Color.WHITE) else cue_def.color
+		var cast_tint := (
+				cue_def.spark_color
+				if cue_def.color.is_equal_approx(Color.WHITE)
+				else cue_def.color
+		)
 		var cast_origin := _current_cast_origin(origin3)
 		var is_self_status := (tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield")
-		if is_self_status or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT or cue_def.kind == BattleCueDef.Kind.TRIDENT_THRUST:
+		if (
+				is_self_status
+				or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM
+				or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT
+				or cue_def.kind == BattleCueDef.Kind.TRIDENT_THRUST
+		):
 			_fx.spawn_cast_motes(cast_origin, cast_tint * 1.35, 4)
 		else:
 			_fx.spawn_wisp_streak(cast_origin, hit_pos, cast_tint * 1.45, 0.12, 1.05)
@@ -447,19 +468,34 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 		BattleCueDef.Kind.CLAW_SLASH:
 			_slash_dir = -_slash_dir
 			var rad_mult := clampf(cue_def.radius / 1.2, 0.60, 1.65)
-			_fx.spawn_claw_slash(hit_pos, _slash_dir, clampf(_current_visual_scale() * 1.45 * rad_mult, 1.0, 2.4), cue_def.color)
+			_fx.spawn_claw_slash(
+					hit_pos,
+					_slash_dir,
+					clampf(_current_visual_scale() * 1.45 * rad_mult, 1.0, 2.4),
+					cue_def.color
+			)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.GROUND_SLAM:
 			_fx.spawn_ground_slam(target_pos, cue_def.radius, cue_def)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.LIGHTNING_BOLT:
-			var cast_pos := (origin3 + Vector3(0.0, maxf(subject_hh, 1.15), 0.0)) if not on_subject else (_dummy_pos + Vector3(0.0, 1.15, 0.0))
+			var cast_pos := (
+					(origin3 + Vector3(0.0, maxf(subject_hh, 1.15), 0.0))
+					if not on_subject
+					else (_dummy_pos + Vector3(0.0, 1.15, 0.0))
+			)
 			_fx.spawn_bolt(cast_pos, hit_pos, cue_def.color, cue_def.duration)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.TRIDENT_THRUST:
 			var thrust_from := origin3 if not on_subject else _dummy_pos
 			var thrust_to := target_pos if not on_subject else origin3
-			_fx.spawn_trident_thrust(thrust_from, thrust_to, cue_def.radius, cue_def.color, cue_def.duration)
+			_fx.spawn_trident_thrust(
+					thrust_from,
+					thrust_to,
+					cue_def.radius,
+					cue_def.color,
+					cue_def.duration
+			)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.POISON_BUBBLES:
 			_fx.spawn_poison(hit_pos, _current_visual_scale() if on_subject else 1.0, cue_def)
@@ -478,7 +514,11 @@ func trigger_loot_demo() -> void:
 		return
 	var origin3 := Vector3(0.0, _view.height_at(0.0, 0.0), 0.0)
 	var drop_a := _dummy_pos
-	var drop_b := Vector3(-_dummy_pos.x * 0.85, _view.height_at(-_dummy_pos.x * 0.85, _dummy_pos.z * 0.7), _dummy_pos.z * 0.7)
+	var drop_b := Vector3(
+			-_dummy_pos.x * 0.85,
+			_view.height_at(-_dummy_pos.x * 0.85, _dummy_pos.z * 0.7),
+			_dummy_pos.z * 0.7
+	)
 	_fx.spawn_loot_drop(drop_a, origin3, LOOT_NORMAL, 0)
 	_fx.spawn_loot_drop(drop_b, origin3, LOOT_BOSS, 2)
 	_sfx.play("loot", 0.55)
@@ -536,14 +576,18 @@ func step(delta: float) -> void:
 	if _unit_mat != null:
 		cfg.apply_to_material(_unit_mat)
 
-	var mv := 0.0
+	var mv: float = 0.0
 	_last_impact_triggered = false
 	match _anim_mode:
 		AnimMode.IDLE:
 			_phase += dt * 2.0
 			_swing = 0.0
 		AnimMode.MOVE:
-			var spd := _monster.move_speed * BattleWorldPresenter.LOGIC_TO_3D_SCALE if _monster != null else 2.4
+			var spd := (
+					_monster.move_speed * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+					if _monster != null
+					else 2.4
+			)
 			_phase += dt * maxf(spd, 0.8) * cfg.move_phase_scale
 			_swing = 0.0
 			mv = 1.0
@@ -579,11 +623,17 @@ func step(delta: float) -> void:
 			if _unit_mmi != null:
 				_unit_mmi.visible = _preview_visible and (_unit_mm != null and _unit_mm.mesh != null)
 			if _vessel_mmi != null:
-				_vessel_mmi.visible = _preview_visible and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
+				_vessel_mmi.visible = (
+						_preview_visible
+						and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
+				)
 	elif _respawn_pop < 1.0:
 		_respawn_pop = minf(1.0, _respawn_pop + dt / 0.16)
 
-	_vessel_spin_phase = fposmod(_vessel_spin_phase + dt * BattleWorldPresenter.VESSEL_SPIN_SPEED, TAU)
+	_vessel_spin_phase = fposmod(
+			_vessel_spin_phase + dt * BattleWorldPresenter.VESSEL_SPIN_SPEED,
+			TAU
+	)
 
 	_push_unit_buffers(mv)
 	_push_attached_vessel_buffer()
@@ -624,7 +674,17 @@ func _check_impact_crossing(cfg: UnitAnimConfig) -> void:
 				trigger_cue_demo(soul_cue, false, false)
 			else:
 				var hit_pos := _dummy_pos + Vector3(0.0, 0.65, 0.0)
-				var col := Color(0.45, 0.95, 1.0, 1.0) if (_monster != null and _monster.unit_kind == MonsterData.UnitKind.FRIEND) else Color(1.0, 0.72, 0.35, 1.0)
+				var col := Color(
+						0.45,
+						0.95,
+						1.0,
+						1.0
+				) if (_monster != null and _monster.unit_kind == MonsterData.UnitKind.FRIEND) else Color(
+						1.0,
+						0.72,
+						0.35,
+						1.0
+				)
 				_fx.spawn_sparks(hit_pos, 10, col, 4.2)
 	_prev_u = u
 
@@ -661,12 +721,28 @@ func _push_unit_buffers(mv: float) -> void:
 	var yaw := deg_to_rad(_yaw_degrees)
 	var cy := cos(yaw) * sc
 	var sy := sin(yaw) * sc
-	var eff_mv := (2.0 + _player_cast_pulse * 0.58) if (is_player_mode() and _player_cast_pulse > 0.005) else mv
+	var eff_mv := (
+			(2.0 + _player_cast_pulse * 0.58)
+			if (is_player_mode() and _player_cast_pulse > 0.005)
+			else mv
+	)
 	var py := _view.height_at(0.0, 0.0)
-	_unit_buf[0] = cy; _unit_buf[1] = 0.0; _unit_buf[2] = sy; _unit_buf[3] = 0.0
-	_unit_buf[4] = 0.0; _unit_buf[5] = sc; _unit_buf[6] = 0.0; _unit_buf[7] = py
-	_unit_buf[8] = -sy; _unit_buf[9] = 0.0; _unit_buf[10] = cy; _unit_buf[11] = 0.0
-	_unit_buf[12] = Color.WHITE.r; _unit_buf[13] = Color.WHITE.g; _unit_buf[14] = Color.WHITE.b; _unit_buf[15] = Color.WHITE.a
+	_unit_buf[0] = cy
+	_unit_buf[1] = 0.0
+	_unit_buf[2] = sy
+	_unit_buf[3] = 0.0
+	_unit_buf[4] = 0.0
+	_unit_buf[5] = sc
+	_unit_buf[6] = 0.0
+	_unit_buf[7] = py
+	_unit_buf[8] = -sy
+	_unit_buf[9] = 0.0
+	_unit_buf[10] = cy
+	_unit_buf[11] = 0.0
+	_unit_buf[12] = Color.WHITE.r
+	_unit_buf[13] = Color.WHITE.g
+	_unit_buf[14] = Color.WHITE.b
+	_unit_buf[15] = Color.WHITE.a
 	_unit_buf[16] = _phase
 	_unit_buf[17] = _swing
 	_unit_buf[18] = _flash
@@ -675,7 +751,13 @@ func _push_unit_buffers(mv: float) -> void:
 
 
 func _push_attached_vessel_buffer() -> void:
-	if _vessel_mmi == null or _vessel_mm == null or _vessel_mm.mesh == null or not _vessel_mmi.visible or _attached_vessel == null:
+	if (
+			_vessel_mmi == null
+			or _vessel_mm == null
+			or _vessel_mm.mesh == null
+			or not _vessel_mmi.visible
+			or _attached_vessel == null
+	):
 		return
 	var p_sc := _player_profile.visual_scale if _player_profile != null else 1.0
 	var hover_y := BattleWorldPresenter.VESSEL_HOVER_HEIGHT * p_sc
@@ -688,10 +770,22 @@ func _push_attached_vessel_buffer() -> void:
 	var sc := clampf(_attached_vessel.visual_scale, 0.2, 3.0) * p_sc
 	var cy := cos(v_yaw) * sc
 	var sy := sin(v_yaw) * sc
-	_vessel_buf[0] = cy; _vessel_buf[1] = 0.0; _vessel_buf[2] = sy; _vessel_buf[3] = vx
-	_vessel_buf[4] = 0.0; _vessel_buf[5] = sc; _vessel_buf[6] = 0.0; _vessel_buf[7] = vy
-	_vessel_buf[8] = -sy; _vessel_buf[9] = 0.0; _vessel_buf[10] = cy; _vessel_buf[11] = vz
-	_vessel_buf[12] = Color.WHITE.r; _vessel_buf[13] = Color.WHITE.g; _vessel_buf[14] = Color.WHITE.b; _vessel_buf[15] = Color.WHITE.a
+	_vessel_buf[0] = cy
+	_vessel_buf[1] = 0.0
+	_vessel_buf[2] = sy
+	_vessel_buf[3] = vx
+	_vessel_buf[4] = 0.0
+	_vessel_buf[5] = sc
+	_vessel_buf[6] = 0.0
+	_vessel_buf[7] = vy
+	_vessel_buf[8] = -sy
+	_vessel_buf[9] = 0.0
+	_vessel_buf[10] = cy
+	_vessel_buf[11] = vz
+	_vessel_buf[12] = Color.WHITE.r
+	_vessel_buf[13] = Color.WHITE.g
+	_vessel_buf[14] = Color.WHITE.b
+	_vessel_buf[15] = Color.WHITE.a
 	_vessel_buf[16] = _phase
 	_vessel_buf[17] = 0.0
 	_vessel_buf[18] = 0.0
@@ -704,9 +798,9 @@ func _push_dummy_buffer() -> void:
 		return
 	var body_r := _current_body_radius_3d()
 	var dummy_r := (
-		FALLBACK_DUMMY_MONSTER.body_radius * BattleWorldPresenter.LOGIC_TO_3D_SCALE
-		if FALLBACK_DUMMY_MONSTER != null
-		else 0.42
+			FALLBACK_DUMMY_MONSTER.body_radius * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+			if FALLBACK_DUMMY_MONSTER != null
+			else 0.42
 	)
 	var near1_r := NineRings.ring_visual_outer_radius(1) * BattleWorldPresenter.LOGIC_TO_3D_SCALE
 	var dist := maxf(near1_r - dummy_r, body_r + dummy_r + 0.2)
@@ -715,13 +809,22 @@ func _push_dummy_buffer() -> void:
 	var dz := cos(dummy_ang) * dist
 	var dy := _view.height_at(dx, dz)
 	_dummy_pos = Vector3(dx, dy, dz)
-	var sc := 0.95
+	var sc: float = 0.95
 	var f_yaw := dummy_ang + PI
 	var cy := cos(f_yaw) * sc
 	var sy := sin(f_yaw) * sc
-	_dummy_buf[0] = cy; _dummy_buf[1] = 0.0; _dummy_buf[2] = sy; _dummy_buf[3] = dx
-	_dummy_buf[4] = 0.0; _dummy_buf[5] = sc; _dummy_buf[6] = 0.0; _dummy_buf[7] = dy
-	_dummy_buf[8] = -sy; _dummy_buf[9] = 0.0; _dummy_buf[10] = cy; _dummy_buf[11] = dz
+	_dummy_buf[0] = cy
+	_dummy_buf[1] = 0.0
+	_dummy_buf[2] = sy
+	_dummy_buf[3] = dx
+	_dummy_buf[4] = 0.0
+	_dummy_buf[5] = sc
+	_dummy_buf[6] = 0.0
+	_dummy_buf[7] = dy
+	_dummy_buf[8] = -sy
+	_dummy_buf[9] = 0.0
+	_dummy_buf[10] = cy
+	_dummy_buf[11] = dz
 	_dummy_buf[12] = _phase * 0.6
 	_dummy_buf[13] = 0.0
 	_dummy_buf[14] = _dummy_flash
@@ -740,12 +843,28 @@ func _rebuild_guides() -> void:
 	var body_r := _current_body_radius_3d()
 	var ground_y := _view.height_at(0.0, 0.0)
 	var hit_y := ground_y + _current_hit_height()
-	var body_col := Color(0.35, 0.95, 0.55, 0.90) if (is_player_mode() or (_monster != null and _monster.unit_kind == MonsterData.UnitKind.FRIEND)) else Color(1.0, 0.45, 0.35, 0.90)
+	var body_col := Color(
+			0.35,
+			0.95,
+			0.55,
+			0.90
+	) if (
+			is_player_mode()
+			or (_monster != null and _monster.unit_kind == MonsterData.UnitKind.FRIEND)
+	) else Color(
+			1.0,
+			0.45,
+			0.35,
+			0.90
+	)
 	_draw_ground_circle(body_r, 36, body_col)
 
 	if _monster != null:
 		var engage_r := _monster.effective_engage_ring()
-		var outer_r := NineRings.ring_visual_outer_radius(engage_r) * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+		var outer_r := (
+				NineRings.ring_visual_outer_radius(engage_r)
+				* BattleWorldPresenter.LOGIC_TO_3D_SCALE
+		)
 		_draw_ground_circle(outer_r, 48, Color(0.40, 0.82, 1.0, 0.72))
 		var inner_r := NineRings.ring_inner_radius(engage_r) * BattleWorldPresenter.LOGIC_TO_3D_SCALE
 		if inner_r > 0.05:
@@ -773,12 +892,18 @@ func _rebuild_guides() -> void:
 		var p_e := Vector3(r, top_y, 0.0)
 		var p_s := Vector3(0.0, top_y, r)
 		var p_w := Vector3(-r, top_y, 0.0)
-		_guide_mesh.surface_add_vertex(p_n); _guide_mesh.surface_add_vertex(p_e)
-		_guide_mesh.surface_add_vertex(p_e); _guide_mesh.surface_add_vertex(p_s)
-		_guide_mesh.surface_add_vertex(p_s); _guide_mesh.surface_add_vertex(p_w)
-		_guide_mesh.surface_add_vertex(p_w); _guide_mesh.surface_add_vertex(p_n)
-		_guide_mesh.surface_add_vertex(p_w); _guide_mesh.surface_add_vertex(p_e)
-		_guide_mesh.surface_add_vertex(p_n); _guide_mesh.surface_add_vertex(p_s)
+		_guide_mesh.surface_add_vertex(p_n)
+		_guide_mesh.surface_add_vertex(p_e)
+		_guide_mesh.surface_add_vertex(p_e)
+		_guide_mesh.surface_add_vertex(p_s)
+		_guide_mesh.surface_add_vertex(p_s)
+		_guide_mesh.surface_add_vertex(p_w)
+		_guide_mesh.surface_add_vertex(p_w)
+		_guide_mesh.surface_add_vertex(p_n)
+		_guide_mesh.surface_add_vertex(p_w)
+		_guide_mesh.surface_add_vertex(p_e)
+		_guide_mesh.surface_add_vertex(p_n)
+		_guide_mesh.surface_add_vertex(p_s)
 
 	_guide_mesh.surface_end()
 
@@ -811,7 +936,7 @@ func _on_nine_rings_draw() -> void:
 	if vp_sz.x < 1 or vp_sz.y < 1:
 		return
 	var fnt := _nine_rings_overlay.get_theme_default_font()
-	var segs := 64
+	var segs: int = 64
 	var label_ang := PI * 0.25
 	var scale_3d := BattleWorldPresenter.LOGIC_TO_3D_SCALE
 	var core_r_m := NineRings.core_radius() * scale_3d
@@ -830,10 +955,10 @@ func _on_nine_rings_draw() -> void:
 		var clp := _view.world_to_screen(Vector3(clx, _view.height_at(clx, clz) + 0.05, clz))
 		var cl_pos := Vector2(clp.x - 24.0, clp.y + 4.0)
 		_nine_rings_overlay.draw_string_outline(
-			fnt, cl_pos, "模型圈", HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, 3, Color(0.04, 0.06, 0.09, 0.92)
+				fnt, cl_pos, "模型圈", HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, 3, Color(0.04, 0.06, 0.09, 0.92)
 		)
 		_nine_rings_overlay.draw_string(
-			fnt, cl_pos, "模型圈", HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, Color(0.86, 0.92, 0.96, 0.78)
+				fnt, cl_pos, "模型圈", HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, Color(0.86, 0.92, 0.96, 0.78)
 		)
 	for r in range(1, NineRings.RING_COUNT):
 		var rad_m := NineRings.ring_outer_radius(r) * scale_3d
@@ -861,10 +986,12 @@ func _on_nine_rings_draw() -> void:
 			var label_pos := Vector2(lp.x - 24.0, lp.y + 4.0)
 			var ring_lbl := NineRings.ring_name(r)
 			_nine_rings_overlay.draw_string_outline(
-				fnt, label_pos, ring_lbl, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 11, 3, Color(0.04, 0.06, 0.09, 0.92)
+					fnt, label_pos, ring_lbl, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 11, 3,
+					Color(0.04, 0.06, 0.09, 0.92)
 			)
 			_nine_rings_overlay.draw_string(
-				fnt, label_pos, ring_lbl, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 11, Color(base_col.r, base_col.g, base_col.b, 0.95 if is_tier_end else 0.80)
+					fnt, label_pos, ring_lbl, HORIZONTAL_ALIGNMENT_CENTER, 48.0, 11,
+					Color(base_col.r, base_col.g, base_col.b, 0.95 if is_tier_end else 0.80)
 			)
 
 
@@ -881,7 +1008,11 @@ func get_sfx() -> BattleSfxPool:
 
 
 func get_mesh_top_height() -> float:
-	var mesh: Mesh = _monster.resolve_mesh_3d() if _monster != null else (_player_profile.resolve_mesh_3d() if _player_profile != null else null)
+	var mesh: Mesh = (
+			_monster.resolve_mesh_3d()
+			if _monster != null
+			else (_player_profile.resolve_mesh_3d() if _player_profile != null else null)
+	)
 	if mesh == null:
 		return 0.0
 	return maxf(0.0, mesh.get_aabb().end.y) * _current_visual_scale()
@@ -903,9 +1034,17 @@ func set_preview_visible(visible_on: bool) -> void:
 		_dead_timer = 0.0
 		_respawn_pop = 1.0
 	if _unit_mmi != null:
-		_unit_mmi.visible = visible_on and _dead_timer <= 0.0 and (_unit_mm != null and _unit_mm.mesh != null)
+		_unit_mmi.visible = (
+				visible_on
+				and _dead_timer <= 0.0
+				and (_unit_mm != null and _unit_mm.mesh != null)
+		)
 	if _vessel_mmi != null:
-		_vessel_mmi.visible = visible_on and _dead_timer <= 0.0 and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
+		_vessel_mmi.visible = (
+				visible_on
+				and _dead_timer <= 0.0
+				and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
+		)
 	if _dummy_mmi != null:
 		_dummy_mmi.visible = visible_on and _show_dummy
 	if _guide_mi != null:

@@ -3,44 +3,44 @@ extends RefCounted
 
 
 static func apply_list(
-	owner_asc: CombatComponent,
-	ability_name: String,
-	ability_level: float,
-	soul_runtime: SoulRuntime,
-	effects: Array[CombatEffectDef],
-	target: BattleUnit,
-	crit_multiplier: float,
-	trace: CombatTrace,
-	status_magnitude: float = -1.0,
-	effect_duration: float = 0.0
+		owner_asc: CombatComponent,
+		ability_name: String,
+		ability_level: float,
+		soul_runtime: SoulRuntime,
+		effects: Array[CombatEffectDef],
+		target: BattleUnit,
+		crit_multiplier: float,
+		trace: CombatTrace,
+		status_magnitude: float = -1.0,
+		effect_duration: float = 0.0
 ) -> void:
 	for effect in effects:
 		if effect != null:
 			apply_one(
-				owner_asc,
-				ability_name,
-				ability_level,
-				soul_runtime,
-				effect,
-				target,
-				crit_multiplier,
-				trace,
-				status_magnitude,
-				effect_duration
+					owner_asc,
+					ability_name,
+					ability_level,
+					soul_runtime,
+					effect,
+					target,
+					crit_multiplier,
+					trace,
+					status_magnitude,
+					effect_duration
 			)
 
 
 static func apply_one(
-	owner_asc: CombatComponent,
-	ability_name: String,
-	ability_level: float,
-	soul_runtime: SoulRuntime,
-	effect: CombatEffectDef,
-	target: BattleUnit,
-	crit_multiplier: float,
-	trace: CombatTrace,
-	status_magnitude: float = -1.0,
-	effect_duration: float = 0.0
+		owner_asc: CombatComponent,
+		ability_name: String,
+		ability_level: float,
+		soul_runtime: SoulRuntime,
+		effect: CombatEffectDef,
+		target: BattleUnit,
+		crit_multiplier: float,
+		trace: CombatTrace,
+		status_magnitude: float = -1.0,
+		effect_duration: float = 0.0
 ) -> void:
 	if owner_asc == null or target == null or target.asc == null:
 		return
@@ -83,7 +83,7 @@ static func targets_summary(groups: Array) -> String:
 
 
 static func target_count(groups: Array) -> int:
-	var count := 0
+	var count: int = 0
 	for group in groups:
 		count += group.size()
 	return count

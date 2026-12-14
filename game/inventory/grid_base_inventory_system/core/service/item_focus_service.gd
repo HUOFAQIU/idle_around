@@ -6,6 +6,7 @@ var current_container_name: String = ""
 
 var _lost_pending: bool = false
 
+
 func focus_item(item_data: ItemData, container_name: String) -> void:
 	if GBIS.moving_item_service.is_dragging():
 		return
@@ -19,11 +20,13 @@ func focus_item(item_data: ItemData, container_name: String) -> void:
 	current_container_name = container_name
 	GBIS.sig_item_focused.emit(item_data, current_container_name)
 
+
 func item_lose_focus() -> void:
 	if not current_item_data:
 		return
 	_lost_pending = true
 	_flush_lost.call_deferred()
+
 
 func _flush_lost() -> void:
 	if not _lost_pending:
@@ -34,6 +37,7 @@ func _flush_lost() -> void:
 	current_container_name = ""
 	if lost_item != null:
 		GBIS.sig_item_focus_lost.emit(lost_item)
+
 
 func lost_by_container_close(container_name: String) -> void:
 	if current_container_name != container_name:

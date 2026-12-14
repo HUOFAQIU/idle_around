@@ -3,9 +3,9 @@ extends RefCounted
 
 
 static func build(
-	soul: SoulData,
-	format: TooltipText.Format = TooltipText.Format.PLAIN,
-	preview: SoulPreview = null
+		soul: SoulData,
+		format: TooltipText.Format = TooltipText.Format.PLAIN,
+		preview: SoulPreview = null
 ) -> String:
 	if soul == null:
 		return TooltipText.EMPTY_TEXT
@@ -66,9 +66,9 @@ static func _replace_placeholders(block: String, soul: SoulData, preview: SoulPr
 			continue
 		var val: Variant = preview.vars[raw_k]
 		var formatted := (
-			TooltipText.format_number(float(val))
-			if (val is float or val is int)
-			else String(val)
+				TooltipText.format_number(float(val))
+				if (val is float or val is int)
+				else String(val)
 		)
 		out = out.replace(token, formatted)
 	return out
@@ -98,14 +98,14 @@ static func _emotion_lines(soul: SoulData) -> PackedStringArray:
 		return lines
 	var labels := PackedStringArray()
 	var values := PackedStringArray()
-	var label_columns := 0
-	var value_columns := 0
+	var label_columns: int = 0
+	var value_columns: int = 0
 	for id in ids:
 		var label := SoulEmotion.display_name(id)
 		var prefix := (
-			TooltipText.ACTIVE_PREFIX
-			if SoulEmotionValues.declared(soul, id)
-			else TooltipText.INACTIVE_PREFIX
+				TooltipText.ACTIVE_PREFIX
+				if SoulEmotionValues.declared(soul, id)
+				else TooltipText.INACTIVE_PREFIX
 		)
 		label = prefix + label
 		var value := "%d%%" % SoulEmotionValues.share(soul, id)
@@ -116,11 +116,11 @@ static func _emotion_lines(soul: SoulData) -> PackedStringArray:
 	lines.append("情绪")
 	for i in labels.size():
 		var padding := (
-			label_columns
-			- TerminalWidth.text_columns(labels[i])
-			+ 1
-			+ value_columns
-			- TerminalWidth.text_columns(values[i])
+				label_columns
+				- TerminalWidth.text_columns(labels[i])
+				+ 1
+				+ value_columns
+				- TerminalWidth.text_columns(values[i])
 		)
 		lines.append(labels[i] + " ".repeat(padding) + values[i])
 	return lines

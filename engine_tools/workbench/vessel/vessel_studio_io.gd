@@ -36,13 +36,13 @@ static func scan_vessels() -> Array[Dictionary]:
 
 
 static func create_new_vessel(
-	folder_name: String,
-	display_name: String,
-	vessel_kind: String,
-	outer_cols: int,
-	outer_rows: int,
-	inner_cols: int,
-	inner_rows: int
+		folder_name: String,
+		display_name: String,
+		vessel_kind: String,
+		outer_cols: int,
+		outer_rows: int,
+		inner_cols: int,
+		inner_rows: int
 ) -> Dictionary:
 	var clean_id := folder_name.strip_edges().to_lower()
 	if clean_id.is_empty():
@@ -63,7 +63,11 @@ static func create_new_vessel(
 		return {"ok": false, "error": "无法创建目录：%s（%d）" % [dir_path, mk_err]}
 
 	var vessel := SoulVesselData.new()
-	vessel.item_name = display_name.strip_edges() if not display_name.strip_edges().is_empty() else clean_id
+	vessel.item_name = (
+			display_name.strip_edges()
+			if not display_name.strip_edges().is_empty()
+			else clean_id
+	)
 	vessel.category = "VESSEL"
 	vessel.vessel_kind = vessel_kind if vessel_kind == "TOOL" else "COMBAT"
 	vessel.columns = maxi(outer_cols, 1)
@@ -136,7 +140,7 @@ static func sync_mod_json() -> Dictionary:
 	var root_dict := parsed as Dictionary
 	var content: Dictionary = root_dict.get("content", {})
 	var vessels := scan_vessels()
-	var vessel_list: Array = []
+	var vessel_list: Array[Dictionary] = []
 	for entry in vessels:
 		var folder := String(entry["folder"])
 		vessel_list.append({
@@ -194,7 +198,9 @@ static func build_tooltip_bbcode(vessel: SoulVesselData) -> String:
 				lines.append(TooltipText.SEPARATOR)
 			lines.append(vessel.tooltip_blocks[i])
 	lines.append("")
-	lines.append(VesselTooltip.GRID_SEPARATOR_FORMAT % [vessel.container_columns, vessel.container_rows])
+	lines.append(
+			VesselTooltip.GRID_SEPARATOR_FORMAT % [vessel.container_columns, vessel.container_rows]
+	)
 	for _col in range(vessel.container_columns):
 		var cells := PackedStringArray()
 		for _row in range(vessel.container_rows):
@@ -284,10 +290,10 @@ static func _restore_tres_uid(res_path: String, uid_text: String) -> void:
 	if close_idx < 0:
 		return
 	var patched := (
-		header.substr(0, close_idx)
-		+ (' uid="%s"' % uid_text)
-		+ header.substr(close_idx)
-		+ rest
+			header.substr(0, close_idx)
+			+ (' uid="%s"' % uid_text)
+			+ header.substr(close_idx)
+			+ rest
 	)
 	var out := FileAccess.open(res_path, FileAccess.WRITE)
 	if out == null:

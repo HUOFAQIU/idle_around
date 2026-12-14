@@ -12,18 +12,18 @@ func _init(events: BattleEventBus, deliver: Callable, loot_filter: Callable = Ca
 
 
 func roll(
-	unit: BattleUnit,
-	rng: RandomNumberGenerator,
-	rarity: int = SoulEmotion.DEFAULT_RARITY
+		unit: BattleUnit,
+		rng: RandomNumberGenerator,
+		rarity: int = SoulEmotion.DEFAULT_RARITY
 ) -> void:
 	roll_with_context(unit, rng, LootContext.from_rarity(rarity), null)
 
 
 func roll_with_context(
-	unit: BattleUnit,
-	rng: RandomNumberGenerator,
-	ctx: LootContext,
-	shared_table: LootTable = null
+		unit: BattleUnit,
+		rng: RandomNumberGenerator,
+		ctx: LootContext,
+		shared_table: LootTable = null
 ) -> void:
 	if unit == null or rng == null:
 		return
@@ -46,7 +46,12 @@ func _roll_legacy_drops(unit: BattleUnit, rng: RandomNumberGenerator, ctx: LootC
 		_deliver_item(unit, entry.item, adj_chance, ctx.effective_rarity(0), rng)
 
 
-func _roll_table(unit: BattleUnit, table: LootTable, rng: RandomNumberGenerator, ctx: LootContext) -> void:
+func _roll_table(
+		unit: BattleUnit,
+		table: LootTable,
+		rng: RandomNumberGenerator,
+		ctx: LootContext
+) -> void:
 	for pool in table.pools:
 		if pool == null or pool.entries.is_empty():
 			continue
@@ -56,7 +61,12 @@ func _roll_table(unit: BattleUnit, table: LootTable, rng: RandomNumberGenerator,
 			_roll_pool_independent(unit, pool, rng, ctx)
 
 
-func _roll_pool_independent(unit: BattleUnit, pool: LootPool, rng: RandomNumberGenerator, ctx: LootContext) -> void:
+func _roll_pool_independent(
+		unit: BattleUnit,
+		pool: LootPool,
+		rng: RandomNumberGenerator,
+		ctx: LootContext
+) -> void:
 	for entry in pool.entries:
 		if entry == null:
 			continue
@@ -70,9 +80,14 @@ func _roll_pool_independent(unit: BattleUnit, pool: LootPool, rng: RandomNumberG
 		_deliver_item(unit, template, adj_chance, ctx.effective_rarity(entry.rarity_bonus), rng)
 
 
-func _roll_pool_weighted(unit: BattleUnit, pool: LootPool, rng: RandomNumberGenerator, ctx: LootContext) -> void:
+func _roll_pool_weighted(
+		unit: BattleUnit,
+		pool: LootPool,
+		rng: RandomNumberGenerator,
+		ctx: LootContext
+) -> void:
 	var valid: Array[LootEntry] = []
-	var entry_weight_sum := 0.0
+	var entry_weight_sum: float = 0.0
 	for entry in pool.entries:
 		if entry != null and entry.resolve_item() != null and entry.weight > 0.0:
 			valid.append(entry)
@@ -97,9 +112,13 @@ func _roll_pool_weighted(unit: BattleUnit, pool: LootPool, rng: RandomNumberGene
 		_deliver_item(unit, template, eff_chance, ctx.effective_rarity(picked.rarity_bonus), rng)
 
 
-func _pick_weighted_entry(valid: Array[LootEntry], total_w: float, rng: RandomNumberGenerator) -> LootEntry:
+func _pick_weighted_entry(
+		valid: Array[LootEntry],
+		total_w: float,
+		rng: RandomNumberGenerator
+) -> LootEntry:
 	var cursor := rng.randf() * total_w
-	var acc := 0.0
+	var acc: float = 0.0
 	for entry in valid:
 		acc += entry.weight
 		if cursor <= acc:
@@ -116,11 +135,11 @@ func _instantiate_item(template: ItemData, rarity: int, rng: RandomNumberGenerat
 
 
 func _deliver_item(
-	unit: BattleUnit,
-	template: ItemData,
-	chance: float,
-	rarity: int,
-	rng: RandomNumberGenerator
+		unit: BattleUnit,
+		template: ItemData,
+		chance: float,
+		rarity: int,
+		rng: RandomNumberGenerator
 ) -> void:
 	var item := _instantiate_item(template, rarity, rng)
 	if item == null:

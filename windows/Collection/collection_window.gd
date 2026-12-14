@@ -63,7 +63,8 @@ func _sorted_ids() -> Array[StringName]:
 			ids.assign(ModLoader.get_soul_ids())
 		ContentKind.Kind.VESSEL:
 			ids.assign(ModLoader.get_vessel_ids())
-	ids.sort_custom(func(a, b): return _entry_name(a) < _entry_name(b))
+	ids.sort_custom(func(a: StringName, b: StringName) -> bool:
+		return _entry_name(a) < _entry_name(b))
 	return ids
 
 
@@ -131,20 +132,20 @@ func _show_entry_tooltip(id: StringName) -> void:
 			if soul == null:
 				return
 			TooltipService.show_tip(
-				self,
-				TooltipService.Layer.ITEM,
-				soul.item_name,
-				SoulTooltip.build(soul, TooltipText.Format.PLAIN)
+					self,
+					TooltipService.Layer.ITEM,
+					soul.item_name,
+					SoulTooltip.build(soul, TooltipText.Format.PLAIN)
 			)
 		ContentKind.Kind.VESSEL:
 			var vessel := ModLoader.get_vessel(id)
 			if vessel == null:
 				return
 			TooltipService.show_tip(
-				self,
-				TooltipService.Layer.ITEM,
-				vessel.item_name,
-				VesselTooltip.build(vessel, TooltipText.Format.PLAIN)
+					self,
+					TooltipService.Layer.ITEM,
+					vessel.item_name,
+					VesselTooltip.build(vessel, TooltipText.Format.PLAIN)
 			)
 
 

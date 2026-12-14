@@ -53,7 +53,7 @@ func event_hooks() -> Array[Dictionary]:
 		"events": [SoulEvents.FREEZE_APPLIED],
 		"respect_ring": false,
 		"handler": _on_freeze_applied,
-	}]
+	},]
 
 
 func _on_freeze_applied(ctx: SoulCombatCtx) -> void:

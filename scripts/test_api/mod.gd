@@ -1,6 +1,7 @@
 extends RefCounted
 
-const COMMON = preload("res://scripts/test_api/common.gd")
+const Common = preload("res://scripts/test_api/common.gd")
+
 
 static func get_mod_list() -> Array[Dictionary]:
 	return ModLoader.get_mod_list()
@@ -48,7 +49,7 @@ static func show_mod_window() -> bool:
 	var window := _mod_window()
 	if window == null:
 		return false
-	if not window.visible and not COMMON.show_window(window):
+	if not window.visible and not Common.show_window(window):
 		return false
 	window.refresh()
 	return true
@@ -80,8 +81,8 @@ static func get_orphaned_records() -> Array[Dictionary]:
 
 
 static func _mod_window() -> ModWindow:
-	var window := COMMON.find_node_in_scene(ModWindow) as ModWindow
+	var window := Common.find_node_in_scene(ModWindow) as ModWindow
 	if window != null:
 		return window
-	var ui := COMMON.find_node_in_scene(GameUI) as GameUI
+	var ui := Common.find_node_in_scene(GameUI) as GameUI
 	return ui.ensure_panel(&"mod") as ModWindow if ui != null else null

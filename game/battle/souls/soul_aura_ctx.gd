@@ -8,10 +8,10 @@ var weather: WeatherDef
 
 
 func _init(
-	p_source: Variant = null,
-	p_board: Array = [],
-	p_on_board: bool = true,
-	p_weather: WeatherDef = null
+		p_source: Variant = null,
+		p_board: Array = [],
+		p_on_board: bool = true,
+		p_weather: WeatherDef = null
 ) -> void:
 	source = p_source
 	board = p_board
@@ -135,7 +135,7 @@ func count_type(type_tag: StringName) -> int:
 	if not on_board:
 		return 0
 	var norm := _normalize_type(type_tag)
-	var total := 0
+	var total: int = 0
 	for entry in board:
 		var soul := _soul_of(entry)
 		if soul != null and soul.types.has(norm):
@@ -147,7 +147,7 @@ func count_tag(tag: StringName) -> int:
 	if not on_board:
 		return 0
 	var norm := _normalize_tag(tag)
-	var total := 0
+	var total: int = 0
 	for entry in board:
 		var soul := _soul_of(entry)
 		if soul != null and soul.tags.has(norm):
@@ -158,7 +158,7 @@ func count_tag(tag: StringName) -> int:
 func count_matching(predicate: Callable) -> int:
 	if not on_board or not predicate.is_valid():
 		return 0
-	var total := 0
+	var total: int = 0
 	for entry in board:
 		if entry != null and bool(predicate.call(entry)):
 			total += 1

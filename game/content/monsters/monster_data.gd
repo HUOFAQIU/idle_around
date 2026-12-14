@@ -96,7 +96,7 @@ func soul_list() -> Array[SoulData]:
 func effective_engage_ring() -> int:
 	if engage_ring > 0:
 		return clampi(engage_ring, 1, NineRings.RING_COUNT)
-	var best_ring := 0
+	var best_ring: int = 0
 	for entry in soul_entries:
 		if entry != null:
 			var s := entry.resolve_soul()

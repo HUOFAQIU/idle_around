@@ -1,8 +1,9 @@
 extends RefCounted
 
-const COMMON = preload("res://scripts/test_api/common.gd")
-const TOOLTIP = preload("res://scripts/test_api/tooltip.gd")
-const COMMANDS = preload("res://scripts/commands/command_registry.gd")
+const Common = preload("res://scripts/test_api/common.gd")
+const Tooltip = preload("res://scripts/test_api/tooltip.gd")
+const Commands = preload("res://scripts/commands/command_registry.gd")
+
 
 static func terminal_write_line(text : String) -> bool:
 	var view := _terminal_view()
@@ -85,7 +86,7 @@ static func terminal_snapshot() -> Dictionary:
 
 
 static func complete_command(line : String, caret : int = -1) -> Dictionary:
-	return COMMANDS.complete(line, caret)
+	return Commands.complete(line, caret)
 
 
 static func tooltip_snapshot() -> Dictionary:
@@ -111,7 +112,7 @@ static func show_terminal() -> bool:
 	var window := _terminal_window()
 	if window == null:
 		return false
-	if not window.visible and not COMMON.show_window(window):
+	if not window.visible and not Common.show_window(window):
 		return false
 	return true
 
@@ -122,11 +123,11 @@ static func is_terminal_open() -> bool:
 
 
 static func terminal_show_soul_tooltip(
-	id : StringName, equipped : bool = false, grid : bool = true
+		id : StringName, equipped : bool = false, grid : bool = true
 ) -> bool:
 	var text: String = (
-		TOOLTIP.get_equipped_soul_tooltip(id, TooltipText.Format.ANSI) if equipped
-		else TOOLTIP.get_soul_tooltip(id, TooltipText.Format.ANSI)
+			Tooltip.get_equipped_soul_tooltip(id, TooltipText.Format.ANSI) if equipped
+			else Tooltip.get_soul_tooltip(id, TooltipText.Format.ANSI)
 	)
 	if text.is_empty():
 		return false
@@ -134,16 +135,16 @@ static func terminal_show_soul_tooltip(
 
 
 static func terminal_show_vessel_tooltip(id : StringName, grid : bool = true) -> bool:
-	var text: String = TOOLTIP.get_vessel_tooltip(id, TooltipText.Format.ANSI)
+	var text: String = Tooltip.get_vessel_tooltip(id, TooltipText.Format.ANSI)
 	if text.is_empty():
 		return false
 	return _terminal_show_tooltip(text, grid)
 
 
 static func terminal_show_equipped_vessel_tooltip(
-	slot : int = 0, grid : bool = true
+		slot : int = 0, grid : bool = true
 ) -> bool:
-	var text: String = TOOLTIP.get_equipped_vessel_tooltip(slot, TooltipText.Format.ANSI)
+	var text: String = Tooltip.get_equipped_vessel_tooltip(slot, TooltipText.Format.ANSI)
 	if text.is_empty():
 		return false
 	return _terminal_show_tooltip(text, grid)
@@ -160,12 +161,12 @@ static func _terminal_show_tooltip(text : String, grid : bool) -> bool:
 
 
 static func _terminal_view() -> TerminalView:
-	return COMMON.find_node_in_scene(TerminalView) as TerminalView
+	return Common.find_node_in_scene(TerminalView) as TerminalView
 
 
 static func _terminal_window() -> TerminalWindow:
-	var window := COMMON.find_node_in_scene(TerminalWindow) as TerminalWindow
+	var window := Common.find_node_in_scene(TerminalWindow) as TerminalWindow
 	if window != null:
 		return window
-	var ui := COMMON.find_node_in_scene(GameUI) as GameUI
+	var ui := Common.find_node_in_scene(GameUI) as GameUI
 	return ui.ensure_panel(&"terminal") as TerminalWindow if ui != null else null

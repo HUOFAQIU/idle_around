@@ -2,7 +2,13 @@ class_name WorkbenchMonsterPanel
 extends Control
 
 signal status_changed(msg: String, is_warn: bool)
-signal action_toast_requested(msg: String, kind: String, action_label: String, action_cb: Callable, duration: float)
+signal action_toast_requested(
+		msg: String,
+		kind: String,
+		action_label: String,
+		action_cb: Callable,
+		duration: float
+)
 signal dirty_changed(is_dirty: bool)
 signal trial_stop_requested
 signal open_soul_requested(soul_id: String)
@@ -381,7 +387,9 @@ func _build_left_panel() -> void:
 		current_monster().movement_style = idx as MonsterData.MovementStyle
 		_mark_dirty()
 	)
-	_engage_ring_opt = _add_option_row(_monster_only_box, "交战环", ENGAGE_RING_LABELS, func(idx: int) -> void:
+	_engage_ring_opt = _add_option_row(
+			_monster_only_box, "交战环", ENGAGE_RING_LABELS,
+		func(idx: int) -> void:
 		if _syncing_ui or current_monster() == null:
 			return
 		current_monster().engage_ring = idx
@@ -528,10 +536,10 @@ func _build_right_panel() -> void:
 	mode_row.add_theme_constant_override("separation", 4)
 	preview_box.add_child(mode_row)
 	for pair in [
-		["待机", StudioStage.AnimMode.IDLE],
-		["移动", StudioStage.AnimMode.MOVE],
-		["循环攻", StudioStage.AnimMode.ATTACK_LOOP],
-		["单次攻", StudioStage.AnimMode.SINGLE_ATTACK],
+			["待机", StudioStage.AnimMode.IDLE],
+			["移动", StudioStage.AnimMode.MOVE],
+			["循环攻", StudioStage.AnimMode.ATTACK_LOOP],
+			["单次攻", StudioStage.AnimMode.SINGLE_ATTACK],
 	]:
 		var btn := Button.new()
 		btn.text = String(pair[0])
@@ -585,7 +593,7 @@ func _build_right_panel() -> void:
 	)
 	anim_box.add_child(_hop_check)
 
-	var anim_specs: Array = [
+	var anim_specs: Array[Array] = [
 		["move_phase_scale", "移动相位倍率", 0.5, 10.0, 0.05],
 		["attack_speed", "攻击速率", 0.4, 6.0, 0.05],
 		["attack_impact_u", "命中判定帧 u", 0.1, 0.9, 0.01],
@@ -601,11 +609,11 @@ func _build_right_panel() -> void:
 	for spec in anim_specs:
 		var prop_name := String(spec[0])
 		var pair := _add_slider_row(
-			anim_box,
-			String(spec[1]),
-			float(spec[2]),
-			float(spec[3]),
-			float(spec[4]),
+				anim_box,
+				String(spec[1]),
+				float(spec[2]),
+				float(spec[3]),
+				float(spec[4]),
 			func(v: float) -> void:
 				if _syncing_ui:
 					return
@@ -739,7 +747,12 @@ func _build_create_dialog() -> void:
 	btn_row.add_child(ok_btn)
 
 
-func _add_option_row(parent: Control, label_text: String, items: Array[String], cb: Callable) -> OptionButton:
+func _add_option_row(
+		parent: Control,
+		label_text: String,
+		items: Array[String],
+		cb: Callable
+) -> OptionButton:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
@@ -757,7 +770,14 @@ func _add_option_row(parent: Control, label_text: String, items: Array[String], 
 	return opt
 
 
-func _add_spin_row(parent: Control, label_text: String, min_v: float, max_v: float, step_v: float, cb: Callable) -> SpinBox:
+func _add_spin_row(
+		parent: Control,
+		label_text: String,
+		min_v: float,
+		max_v: float,
+		step_v: float,
+		cb: Callable
+) -> SpinBox:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
@@ -776,7 +796,14 @@ func _add_spin_row(parent: Control, label_text: String, min_v: float, max_v: flo
 	return spin
 
 
-func _add_slider_row(parent: Control, label_text: String, min_v: float, max_v: float, step_v: float, cb: Callable) -> Array:
+func _add_slider_row(
+		parent: Control,
+		label_text: String,
+		min_v: float,
+		max_v: float,
+		step_v: float,
+		cb: Callable
+) -> Array[Control]:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
@@ -810,7 +837,7 @@ func refresh_soul_dropdown() -> void:
 		prev_id = String(_data.souls[_soul_add_opt.selected].get("id", ""))
 	_data.reload_souls()
 	_soul_add_opt.clear()
-	var restore_idx := 0
+	var restore_idx: int = 0
 	for i in range(_data.souls.size()):
 		var entry := _data.souls[i]
 		_soul_add_opt.add_item(String(entry.get("label", "Soul")))
@@ -848,7 +875,11 @@ func _format_subject_item(idx: int) -> String:
 		return "[Player] %s (%s)" % [ch.display_name, String(ch.id)]
 	var entry: Dictionary = s.get("entry", {})
 	var m := entry.get("resource") as MonsterData
-	var tag: String = "[Friend]" if m.unit_kind == MonsterData.UnitKind.FRIEND else ("[Both]" if m.unit_kind == MonsterData.UnitKind.BOTH else "[Enemy]")
+	var tag: String = (
+			"[Friend]"
+			if m.unit_kind == MonsterData.UnitKind.FRIEND
+			else ("[Both]" if m.unit_kind == MonsterData.UnitKind.BOTH else "[Enemy]")
+	)
 	var disp: String = m.display_name if not m.display_name.is_empty() else String(entry.get("id", ""))
 	return "%s %s (%s)" % [tag, disp, String(entry.get("id", ""))]
 
@@ -996,7 +1027,10 @@ func _sync_ui_from_monster() -> void:
 	_rebuild_soul_list_ui()
 	if _anim_section != null:
 		var has_custom := m.anim_config != null
-		_anim_section.set_badge("已自定义" if has_custom else "默认", ThemeLib.WARN_COLOR if has_custom else ThemeLib.MUTED_COLOR)
+		_anim_section.set_badge(
+				"已自定义" if has_custom else "默认",
+				ThemeLib.WARN_COLOR if has_custom else ThemeLib.MUTED_COLOR
+		)
 	_refresh_audit()
 
 
@@ -1046,7 +1080,10 @@ func _rebuild_soul_list_ui() -> void:
 		return
 	if _soul_section != null:
 		var cnt := m.soul_entries.size()
-		_soul_section.set_badge("%d 项" % cnt if cnt > 0 else "空", ThemeLib.ACTIVE_TAB_COLOR if cnt > 0 else ThemeLib.MUTED_COLOR)
+		_soul_section.set_badge(
+				"%d 项" % cnt if cnt > 0 else "空",
+				ThemeLib.ACTIVE_TAB_COLOR if cnt > 0 else ThemeLib.MUTED_COLOR
+		)
 	if m.soul_entries.is_empty():
 		var empty_lbl := Label.new()
 		empty_lbl.text = "（尚未配置魂灵，请在上方选择并添加）"
@@ -1074,7 +1111,11 @@ func _rebuild_soul_list_ui() -> void:
 		box.add_child(top)
 
 		var soul_res := _data.find_soul(entry.soul_id)
-		var s_name: String = soul_res.item_name if (soul_res != null and not soul_res.item_name.is_empty()) else String(entry.soul_id)
+		var s_name: String = (
+				soul_res.item_name
+				if (soul_res != null and not soul_res.item_name.is_empty())
+				else String(entry.soul_id)
+		)
 		if s_name.is_empty():
 			s_name = "未命名魂灵"
 		var name_lbl := Label.new()
@@ -1278,10 +1319,10 @@ func _open_create_dialog() -> void:
 
 func _on_confirm_create_monster() -> void:
 	var res := _data.create_new_monster(
-		_new_id_edit.text,
-		_new_name_edit.text,
-		_new_kind_opt.selected as MonsterData.UnitKind,
-		_new_tier_opt.selected as MonsterData.Tier
+			_new_id_edit.text,
+			_new_name_edit.text,
+			_new_kind_opt.selected as MonsterData.UnitKind,
+			_new_tier_opt.selected as MonsterData.Tier
 	)
 	if not bool(res.get("ok", false)):
 		_new_err_label.text = String(res.get("message", "创建失败"))

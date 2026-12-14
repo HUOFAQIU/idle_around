@@ -22,10 +22,10 @@ var importance: String = IMPORTANCE_IMPORTANT
 
 
 func _init(
-	p_category: String,
-	p_type: String,
-	p_fields: Dictionary = {},
-	p_importance: String = IMPORTANCE_IMPORTANT
+		p_category: String,
+		p_type: String,
+		p_fields: Dictionary = {},
+		p_importance: String = IMPORTANCE_IMPORTANT
 ) -> void:
 	category = p_category
 	type = p_type

@@ -19,11 +19,12 @@ FILE_ACCESS_ALLOWED = DEFAULT_FILE_ACCESS_ALLOWED
 
 class FileAccessBoundaryRule(Rule):
     id = "file-access-boundary"
-    description = "文件读写集中在存档/mod/调试/打包层"
+    description = "仅存档、mod、调试、打包和指定工具脚本可直接读写文件"
     severity = "error"
     extensions = frozenset({".gd"})
 
     def __init__(self, config: LintConfig | None = None) -> None:
+        self._allowed_files = config.file_access_allowed_files if config else frozenset()
         self._allowed_prefixes = (
             config.file_access_allowed
             if config is not None
@@ -31,8 +32,9 @@ class FileAccessBoundaryRule(Rule):
         )
 
     def check_context(self, ctx: FileContext) -> list[Diagnostic]:
-        if ctx.relative is not None and ctx.relative.startswith(
-            self._allowed_prefixes
+        if ctx.relative is not None and (
+            ctx.relative in self._allowed_files
+            or ctx.relative.startswith(self._allowed_prefixes)
         ):
             return []
 
@@ -45,7 +47,7 @@ class FileAccessBoundaryRule(Rule):
                         line_number,
                         1,
                         self.id,
-                        "文件读写集中在存档/mod/调试/打包层；其他层走现有接口",
+                        self.description + "，其他脚本走现有接口",
                         self.severity,
                     )
                 )

@@ -193,10 +193,10 @@ func _grid_at_local(local_pos: Vector2) -> Vector2i:
 
 func _is_valid_grid(grid_id: Vector2i) -> bool:
 	return (
-		grid_id.x >= 0
-		and grid_id.x < container_columns
-		and grid_id.y >= 0
-		and grid_id.y < container_rows
+			grid_id.x >= 0
+			and grid_id.x < container_columns
+			and grid_id.y >= 0
+			and grid_id.y < container_rows
 	)
 
 
@@ -211,7 +211,7 @@ func _container_data() -> ContainerData:
 
 func _apply_drag_ghost_style() -> void:
 	GBIS.moving_item_service.apply_stack_style(
-		base_size, stack_num_font, stack_num_font_size, stack_num_margin, stack_num_color
+			base_size, stack_num_font, stack_num_font_size, stack_num_margin, stack_num_color
 	)
 
 
@@ -249,7 +249,14 @@ func _get_grids_by_shape(start: Vector2i, shape: Vector2i) -> Array[Vector2i]:
 
 
 func _draw_item(item_data: ItemData, first_grid: Vector2i) -> ItemView:
-	var item := ItemView.new(item_data, base_size, stack_num_font, stack_num_font_size, stack_num_margin, stack_num_color)
+	var item := ItemView.new(
+			item_data,
+			base_size,
+			stack_num_font,
+			stack_num_font_size,
+			stack_num_margin,
+			stack_num_color
+	)
 	_item_container.add_child(item)
 	item.position = Vector2(first_grid.x * base_size, first_grid.y * base_size)
 	return item
@@ -270,13 +277,25 @@ func _draw() -> void:
 				var x := col * base_size
 				var y := row * base_size
 				draw_rect(Rect2(x, y, base_size, base_size), grid_border_color, true)
-				draw_rect(Rect2(x + grid_border_size, y + grid_border_size, inner_size, inner_size), gird_background_color_empty, true)
+				draw_rect(
+						Rect2(x + grid_border_size, y + grid_border_size, inner_size, inner_size),
+						gird_background_color_empty,
+						true
+				)
 				var text_size := font.get_string_size("99", HORIZONTAL_ALIGNMENT_RIGHT, -1, stack_num_font_size)
 				var pos := Vector2(
-					x + base_size - text_size.x - stack_num_margin,
-					y + base_size - font.get_descent(stack_num_font_size) - stack_num_margin
+						x + base_size - text_size.x - stack_num_margin,
+						y + base_size - font.get_descent(stack_num_font_size) - stack_num_margin
 				)
-				draw_string(font, pos, "99", HORIZONTAL_ALIGNMENT_RIGHT, -1, stack_num_font_size, stack_num_color)
+				draw_string(
+						font,
+						pos,
+						"99",
+						HORIZONTAL_ALIGNMENT_RIGHT,
+						-1,
+						stack_num_font_size,
+						stack_num_color
+				)
 		return
 
 	for row in container_rows:
@@ -286,7 +305,11 @@ func _draw() -> void:
 			var y := row * base_size
 			draw_rect(Rect2(x, y, base_size, base_size), grid_border_color, true)
 			var fill_color := _cell_fill_color(grid_id)
-			draw_rect(Rect2(x + grid_border_size, y + grid_border_size, inner_size, inner_size), fill_color, true)
+			draw_rect(
+					Rect2(x + grid_border_size, y + grid_border_size, inner_size, inner_size),
+					fill_color,
+					true
+			)
 
 
 func _cell_fill_color(grid_id: Vector2i) -> Color:

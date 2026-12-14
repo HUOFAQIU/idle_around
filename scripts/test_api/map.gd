@@ -1,6 +1,7 @@
 extends RefCounted
 
-const CUBE = preload("res://scripts/test_api/cube.gd")
+const Cube = preload("res://scripts/test_api/cube.gd")
+
 
 static func get_map_ids() -> Array[StringName]:
 	return MapCatalog.get_map_ids()
@@ -24,7 +25,7 @@ static func add_map_to_warehouse(map_id : StringName = MapCatalog.FOREST_MAP_ID)
 
 
 static func get_map_board_state() -> Dictionary:
-	var slots : Array = []
+	var slots: Array[Dictionary] = []
 	for index in MapBoard.SLOT_COUNT:
 		var item := MapBoard.get_slot(index)
 		slots.append({
@@ -45,8 +46,8 @@ static func get_map_board_state() -> Dictionary:
 
 
 static func add_map_to_board(
-	map_id : StringName = MapCatalog.FOREST_MAP_ID,
-	slot_index : int = -1
+		map_id : StringName = MapCatalog.FOREST_MAP_ID,
+		slot_index : int = -1
 ) -> int:
 	var item := MapCatalog.make_map_item(map_id)
 	if item == null:
@@ -74,7 +75,7 @@ static func eject_map_from_board(slot_index : int) -> bool:
 
 
 static func click_map_start_button(slot_index : int) -> bool:
-	var content := CUBE.face_content(GameFlow.FACE_MAP) as MapBoardContent
+	var content := Cube.face_content(GameFlow.FACE_MAP) as MapBoardContent
 	if content == null:
 		push_warning("TestAPI：找不到地图板内容")
 		return false
@@ -84,7 +85,7 @@ static func click_map_start_button(slot_index : int) -> bool:
 
 
 static func click_map_drop_slot() -> bool:
-	var content := CUBE.face_content(GameFlow.FACE_MAP) as MapBoardContent
+	var content := Cube.face_content(GameFlow.FACE_MAP) as MapBoardContent
 	if content == null or not GBIS.moving_item_service.is_dragging():
 		return false
 	content.activate_drop_slot()

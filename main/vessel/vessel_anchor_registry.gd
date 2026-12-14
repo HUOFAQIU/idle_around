@@ -65,11 +65,11 @@ func resolve(vessel: SoulVesselData, exclude_window: BaseWindow = null) -> Ancho
 	if vessel == null:
 		return null
 	if (
-		_drag_window != null
-		and is_instance_valid(_drag_window)
-		and _drag_window.is_visible_in_tree()
-		and _drag_window.output_ports != LinkPorts.NONE
-		and GBIS.moving_item_service.moving_item == vessel
+			_drag_window != null
+			and is_instance_valid(_drag_window)
+			and _drag_window.is_visible_in_tree()
+			and _drag_window.output_ports != LinkPorts.NONE
+			and GBIS.moving_item_service.moving_item == vessel
 	):
 		var held := _drag_window.get_held_view()
 		if held != null and held.data == vessel:
@@ -89,9 +89,8 @@ func resolve(vessel: SoulVesselData, exclude_window: BaseWindow = null) -> Ancho
 			continue
 		if not window.is_visible_in_tree():
 			continue
-		var views: Array = _window_views[raw_window]
-		for raw_view in views:
-			var view := raw_view as BaseContainerView
+		var views: Array[BaseContainerView] = _window_views[raw_window]
+		for view in views:
 			if view == null or not is_instance_valid(view) or not view.is_visible_in_tree():
 				continue
 			var item_view := view.find_item_view_by_data(vessel)
@@ -120,7 +119,8 @@ func _register_window(node: Node) -> void:
 	if _window_views.has(window):
 		_sync_window_views(window)
 		return
-	_window_views[window] = []
+	var views: Array[BaseContainerView] = []
+	_window_views[window] = views
 	var vis_cb := _on_window_visibility_changed.bind(window)
 	if not window.visibility_changed.is_connected(vis_cb):
 		window.visibility_changed.connect(vis_cb)
@@ -140,9 +140,8 @@ func _register_window(node: Node) -> void:
 func _unregister_window(window: BaseWindow) -> void:
 	if not _window_views.has(window):
 		return
-	var views: Array = _window_views[window]
-	for raw_view in views:
-		var view := raw_view as BaseContainerView
+	var views: Array[BaseContainerView] = _window_views[window]
+	for view in views:
 		if view == null or not is_instance_valid(view):
 			continue
 		if view.items_changed.is_connected(_emit_changed):
@@ -169,15 +168,15 @@ func _unregister_window(window: BaseWindow) -> void:
 func _sync_window_views(window: BaseWindow) -> void:
 	if window == null or not is_instance_valid(window) or not _window_views.has(window):
 		return
-	var views: Array = _window_views[window]
+	var views: Array[BaseContainerView] = _window_views[window]
 	for i in range(views.size() - 1, -1, -1):
-		var view := views[i] as BaseContainerView
+		var view := views[i]
 		if view == null or not is_instance_valid(view) or view.is_queued_for_deletion():
 			views.remove_at(i)
 	_collect_container_views(window, views)
 
 
-func _collect_container_views(node: Node, tracked: Array) -> void:
+func _collect_container_views(node: Node, tracked: Array[BaseContainerView]) -> void:
 	if node is BaseContainerView:
 		var view := node as BaseContainerView
 		if not tracked.has(view):

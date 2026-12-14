@@ -66,7 +66,11 @@ static func ring_for_edge_distance(edge_dist: float) -> int:
 	return clampi(int(ceilf(rel / ring_width())), 1, RING_COUNT - 1)
 
 
-static func unit_ring_from_origin(origin: Vector2, unit_pos: Vector2, unit_body_radius: float) -> int:
+static func unit_ring_from_origin(
+		origin: Vector2,
+		unit_pos: Vector2,
+		unit_body_radius: float
+) -> int:
 	var edge_dist := origin.distance_to(unit_pos) - maxf(unit_body_radius, 0.0)
 	return ring_for_edge_distance(edge_dist)
 
@@ -76,7 +80,7 @@ static func mask_from_range(min_ring: int, max_ring: int) -> int:
 		return 0
 	var lo := clampi(min_ring if min_ring > 0 else 1, 1, RING_COUNT)
 	var hi := clampi(max_ring if max_ring > 0 else lo, lo, RING_COUNT)
-	var mask := 0
+	var mask: int = 0
 	for r in range(lo, hi + 1):
 		mask |= (1 << (r - 1))
 	return mask
@@ -117,7 +121,7 @@ static func format_mask(mask: int) -> String:
 	if mask <= 0 or (mask & ALL_RINGS_MASK) == ALL_RINGS_MASK:
 		return "无限"
 	var parts: Array[String] = []
-	var r := 1
+	var r: int = 1
 	while r <= RING_COUNT:
 		if not mask_contains_ring(mask, r):
 			r += 1
@@ -134,9 +138,9 @@ static func format_mask(mask: int) -> String:
 
 
 static func engage_center_distance_for_ring(
-	ring: int,
-	enemy_radius: float,
-	player_radius: float
+		ring: int,
+		enemy_radius: float,
+		player_radius: float
 ) -> float:
 	var min_contact := maxf(enemy_radius, 0.0) + maxf(player_radius, 0.0) + 1.5
 	var r := clampi(ring, 1, RING_COUNT)

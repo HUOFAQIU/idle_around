@@ -1,13 +1,13 @@
 extends Control
 
-const TERMINAL_ICONS = preload("res://scripts/terminal/terminal_icons.gd")
-const TERMINAL_TUI = preload("res://scripts/terminal/terminal_tui.gd")
-const TERMINAL_STATUS_BAR = preload("res://windows/Terminal/terminal_status_bar.gd")
+const TerminalIconsScript = preload("res://scripts/terminal/terminal_icons.gd")
+const TerminalTuiScript = preload("res://scripts/terminal/terminal_tui.gd")
+const TerminalStatusBarScript = preload("res://windows/Terminal/terminal_status_bar.gd")
 
 const TYPING_TEXT := (
-	"The quick brown fox jumps over the lazy dog. "
-	+ "Terminals are grids of cells: ANSI SGR, Powerline pills, tables, trees, selection & scrollback. "
-	+ "中文与 ASCII 混排同样严格对齐每个单元格。"
+		"The quick brown fox jumps over the lazy dog. "
+		+ "Terminals are grids of cells: ANSI SGR, Powerline pills, tables, trees, selection & scrollback. "
+		+ "中文与 ASCII 混排同样严格对齐每个单元格。"
 )
 const TYPE_INTERVAL: float = 0.03
 const PANEL_BG: String = "#11141c"
@@ -17,7 +17,7 @@ const HOVER_BORDER_COLOR: Color = Color(0.45, 0.84, 0.61, 0.85)
 
 var _terminal: TerminalView
 var _overlay: DebugOverlay
-var _status_bar: TERMINAL_STATUS_BAR
+var _status_bar: TerminalStatusBarScript
 var _grid_info_label: Label
 var _hover_label: Label
 var _grid_toggle: CheckBox
@@ -108,7 +108,7 @@ func _build_ui() -> void:
 	_terminal.add_child(_overlay)
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	_status_bar = TERMINAL_STATUS_BAR.new()
+	_status_bar = TerminalStatusBarScript.new()
 	root_box.add_child(_status_bar)
 	_status_bar.setup(["特性总览", "表格/树形", "滚动历史"], "预览模式")
 	_status_bar.tab_selected.connect(_on_status_tab_selected)
@@ -169,11 +169,11 @@ func _write_sample() -> void:
 	var esc := String.chr(27)
 
 	var header_segs: Array[Dictionary] = [
-		{"text": " %s IDLE AROUND " % TERMINAL_ICONS.get_icon("slot", use_nerd), "bg": 4, "fg": 0},
-		{"text": " %s NF:%s " % [TERMINAL_ICONS.get_icon("mod", use_nerd), "ON" if use_nerd else "FALLBACK"], "bg": 2, "fg": 0},
+		{"text": " %s IDLE AROUND " % TerminalIconsScript.get_icon("slot", use_nerd), "bg": 4, "fg": 0},
+		{"text": " %s NF:%s " % [TerminalIconsScript.get_icon("mod", use_nerd), "ON" if use_nerd else "FALLBACK"], "bg": 2, "fg": 0},
 		{"text": " %dx%d · %.0fx%.0fpx " % [grid.x, grid.y, cell.x, cell.y], "bg": 5, "fg": 0},
 	]
-	_terminal.write_ansi_line(TERMINAL_TUI.pills(header_segs, use_nerd))
+	_terminal.write_ansi_line(TerminalTuiScript.pills(header_segs, use_nerd))
 	_terminal.write_line("")
 
 	var big_span := TerminalSpan.new()
@@ -183,31 +183,31 @@ func _write_sample() -> void:
 	big_span.text = "SPAN 2x"
 	big_span.style = _make_style(6, true)
 	_terminal.set_spans([big_span])
-	_terminal.write_ansi_line("                 " + TERMINAL_TUI.fg(4, "跨行大字 Span + 中英文双宽对齐", true))
-	_terminal.write_ansi_line("                 " + TERMINAL_TUI.dim("支持鼠标左键拖选，Ctrl+C 或右键一键复制文本", true))
+	_terminal.write_ansi_line("                 " + TerminalTuiScript.fg(4, "跨行大字 Span + 中英文双宽对齐", true))
+	_terminal.write_ansi_line("                 " + TerminalTuiScript.dim("支持鼠标左键拖选，Ctrl+C 或右键一键复制文本", true))
 	_terminal.write_line("")
 
 	_terminal.write_ansi_line(
-		TERMINAL_TUI.fg(4, "SGR 样式: ", true)
-		+ "regular  "
-		+ esc + "[1mbold" + esc + "[0m  "
-		+ esc + "[3mitalic" + esc + "[0m  "
-		+ esc + "[1;3mbold-italic" + esc + "[0m  "
-		+ esc + "[2mdim" + esc + "[0m  "
-		+ esc + "[4munderline" + esc + "[0m  "
-		+ esc + "[9mstrike" + esc + "[0m  "
-		+ esc + "[7mreverse" + esc + "[0m"
+			TerminalTuiScript.fg(4, "SGR 样式: ", true)
+			+ "regular  "
+			+ esc + "[1mbold" + esc + "[0m  "
+			+ esc + "[3mitalic" + esc + "[0m  "
+			+ esc + "[1;3mbold-italic" + esc + "[0m  "
+			+ esc + "[2mdim" + esc + "[0m  "
+			+ esc + "[4munderline" + esc + "[0m  "
+			+ esc + "[9mstrike" + esc + "[0m  "
+			+ esc + "[7mreverse" + esc + "[0m"
 	)
 	_terminal.write_ansi_line(
-		TERMINAL_TUI.fg(4, "色彩支持: ", true)
-		+ esc + "[31mANSI16" + esc + "[0m  "
-		+ esc + "[38;5;208m256色橙" + esc + "[0m  "
-		+ esc + "[38;2;116;214;156mTrueColor薄荷" + esc + "[0m  "
-		+ esc + "[38;2;198;160;246mTrueColor薰衣草" + esc + "[0m"
+			TerminalTuiScript.fg(4, "色彩支持: ", true)
+			+ esc + "[31mANSI16" + esc + "[0m  "
+			+ esc + "[38;5;208m256色橙" + esc + "[0m  "
+			+ esc + "[38;2;116;214;156mTrueColor薄荷" + esc + "[0m  "
+			+ esc + "[38;2;198;160;246mTrueColor薰衣草" + esc + "[0m"
 	)
 	_terminal.write_line("")
 
-	_terminal.write_ansi_line(TERMINAL_TUI.fg(4, "16 色现代柔和调色板:", true))
+	_terminal.write_ansi_line(TerminalTuiScript.fg(4, "16 色现代柔和调色板:", true))
 	var swatch := TerminalStyle.new()
 	for index in 16:
 		swatch.bg = TerminalPalette.color(index)
@@ -223,32 +223,35 @@ func _write_sample() -> void:
 		"slot", "mod", "clock", "ok", "err", "warn",
 		"soul", "monster", "vessel", "map", "stone", "item",
 	]
-	var icon_line := TERMINAL_TUI.fg(4, "语义图标: ", true)
+	var icon_line := TerminalTuiScript.fg(4, "语义图标: ", true)
 	for key in icon_keys:
-		icon_line += "%s %s  " % [TERMINAL_TUI.fg(6, TERMINAL_ICONS.get_icon(key, use_nerd)), TERMINAL_TUI.dim(key)]
+		icon_line += "%s %s  " % [
+			TerminalTuiScript.fg(6, TerminalIconsScript.get_icon(key, use_nerd)),
+			TerminalTuiScript.dim(key),
+		]
 	_terminal.write_ansi_line(icon_line)
 	_terminal.write_line("")
 
 	_terminal.write_ansi_line(
-		TERMINAL_TUI.fg(4, "进度条  : ", true)
-		+ "HP " + TERMINAL_TUI.progress_bar(0.82, 12, 2) + "   "
-		+ "CD " + TERMINAL_TUI.progress_bar(0.45, 12, 4) + "   "
-		+ "BOSS " + TERMINAL_TUI.progress_bar(0.18, 12, 1)
+			TerminalTuiScript.fg(4, "进度条  : ", true)
+			+ "HP " + TerminalTuiScript.progress_bar(0.82, 12, 2) + "   "
+			+ "CD " + TerminalTuiScript.progress_bar(0.45, 12, 4) + "   "
+			+ "BOSS " + TerminalTuiScript.progress_bar(0.18, 12, 1)
 	)
 	_terminal.write_line("")
 
 	_terminal.write_ansi_line(
-		TERMINAL_TUI.fg(2, TERMINAL_ICONS.get_icon("ok", use_nerd) + " OK ", true)
-		+ "战斗系统就绪  "
-		+ TERMINAL_TUI.fg(3, TERMINAL_ICONS.get_icon("warn", use_nerd) + " WARN ", true)
-		+ "未检测到 Nerd Font 时自动回退  "
-		+ TERMINAL_TUI.fg(1, TERMINAL_ICONS.get_icon("err", use_nerd) + " ERR ", true)
-		+ "示例错误提示"
+			TerminalTuiScript.fg(2, TerminalIconsScript.get_icon("ok", use_nerd) + " OK ", true)
+			+ "战斗系统就绪  "
+			+ TerminalTuiScript.fg(3, TerminalIconsScript.get_icon("warn", use_nerd) + " WARN ", true)
+			+ "未检测到 Nerd Font 时自动回退  "
+			+ TerminalTuiScript.fg(1, TerminalIconsScript.get_icon("err", use_nerd) + " ERR ", true)
+			+ "示例错误提示"
 	)
 	_terminal.write_line("")
 	_terminal.write_ansi(
-		TERMINAL_TUI.fg(2, TERMINAL_ICONS.get_icon("prompt", true) + " ", true)
-		+ "cursor blink ready · 点击底栏「1 表格/树形」查看结构化 TUI"
+			TerminalTuiScript.fg(2, TerminalIconsScript.get_icon("prompt", true) + " ", true)
+			+ "cursor blink ready · 点击底栏「1 表格/树形」查看结构化 TUI"
 	)
 
 
@@ -261,16 +264,16 @@ func _write_tui_demo() -> void:
 		{"text": " TerminalTui ", "bg": 4, "fg": 0},
 		{"text": " Table + Tree Demo ", "bg": 2, "fg": 0},
 	]
-	_terminal.write_ansi_line(TERMINAL_TUI.pills(segs, use_nerd))
+	_terminal.write_ansi_line(TerminalTuiScript.pills(segs, use_nerd))
 	_terminal.write_line("")
 
-	var sample_rows: Array = [
+	var sample_rows: Array[Dictionary] = [
 		{"id": "core", "name": "官方基础内容", "enabled": true, "souls": 19, "monsters": 8, "stones": 3},
 		{"id": "frost_ext", "name": "冰霜扩展包", "enabled": true, "souls": 4, "monsters": 2, "stones": 1},
 		{"id": "legacy_pack", "name": "旧版实验包", "enabled": false, "souls": 0, "monsters": 1, "stones": 0},
 	]
-	_terminal.write_ansi_line(TERMINAL_TUI.fg(4, "自动对齐彩色表格 (TerminalTui.table):", true))
-	for line in TERMINAL_TUI.table(sample_rows):
+	_terminal.write_ansi_line(TerminalTuiScript.fg(4, "自动对齐彩色表格 (TerminalTui.table):", true))
+	for line in TerminalTuiScript.table(sample_rows):
 		_terminal.write_ansi_line(line)
 
 	_terminal.write_line("")
@@ -286,7 +289,7 @@ func _write_tui_demo() -> void:
 			"souls": ["kong_lang_soul", "bi_lei_zhen_soul"],
 		},
 	}
-	for line in TERMINAL_TUI.tree(sample_tree, "层级树视图 (TerminalTui.tree)", use_nerd):
+	for line in TerminalTuiScript.tree(sample_tree, "层级树视图 (TerminalTui.tree)", use_nerd):
 		_terminal.write_ansi_line(line)
 
 
@@ -295,15 +298,19 @@ func _run_scroll_test() -> void:
 	if _status_bar != null:
 		_status_bar.set_active_tab(2)
 	for index in 48:
-		var bar := TERMINAL_TUI.progress_bar(float(index + 1) / 48.0, 10, 2 if index % 2 == 0 else 4)
+		var bar := TerminalTuiScript.progress_bar(
+				float(index + 1) / 48.0,
+				10,
+				2 if index % 2 == 0 else 4
+		)
 		_terminal.write_ansi_line(
-			TERMINAL_TUI.dim("[%02d]" % index) + "  scrollback history line · 滚轮向上回看历史  " + bar
+				TerminalTuiScript.dim("[%02d]" % index) + "  scrollback history line · 滚轮向上回看历史  " + bar
 		)
 
 
 func _start_typing_demo() -> void:
 	_reset_view()
-	_terminal.write_ansi(TERMINAL_TUI.fg(2, TERMINAL_ICONS.get_icon("prompt", true) + " ", true))
+	_terminal.write_ansi(TerminalTuiScript.fg(2, TerminalIconsScript.get_icon("prompt", true) + " ", true))
 	_typing_index = 0
 	_typing_timer.start()
 
@@ -377,10 +384,10 @@ func _make_frame_style() -> StyleBoxFlat:
 
 
 func _make_style(
-	fg_index: int,
-	bold: bool = false,
-	underline: bool = false,
-	reverse: bool = false
+		fg_index: int,
+		bold: bool = false,
+		underline: bool = false,
+		reverse: bool = false
 ) -> TerminalStyle:
 	var style := TerminalStyle.new()
 	style.fg = TerminalPalette.color(fg_index)
@@ -432,8 +439,8 @@ class DebugOverlay extends Control:
 				draw_line(Vector2(0.0, y), Vector2(grid.x * cell.x, y), line_color)
 		if hover_cell.x >= 0 and hover_cell.y >= 0:
 			var hover_rect := Rect2(
-				Vector2(hover_cell.x * cell.x, hover_cell.y * cell.y),
-				cell
+					Vector2(hover_cell.x * cell.x, hover_cell.y * cell.y),
+					cell
 			)
 			draw_rect(hover_rect, HOVER_FILL_COLOR, true)
 			draw_rect(hover_rect, HOVER_BORDER_COLOR, false, 1.0)

@@ -73,8 +73,8 @@ func _collect_old_orphans(raw: Variant) -> void:
 
 
 func _restore_old_orphans(
-	slots: Array[MapItemData],
-	pending: MapItemData,
+		slots: Array[MapItemData],
+		pending: MapItemData,
 ) -> MapItemData:
 	var remaining: Array[Dictionary] = []
 	for entry in _orphans:

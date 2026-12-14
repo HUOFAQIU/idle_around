@@ -22,7 +22,7 @@ func run(ctx: ScenarioContext) -> void:
 	var def_cfg := UnitAnimConfig.new()
 	var x_wu := roundi(def_cfg.attack_windup * denom)
 	var x_st := roundi(def_cfg.attack_strike * denom)
-	var x_mid := 32
+	var x_mid: int = 32
 	var x_end := UnitAnimConfig.LUT_WIDTH - 1
 
 	var p_atk_0 := def_img.get_pixel(0, 0)
@@ -162,8 +162,8 @@ func run(ctx: ScenarioContext) -> void:
 	if green_cfg != null and king_cfg != null:
 		var early_phase := TAU * 0.25
 		ctx.check(
-			king_cfg.sample_hop(early_phase) < green_cfg.sample_hop(early_phase),
-			"史莱姆王起跳前蓄力比绿史莱姆更滞后"
+				king_cfg.sample_hop(early_phase) < green_cfg.sample_hop(early_phase),
+				"史莱姆王起跳前蓄力比绿史莱姆更滞后"
 		)
 
 	var snake_cfg := ResourceLoader.load("res://base_mods/core/monsters/snake/snake_anim.tres") as UnitAnimConfig

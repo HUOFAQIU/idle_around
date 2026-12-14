@@ -18,9 +18,9 @@ func roll_level(rng: RandomNumberGenerator) -> int:
 
 
 func collect_problems(
-	problems: Array[String],
-	map_level_range: Vector2i,
-	label: String
+		problems: Array[String],
+		map_level_range: Vector2i,
+		label: String
 ) -> void:
 	if monster_id.is_empty():
 		problems.append("%s 缺少 monster_id" % label)
@@ -29,11 +29,11 @@ func collect_problems(
 	if level_range.x < 1 or level_range.y < level_range.x:
 		problems.append("%s（%s）：level_range 非法 %s" % [label, monster_id, level_range])
 	elif (
-		map_level_range.x >= 1
-		and map_level_range.y >= map_level_range.x
-		and (level_range.x < map_level_range.x or level_range.y > map_level_range.y)
+			map_level_range.x >= 1
+			and map_level_range.y >= map_level_range.x
+			and (level_range.x < map_level_range.x or level_range.y > map_level_range.y)
 	):
 		problems.append(
-			"%s（%s）：等级区间 %s 超出地图等级范围 %s"
-			% [label, monster_id, level_range, map_level_range]
+				"%s（%s）：等级区间 %s 超出地图等级范围 %s"
+				% [label, monster_id, level_range, map_level_range]
 		)

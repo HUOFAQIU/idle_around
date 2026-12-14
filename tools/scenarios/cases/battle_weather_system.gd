@@ -54,11 +54,11 @@ class SandstormTestWeather:
 				ctx.mul_to(entry, SoulAttrKeys.COOLDOWN_MAX, -0.5)
 
 	func modify_effect_magnitude(
-		_spec: Variant,
-		_target: Variant,
-		_source: Variant,
-		effect_kind: int,
-		amount: float
+			_spec: Variant,
+			_target: Variant,
+			_source: Variant,
+			effect_kind: int,
+			amount: float
 	) -> float:
 		if effect_kind == CombatEffectDef.Kind.HEAL:
 			return amount * 0.5
@@ -156,9 +156,9 @@ func _test_catalog_and_modifiers(ctx: ScenarioContext) -> void:
 	map_data.weather_id = WeatherCatalog.RAIN_WEATHER_ID
 	var mods := MapRunModifiers.new()
 	ctx.equal(
-		WeatherCatalog.resolve_map_weather_id(map_data, mods),
-		WeatherCatalog.RAIN_WEATHER_ID,
-		"未装天气修饰石时应取地图天气"
+			WeatherCatalog.resolve_map_weather_id(map_data, mods),
+			WeatherCatalog.RAIN_WEATHER_ID,
+			"未装天气修饰石时应取地图天气"
 	)
 
 	var stone := MapStoneData.new()
@@ -169,9 +169,9 @@ func _test_catalog_and_modifiers(ctx: ScenarioContext) -> void:
 	ctx.check(stone.collect_problems().is_empty(), "有效天气 ID 的修饰石校验应通过")
 	stone.apply_to_modifiers(mods)
 	ctx.equal(
-		WeatherCatalog.resolve_map_weather_id(map_data, mods),
-		WeatherCatalog.CLEAR_WEATHER_ID,
-		"修饰石 override_weather_id 应优先于地图天气"
+			WeatherCatalog.resolve_map_weather_id(map_data, mods),
+			WeatherCatalog.CLEAR_WEATHER_ID,
+			"修饰石 override_weather_id 应优先于地图天气"
 	)
 
 
@@ -261,8 +261,8 @@ func _test_headless_weather_lifecycle(ctx: ScenarioContext) -> void:
 	ctx.equal(player.health_attr.current_value, 210.0, "沙暴 CombatResolver 钩子应使治疗量减半")
 
 	ctx.check(
-		not battle.weather.request_weather(WeatherCatalog.CLEAR_WEATHER_ID, 5.0),
-		"tier=0 天气不能覆盖 tier=1 沙暴"
+			not battle.weather.request_weather(WeatherCatalog.CLEAR_WEATHER_ID, 5.0),
+			"tier=0 天气不能覆盖 tier=1 沙暴"
 	)
 	ctx.equal(battle.weather.active_id(), &"sandstorm_test_weather", "被阻止后仍应维持沙暴")
 
@@ -318,8 +318,10 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	ctx.equal(arena.get_weather_label(), "CLEAR", "开战初始 HUD 应显示 CLEAR")
 	arena.view_3d._weather_ctrl.update(0.0, false, 1.0)
 	ctx.check(
-		(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(Vector3(18.0 / 255.0, 1.0, 1.0)),
-		"晴朗天气初始 u_levels 应同步为 18/255"
+			(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(
+					Vector3(18.0 / 255.0, 1.0, 1.0)
+			),
+			"晴朗天气初始 u_levels 应同步为 18/255"
 	)
 	ctx.check(battle.weather.request_weather(WeatherCatalog.RAIN_WEATHER_ID, 5.0), "战斗中切换雨天应成功")
 	await tree.process_frame
@@ -351,8 +353,10 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	ctx.check(is_equal_approx(float(in_mat.get_shader_parameter("u_fade")), 1.0), "晴转雨完成后雨滴槽淡入应为 1.0")
 	ctx.check(is_equal_approx(float(world_mat.get_shader_parameter("u_wet")), 1.0), "晴转雨完成后地面应完全湿润")
 	ctx.check(
-		(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(Vector3(0.0, 1.0, 1.0)),
-		"晴转雨完成后 u_levels 应过渡为雨天默认色阶"
+			(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(
+					Vector3(0.0, 1.0, 1.0)
+			),
+			"晴转雨完成后 u_levels 应过渡为雨天默认色阶"
 	)
 
 	ctx.check(battle.weather.clear_override(), "清除临时雨天切回晴朗应成功")
@@ -378,8 +382,10 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	ctx.check(is_zero_approx(float(world_mat.get_shader_parameter("u_wet"))), "雨转晴结束后地面应恢复干燥")
 	ctx.check(is_equal_approx(float(sub_in_mat.get_shader_parameter("u_fade")), 1.0), "雨转晴结束后晴天粒子槽应恢复 1.0")
 	ctx.check(
-		(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(Vector3(18.0 / 255.0, 1.0, 1.0)),
-		"雨转晴结束后 u_levels 应恢复为 18/255"
+			(arena.view_3d._rig.post_mat.get_shader_parameter("u_levels") as Vector3).is_equal_approx(
+					Vector3(18.0 / 255.0, 1.0, 1.0)
+			),
+			"雨转晴结束后 u_levels 应恢复为 18/255"
 	)
 
 	arena.stop_run()

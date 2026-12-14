@@ -1,7 +1,7 @@
 extends Control
 class_name ItemView
 
-const SOUL_OVERLAY := preload("res://game/inventory/grid_base_inventory_system/core/view/item/soul_item_overlay.gd")
+const SoulOverlay := preload("res://game/inventory/grid_base_inventory_system/core/view/item/soul_item_overlay.gd")
 const ITEM_NAME_FONT_RATIO : float = 0.2
 const ITEM_NAME_MIN_FONT_SIZE : int = 12
 const ITEM_NAME_MAX_FONT_SIZE : int = 20
@@ -20,11 +20,18 @@ var base_size: int:
 		base_size = value
 		call_deferred("recalculate_size")
 var _name_label: Label
-var _soul_overlay
+var _soul_overlay: SoulOverlay
 
 
 @warning_ignore("shadowed_variable")
-func _init(data: ItemData, base_size: int, stack_num_font: Font = null, stack_num_font_size: int = 16, stack_num_margin: int = 2, stack_num_color: Color = GameTheme.STACK_NUM) -> void:
+func _init(
+		data: ItemData,
+		base_size: int,
+		stack_num_font: Font = null,
+		stack_num_font_size: int = 16,
+		stack_num_margin: int = 2,
+		stack_num_color: Color = GameTheme.STACK_NUM
+) -> void:
 	self.data = data
 	self.base_size = base_size
 	self.stack_num_font = stack_num_font if stack_num_font else get_theme_font("font")
@@ -38,7 +45,7 @@ func _init(data: ItemData, base_size: int, stack_num_font: Font = null, stack_nu
 	elif GBIS.item_material:
 		material = GBIS.item_material.duplicate()
 	if data is SoulData:
-		_soul_overlay = SOUL_OVERLAY.new(self, data as SoulData)
+		_soul_overlay = SoulOverlay.new(self, data as SoulData)
 	data.sig_refresh.connect(_on_data_refresh)
 
 
@@ -67,12 +74,25 @@ func _draw() -> void:
 	if data.icon:
 		draw_texture_rect(data.icon, Rect2(Vector2.ZERO, size), false)
 	if data is StackableData:
-		var text_size = stack_num_font.get_string_size(str(data.current_amount), HORIZONTAL_ALIGNMENT_RIGHT, -1, stack_num_font_size)
-		var pos = Vector2(
-			size.x - text_size.x - stack_num_margin,
-			size.y - stack_num_font.get_descent(stack_num_font_size) - stack_num_margin
+		var text_size := stack_num_font.get_string_size(
+				str(data.current_amount),
+				HORIZONTAL_ALIGNMENT_RIGHT,
+				-1,
+				stack_num_font_size
 		)
-		draw_string(stack_num_font, pos, str(data.current_amount), HORIZONTAL_ALIGNMENT_RIGHT, -1, stack_num_font_size, stack_num_color)
+		var pos := Vector2(
+				size.x - text_size.x - stack_num_margin,
+				size.y - stack_num_font.get_descent(stack_num_font_size) - stack_num_margin
+		)
+		draw_string(
+				stack_num_font,
+				pos,
+				str(data.current_amount),
+				HORIZONTAL_ALIGNMENT_RIGHT,
+				-1,
+				stack_num_font_size,
+				stack_num_color
+		)
 	if material is ShaderMaterial:
 		var shader_mat := material as ShaderMaterial
 		for param_name in data.shader_params.keys():
@@ -90,8 +110,8 @@ func _on_data_refresh() -> void:
 
 func _shows_name_label() -> bool:
 	return (
-		data is SoulData
-		or data is MapItemData
+			data is SoulData
+			or data is MapItemData
 	)
 
 
@@ -116,7 +136,7 @@ func _refresh_name_label() -> void:
 	if _name_label == null:
 		return
 	var font_size := clampi(
-		roundi(size.x * ITEM_NAME_FONT_RATIO), ITEM_NAME_MIN_FONT_SIZE, ITEM_NAME_MAX_FONT_SIZE
+			roundi(size.x * ITEM_NAME_FONT_RATIO), ITEM_NAME_MIN_FONT_SIZE, ITEM_NAME_MAX_FONT_SIZE
 	)
 	_name_label.add_theme_font_size_override("font_size", font_size)
 	if _name_label.text != data.item_name:

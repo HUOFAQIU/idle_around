@@ -2,7 +2,13 @@ class_name WorkbenchFxPanel
 extends Control
 
 signal status_changed(msg: String, is_warn: bool)
-signal action_toast_requested(msg: String, kind: String, action_label: String, action_cb: Callable, duration: float)
+signal action_toast_requested(
+		msg: String,
+		kind: String,
+		action_label: String,
+		action_cb: Callable,
+		duration: float
+)
 signal dirty_changed(is_dirty: bool)
 signal cycle_target_requested
 signal open_monster_tab_requested
@@ -66,7 +72,7 @@ func handle_shortcut(ke: InputEventKey) -> bool:
 	if ke.keycode == KEY_R and _last_action.is_valid():
 		_last_action.call()
 		return true
-	var num_idx := -1
+	var num_idx: int = -1
 	if ke.keycode >= KEY_1 and ke.keycode <= KEY_9:
 		num_idx = ke.keycode - KEY_1
 	if num_idx >= 0 and num_idx < _cue_tags.size():
@@ -313,7 +319,14 @@ func _snapshot_cue_defaults(tag: String, cue_def: BattleCueDef) -> void:
 	}
 
 
-func _add_cue_slider(parent: VBoxContainer, field: String, label_text: String, min_v: float, max_v: float, step_v: float) -> void:
+func _add_cue_slider(
+		parent: VBoxContainer,
+		field: String,
+		label_text: String,
+		min_v: float,
+		max_v: float,
+		step_v: float
+) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	var lbl := Label.new()
@@ -344,7 +357,16 @@ func _add_cue_slider(parent: VBoxContainer, field: String, label_text: String, m
 	parent.add_child(row)
 
 
-func _add_shader_slider(parent: VBoxContainer, mat: ShaderMaterial, uniform_name: String, label_text: String, min_v: float, max_v: float, step_v: float, default_v: float) -> void:
+func _add_shader_slider(
+		parent: VBoxContainer,
+		mat: ShaderMaterial,
+		uniform_name: String,
+		label_text: String,
+		min_v: float,
+		max_v: float,
+		step_v: float,
+		default_v: float
+) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	var lbl := Label.new()
@@ -417,7 +439,12 @@ func _set_cue_field(field: String, val: Variant) -> void:
 		return
 	var before := _capture_cue_snapshot(cue_def)
 	cue_def.set(field, val)
-	_undo_stack.push("调整 Cue %s" % field, before, _capture_cue_snapshot(cue_def), "cue_%s_%s" % [_active_cue_tag, field])
+	_undo_stack.push(
+			"调整 Cue %s" % field,
+			before,
+			_capture_cue_snapshot(cue_def),
+			"cue_%s_%s" % [_active_cue_tag, field]
+	)
 	_sync_cue_dirty_from_defaults(_active_cue_tag, cue_def)
 
 
@@ -510,7 +537,11 @@ func get_palette_entries() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for tag in _cue_tags:
 		var cue_def := BattleCuePresets.get_def(tag)
-		var disp := cue_def.display_name if (cue_def != null and not cue_def.display_name.is_empty()) else tag
+		var disp := (
+				cue_def.display_name
+				if (cue_def != null and not cue_def.display_name.is_empty())
+				else tag
+		)
 		out.append({
 			"tag": tag,
 			"title": disp,
@@ -537,14 +568,14 @@ func _sync_cue_dirty_from_defaults(tag: String, cue_def: BattleCueDef) -> void:
 		_refresh_dirty_state()
 		return
 	var is_clean := (
-		cue_def.color.is_equal_approx(def_snap["color"] as Color)
-		and cue_def.spark_color.is_equal_approx(def_snap["spark_color"] as Color)
-		and is_equal_approx(cue_def.radius, float(def_snap["radius"]))
-		and is_equal_approx(cue_def.duration, float(def_snap["duration"]))
-		and is_equal_approx(cue_def.rise, float(def_snap["rise"]))
-		and cue_def.spark_count == int(def_snap["spark_count"])
-		and is_equal_approx(cue_def.spark_speed, float(def_snap["spark_speed"]))
-		and is_equal_approx(cue_def.sfx_volume, float(def_snap["sfx_volume"]))
+			cue_def.color.is_equal_approx(def_snap["color"] as Color)
+			and cue_def.spark_color.is_equal_approx(def_snap["spark_color"] as Color)
+			and is_equal_approx(cue_def.radius, float(def_snap["radius"]))
+			and is_equal_approx(cue_def.duration, float(def_snap["duration"]))
+			and is_equal_approx(cue_def.rise, float(def_snap["rise"]))
+			and cue_def.spark_count == int(def_snap["spark_count"])
+			and is_equal_approx(cue_def.spark_speed, float(def_snap["spark_speed"]))
+			and is_equal_approx(cue_def.sfx_volume, float(def_snap["sfx_volume"]))
 	)
 	if is_clean:
 		_dirty_cues.erase(tag)

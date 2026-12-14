@@ -3,10 +3,10 @@ extends RefCounted
 
 
 static func recompute(
-	board: Array,
-	vessels: Array = [],
-	on_board: bool = true,
-	weather: WeatherDef = null
+		board: Array,
+		vessels: Array[Dictionary] = [],
+		on_board: bool = true,
+		weather: WeatherDef = null
 ) -> void:
 	for entry in board:
 		var attrs := _attrs_of(entry)

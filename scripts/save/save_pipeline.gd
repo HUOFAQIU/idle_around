@@ -1,20 +1,20 @@
 class_name SavePipeline
 extends RefCounted
 
-const SAVE_MIGRATOR = preload("res://scripts/save/save_migrator.gd")
+const SaveMigratorScript = preload("res://scripts/save/save_migrator.gd")
 
 var _storage: SaveStorage
 var _participants: Array[SaveParticipant] = []
-var _migrator: SAVE_MIGRATOR
+var _migrator: SaveMigratorScript
 
 
 func _init(
 		storage: SaveStorage,
 		participants: Array[SaveParticipant] = [],
-		migrator: SAVE_MIGRATOR = null,
+		migrator: SaveMigratorScript = null,
 ) -> void:
 	_storage = storage
-	_migrator = migrator if migrator != null else SAVE_MIGRATOR.create_default()
+	_migrator = migrator if migrator != null else SaveMigratorScript.create_default()
 	for participant in participants:
 		_participants.append(participant)
 
@@ -52,7 +52,6 @@ func save(
 	return save_document(slot, collect(play_time_sec, player_data), keep_backup)
 
 
-
 func load(slot: int) -> SaveLoadResult:
 	if not SaveStorage.is_valid_slot(slot):
 		return SaveLoadResult.empty()
@@ -72,7 +71,7 @@ func load(slot: int) -> SaveLoadResult:
 		push_warning("存档：槽 %d 缺少版本号" % (slot + 1))
 		return SaveLoadResult.empty()
 	var read_only := false
-	var migrated_from := 0
+	var migrated_from: int = 0
 	if version > SaveDocument.VERSION:
 		push_warning("存档：版本 %d 高于当前 %d，只读不覆盖" % [version, SaveDocument.VERSION])
 		read_only = true
@@ -91,7 +90,14 @@ func load(slot: int) -> SaveLoadResult:
 	var missing_mods := SaveDocument.missing_mods_of(data)
 	if not missing_mods.is_empty():
 		push_warning("存档：槽 %d 缺少以下 Mod：%s" % [slot + 1, ", ".join(PackedStringArray(missing_mods))])
-	return SaveLoadResult.loaded(data, write_back, keep_backup, read_only, migrated_from, missing_mods)
+	return SaveLoadResult.loaded(
+			data,
+			write_back,
+			keep_backup,
+			read_only,
+			migrated_from,
+			missing_mods
+	)
 
 
 func delete(slot: int) -> bool:
@@ -160,7 +166,10 @@ func _make_summary(slot: int, data: Dictionary) -> Dictionary:
 		}
 	var version := SaveDocument.version_of(data)
 	var read_only := version > SaveDocument.VERSION
-	var needs_migration := version < SaveDocument.VERSION and _migrator.can_migrate(version, SaveDocument.VERSION)
+	var needs_migration := version < SaveDocument.VERSION and _migrator.can_migrate(
+			version,
+			SaveDocument.VERSION
+	)
 	var compatible := version == SaveDocument.VERSION or read_only or needs_migration
 	return {
 		"slot": slot,

@@ -30,12 +30,12 @@ func clear() -> void:
 
 
 func spawn(
-	pos: Vector3,
-	col: Color,
-	radius: float = 1.2,
-	dur: float = 0.36,
-	width: float = 0.16,
-	rise_y: float = 0.0
+		pos: Vector3,
+		col: Color,
+		radius: float = 1.2,
+		dur: float = 0.36,
+		width: float = 0.16,
+		rise_y: float = 0.0
 ) -> void:
 	_rings.append({
 		"p": Vector3(pos.x, pos.y + 0.30, pos.z),
@@ -53,7 +53,7 @@ func step(dt: float) -> void:
 	if _rings_mm == null:
 		return
 	_rings_buf = FxPoolUtil.ensure_mm_capacity(_rings_mm, _rings_buf, _rings.size(), 20)
-	var rc := 0
+	var rc: int = 0
 	for i in range(_rings.size() - 1, -1, -1):
 		var rg := _rings[i]
 		rg["t"] = float(rg["t"]) + dt
@@ -65,11 +65,23 @@ func step(dt: float) -> void:
 		var rad := float(rg["rad"])
 		var p: Vector3 = rg["p"]
 		var off := rc * 20
-		_rings_buf[off] = rad; _rings_buf[off + 1] = 0.0; _rings_buf[off + 2] = 0.0; _rings_buf[off + 3] = p.x
-		_rings_buf[off + 4] = 0.0; _rings_buf[off + 5] = 1.0; _rings_buf[off + 6] = 0.0; _rings_buf[off + 7] = p.y
-		_rings_buf[off + 8] = 0.0; _rings_buf[off + 9] = 0.0; _rings_buf[off + 10] = rad; _rings_buf[off + 11] = p.z
+		_rings_buf[off] = rad
+		_rings_buf[off + 1] = 0.0
+		_rings_buf[off + 2] = 0.0
+		_rings_buf[off + 3] = p.x
+		_rings_buf[off + 4] = 0.0
+		_rings_buf[off + 5] = 1.0
+		_rings_buf[off + 6] = 0.0
+		_rings_buf[off + 7] = p.y
+		_rings_buf[off + 8] = 0.0
+		_rings_buf[off + 9] = 0.0
+		_rings_buf[off + 10] = rad
+		_rings_buf[off + 11] = p.z
 		var col: Color = rg["col"]
-		_rings_buf[off + 12] = col.r; _rings_buf[off + 13] = col.g; _rings_buf[off + 14] = col.b; _rings_buf[off + 15] = col.a
+		_rings_buf[off + 12] = col.r
+		_rings_buf[off + 13] = col.g
+		_rings_buf[off + 14] = col.b
+		_rings_buf[off + 15] = col.a
 		_rings_buf[off + 16] = u
 		_rings_buf[off + 17] = float(rg["width"])
 		_rings_buf[off + 18] = float(rg["rise"])

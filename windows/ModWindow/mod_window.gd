@@ -1,8 +1,8 @@
 class_name ModWindow extends BaseWindow
 
-const MOD_PATHS: GDScript = preload("res://scripts/mod/mod_paths.gd")
-const MOD_ROWS: GDScript = preload("res://windows/ModWindow/mod_window_rows.gd")
-const MODS_DIR: String = MOD_PATHS.USER_MODS_DIR
+const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
+const ModRows: GDScript = preload("res://windows/ModWindow/mod_window_rows.gd")
+const MODS_DIR: String = ModPathsScript.USER_MODS_DIR
 
 var _tabs: TabContainer
 var _summary_label: Label
@@ -33,9 +33,9 @@ func refresh() -> void:
 		child.queue_free()
 
 	var mods := ModLoader.get_mod_list()
-	var loaded := 0
-	var blocked := 0
-	var pending := 0
+	var loaded: int = 0
+	var blocked: int = 0
+	var pending: int = 0
 	for mod in mods:
 		if bool(mod.get("loaded", false)):
 			loaded += 1
@@ -44,7 +44,7 @@ func refresh() -> void:
 		var is_pending := _has_pending(mod)
 		if is_pending:
 			pending += 1
-		MOD_ROWS.add_mod_row(_list_box, mod, is_pending, _on_mod_toggled)
+		ModRows.add_mod_row(_list_box, mod, is_pending, _on_mod_toggled)
 	var error_count := ModLoader.get_errors().size()
 	var warning_count := ModLoader.get_warnings().size()
 
@@ -55,13 +55,13 @@ func refresh() -> void:
 		empty.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
 		_list_box.add_child(empty)
 
-	MOD_ROWS.add_global_messages(
-		_list_box, mods, "errors", ModLoader.get_errors(), "加载器错误", "! ",
-		GameTheme.DANGER
+	ModRows.add_global_messages(
+			_list_box, mods, "errors", ModLoader.get_errors(), "加载器错误", "! ",
+			GameTheme.DANGER
 	)
-	MOD_ROWS.add_global_messages(
-		_list_box, mods, "warnings", ModLoader.get_warnings(), "加载器警告", "? ",
-		GameTheme.WARNING
+	ModRows.add_global_messages(
+			_list_box, mods, "warnings", ModLoader.get_warnings(), "加载器警告", "? ",
+			GameTheme.WARNING
 	)
 	_rebuild_order()
 	_summary_label.text = "%d 个 mod · %d 个已加载 · %d 个被阻止 · %d 个错误 · %d 个警告" % [
@@ -76,8 +76,8 @@ func refresh() -> void:
 
 func get_test_state() -> Dictionary:
 	var mods := ModLoader.get_mod_list()
-	var loaded := 0
-	var pending := 0
+	var loaded: int = 0
+	var pending: int = 0
 	for mod in mods:
 		if bool(mod.get("loaded", false)):
 			loaded += 1
@@ -223,7 +223,7 @@ func _rebuild_order() -> void:
 		if mod == null:
 			continue
 		var previous_builtin := index > 0 and ModLoader.get_mod(order[index - 1]).is_builtin()
-		MOD_ROWS.add_order_row(_order_box, index, mod, order.size(), previous_builtin, _move_order)
+		ModRows.add_order_row(_order_box, index, mod, order.size(), previous_builtin, _move_order)
 
 
 func _move_order(index: int, delta: int) -> void:

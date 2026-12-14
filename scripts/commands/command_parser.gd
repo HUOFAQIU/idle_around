@@ -6,12 +6,12 @@ static func token_at(line: String, caret: int = -1) -> Dictionary:
 	var pos := clampi(length if caret < 0 else caret, 0, length)
 	var quote := ""
 	var escaped := false
-	var token_start := -1
-	var token_end := -1
-	var token_index := 0
+	var token_start: int = -1
+	var token_end: int = -1
+	var token_index: int = 0
 	var quoted := false
-	var index := 0
-	var i := 0
+	var index: int = 0
+	var i: int = 0
 	while i < length:
 		var ch := line[i]
 		if escaped:
@@ -115,7 +115,7 @@ static func parse(line: String) -> Dictionary:
 
 
 static func _token_span(
-	line: String, start: int, end: int, index: int, quoted: bool
+		line: String, start: int, end: int, index: int, quoted: bool
 ) -> Dictionary:
 	return {
 		"start": start,

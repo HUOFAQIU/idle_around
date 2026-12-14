@@ -31,7 +31,7 @@ func _pack_example() -> int:
 		return 1
 
 	var files := _collect_files(MOD_SOURCE)
-	var added := 0
+	var added: int = 0
 	for source_path in files:
 		var relative := source_path.trim_prefix(MOD_SOURCE + "/")
 		if relative == MANIFEST_FILE:
@@ -51,8 +51,8 @@ func _pack_example() -> int:
 	if FileAccess.file_exists(manifest_target):
 		DirAccess.remove_absolute(manifest_target)
 	err = DirAccess.copy_absolute(
-		ProjectSettings.globalize_path(MOD_SOURCE.path_join(MANIFEST_FILE)),
-		manifest_target
+			ProjectSettings.globalize_path(MOD_SOURCE.path_join(MANIFEST_FILE)),
+			manifest_target
 	)
 	if err != OK:
 		push_error("复制 mod.json 失败：%s（%d）" % [manifest_target, err])

@@ -1,10 +1,10 @@
 extends SceneTree
 
-const CORE_CONTENT_VALIDATOR := preload("res://scripts/mod/core_content_validator.gd")
+const CoreContentValidatorScript := preload("res://scripts/mod/core_content_validator.gd")
 
 
 func _init() -> void:
-	var errors: Array[String] = CORE_CONTENT_VALIDATOR.validate()
+	var errors: Array[String] = CoreContentValidatorScript.validate()
 	if errors.is_empty():
 		print("core manifest 校验通过。")
 		quit(0)

@@ -1,8 +1,8 @@
 extends RefCounted
 
-const COMMON = preload("res://scripts/test_api/common.gd")
-const CONTAINER_IDS = preload("res://scripts/state/container_ids.gd")
-const CONTAINER_SPECS = preload("res://scripts/state/container_specs.gd")
+const Common = preload("res://scripts/test_api/common.gd")
+const ContainerIdsScript = preload("res://scripts/state/container_ids.gd")
+const ContainerSpecsScript = preload("res://scripts/state/container_specs.gd")
 
 
 static func add_soul(id: StringName, container: String = "") -> bool:
@@ -30,7 +30,7 @@ static func show_shop() -> bool:
 	var window := _shop_window()
 	if window == null:
 		return false
-	if not window.visible and not COMMON.show_window(window):
+	if not window.visible and not Common.show_window(window):
 		return false
 	return true
 
@@ -40,11 +40,11 @@ static func shop_add_soul(id: StringName) -> bool:
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % id)
 		return false
-	if not ContainerRepository.instance.has_shop(CONTAINER_IDS.SHOP):
+	if not ContainerRepository.instance.has_shop(ContainerIdsScript.SHOP):
 		push_warning("TestAPI：商店容器尚未注册，先打开商店窗口")
 		return false
 	var goods: Array[ItemData] = [soul]
-	GBIS.shop_service.load_goods(CONTAINER_IDS.SHOP, goods)
+	GBIS.shop_service.load_goods(ContainerIdsScript.SHOP, goods)
 	GBIS.sig_inv_refresh.emit()
 	return true
 
@@ -130,7 +130,7 @@ static func equip_vessel(id: StringName) -> bool:
 	if vessel == null:
 		push_warning("TestAPI：魂器不存在 %s" % id)
 		return false
-	return GBIS.add_item(CONTAINER_IDS.VESSEL_GRID, vessel)
+	return GBIS.add_item(ContainerIdsScript.VESSEL_GRID, vessel)
 
 
 static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
@@ -187,14 +187,14 @@ static func get_container_items(container: String) -> Array[String]:
 
 static func validate_container_ids() -> Array[String]:
 	var errors: Array[String] = []
-	for container_name in CONTAINER_SPECS.persistent_container_names():
+	for container_name in ContainerSpecsScript.persistent_container_names():
 		if ContainerRepository.instance.get_container(container_name) == null:
 			errors.append("容器未注册：%s" % container_name)
 	return errors
 
 
 static func equipped_vessel(vessel_slot: int) -> SoulVesselData:
-	var container := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
+	var container := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
 	if container == null:
 		return null
 	var vessels := SoulVesselData.combat_vessels_in(container)
@@ -204,16 +204,16 @@ static func equipped_vessel(vessel_slot: int) -> SoulVesselData:
 
 
 static func _inventory_window() -> InventoryWindow:
-	var window := COMMON.find_node_in_scene(InventoryWindow) as InventoryWindow
+	var window := Common.find_node_in_scene(InventoryWindow) as InventoryWindow
 	if window != null:
 		return window
-	var ui := COMMON.find_node_in_scene(GameUI) as GameUI
+	var ui := Common.find_node_in_scene(GameUI) as GameUI
 	return ui.ensure_panel(&"inventory") as InventoryWindow if ui != null else null
 
 
 static func _shop_window() -> BaseWindow:
-	var window := COMMON.find_node_in_scene(BaseWindow, &"ShopWindow") as BaseWindow
+	var window := Common.find_node_in_scene(BaseWindow, &"ShopWindow") as BaseWindow
 	if window != null:
 		return window
-	var ui := COMMON.find_node_in_scene(GameUI) as GameUI
+	var ui := Common.find_node_in_scene(GameUI) as GameUI
 	return ui.ensure_panel(&"shop") if ui != null else null

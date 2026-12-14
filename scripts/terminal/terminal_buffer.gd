@@ -252,7 +252,7 @@ func _clear_cell(index: int) -> void:
 
 
 func _style_attrs(style: TerminalStyle) -> int:
-	var attrs := 0
+	var attrs: int = 0
 	if style.bold:
 		attrs |= ATTR_BOLD
 	if style.underline:

@@ -39,11 +39,11 @@ func step(battle: BattleManager, sfx: BattleSfxPool) -> void:
 
 
 func _step_unit(
-	u: BattleUnit,
-	origin: Vector2,
-	sfx: BattleSfxPool,
-	next_phase: Dictionary,
-	next_moving: Dictionary
+		u: BattleUnit,
+		origin: Vector2,
+		sfx: BattleSfxPool,
+		next_phase: Dictionary,
+		next_moving: Dictionary
 ) -> void:
 	var uid: int = u.get_instance_id()
 	var cur_phase: float = u.anim_phase
@@ -59,22 +59,22 @@ func _step_unit(
 	var triggered := false
 	if u.hop_move_sync:
 		var crossed := (
-			cur_phase > prev_phase
-			and int(floor(cur_phase / TAU - HOP_LAND_U)) > int(floor(prev_phase / TAU - HOP_LAND_U))
+				cur_phase > prev_phase
+				and int(floor(cur_phase / TAU - HOP_LAND_U)) > int(floor(prev_phase / TAU - HOP_LAND_U))
 		)
 		var prev_u: float = fposmod(prev_phase, TAU) / TAU
 		var finished_land := (
-			prev_phase > 0.0
-			and is_zero_approx(cur_phase)
-			and prev_u > 0.35
-			and prev_u < HOP_LAND_U
+				prev_phase > 0.0
+				and is_zero_approx(cur_phase)
+				and prev_u > 0.35
+				and prev_u < HOP_LAND_U
 		)
 		triggered = crossed or finished_land
 	else:
 		triggered = (
-			u.is_moving
-			and cur_phase > prev_phase
-			and int(floor(cur_phase / STEP_PHASE_INTERVAL)) > int(floor(prev_phase / STEP_PHASE_INTERVAL))
+				u.is_moving
+				and cur_phase > prev_phase
+				and int(floor(cur_phase / STEP_PHASE_INTERVAL)) > int(floor(prev_phase / STEP_PHASE_INTERVAL))
 		)
 	if triggered and not sfx.muted:
 		_emit_step_sfx(u, origin, sfx)
@@ -83,13 +83,25 @@ func _step_unit(
 func _emit_step_sfx(u: BattleUnit, origin: Vector2, sfx: BattleSfxPool) -> void:
 	var dist_3d: float = (u.position - origin).length() * BattleWorldPresenter.LOGIC_TO_3D_SCALE
 	var dist_t: float = 1.0 - clampf((dist_3d - ATTEN_NEAR_M) / ATTEN_SPAN_M, 0.0, 1.0)
-	var tier_vol_mult: float = 1.45 if u.tier == MonsterData.Tier.BOSS else (1.15 if u.tier == MonsterData.Tier.ELITE else 1.0)
-	var move_pitch: float = 0.62 if u.tier == MonsterData.Tier.BOSS else (0.85 if u.tier == MonsterData.Tier.ELITE else 1.0)
+	var tier_vol_mult: float = (
+			1.45
+			if u.tier == MonsterData.Tier.BOSS
+			else (1.15 if u.tier == MonsterData.Tier.ELITE else 1.0)
+	)
+	var move_pitch: float = (
+			0.62
+			if u.tier == MonsterData.Tier.BOSS
+			else (0.85 if u.tier == MonsterData.Tier.ELITE else 1.0)
+	)
 	var move_sfx: String = _resolve_move_sfx(u)
 	var move_vol: float = minf(lerpf(0.16, 0.34, dist_t) * tier_vol_mult, 0.65)
 	sfx.play(move_sfx, move_vol, move_pitch)
 	if _grass_enabled and dist_3d > _dirt_clearing_radius:
-		var grass_mult: float = 1.35 if u.tier == MonsterData.Tier.BOSS else (1.10 if u.tier == MonsterData.Tier.ELITE else 1.0)
+		var grass_mult: float = (
+				1.35
+				if u.tier == MonsterData.Tier.BOSS
+				else (1.10 if u.tier == MonsterData.Tier.ELITE else 1.0)
+		)
 		var grass_pitch: float = 0.78 if u.tier == MonsterData.Tier.BOSS else 1.0
 		var grass_vol: float = minf(lerpf(0.14, 0.30, dist_t) * grass_mult, 0.55)
 		sfx.play("grass_rustle", grass_vol, grass_pitch)

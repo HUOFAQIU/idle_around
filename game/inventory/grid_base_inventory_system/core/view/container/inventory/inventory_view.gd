@@ -14,7 +14,11 @@ class_name InventoryView
 
 
 func bind(container: ContainerData) -> void:
-	if _bound_container == container and container != null and container_name == container.container_name:
+	if (
+			_bound_container == container
+			and container != null
+			and container_name == container.container_name
+	):
 		mark_dirty()
 		return
 	var old_container_name := container_name
@@ -29,7 +33,11 @@ func bind(container: ContainerData) -> void:
 	_clear_inv()
 	if not old_container_name.is_empty():
 		GBIS.opened_containers.erase(old_container_name)
-	if was_visible and not container_name.is_empty() and not GBIS.opened_containers.has(container_name):
+	if (
+			was_visible
+			and not container_name.is_empty()
+			and not GBIS.opened_containers.has(container_name)
+	):
 		GBIS.opened_containers.append(container_name)
 	mark_dirty()
 
@@ -64,7 +72,11 @@ func _handle_grid_hover(grid_id: Vector2i, is_hover: bool) -> void:
 	_preview_cells.clear()
 	if is_hover:
 		var state := container.drop_state_at(moving_item, grid_id, moving_item_offset)
-		var cell_state := CellState.AVILABLE if state != ContainerData.DropState.BLOCKED else CellState.CONFLICT
+		var cell_state := (
+				CellState.AVILABLE
+				if state != ContainerData.DropState.BLOCKED
+				else CellState.CONFLICT
+		)
 		for grid in grids:
 			_preview_cells[grid] = cell_state
 	queue_redraw()
@@ -240,7 +252,13 @@ func _resolve_or_register_container(target_name: String) -> ContainerData:
 	var existing := GBIS.inventory_service.get_container(target_name)
 	if existing != null:
 		return existing
-	var created := GBIS.inventory_service.regist(target_name, container_columns, container_rows, false, avilable_types)
+	var created := GBIS.inventory_service.regist(
+			target_name,
+			container_columns,
+			container_rows,
+			false,
+			avilable_types
+	)
 	created.vessel_kind = "" if vessel_kind == "NONE" else vessel_kind
 	created.max_items = max_items
 	return created

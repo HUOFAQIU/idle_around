@@ -84,6 +84,26 @@ class LexerAndBoundaryPhase2Test(unittest.TestCase):
 
 
 class ConfigPhase3Test(unittest.TestCase):
+    def test_tool_scan_and_exact_file_access(self) -> None:
+        from config import load_config
+        from rules import FileAccessBoundaryRule
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = load_config()
+            rule = FileAccessBoundaryRule(config)
+            files = set()
+            for name in ("tools/compile_check/check_scene.gd",
+                         "engine_tools/workbench/soul/soul_studio_io.gd"):
+                target = root / name
+                target.parent.mkdir(parents=True)
+                for path in (target, target.with_name("other.gd")):
+                    path.write_text("DirAccess.open(path)\n", encoding="utf-8")
+                    files.add(path)
+                    findings = rule.check(path, path.read_text(encoding="utf-8"), root)
+                    self.assertEqual(len(findings), 0 if path == target else 1)
+            self.assertEqual(set(runner._collect_all(root, config)), files)
+
     def test_load_custom_lint_toml(self) -> None:
         from config import load_config
         from rules import FileAccessBoundaryRule

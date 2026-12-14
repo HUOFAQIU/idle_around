@@ -5,7 +5,7 @@ signal battle_logged(line: String, color: Color)
 signal weather_visual_changed(visual: WeatherVisualPreset, immediate: bool)
 
 const LOGIC_TO_3D_SCALE := 0.095
-const WORLD_PRESENTER := preload("res://windows/Battle/view_3d/battle_world_presenter.gd")
+const WorldPresenter := preload("res://windows/Battle/view_3d/battle_world_presenter.gd")
 
 @export_group("Wave & Spawning")
 ## 怪物外圈刷出最小半径（米）
@@ -41,7 +41,7 @@ var _map_item: MapItemData
 var _equipped_slots: Array[SoulSlot] = []
 var _paused: bool = false
 var _observers: Array[RefCounted] = []
-var _presenter = WORLD_PRESENTER.new()
+var _presenter := WorldPresenter.new()
 
 
 func init_game(mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> void:
@@ -245,7 +245,9 @@ func _attach_session_observers(battle: BattleManager) -> void:
 	_observers.append(CombatTelemetryAdapter.new(battle.events))
 	_observers.append(CombatNarrator.new(battle))
 	_observers.append(BattleLogAdapter.new(battle.events, _on_session_log_line))
-	_observers.append(_presenter.create_bridge(battle, _on_session_enemy_killed, _on_session_weather_changed))
+	_observers.append(
+			_presenter.create_bridge(battle, _on_session_enemy_killed, _on_session_weather_changed)
+	)
 
 
 func _on_session_weather_changed(visual: WeatherVisualPreset, is_initial: bool) -> void:

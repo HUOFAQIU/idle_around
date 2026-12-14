@@ -41,8 +41,8 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.check(view.sub_vp.use_hdr_2d, "开启状态下 SubViewport 应启用 HDR 2D")
 	ctx.equal(view.post_rect.material, view._rig.post_mat, "开启状态下 PostProcessRect 应挂载 post_mat")
 	ctx.check(
-		view.sub_vp.size.x < 1280 and view.sub_vp.size.y < 720,
-		"开启状态下 SubViewport 应按低分像素化缩放，实际=%s" % str(view.sub_vp.size)
+			view.sub_vp.size.x < 1280 and view.sub_vp.size.y < 720,
+			"开启状态下 SubViewport 应按低分像素化缩放，实际=%s" % str(view.sub_vp.size)
 	)
 
 	if workbench._post_pixel_btn != null:
@@ -64,8 +64,8 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.check(view.sub_vp.use_hdr_2d, "重新开启后 SubViewport 应恢复 HDR 2D")
 	ctx.equal(view.post_rect.material, view._rig.post_mat, "重新开启后 PostProcessRect 应恢复挂载 post_mat")
 	ctx.check(
-		view.sub_vp.size.x < 1280 and view.sub_vp.size.y < 720,
-		"重新开启后 SubViewport 应恢复低分像素化尺寸，实际=%s" % str(view.sub_vp.size)
+			view.sub_vp.size.x < 1280 and view.sub_vp.size.y < 720,
+			"重新开启后 SubViewport 应恢复低分像素化尺寸，实际=%s" % str(view.sub_vp.size)
 	)
 
 	tree.root.remove_child(workbench)

@@ -1,7 +1,7 @@
 class_name ModDiscovery extends RefCounted
 
 const PACK_FILE: String = "content.pck"
-const MOD_PATHS: GDScript = preload("res://scripts/mod/mod_paths.gd")
+const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
 var _game_version: String = "0.0.0"
 var _is_enabled_fn: Callable
@@ -12,11 +12,11 @@ var _order_index: Dictionary[StringName, int] = {}
 
 
 func _init(
-	game_version: String,
-	is_enabled_fn: Callable,
-	record_error_fn: Callable,
-	mod_error_fn: Callable,
-	record_warning_fn: Callable
+		game_version: String,
+		is_enabled_fn: Callable,
+		record_error_fn: Callable,
+		mod_error_fn: Callable,
+		record_warning_fn: Callable
 ) -> void:
 	_game_version = game_version
 	_is_enabled_fn = is_enabled_fn
@@ -26,20 +26,20 @@ func _init(
 
 
 func discover(
-	mods: Array[ModInfo],
-	mods_by_id: Dictionary[StringName, ModInfo],
-	order_index: Dictionary[StringName, int]
+		mods: Array[ModInfo],
+		mods_by_id: Dictionary[StringName, ModInfo],
+		order_index: Dictionary[StringName, int]
 ) -> void:
 	_order_index = order_index
-	_discover_mod_root(MOD_PATHS.BUILTIN_MODS_DIR, ModInfo.Source.BUILTIN, mods, mods_by_id)
+	_discover_mod_root(ModPathsScript.BUILTIN_MODS_DIR, ModInfo.Source.BUILTIN, mods, mods_by_id)
 	if _ensure_mods_dir():
-		_discover_mod_root(MOD_PATHS.USER_MODS_DIR, ModInfo.Source.LOCAL, mods, mods_by_id)
+		_discover_mod_root(ModPathsScript.USER_MODS_DIR, ModInfo.Source.LOCAL, mods, mods_by_id)
 	mods.sort_custom(_sort_by_user_order)
 
 
 func resolve_dependencies(
-	mods: Array[ModInfo],
-	mods_by_id: Dictionary[StringName, ModInfo]
+		mods: Array[ModInfo],
+		mods_by_id: Dictionary[StringName, ModInfo]
 ) -> void:
 	var changed := true
 	while changed:
@@ -62,8 +62,8 @@ func resolve_dependencies(
 
 
 func sort_enabled(
-	mods: Array[ModInfo],
-	mods_by_id: Dictionary[StringName, ModInfo]
+		mods: Array[ModInfo],
+		mods_by_id: Dictionary[StringName, ModInfo]
 ) -> Array[ModInfo]:
 	var sorted: Array[ModInfo] = []
 	var states: Dictionary[StringName, int] = {}
@@ -74,21 +74,21 @@ func sort_enabled(
 
 
 func _ensure_mods_dir() -> bool:
-	var global_path := ProjectSettings.globalize_path(MOD_PATHS.USER_MODS_DIR)
+	var global_path := ProjectSettings.globalize_path(ModPathsScript.USER_MODS_DIR)
 	if DirAccess.dir_exists_absolute(global_path):
 		return true
 	var err := DirAccess.make_dir_recursive_absolute(global_path)
 	if err != OK:
-		_record_error_fn.call("创建 %s 失败（%d）" % [MOD_PATHS.USER_MODS_DIR, err])
+		_record_error_fn.call("创建 %s 失败（%d）" % [ModPathsScript.USER_MODS_DIR, err])
 		return false
 	return true
 
 
 func _discover_mod_root(
-	root: String,
-	source: ModInfo.Source,
-	mods: Array[ModInfo],
-	mods_by_id: Dictionary[StringName, ModInfo]
+		root: String,
+		source: ModInfo.Source,
+		mods: Array[ModInfo],
+		mods_by_id: Dictionary[StringName, ModInfo]
 ) -> void:
 	var dir := DirAccess.open(root)
 	if dir == null:
@@ -116,23 +116,27 @@ func _sort_by_user_order(a: ModInfo, b: ModInfo) -> bool:
 
 
 func _discover_mod_folder(
-	folder: String,
-	source: ModInfo.Source,
-	mods: Array[ModInfo],
-	mods_by_id: Dictionary[StringName, ModInfo]
+		folder: String,
+		source: ModInfo.Source,
+		mods: Array[ModInfo],
+		mods_by_id: Dictionary[StringName, ModInfo]
 ) -> void:
-	var manifest_path := folder.path_join(MOD_PATHS.MANIFEST_FILE)
+	var manifest_path := folder.path_join(ModPathsScript.MANIFEST_FILE)
 	if not FileAccess.file_exists(manifest_path):
 		return
 	var manifest := ModManifest.new()
 	if not manifest.load_from_file(manifest_path):
 		for message in manifest.errors:
-			_record_error_fn.call("%s/%s: %s" % [folder, MOD_PATHS.MANIFEST_FILE, message])
+			_record_error_fn.call("%s/%s: %s" % [folder, ModPathsScript.MANIFEST_FILE, message])
 		return
 	if mods_by_id.has(manifest.id):
 		_record_error_fn.call("mod id 重复：%s（%s）" % [manifest.id, folder])
 		return
-	if not ModManifest.version_in_range(_game_version, manifest.game_version_min, manifest.game_version_max):
+	if not ModManifest.version_in_range(
+			_game_version,
+			manifest.game_version_min,
+			manifest.game_version_max
+	):
 		_record_error_fn.call("%s 与游戏版本 %s 不兼容（要求 %s ~ %s）" % [
 			manifest.id,
 			_game_version,
@@ -176,10 +180,10 @@ func _discover_mod_folder(
 
 
 func _visit_mod(
-	mod: ModInfo,
-	mods_by_id: Dictionary[StringName, ModInfo],
-	states: Dictionary[StringName, int],
-	sorted: Array[ModInfo]
+		mod: ModInfo,
+		mods_by_id: Dictionary[StringName, ModInfo],
+		states: Dictionary[StringName, int],
+		sorted: Array[ModInfo]
 ) -> void:
 	var state: int = states.get(mod.id, 0)
 	if state == 2:

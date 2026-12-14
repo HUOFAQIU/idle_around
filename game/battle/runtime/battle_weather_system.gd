@@ -97,12 +97,12 @@ func advance(delta: float) -> void:
 
 
 func request_weather(
-	weather_id: StringName,
-	duration: float = 0.0,
-	p_source_unit: BattleUnit = null,
-	p_source_runtime: SoulRuntime = null,
-	trace: CombatTrace = null,
-	force: bool = false
+		weather_id: StringName,
+		duration: float = 0.0,
+		p_source_unit: BattleUnit = null,
+		p_source_runtime: SoulRuntime = null,
+		trace: CombatTrace = null,
+		force: bool = false
 ) -> bool:
 	if _battle == null:
 		return false
@@ -146,21 +146,21 @@ func request_weather(
 		return true
 
 	return _transition_to(
-		weather_id,
-		next_def,
-		duration,
-		weather_id != _base_weather_id or duration > 0.0,
-		p_source_unit,
-		p_source_runtime,
-		trace,
-		false
+			weather_id,
+			next_def,
+			duration,
+			weather_id != _base_weather_id or duration > 0.0,
+			p_source_unit,
+			p_source_runtime,
+			trace,
+			false
 	)
 
 
 func extend_weather(
-	seconds: float,
-	p_source_unit: BattleUnit = null,
-	trace: CombatTrace = null
+		seconds: float,
+		p_source_unit: BattleUnit = null,
+		trace: CombatTrace = null
 ) -> bool:
 	if seconds <= 0.0 or not _override_active or _remaining_seconds <= 0.0:
 		return false
@@ -176,9 +176,9 @@ func extend_weather(
 
 
 func clear_override(
-	p_source_unit: BattleUnit = null,
-	trace: CombatTrace = null,
-	force: bool = false
+		p_source_unit: BattleUnit = null,
+		trace: CombatTrace = null,
+		force: bool = false
 ) -> bool:
 	if not _override_active:
 		return false
@@ -195,7 +195,13 @@ func clear_override(
 
 
 func on_unit_added(unit: BattleUnit) -> void:
-	if not _started or _active_def == null or unit == null or not is_instance_valid(unit) or unit.is_dead:
+	if (
+			not _started
+			or _active_def == null
+			or unit == null
+			or not is_instance_valid(unit)
+			or unit.is_dead
+	):
 		return
 	_active_def.on_unit_added(_make_ctx(null), unit)
 
@@ -265,7 +271,12 @@ func source_team() -> int:
 
 
 func get_hud_label() -> String:
-	var base := _active_def.short_label if _active_def != null and not _active_def.short_label.is_empty() else "CLEAR"
+	var base := (
+			_active_def.short_label
+			if _active_def != null
+			and not _active_def.short_label.is_empty()
+			else "CLEAR"
+	)
 	if _override_active and _remaining_seconds > 0.0:
 		return "%s %ds" % [base, maxi(1, int(ceilf(_remaining_seconds)))]
 	return base
@@ -302,34 +313,34 @@ func get_state() -> Dictionary:
 
 
 func _revert_to_base(
-	is_expired: bool,
-	trace: CombatTrace,
-	p_source_unit: BattleUnit = null
+		is_expired: bool,
+		trace: CombatTrace,
+		p_source_unit: BattleUnit = null
 ) -> bool:
 	var base_def := resolve_weather(_base_weather_id)
 	if base_def == null:
 		base_def = WeatherCatalog.default_weather()
 	return _transition_to(
-		_base_weather_id,
-		base_def,
-		0.0,
-		false,
-		p_source_unit,
-		null,
-		trace,
-		is_expired
+			_base_weather_id,
+			base_def,
+			0.0,
+			false,
+			p_source_unit,
+			null,
+			trace,
+			is_expired
 	)
 
 
 func _transition_to(
-	next_id: StringName,
-	next_def: WeatherDef,
-	duration: float,
-	override_flag: bool,
-	p_source_unit: BattleUnit,
-	p_source_runtime: SoulRuntime,
-	trace: CombatTrace,
-	is_expired: bool
+		next_id: StringName,
+		next_def: WeatherDef,
+		duration: float,
+		override_flag: bool,
+		p_source_unit: BattleUnit,
+		p_source_runtime: SoulRuntime,
+		trace: CombatTrace,
+		is_expired: bool
 ) -> bool:
 	if _transition_depth >= MAX_TRANSITION_DEPTH:
 		return false
@@ -418,8 +429,8 @@ func _emit_weather_event(event_type: String, extra: Dictionary) -> void:
 	fields["duration"] = _max_duration
 	fields["visual_preset"] = _active_def.visual_preset if _active_def != null else null
 	_battle.events.emit_event(
-		BattleEvent.CATEGORY_WEATHER,
-		event_type,
-		fields,
-		BattleEvent.IMPORTANCE_IMPORTANT
+			BattleEvent.CATEGORY_WEATHER,
+			event_type,
+			fields,
+			BattleEvent.IMPORTANCE_IMPORTANT
 	)

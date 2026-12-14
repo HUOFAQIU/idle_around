@@ -3,7 +3,7 @@ extends Node
 signal entry_unlocked(kind: int, id: StringName)
 signal state_reloaded
 
-const STARTUP_TIMING: GDScript = preload("res://scripts/debug/startup_timing.gd")
+const StartupTimingScript: GDScript = preload("res://scripts/debug/startup_timing.gd")
 
 var unlock_all_for_testing: bool = false
 
@@ -11,7 +11,7 @@ var _seen: Dictionary = {}
 
 
 func _ready() -> void:
-	STARTUP_TIMING.mark("主场景加载编译与前置 autoload 完成")
+	StartupTimingScript.mark("主场景加载编译与前置 autoload 完成")
 	_reset_seen()
 	GBIS.sig_inv_item_added.connect(_on_inv_item_added)
 	GBIS.sig_inv_refresh.connect(_scan_owned_souls)

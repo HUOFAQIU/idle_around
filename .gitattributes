@@ -3,4 +3,5 @@
 
 # 版本库里的脚本和 hook 必须保持 LF，否则 Windows 检出的 sh 会跑不了
 *.sh text eol=lf
+*.gd text eol=lf
 tools/** text eol=lf

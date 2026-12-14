@@ -282,9 +282,9 @@ func _apply_data(
 	var write_back := _pipeline.apply(data, has_disk_data)
 	_play_time_sec = float(data.get(SaveDocument.KEY_PLAY_TIME, 0.0))
 	_player_data = (
-		player_override.duplicate(true)
-		if not player_override.is_empty()
-		else SaveDocument.player_of(data)
+			player_override.duplicate(true)
+			if not player_override.is_empty()
+			else SaveDocument.player_of(data)
 	)
 	_active_slot = slot
 	_loading = false

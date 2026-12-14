@@ -34,9 +34,9 @@ func _exit_tree() -> void:
 
 
 func setup(
-	controller: VesselWindowController,
-	anchors: VesselAnchorRegistry,
-	panel_manager: PanelManager
+		controller: VesselWindowController,
+		anchors: VesselAnchorRegistry,
+		panel_manager: PanelManager
 ) -> void:
 	_disconnect_sources()
 	_controller = controller
@@ -122,17 +122,21 @@ func _collect_links() -> Array[VesselLink]:
 		if anchor == null:
 			continue
 		var link := VesselLinkGeometry.build_link(
-			anchor.item_rect,
-			anchor.bounds_rect,
-			anchor.output_ports,
-			target_window.get_global_rect(),
-			target_window.input_ports,
-			origin
+				anchor.item_rect,
+				anchor.bounds_rect,
+				anchor.output_ports,
+				target_window.get_global_rect(),
+				target_window.input_ports,
+				origin
 		)
 		if link == null:
 			continue
 		link.vessel = vessel
-		link.highlighted = (focused_item == vessel) or (active_panel == target_window) or anchor.is_dragged
+		link.highlighted = (
+				(focused_item == vessel)
+				or (active_panel == target_window)
+				or anchor.is_dragged
+		)
 		result.append(link)
 	return result
 
@@ -181,7 +185,10 @@ func _connect_sources() -> void:
 		_controller.windows_changed.connect(mark_dirty)
 	if _anchors != null and not _anchors.anchors_changed.is_connected(mark_dirty):
 		_anchors.anchors_changed.connect(mark_dirty)
-	if _panel_manager != null and not _panel_manager.active_panel_changed.is_connected(_on_active_panel_changed):
+	if (
+			_panel_manager != null
+			and not _panel_manager.active_panel_changed.is_connected(_on_active_panel_changed)
+	):
 		_panel_manager.active_panel_changed.connect(_on_active_panel_changed)
 	if not GBIS.sig_item_focused.is_connected(_on_item_focused):
 		GBIS.sig_item_focused.connect(_on_item_focused)

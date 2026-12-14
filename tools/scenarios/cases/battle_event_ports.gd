@@ -91,9 +91,9 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.check(enemy.is_dead, "测试魂灵击杀测试敌人")
 	ctx.check(player.shield_attr.current_value >= 15.0, "DamageDealt 能力成功为玩家叠加护盾")
 
-	var dmg_runs := 0
-	var kill_runs := 0
-	var shield_runs := 0
+	var dmg_runs: int = 0
+	var kill_runs: int = 0
+	var shield_runs: int = 0
 	for runner in player.soul_loadout.event_runners:
 		if runner.trigger_event_tag == SoulEvents.DAMAGE_DEALT:
 			dmg_runs = runner.run_count()

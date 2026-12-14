@@ -9,7 +9,7 @@ var width: int = 1
 
 static func virtual_slots(soul_list: Array[SoulData]) -> Array[SoulSlot]:
 	var slots: Array[SoulSlot] = []
-	var next_column := 0
+	var next_column: int = 0
 	for soul_data in soul_list:
 		if soul_data == null:
 			slots.append(null)

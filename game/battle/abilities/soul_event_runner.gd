@@ -19,12 +19,12 @@ var state: SharedState
 
 
 func _init(
-	p_hook: Dictionary = {},
-	p_event_tag: StringName = &"",
-	p_source_runtime: SoulRuntime = null,
-	p_source_index: int = -1,
-	p_owner: BattleUnit = null,
-	p_state: SharedState = null
+		p_hook: Dictionary = {},
+		p_event_tag: StringName = &"",
+		p_source_runtime: SoulRuntime = null,
+		p_source_index: int = -1,
+		p_owner: BattleUnit = null,
+		p_state: SharedState = null
 ) -> void:
 	hook = p_hook
 	source_runtime = p_source_runtime
@@ -55,7 +55,12 @@ func threshold_ratio() -> float:
 func _activate_ability() -> bool:
 	if state.is_executing:
 		return false
-	if hook.is_empty() or owner_unit == null or not is_instance_valid(owner_unit) or owner_unit.is_dead:
+	if (
+			hook.is_empty()
+			or owner_unit == null
+			or not is_instance_valid(owner_unit)
+			or owner_unit.is_dead
+	):
 		return false
 	if once_per_battle() and state.fired:
 		return false
@@ -118,12 +123,20 @@ func _activate_ability() -> bool:
 func _conditions_match(payload: Dictionary) -> bool:
 	var event_target := _event_target(payload)
 	var respect_ring := bool(hook.get("respect_ring", true))
-	var ring_mask := source_runtime.soul.use_ring_mask() if (source_runtime != null and source_runtime.soul != null) else 0
+	var ring_mask := (
+			source_runtime.soul.use_ring_mask()
+			if (source_runtime != null and source_runtime.soul != null)
+			else 0
+	)
 	if respect_ring and ring_mask > 0 and event_target != null and event_target != owner_unit:
 		var ring := (
-			NineRings.unit_ring_from_origin(event_target.position, owner_unit.position, owner_unit.body_radius)
-			if owner_unit.team == BattleUnit.Team.ENEMY and event_target.team == BattleUnit.Team.PLAYER
-			else NineRings.unit_ring_from_origin(owner_unit.position, event_target.position, event_target.body_radius)
+				NineRings.unit_ring_from_origin(
+						event_target.position, owner_unit.position, owner_unit.body_radius
+				)
+				if owner_unit.team == BattleUnit.Team.ENEMY and event_target.team == BattleUnit.Team.PLAYER
+				else NineRings.unit_ring_from_origin(
+						owner_unit.position, event_target.position, event_target.body_radius
+				)
 		)
 		if not NineRings.mask_contains_ring(ring_mask, ring):
 			return false
@@ -146,7 +159,10 @@ func _conditions_match(payload: Dictionary) -> bool:
 				return false
 			if bool(hook.get("require_crit", false)) and not bool(payload.get("is_crit", false)):
 				return false
-		GameplayTags.Event_Combat_FreezeApplied, GameplayTags.Event_Combat_SlowApplied, GameplayTags.Event_Combat_SluggishApplied, GameplayTags.Event_Movement_UnitMoved:
+		GameplayTags.Event_Combat_FreezeApplied, \
+				GameplayTags.Event_Combat_SlowApplied, \
+				GameplayTags.Event_Combat_SluggishApplied, \
+				GameplayTags.Event_Movement_UnitMoved:
 			if not (payload.get("target") is BattleUnit):
 				return false
 	return true
@@ -159,7 +175,7 @@ func _roll_crit(battle: BattleManager) -> float:
 	if chance <= 0.0 or battle.rng.randf() >= chance:
 		return 1.0
 	return source_runtime.attributes.get_value(
-		SoulAttrKeys.CRIT_MULTIPLIER, SoulAttrKeys.DEFAULT_CRIT_MULTIPLIER
+			SoulAttrKeys.CRIT_MULTIPLIER, SoulAttrKeys.DEFAULT_CRIT_MULTIPLIER
 	)
 
 

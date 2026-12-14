@@ -37,10 +37,10 @@ static func get_host() -> Control:
 
 
 static func show_tip(
-	tip_owner: Object,
-	layer: int,
-	title_name: String,
-	body_text: String = ""
+		tip_owner: Object,
+		layer: int,
+		title_name: String,
+		body_text: String = ""
 ) -> void:
 	if not is_instance_valid(_host) and _ensure_host_fn.is_valid():
 		_ensure_host_fn.call()

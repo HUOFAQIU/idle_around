@@ -32,7 +32,12 @@ func apply_soul(p_soul: SoulData, p_cooldown: float) -> void:
 	_hit_cue_counts.clear()
 	soul_data = p_soul
 	ability_name = p_soul.item_name if p_soul != null and not p_soul.item_name.is_empty() else "魂灵"
-	var tag_suffix: String = String(p_soul.content_id) if p_soul != null and not p_soul.content_id.is_empty() else ability_name
+	var tag_suffix: String = (
+			String(p_soul.content_id)
+			if p_soul != null
+			and not p_soul.content_id.is_empty()
+			else ability_name
+	)
 	ability_tag = StringName("Skill." + tag_suffix)
 	cooldown = p_cooldown
 
@@ -63,7 +68,11 @@ func has_valid_ring_target() -> bool:
 	for enemy in battle.units_of_team(opposing):
 		if enemy == null or enemy.is_dead:
 			continue
-		var ring := NineRings.unit_ring_from_origin(owner_unit.position, enemy.position, enemy.body_radius)
+		var ring := NineRings.unit_ring_from_origin(
+				owner_unit.position,
+				enemy.position,
+				enemy.body_radius
+		)
 		if NineRings.mask_contains_ring(mask, ring):
 			return true
 	return false
@@ -73,7 +82,12 @@ func spin_empty() -> void:
 	mark_activated()
 	reset_charge()
 	var battle := _get_battle()
-	if battle != null and CombatTelemetry.is_unit_detailed(owner_asc.get_parent() as BattleUnit if owner_asc != null else null):
+	if (
+			battle != null
+			and CombatTelemetry.is_unit_detailed(
+					owner_asc.get_parent() as BattleUnit if owner_asc != null else null
+			)
+	):
 		var trace := CombatTrace.new("empty_spin:" + ability_name)
 		_record_cast("empty_spin", trace, {"detail": "使用范围内无目标，冷却空转"})
 
@@ -110,18 +124,18 @@ func trigger_free_use(parent_trace: CombatTrace = null) -> bool:
 	var battle := _get_battle()
 	var caster := _caster_unit()
 	if (
-		soul_data == null
-		or not soul_data.is_active_soul()
-		or battle == null
-		or not battle.is_running
-		or caster == null
-		or caster.is_dead
+			soul_data == null
+			or not soul_data.is_active_soul()
+			or battle == null
+			or not battle.is_running
+			or caster == null
+			or caster.is_dead
 	):
 		return false
 	var trace := (
-		parent_trace.child("free_use:" + ability_name)
-		if parent_trace != null
-		else CombatTrace.new("free_use:" + ability_name)
+			parent_trace.child("free_use:" + ability_name)
+			if parent_trace != null
+			else CombatTrace.new("free_use:" + ability_name)
 	)
 	if soul_runtime != null:
 		soul_runtime.add_counter("activations")
@@ -187,11 +201,11 @@ func _wait_for_next_release(battle: BattleManager) -> WaitResult:
 		return WaitResult.STOPPED
 	var caster := _caster_unit()
 	while (
-		is_active
-		and battle.is_running
-		and caster != null
-		and is_instance_valid(caster)
-		and not caster.is_dead
+			is_active
+			and battle.is_running
+			and caster != null
+			and is_instance_valid(caster)
+			and not caster.is_dead
 	):
 		if not is_frozen() and can_activate_now():
 			return WaitResult.READY
@@ -225,10 +239,10 @@ func _release_once(battle: BattleManager, trace: CombatTrace) -> ReleaseResult:
 
 
 func _log_empty_activation(
-	_battle: BattleManager,
-	trace: CombatTrace,
-	release_count: int,
-	reasons: Array[String]
+		_battle: BattleManager,
+		trace: CombatTrace,
+		release_count: int,
+		reasons: Array[String]
 ) -> void:
 	var detail := "没有目标"
 	if not reasons.is_empty():
@@ -245,7 +259,11 @@ func _log_empty_activation(
 
 
 func _cast_times() -> int:
-	if soul_runtime != null and soul_runtime.attributes != null and soul_runtime.attributes.has_key(SoulAttrKeys.MULTICAST):
+	if (
+			soul_runtime != null
+			and soul_runtime.attributes != null
+			and soul_runtime.attributes.has_key(SoulAttrKeys.MULTICAST)
+	):
 		return maxi(soul_runtime.attributes.get_int(SoulAttrKeys.MULTICAST, 1), 1)
 	if soul_data != null:
 		var value := SoulEmotionValues.cast_times(soul_data)
@@ -261,11 +279,17 @@ func roll_crit(battle: BattleManager) -> float:
 	if chance <= 0.0 or battle.rng.randf() >= chance:
 		return 1.0
 	return soul_runtime.attributes.get_value(
-		SoulAttrKeys.CRIT_MULTIPLIER, SoulAttrKeys.DEFAULT_CRIT_MULTIPLIER
+			SoulAttrKeys.CRIT_MULTIPLIER, SoulAttrKeys.DEFAULT_CRIT_MULTIPLIER
 	)
 
 
-func play_hit_cue(tag: StringName, target: BattleUnit, step_key: int, ring_radius: float = 0.0, hit_index: int = 0) -> void:
+func play_hit_cue(
+		tag: StringName,
+		target: BattleUnit,
+		step_key: int,
+		ring_radius: float = 0.0,
+		hit_index: int = 0
+) -> void:
 	if tag.is_empty():
 		return
 	if target == null or not is_instance_valid(target) or target.asc == null:

@@ -98,7 +98,12 @@ func flush_pending_activations() -> void:
 			return
 	if unit.is_friend and unit.attack_ai != MonsterData.AttackAI.SUPPORT_PLAYER:
 		var target := unit.ai_target
-		if target == null or not is_instance_valid(target) or target.is_dead or not unit.is_in_attack_range(target):
+		if (
+				target == null
+				or not is_instance_valid(target)
+				or target.is_dead
+				or not unit.is_in_attack_range(target)
+		):
 			_pending_activations.clear()
 			_pending_traces.clear()
 			return
@@ -108,7 +113,7 @@ func flush_pending_activations() -> void:
 		return
 
 	_flushing = true
-	var guard := 0
+	var guard: int = 0
 	while not _pending_activations.is_empty():
 		guard += 1
 		if guard > MAX_PENDING_ACTIVATIONS_PER_FRAME:
@@ -117,7 +122,11 @@ func flush_pending_activations() -> void:
 			_pending_traces.clear()
 			break
 		var ability: ChargedAbility = _pending_activations.pop_front()
-		var trace: CombatTrace = _pending_traces.get(ability.get_instance_id()) if ability != null else null
+		var trace: CombatTrace = (
+				_pending_traces.get(ability.get_instance_id())
+				if ability != null
+				else null
+		)
 		if ability != null:
 			_pending_traces.erase(ability.get_instance_id())
 		if ability == null or not is_instance_valid(ability):
@@ -168,7 +177,7 @@ func advance() -> void:
 		_flush_deferred_units()
 		_work_dirty = true
 	var base_units := int(round(
-		float(ChargedAbility.UNITS_PER_SECOND) * unit.battle.tick_seconds()
+			float(ChargedAbility.UNITS_PER_SECOND) * unit.battle.tick_seconds()
 	))
 
 	# why: 无可推进内容时按刻攒账，到点或状态变化时用补投一次追平，语义与逐帧推进一致
@@ -198,9 +207,9 @@ func advance() -> void:
 			return
 		var charged := ability as ChargedAbility
 		if charged != null and (
-			charged.is_frozen()
-			or not charged.is_ready()
-			or not charged.can_activate_now()
+				charged.is_frozen()
+				or not charged.is_ready()
+				or not charged.can_activate_now()
 		):
 			continue
 		var auto_cast := ability as AutoCastAbility

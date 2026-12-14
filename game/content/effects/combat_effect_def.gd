@@ -60,9 +60,9 @@ enum Kind {
 
 func is_periodic_status_tick() -> bool:
 	return (
-		kind == Kind.BURN_TICK
-		or kind == Kind.POISON_TICK
-		or kind == Kind.REGEN_TICK
+			kind == Kind.BURN_TICK
+			or kind == Kind.POISON_TICK
+			or kind == Kind.REGEN_TICK
 	)
 
 

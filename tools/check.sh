@@ -139,7 +139,7 @@ lint_staged() {
 
 lint_all() {
 	"$PYTHON_BIN" -X utf8 -I -m unittest discover -s "$ROOT/tools/lint/tests" -v
-	"$PYTHON_BIN" -X utf8 -I "$ROOT/tools/lint/runner.py" --root "$ROOT" --all
+	"$PYTHON_BIN" -X utf8 -I "$ROOT/tools/lint/runner.py" --root "$ROOT" --all "$@"
 	"$PYTHON_BIN" -X utf8 -I "$ROOT/tools/lint/index_meta.py" --root "$ROOT"
 }
 
@@ -157,6 +157,12 @@ case "${1:---all}" in
 		exec "$PYTHON_BIN" -X utf8 -I "$ROOT/tools/lint/runner.py" \
 			--root "$ROOT" "${args[@]}"
 		;;
+	--format|--format-check)
+		exec "$PYTHON_BIN" -X utf8 -I "$ROOT/tools/lint/formatter.py" "$1"
+		;;
+	--duplicates)
+		exec "$PYTHON_BIN" -X utf8 -I "$ROOT/tools/lint/runner.py" --root "$ROOT" --duplicates
+		;;
 	--lint)
 		lint_all
 		;;
@@ -166,7 +172,7 @@ case "${1:---all}" in
 		scenario_check
 		;;
 	--all)
-		lint_all
+		lint_all --warning-summary
 		compile_check
 		scenario_check
 		;;
@@ -175,7 +181,7 @@ case "${1:---all}" in
 		scenario_check "$@"
 		;;
 	--help|-h)
-		echo "用法：tools/check.sh [--file <path>... | --lint | --staged | --all | --scenario <name>...]"
+		echo "用法：tools/check.sh [--file <path>... | --lint | --format | --format-check | --duplicates | --staged | --all | --scenario <name>...]"
 		;;
 	*)
 		echo "未知参数：$1" >&2

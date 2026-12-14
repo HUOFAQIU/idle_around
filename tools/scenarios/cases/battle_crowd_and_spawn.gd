@@ -51,13 +51,13 @@ func run(ctx: ScenarioContext) -> void:
 	battle.spatial.update(small)
 
 	var clear_pos := battle.spatial.find_clear_spawn_pos(
-		Vector2.ZERO, 96.0, 128.0, small.body_radius, battle.rng, 8
+			Vector2.ZERO, 96.0, 128.0, small.body_radius, battle.rng, 8
 	)
 	var clear_dist := clear_pos.length()
 	ctx.check(clear_dist >= 95.5 and clear_dist <= 128.5, "刷怪落点落在连续环带内")
 	ctx.check(
-		clear_pos.distance_to(king.position) >= king.body_radius + small.body_radius - 1.0,
-		"刷怪落点避开已有巨型单位占位"
+			clear_pos.distance_to(king.position) >= king.body_radius + small.body_radius - 1.0,
+			"刷怪落点避开已有巨型单位占位"
 	)
 
 	var king_x_before := king.position.x

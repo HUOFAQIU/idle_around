@@ -110,7 +110,11 @@ func _load_vessels(raw_list: Variant) -> void:
 		var full_path := CORE_MOD_DIR + rel
 		if not FileAccess.file_exists(full_path):
 			continue
-		var res := ResourceLoader.load(full_path, "", ResourceLoader.CACHE_MODE_REPLACE) as SoulVesselData
+		var res := ResourceLoader.load(
+				full_path,
+				"",
+				ResourceLoader.CACHE_MODE_REPLACE
+		) as SoulVesselData
 		if res == null:
 			continue
 		if res.content_id == &"":
@@ -178,10 +182,10 @@ func save_vessel(entry: Dictionary) -> Dictionary:
 
 
 func create_new_monster(
-	raw_slug: String,
-	display_name: String,
-	unit_kind: MonsterData.UnitKind,
-	tier: MonsterData.Tier
+		raw_slug: String,
+		display_name: String,
+		unit_kind: MonsterData.UnitKind,
+		tier: MonsterData.Tier
 ) -> Dictionary:
 	var slug := _sanitize_slug(raw_slug)
 	if slug.is_empty():
@@ -210,7 +214,11 @@ func create_new_monster(
 	var full_path := CORE_MOD_DIR + rel_path
 	var m := MonsterData.new()
 	m.content_id = StringName(monster_id)
-	m.display_name = display_name.strip_edges() if not display_name.strip_edges().is_empty() else folder_slug
+	m.display_name = (
+			display_name.strip_edges()
+			if not display_name.strip_edges().is_empty()
+			else folder_slug
+	)
 	m.unit_kind = unit_kind
 	m.tier = tier
 	m.health_per_level = 100.0
@@ -218,9 +226,9 @@ func create_new_monster(
 	m.body_radius = 8.0
 	m.movement_style = MonsterData.MovementStyle.CHASE
 	m.attack_ai = (
-		MonsterData.AttackAI.GUARD_PLAYER
-		if unit_kind == MonsterData.UnitKind.FRIEND
-		else MonsterData.AttackAI.NEAREST
+			MonsterData.AttackAI.GUARD_PLAYER
+			if unit_kind == MonsterData.UnitKind.FRIEND
+			else MonsterData.AttackAI.NEAREST
 	)
 	m.anim_config = anim
 	var save_err := ResourceSaver.save(m, full_path)

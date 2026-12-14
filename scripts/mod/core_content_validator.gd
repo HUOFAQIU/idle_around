@@ -1,13 +1,13 @@
 class_name CoreContentValidator
 extends RefCounted
 
-const CONTENT_NAMING: GDScript = preload("res://scripts/mod/content_naming.gd")
-const CONTENT_KIND_SPEC: GDScript = preload("res://scripts/mod/content_kind_spec.gd")
-const MOD_PATHS: GDScript = preload("res://scripts/mod/mod_paths.gd")
+const ContentNamingScript: GDScript = preload("res://scripts/mod/content_naming.gd")
+const ContentKindSpecScript: GDScript = preload("res://scripts/mod/content_kind_spec.gd")
+const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
 const CORE_ID: String = "core"
-const CORE_ROOT: String = MOD_PATHS.CORE_ROOT
-const MANIFEST_PATH: String = CORE_ROOT + "/" + MOD_PATHS.MANIFEST_FILE
+const CORE_ROOT: String = ModPathsScript.CORE_ROOT
+const MANIFEST_PATH: String = CORE_ROOT + "/" + ModPathsScript.MANIFEST_FILE
 const RESOURCE_NAME_PATTERN: String = "(?m)^\\s*resource_name\\s*=\\s*\"(.*)\"\\s*$"
 
 
@@ -20,7 +20,7 @@ static func validate() -> Array[String]:
 	var content := _content_section(manifest, errors)
 	if content.is_empty():
 		return errors
-	for spec in CONTENT_KIND_SPEC.all():
+	for spec in ContentKindSpecScript.all():
 		_validate_kind(content, spec, errors)
 	_validate_resource_names(errors)
 	return errors
@@ -109,10 +109,10 @@ static func _validate_kind(content: Dictionary, spec: Dictionary, errors: Array[
 static func _validate_entry_id(spec: Dictionary, id: String, errors: Array[String]) -> void:
 	var label := String(spec.get("label", "内容"))
 	if bool(spec.get("is_tag", false)):
-		if not CONTENT_NAMING.is_valid_tag(id):
+		if not ContentNamingScript.is_valid_tag(id):
 			errors.append("Cue 标签不是合法 GAS 标签：%s" % id)
 		return
-	if not CONTENT_NAMING.is_valid_local_id(id):
+	if not ContentNamingScript.is_valid_local_id(id):
 		errors.append("%s ID 不合法（小写 snake_case）：%s" % [label, id])
 		return
 	var suffix := String(spec.get("id_suffix", ""))
@@ -155,10 +155,10 @@ static func _resolve_path(root: String, raw_path: String) -> String:
 
 
 static func _collect_files(
-	dir: String,
-	suffixes: Array[String],
-	errors: Array[String],
-	allow_missing: bool = false
+		dir: String,
+		suffixes: Array[String],
+		errors: Array[String],
+		allow_missing: bool = false
 ) -> Array[String]:
 	var result: Array[String] = []
 	if DirAccess.open(dir) == null:
@@ -170,7 +170,11 @@ static func _collect_files(
 	return result
 
 
-static func _collect_files_recursive(dir: String, suffixes: Array[String], result: Array[String]) -> void:
+static func _collect_files_recursive(
+		dir: String,
+		suffixes: Array[String],
+		result: Array[String]
+) -> void:
 	var access := DirAccess.open(dir)
 	if access == null:
 		return

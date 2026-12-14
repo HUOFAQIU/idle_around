@@ -1,6 +1,6 @@
 class_name ContainerSaveParticipant extends SaveParticipant
 
-const CONTAINER_SPECS: GDScript = preload("res://scripts/state/container_specs.gd")
+const ContainerSpecsScript: GDScript = preload("res://scripts/state/container_specs.gd")
 
 var _restore_count: int = 0
 var _orphaned_records: Array[Dictionary] = []
@@ -8,7 +8,7 @@ var _mark_dirty: Callable
 
 
 func expected_containers() -> Array[String]:
-	return CONTAINER_SPECS.persistent_container_names()
+	return ContainerSpecsScript.persistent_container_names()
 
 
 func missing_containers() -> Array[String]:
@@ -91,7 +91,7 @@ func collect_into(document: Dictionary) -> void:
 			containers[inv_name] = records
 	document[SaveDocument.KEY_CONTAINERS] = containers
 
-	var detached: Array = []
+	var detached: Array[Dictionary] = []
 	if GBIS.has_moving_item():
 		var record := SaveCodec.encode_item(GBIS.moving_item_service.moving_item)
 		if not record.is_empty():
@@ -99,7 +99,7 @@ func collect_into(document: Dictionary) -> void:
 	document[SaveDocument.KEY_DETACHED] = detached
 
 	if not _orphaned_records.is_empty():
-		var orphaned: Array = []
+		var orphaned: Array[Dictionary] = []
 		for entry in _orphaned_records:
 			orphaned.append(entry.duplicate(true))
 		document[SaveDocument.KEY_ORPHANED] = orphaned
@@ -116,7 +116,7 @@ func apply_from(document: Dictionary, _has_disk_data: bool) -> bool:
 func finish_load() -> bool:
 	var remaining: Array[Dictionary] = []
 	var restored_any := false
-	var index := 0
+	var index: int = 0
 	for entry in _orphaned_records:
 		if index >= _restore_count:
 			remaining.append(entry)
@@ -128,7 +128,7 @@ func finish_load() -> bool:
 			remaining.append(entry)
 			continue
 		var record_data := record as Dictionary
-		var missing: Array = []
+		var missing: Array[Dictionary] = []
 		var item := SaveCodec.decode_item(record_data, missing)
 		if item == null:
 			remaining.append(entry)
@@ -174,7 +174,7 @@ func _apply_containers(data: Dictionary) -> void:
 			if not record is Dictionary:
 				continue
 			var record_data := record as Dictionary
-			var missing: Array = []
+			var missing: Array[Dictionary] = []
 			var item := SaveCodec.decode_item(record_data, missing)
 			if item == null:
 				_orphaned_records.append(_make_orphaned_entry("", record_data))
@@ -187,7 +187,7 @@ func _apply_containers(data: Dictionary) -> void:
 
 
 func _preserve_unknown_container(container_name: String, records: Array) -> int:
-	var preserved := 0
+	var preserved: int = 0
 	for record in records:
 		if record is Dictionary:
 			_orphaned_records.append(_make_orphaned_entry(container_name, record))
@@ -196,14 +196,14 @@ func _preserve_unknown_container(container_name: String, records: Array) -> int:
 
 
 func _apply_container(container: ContainerData, records: Array) -> void:
-	var valid: Array = []
+	var valid: Array[Dictionary] = []
 	for record in records:
 		if record is Dictionary:
 			valid.append(record)
 	valid.sort_custom(SaveCodec.sort_records)
 	for record in valid:
 		var record_data := record as Dictionary
-		var missing: Array = []
+		var missing: Array[Dictionary] = []
 		var item := SaveCodec.decode_item(record_data, missing)
 		if item == null:
 			_orphaned_records.append(_make_orphaned_entry(container.container_name, record_data))
@@ -231,7 +231,7 @@ func _make_orphaned_entry(container_name: String, record: Dictionary) -> Diction
 	}
 
 
-func _append_missing(missing: Array, target: Array[Dictionary]) -> void:
+func _append_missing(missing: Array[Dictionary], target: Array[Dictionary]) -> void:
 	for record in missing:
 		if record is Dictionary:
 			target.append(_make_orphaned_entry("", record as Dictionary))

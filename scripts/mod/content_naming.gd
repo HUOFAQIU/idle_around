@@ -41,7 +41,11 @@ static func strip_kind_suffix(local_id: String) -> String:
 	return local_id
 
 
-static func skill_suffix(mod_id: StringName, content_id: StringName, global_namespace: bool) -> String:
+static func skill_suffix(
+		mod_id: StringName,
+		content_id: StringName,
+		global_namespace: bool
+) -> String:
 	var local_id := strip_kind_suffix(local_id_of(content_id, mod_id))
 	var pascal_name := to_pascal(local_id)
 	if global_namespace:
@@ -49,7 +53,11 @@ static func skill_suffix(mod_id: StringName, content_id: StringName, global_name
 	return "%s%s.%s" % [MOD_TAG_PREFIX, to_pascal(String(mod_id)), pascal_name]
 
 
-static func is_skill_suffix_allowed(suffix: String, mod_id: StringName, global_namespace: bool) -> bool:
+static func is_skill_suffix_allowed(
+		suffix: String,
+		mod_id: StringName,
+		global_namespace: bool
+) -> bool:
 	if not is_valid_tag(suffix):
 		return false
 	if global_namespace:

@@ -32,6 +32,7 @@ var _vessel_cast_pulses: Dictionary = {}
 var _cached_visual_vessels: Array[SoulVesselData] = []
 var _cached_vessels_frame: int = -1
 
+
 func init(owner: Node3D, mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> void:
 	_height_fn = height_fn
 	_sfx.init(owner, [], 10)
@@ -41,12 +42,18 @@ func init(owner: Node3D, mat_unit: ShaderMaterial, height_fn: Callable = Callabl
 		GameFlow.active_character_changed.connect(_on_active_character_changed)
 	_sync_player_batch()
 
+
 func cleanup() -> void:
-	if GameFlow != null and GameFlow.active_character_changed.is_connected(_on_active_character_changed):
+	if (
+			GameFlow != null
+			and GameFlow.active_character_changed.is_connected(_on_active_character_changed)
+	):
 		GameFlow.active_character_changed.disconnect(_on_active_character_changed)
+
 
 func set_grass_audio_env(grass_enabled: bool, dirt_radius: float) -> void:
 	_locomotion_sfx.set_grass_env(grass_enabled, dirt_radius)
+
 
 func clear_fx() -> void:
 	_fx.clear()
@@ -57,21 +64,25 @@ func clear_fx() -> void:
 	_cached_vessels_frame = -1
 	_vessel_orbit_initialized = false
 
+
 func reset_visuals(silent: bool) -> void:
 	clear_fx()
 	if not silent:
 		_sfx.play("horn", 0.45)
 
+
 func toggle_mute() -> void:
 	_sfx.toggle_mute()
+
 
 func play_ui_click() -> void:
 	_sfx.play("ui_click", 0.65)
 
+
 func trigger_player_cast_feedback(
-	_tint: Color,
-	strength: float = 0.42,
-	vessel: SoulVesselData = null
+		_tint: Color,
+		strength: float = 0.42,
+		vessel: SoulVesselData = null
 ) -> void:
 	var clamped := clampf(strength, 0.18, 0.55)
 	_player_cast_pulse = maxf(_player_cast_pulse, clamped)
@@ -89,7 +100,7 @@ func get_player_cast_origin(battle: BattleManager, vessel: SoulVesselData = null
 	if battle != null and battle.player != null:
 		var vessels := _get_equipped_visual_vessels()
 		if not vessels.is_empty():
-			var idx := 0
+			var idx: int = 0
 			if vessel != null:
 				var found := vessels.find(vessel)
 				if found >= 0:
@@ -105,33 +116,36 @@ func get_player_cast_origin(battle: BattleManager, vessel: SoulVesselData = null
 
 
 func create_bridge(
-	battle: BattleManager,
-	on_enemy_killed: Callable,
-	on_weather_changed: Callable = Callable()
+		battle: BattleManager,
+		on_enemy_killed: Callable,
+		on_weather_changed: Callable = Callable()
 ) -> Battle3DBridge:
 	damage_numbers.clear()
 	return Battle3DBridge.new(
-		battle,
-		_fx,
-		_sfx,
-		logic_to_3d,
-		on_enemy_killed,
-		damage_numbers,
-		trigger_player_cast_feedback,
+			battle,
+			_fx,
+			_sfx,
+			logic_to_3d,
+			on_enemy_killed,
+			damage_numbers,
+			trigger_player_cast_feedback,
 		func(vessel: SoulVesselData = null) -> Vector3:
 			return get_player_cast_origin(battle, vessel),
-		on_weather_changed
+			on_weather_changed
 	)
+
 
 func height_at(x: float, z: float) -> float:
 	if _height_fn.is_valid():
 		return float(_height_fn.call(x, z))
 	return 0.0
 
+
 func logic_to_3d(p: Vector2) -> Vector3:
 	var x := p.x * LOGIC_TO_3D_SCALE
 	var z := p.y * LOGIC_TO_3D_SCALE
 	return Vector3(x, height_at(x, z), z)
+
 
 func unit_pos_3d(u: BattleUnit) -> Vector3:
 	var x := u.position.x * LOGIC_TO_3D_SCALE
@@ -140,6 +154,7 @@ func unit_pos_3d(u: BattleUnit) -> Vector3:
 		u.cached_ground_y = height_at(x, z)
 		u.ground_y_dirty = false
 	return Vector3(x, u.cached_ground_y, z)
+
 
 func step_unit_visuals(battle: BattleManager, dt: float, paused: bool) -> void:
 	if battle == null:
@@ -190,6 +205,7 @@ func step_unit_visuals(battle: BattleManager, dt: float, paused: bool) -> void:
 		_step_unit_locomotion_anim(u, dt)
 	_locomotion_sfx.step(battle, _sfx)
 
+
 func render_frame(battle: BattleManager, dt: float) -> void:
 	_renderer.begin_frame()
 	if battle != null:
@@ -199,7 +215,16 @@ func render_frame(battle: BattleManager, dt: float) -> void:
 				_sync_player_batch()
 			var player_pos := logic_to_3d(p.position)
 			var cast_mv := (2.0 + _player_cast_pulse * 0.58) if _player_cast_pulse > 0.005 else 0.0
-			_renderer.push_unit(_player_batch_key, player_pos, p.yaw, _player_visual_scale, p.anim_phase, 0.0, p.flash, cast_mv)
+			_renderer.push_unit(
+					_player_batch_key,
+					player_pos,
+					p.yaw,
+					_player_visual_scale,
+					p.anim_phase,
+					0.0,
+					p.flash,
+					cast_mv
+			)
 			_render_equipped_vessels(p, player_pos)
 		for u in battle.players:
 			if u == null or u == p or not u.is_friend or u.is_dead:
@@ -211,13 +236,17 @@ func render_frame(battle: BattleManager, dt: float) -> void:
 			_render_monster_unit(u)
 	_renderer.flush()
 
-	var projs: Array = battle.projectiles if battle != null else []
+	var projs: Array[SoulProjectile] = []
+	if battle != null:
+		projs = battle.projectiles
 	_fx.sync_projectiles(projs, logic_to_3d)
 	_fx.step(dt, height_at)
 	damage_numbers.step(dt)
 
+
 func get_gpu_unit_count() -> int:
 	return _renderer.get_total_visible_units()
+
 
 func get_collider_entries(battle: BattleManager) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
@@ -240,6 +269,7 @@ func get_collider_entries(battle: BattleManager) -> Array[Dictionary]:
 		})
 	return entries
 
+
 func get_hp_bar_entries(battle: BattleManager) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	if battle == null:
@@ -258,7 +288,12 @@ func get_hp_bar_entries(battle: BattleManager) -> Array[Dictionary]:
 		})
 	return entries
 
-func collect_trample_targets(battle: BattleManager, soldier_dead: bool, soldier_pos: Vector3) -> Array[Vector4]:
+
+func collect_trample_targets(
+		battle: BattleManager,
+		soldier_dead: bool,
+		soldier_pos: Vector3
+) -> Array[Vector4]:
 	var targets: Array[Vector4] = []
 	if not soldier_dead:
 		targets.append(Vector4(soldier_pos.x, soldier_pos.y, soldier_pos.z, 1.35))
@@ -267,7 +302,7 @@ func collect_trample_targets(battle: BattleManager, soldier_dead: bool, soldier_
 	var enemies := battle.enemies
 	var en_n := enemies.size()
 	var en_step := maxi(1, int(float(en_n) / 63.0))
-	var en_i := 0
+	var en_i: int = 0
 	while en_i < en_n and targets.size() < 64:
 		var u := enemies[en_i]
 		if u != null and not u.is_dead:
@@ -276,11 +311,14 @@ func collect_trample_targets(battle: BattleManager, soldier_dead: bool, soldier_
 		en_i += en_step
 	return targets
 
+
 func get_player_hp_bar_height() -> float:
 	return _player_mesh_top * _player_visual_scale + 0.42
 
+
 func _on_active_character_changed(_character: CharacterDefinition) -> void:
 	_player_batch_dirty = true
+
 
 func _sync_player_batch() -> void:
 	_player_batch_dirty = false
@@ -296,6 +334,7 @@ func _sync_player_batch() -> void:
 	if mesh != null and not _renderer.has_batch(key):
 		_renderer.register_batch(key, mesh, 2)
 
+
 func _ensure_monster_batch(data: MonsterData) -> String:
 	var mesh := data.resolve_mesh_3d() if data != null else null
 	if mesh != null:
@@ -304,6 +343,7 @@ func _ensure_monster_batch(data: MonsterData) -> String:
 			_renderer.register_batch(key, mesh, INITIAL_BATCH_CAP, data.anim_config)
 		return key
 	return ""
+
 
 func _step_unit_locomotion_anim(u: BattleUnit, dt: float) -> void:
 	if u.is_moving:
@@ -334,6 +374,7 @@ func _step_unit_locomotion_anim(u: BattleUnit, dt: float) -> void:
 	else:
 		u.anim_phase = fposmod(u.anim_phase + dt * 3.0, TAU)
 
+
 func _render_monster_unit(u: BattleUnit) -> void:
 	if u.batch_id < 0:
 		if u.batch_key.is_empty():
@@ -349,16 +390,16 @@ func _render_monster_unit(u: BattleUnit) -> void:
 		u.cached_ground_y = height_at(x3, z3)
 		u.ground_y_dirty = false
 	_renderer.push_unit_fast(
-		u.batch_id,
-		x3,
-		u.cached_ground_y,
-		z3,
-		u.yaw,
-		u.visual_scale,
-		u.anim_phase,
-		u.swing,
-		u.flash,
-		u.move_blend
+			u.batch_id,
+			x3,
+			u.cached_ground_y,
+			z3,
+			u.yaw,
+			u.visual_scale,
+			u.anim_phase,
+			u.swing,
+			u.flash,
+			u.move_blend
 	)
 
 
@@ -397,16 +438,16 @@ func _collect_equipped_visual_vessels() -> Array[SoulVesselData]:
 func _vessel_slot_pos(player: BattleUnit, player_pos: Vector3, idx: int, count: int) -> Vector3:
 	var hover_y := VESSEL_HOVER_HEIGHT * _player_visual_scale
 	var orbit_r := VESSEL_ORBIT_RADIUS * _player_visual_scale
-	var rel_ang := -1.18
+	var rel_ang: float = -1.18
 	if count > 1:
 		var frac := float(idx) / float(count - 1)
 		rel_ang = lerpf(-1.45, 1.45, frac)
 	var base_yaw := _vessel_orbit_yaw if _vessel_orbit_initialized else player.yaw
 	var world_ang := base_yaw + PI + rel_ang
 	return player_pos + Vector3(
-		sin(world_ang) * orbit_r,
-		hover_y,
-		cos(world_ang) * orbit_r
+			sin(world_ang) * orbit_r,
+			hover_y,
+			cos(world_ang) * orbit_r
 	)
 
 

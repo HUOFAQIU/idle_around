@@ -1,33 +1,33 @@
 class_name ModContentRegistry extends RefCounted
 
-const CONTENT_KIND: GDScript = preload("res://scripts/mod/content_kind.gd")
-const CONTENT_KIND_SPEC: GDScript = preload("res://scripts/mod/content_kind_spec.gd")
-const MOD_INJECTION_APPLIER = preload("res://scripts/mod/mod_injection_applier.gd")
-const MOD_PATHS: GDScript = preload("res://scripts/mod/mod_paths.gd")
+const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
+const ContentKindSpecScript: GDScript = preload("res://scripts/mod/content_kind_spec.gd")
+const ModInjectionApplierScript = preload("res://scripts/mod/mod_injection_applier.gd")
+const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
 var _entries_by_kind: Dictionary[int, Array] = {}
 var _items_by_kind: Dictionary[int, Dictionary] = {}
 var _content_paths: Dictionary[String, StringName] = {}
 var _validator: ModContentValidator
-var _injection_applier: MOD_INJECTION_APPLIER
+var _injection_applier: ModInjectionApplierScript
 var _mod_error_fn: Callable
 var _error_count_fn: Callable
 var _report_warning_fn: Callable
 
 
 func _init(
-	validator: ModContentValidator,
-	mod_error_fn: Callable,
-	error_count_fn: Callable,
-	report_warning_fn: Callable
+		validator: ModContentValidator,
+		mod_error_fn: Callable,
+		error_count_fn: Callable,
+		report_warning_fn: Callable
 ) -> void:
 	_validator = validator
 	_mod_error_fn = mod_error_fn
 	_error_count_fn = error_count_fn
 	_report_warning_fn = report_warning_fn
-	_injection_applier = MOD_INJECTION_APPLIER.new(get_by_id, _mod_error_fn)
-	for spec in CONTENT_KIND_SPEC.all():
-		var kind := int(spec.get("kind", CONTENT_KIND.Kind.SOUL))
+	_injection_applier = ModInjectionApplierScript.new(get_by_id, _mod_error_fn)
+	for spec in ContentKindSpecScript.all():
+		var kind := int(spec.get("kind", ContentKindScript.Kind.SOUL))
 		var entries: Array[ModContentEntry] = []
 		_entries_by_kind[kind] = entries
 		_items_by_kind[kind] = {}
@@ -38,7 +38,10 @@ func load_all(sorted_enabled: Array[ModInfo]) -> void:
 		if mod.loaded and not mod.blocked:
 			_load_mod_content(mod)
 	_injection_applier.apply_all(sorted_enabled)
-	if by_id_map(CONTENT_KIND.Kind.SOUL).is_empty() or by_id_map(CONTENT_KIND.Kind.MONSTER).is_empty():
+	if (
+			by_id_map(ContentKindScript.Kind.SOUL).is_empty()
+			or by_id_map(ContentKindScript.Kind.MONSTER).is_empty()
+	):
 		_report_warning_fn.call("内容目录为空，检查内置 core mod 是否加载成功")
 
 
@@ -72,15 +75,15 @@ func content_root(mod: ModInfo) -> String:
 	if mod.is_builtin():
 		if not mod.manifest.content_root.is_empty():
 			return mod.manifest.content_root
-		return MOD_PATHS.builtin_mod_dir(mod.id)
+		return ModPathsScript.builtin_mod_dir(mod.id)
 	if mod.pack_path.is_empty():
-		return MOD_PATHS.user_mod_dir(mod.id)
-	return MOD_PATHS.res_mod_dir(mod.id)
+		return ModPathsScript.user_mod_dir(mod.id)
+	return ModPathsScript.res_mod_dir(mod.id)
 
 
 func _load_mod_content(mod: ModInfo) -> void:
 	var known: Dictionary = {}
-	for spec in CONTENT_KIND_SPEC.all():
+	for spec in ContentKindSpecScript.all():
 		known[String(spec.get("key", ""))] = true
 		_load_content_kind(mod, spec)
 	for key in mod.manifest.content.keys():
@@ -131,15 +134,15 @@ func _load_content_entry(mod: ModInfo, spec: Dictionary, raw_entry: Dictionary) 
 		return
 
 	var content_id := StringName(raw_id)
-	var kind := int(spec.get("kind", CONTENT_KIND.Kind.SOUL))
+	var kind := int(spec.get("kind", ContentKindScript.Kind.SOUL))
 	var label := String(spec.get("label", "内容"))
-	if kind == CONTENT_KIND.Kind.SOUL and resource is GDScript:
+	if kind == ContentKindScript.Kind.SOUL and resource is GDScript:
 		var instance: Variant = (resource as GDScript).new()
 		if not (instance is SoulData):
 			_mod_error_fn.call(mod, "魂灵脚本必须继承 SoulData：%s" % path)
 			return
 		resource = instance as Resource
-	elif kind == CONTENT_KIND.Kind.WEATHER and resource is GDScript:
+	elif kind == ContentKindScript.Kind.WEATHER and resource is GDScript:
 		var weather_instance: Variant = (resource as GDScript).new()
 		if not (weather_instance is WeatherDef):
 			_mod_error_fn.call(mod, "天气脚本必须继承 WeatherDef：%s" % path)
@@ -149,12 +152,12 @@ func _load_content_entry(mod: ModInfo, spec: Dictionary, raw_entry: Dictionary) 
 
 
 func _register_typed_entry(
-	mod: ModInfo,
-	kind: int,
-	label: String,
-	content_id: StringName,
-	path: String,
-	resource: Resource
+		mod: ModInfo,
+		kind: int,
+		label: String,
+		content_id: StringName,
+		path: String,
+		resource: Resource
 ) -> void:
 	if not _matches_kind_type(kind, resource):
 		_mod_error_fn.call(mod, "%s资源类型不对：%s" % [label, path])
@@ -181,32 +184,32 @@ func _register_typed_entry(
 
 func _matches_kind_type(kind: int, resource: Resource) -> bool:
 	match kind:
-		CONTENT_KIND.Kind.SOUL:
+		ContentKindScript.Kind.SOUL:
 			return resource is SoulData
-		CONTENT_KIND.Kind.MONSTER:
+		ContentKindScript.Kind.MONSTER:
 			return resource is MonsterData
-		CONTENT_KIND.Kind.VESSEL:
+		ContentKindScript.Kind.VESSEL:
 			return resource is SoulVesselData
-		CONTENT_KIND.Kind.WEATHER:
+		ContentKindScript.Kind.WEATHER:
 			return resource is WeatherDef
-		CONTENT_KIND.Kind.CUE:
+		ContentKindScript.Kind.CUE:
 			return resource is PackedScene or resource is BattleCueDef
-		CONTENT_KIND.Kind.MAP:
+		ContentKindScript.Kind.MAP:
 			return resource is MapData
-		CONTENT_KIND.Kind.ITEM:
+		ContentKindScript.Kind.ITEM:
 			return resource is ItemData
-		CONTENT_KIND.Kind.STONE:
+		ContentKindScript.Kind.STONE:
 			return resource is MapStoneData
 		_:
 			return false
 
 
 func _make_entry(
-	kind: int,
-	mod: ModInfo,
-	content_id: StringName,
-	path: String,
-	resource: Resource
+		kind: int,
+		mod: ModInfo,
+		content_id: StringName,
+		path: String,
+		resource: Resource
 ) -> ModContentEntry:
 	var entry := ModContentEntry.new()
 	entry.kind = kind as ContentKind.Kind
@@ -219,8 +222,8 @@ func _make_entry(
 
 func _canonical_content_prefix(mod: ModInfo) -> String:
 	if mod.is_builtin():
-		return MOD_PATHS.builtin_mod_dir(mod.id)
-	return MOD_PATHS.res_mod_dir(mod.id)
+		return ModPathsScript.builtin_mod_dir(mod.id)
+	return ModPathsScript.res_mod_dir(mod.id)
 
 
 func _resolve_content_path(mod: ModInfo, raw_path: String) -> String:

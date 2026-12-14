@@ -12,9 +12,9 @@ var _windows: Dictionary[SoulVesselData, SoulVesselWindow] = {}
 
 
 func bind(
-	host: Control,
-	panel_manager: PanelManager,
-	anchors: VesselAnchorRegistry = null
+		host: Control,
+		panel_manager: PanelManager,
+		anchors: VesselAnchorRegistry = null
 ) -> void:
 	unbind()
 	_host = host
@@ -50,7 +50,12 @@ func get_visible_windows() -> Dictionary:
 	var result: Dictionary = {}
 	for vessel in _windows:
 		var window := _windows[vessel]
-		if window != null and is_instance_valid(window) and not window.is_queued_for_deletion() and window.visible:
+		if (
+				window != null
+				and is_instance_valid(window)
+				and not window.is_queued_for_deletion()
+				and window.visible
+		):
 			result[vessel] = window
 	return result
 
@@ -93,9 +98,9 @@ func close(vessel: SoulVesselData) -> void:
 
 
 func _resolve_open_position(
-	vessel: SoulVesselData,
-	window: SoulVesselWindow,
-	fallback_base: Vector2i
+		vessel: SoulVesselData,
+		window: SoulVesselWindow,
+		fallback_base: Vector2i
 ) -> Vector2i:
 	var origin := _host.global_position
 	var anchor := _anchors.resolve(vessel) if _anchors != null else null
@@ -121,13 +126,13 @@ func _resolve_open_position(
 			viewport_size = visible_size
 
 	return VesselWindowPlacement.pick_position(
-		window.expected_size(),
-		viewport_size,
-		item_rect,
-		bounds_rect,
-		anchor != null,
-		occupied,
-		fallback_base
+			window.expected_size(),
+			viewport_size,
+			item_rect,
+			bounds_rect,
+			anchor != null,
+			occupied,
+			fallback_base
 	)
 
 

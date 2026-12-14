@@ -18,18 +18,18 @@ func reset() -> void:
 
 
 func step_enemies(
-	battle: BattleManager,
-	enemies: Array[BattleUnit],
-	player: BattleUnit,
-	spatial: UnitSpatialIndex,
-	delta: float
+		battle: BattleManager,
+		enemies: Array[BattleUnit],
+		player: BattleUnit,
+		spatial: UnitSpatialIndex,
+		delta: float
 ) -> void:
 	if player == null or player.is_dead:
 		return
 	spatial.rebuild_grid()
 	var slices := maxi(
-		1,
-		int(ceil(float(enemies.size()) / float(MOVE_BUDGET_PER_FRAME)))
+			1,
+			int(ceil(float(enemies.size()) / float(MOVE_BUDGET_PER_FRAME)))
 	)
 	_move_slice = (_move_slice + 1) % slices
 	var player_pos := player.position
@@ -45,11 +45,11 @@ func step_enemies(
 
 
 func _update_enemy_steering(
-	battle: BattleManager,
-	unit: BattleUnit,
-	player: BattleUnit,
-	player_pos: Vector2,
-	spatial: UnitSpatialIndex
+		battle: BattleManager,
+		unit: BattleUnit,
+		player: BattleUnit,
+		player_pos: Vector2,
+		spatial: UnitSpatialIndex
 ) -> void:
 	if unit.brain == null:
 		return
@@ -82,12 +82,12 @@ func _update_enemy_steering(
 
 
 func _integrate_enemy_motion(
-	battle: BattleManager,
-	unit: BattleUnit,
-	delta: float,
-	player_pos: Vector2,
-	player_r: float,
-	spatial: UnitSpatialIndex
+		battle: BattleManager,
+		unit: BattleUnit,
+		delta: float,
+		player_pos: Vector2,
+		player_r: float,
+		spatial: UnitSpatialIndex
 ) -> void:
 	if unit.brain == null:
 		return
@@ -96,7 +96,11 @@ func _integrate_enemy_motion(
 	var distance := sqrt(d2) if d2 > 0.0001 else 0.0
 	if distance > 0.001:
 		unit.yaw = atan2(to_player.x, to_player.y)
-	var engage_dist := unit.engage_distance_to(battle.player) if battle.player != null else (unit.body_radius + player_r + 1.5)
+	var engage_dist := (
+			unit.engage_distance_to(battle.player)
+			if battle.player != null
+			else (unit.body_radius + player_r + 1.5)
+	)
 	var stop_threshold := engage_dist if unit.is_moving else engage_dist + MOVE_RESUME_HYSTERESIS
 	var push_scale := clampf(delta * PUSH_APPLY_RATE, 0.0, 1.0)
 	if unit.is_unit_frozen():
@@ -105,15 +109,16 @@ func _integrate_enemy_motion(
 		return
 	var hop_mod := fposmod(unit.anim_phase, TAU) if unit.hop_move_sync else 0.0
 	var finishing_hop := (
-		distance <= stop_threshold
-		and unit.is_moving
-		and unit.hop_move_sync
-		and hop_mod > 0.08
-		and hop_mod < TAU - 0.08
+			distance <= stop_threshold
+			and unit.is_moving
+			and unit.hop_move_sync
+			and hop_mod > 0.08
+			and hop_mod < TAU - 0.08
 	)
 	if distance <= stop_threshold and not finishing_hop:
 		_integrate_in_range_motion(
-			battle, unit, delta, player_pos, player_r, to_player, distance, engage_dist, push_scale, spatial
+				battle, unit, delta, player_pos, player_r, to_player,
+				distance, engage_dist, push_scale, spatial
 		)
 		return
 
@@ -122,13 +127,16 @@ func _integrate_enemy_motion(
 	var speed := unit.get_move_speed()
 	var dir := to_player / distance
 	var min_player_dist := unit.body_radius + player_r
-	var stop_dist := min_player_dist if unit.hop_move_sync else maxf(min_player_dist, engage_dist - 1.5)
+	var stop_dist := min_player_dist if unit.hop_move_sync else maxf(
+			min_player_dist,
+			engage_dist - 1.5
+	)
 	var eff_speed := speed
 	if unit.hop_move_sync:
 		var hop_factor := (
-			unit.anim_config.sample_hop(unit.anim_phase)
-			if unit.anim_config != null
-			else absf(sin(unit.anim_phase * 0.5))
+				unit.anim_config.sample_hop(unit.anim_phase)
+				if unit.anim_config != null
+				else absf(sin(unit.anim_phase * 0.5))
 		)
 		eff_speed = speed * (0.15 + 1.35 * hop_factor)
 	var phase_step := delta * speed * 0.28 * unit.move_phase_scale
@@ -140,7 +148,10 @@ func _integrate_enemy_motion(
 		landed_now = true
 	var opp_push := maxf(-unit.cached_sep.dot(dir), 0.0)
 	var front_block := clampf(opp_push / maxf(unit.body_radius * 0.45, 2.0), 0.0, 1.0)
-	var step_dist := minf(eff_speed * step_dt * (1.0 - front_block * FRONT_BLOCK_DAMP), maxf(distance - stop_dist, 0.0))
+	var step_dist := minf(
+			eff_speed * step_dt * (1.0 - front_block * FRONT_BLOCK_DAMP),
+			maxf(distance - stop_dist, 0.0)
+	)
 	unit.position += dir * step_dist + unit.cached_sep * push_scale
 	_clamp_unit_outside_player(unit, player_pos, min_player_dist, -dir)
 	unit.ground_y_dirty = true
@@ -157,16 +168,16 @@ func _integrate_enemy_motion(
 
 
 func _integrate_in_range_motion(
-	battle: BattleManager,
-	unit: BattleUnit,
-	delta: float,
-	player_pos: Vector2,
-	player_r: float,
-	to_player: Vector2,
-	distance: float,
-	engage_dist: float,
-	push_scale: float,
-	spatial: UnitSpatialIndex
+		battle: BattleManager,
+		unit: BattleUnit,
+		delta: float,
+		player_pos: Vector2,
+		player_r: float,
+		to_player: Vector2,
+		distance: float,
+		engage_dist: float,
+		push_scale: float,
+		spatial: UnitSpatialIndex
 ) -> void:
 	var min_player_dist := unit.body_radius + player_r
 	var fallback := -to_player / distance if distance > 0.001 else Vector2.RIGHT
@@ -185,9 +196,9 @@ func _integrate_in_range_motion(
 		_emit_move_if_crossed(battle, unit)
 		return
 	if (
-		style == MonsterData.MovementStyle.HOLD_RANGE
-		and unit.engage_ring > 1
-		and distance < engage_dist * HOLD_RETREAT_RATIO
+			style == MonsterData.MovementStyle.HOLD_RANGE
+			and unit.engage_ring > 1
+			and distance < engage_dist * HOLD_RETREAT_RATIO
 	):
 		var speed := unit.get_move_speed() * HOLD_RETREAT_SPEED_RATIO
 		unit.velocity = fallback * speed
@@ -209,13 +220,19 @@ func _integrate_in_range_motion(
 
 
 func _emit_move_if_crossed(battle: BattleManager, unit: BattleUnit) -> void:
-	if unit.position.distance_squared_to(unit.move_trigger_anchor) < MOVE_EVENT_STEP_DIST * MOVE_EVENT_STEP_DIST:
+	if (
+			unit.position.distance_squared_to(unit.move_trigger_anchor)
+			< MOVE_EVENT_STEP_DIST * MOVE_EVENT_STEP_DIST
+	):
 		return
 	var from_pos := unit.move_trigger_anchor
 	unit.move_trigger_anchor = unit.position
 	if not battle.trigger_listeners(GameplayTags.Event_Movement_UnitMoved).is_empty():
 		unit.moved.emit(unit, from_pos, unit.position)
-	if CombatTelemetry.record_detail_globally or CombatTelemetry.watch_unit_id == unit.get_instance_id():
+	if (
+			CombatTelemetry.record_detail_globally
+			or CombatTelemetry.watch_unit_id == unit.get_instance_id()
+	):
 		battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "moved", {
 			"actor_unit": unit,
 			"from": [from_pos.x, from_pos.y],
@@ -224,10 +241,10 @@ func _emit_move_if_crossed(battle: BattleManager, unit: BattleUnit) -> void:
 
 
 func _clamp_unit_outside_player(
-	unit: BattleUnit,
-	player_pos: Vector2,
-	min_dist: float,
-	fallback_dir: Vector2
+		unit: BattleUnit,
+		player_pos: Vector2,
+		min_dist: float,
+		fallback_dir: Vector2
 ) -> void:
 	var after := unit.position - player_pos
 	var after_d2 := after.length_squared()
@@ -241,12 +258,12 @@ const FRIEND_FOLLOW_DIST: float = 28.0
 
 
 func step_friends(
-	battle: BattleManager,
-	players: Array[BattleUnit],
-	enemies: Array[BattleUnit],
-	player: BattleUnit,
-	spatial: UnitSpatialIndex,
-	delta: float
+		battle: BattleManager,
+		players: Array[BattleUnit],
+		enemies: Array[BattleUnit],
+		player: BattleUnit,
+		spatial: UnitSpatialIndex,
+		delta: float
 ) -> void:
 	if player == null or player.is_dead:
 		return
@@ -274,7 +291,11 @@ func step_friends(
 		_integrate_enemy_motion(battle, unit, delta, target.position, target.body_radius, spatial)
 
 
-func _pick_friend_target(unit: BattleUnit, enemies: Array[BattleUnit], player_pos: Vector2) -> BattleUnit:
+func _pick_friend_target(
+		unit: BattleUnit,
+		enemies: Array[BattleUnit],
+		player_pos: Vector2
+) -> BattleUnit:
 	if unit.attack_ai == MonsterData.AttackAI.SUPPORT_PLAYER:
 		return null
 	var best: BattleUnit = null
@@ -291,7 +312,14 @@ func _pick_friend_target(unit: BattleUnit, enemies: Array[BattleUnit], player_po
 		match unit.attack_ai:
 			MonsterData.AttackAI.LOWEST_HP:
 				var hp_pct := e.health_percent()
-				if best == null or hp_pct < best_score - 0.001 or (absf(hp_pct - best_score) <= 0.001 and d2 < unit.position.distance_squared_to(best.position)):
+				if (
+						best == null
+						or hp_pct < best_score - 0.001
+						or (
+								absf(hp_pct - best_score) <= 0.001
+								and d2 < unit.position.distance_squared_to(best.position)
+						)
+				):
 					best = e
 					best_score = hp_pct
 			MonsterData.AttackAI.HIGHEST_TIER:
@@ -307,12 +335,12 @@ func _pick_friend_target(unit: BattleUnit, enemies: Array[BattleUnit], player_po
 
 
 func _follow_anchor(
-	battle: BattleManager,
-	unit: BattleUnit,
-	anchor: Vector2,
-	desired_dist: float,
-	delta: float,
-	spatial: UnitSpatialIndex
+		battle: BattleManager,
+		unit: BattleUnit,
+		anchor: Vector2,
+		desired_dist: float,
+		delta: float,
+		spatial: UnitSpatialIndex
 ) -> void:
 	if unit.is_unit_frozen():
 		unit.velocity = Vector2.ZERO

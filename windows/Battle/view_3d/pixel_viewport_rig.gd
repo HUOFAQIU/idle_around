@@ -41,12 +41,13 @@ var _last_display_size := Vector2.ZERO
 var _last_texel_scale_override: float = 0.0
 var _static_post_dirty: bool = true
 
+
 func setup(
-	vp: SubViewport,
-	camera: Camera3D,
-	rect: TextureRect,
-	enable_atmosphere: bool = true,
-	p_cam_dist: float = DEFAULT_CAM_DIST
+		vp: SubViewport,
+		camera: Camera3D,
+		rect: TextureRect,
+		enable_atmosphere: bool = true,
+		p_cam_dist: float = DEFAULT_CAM_DIST
 ) -> void:
 	sub_vp = vp
 	cam = camera
@@ -67,12 +68,14 @@ func setup(
 		_attach_atmosphere_passes()
 	_static_post_dirty = true
 
+
 func set_active(active: bool) -> void:
 	if sub_vp == null:
 		return
 	var mode := SubViewport.UPDATE_ALWAYS if active else SubViewport.UPDATE_DISABLED
 	if sub_vp.render_target_update_mode != mode:
 		sub_vp.render_target_update_mode = mode
+
 
 func set_post_pixel_enabled(enabled: bool) -> void:
 	post_pixel_enabled = enabled
@@ -84,6 +87,7 @@ func set_post_pixel_enabled(enabled: bool) -> void:
 		resize_to_display(_last_display_size, _last_texel_scale_override)
 	_static_post_dirty = true
 
+
 func set_dof_params(enabled: bool, far_start: float, far_range: float, max_radius: float) -> void:
 	dof_enabled = enabled
 	dof_far_start = far_start
@@ -93,12 +97,14 @@ func set_dof_params(enabled: bool, far_start: float, far_range: float, max_radiu
 		dof_mesh.visible = dof_enabled
 	_static_post_dirty = true
 
+
 func toggle_dof() -> bool:
 	dof_enabled = not dof_enabled
 	if dof_mesh != null:
 		dof_mesh.visible = dof_enabled
 	_static_post_dirty = true
 	return dof_enabled
+
 
 func resize_to_display(display_size: Vector2, texel_scale_override: float = 0.0) -> Vector2i:
 	if sub_vp == null or post_mat == null:
@@ -133,6 +139,7 @@ func resize_to_display(display_size: Vector2, texel_scale_override: float = 0.0)
 	_static_post_dirty = true
 	return sub_vp.size
 
+
 func update_ortho_camera(view_h: float, base_target: Vector3) -> void:
 	if cam == null or sub_vp == null:
 		return
@@ -160,6 +167,7 @@ func update_ortho_camera(view_h: float, base_target: Vector3) -> void:
 	cam.size = view_h
 	cam.look_at_from_position(target + c_dir * cam_dist, target, Vector3.UP)
 
+
 func sync_frame_uniforms() -> void:
 	if post_mat != null:
 		if not sub_texel.is_equal_approx(_last_sub_texel):
@@ -181,12 +189,20 @@ func sync_frame_uniforms() -> void:
 		var px_w := cam.size / maxf(float(sub_vp.size.y), 1.0)
 		var ao_rad := clampf(0.85 / maxf(px_w, 0.005), 8.0, 26.0)
 		ao_mat.set_shader_parameter("u_ao", Vector3(1.0, ao_rad, 0.7))
-		ao_mat.set_shader_parameter("u_dof_fade", Vector4(cam_dist, dof_far_start, dof_far_range, 1.0 if dof_enabled else 0.0))
+		ao_mat.set_shader_parameter(
+				"u_dof_fade",
+				Vector4(cam_dist, dof_far_start, dof_far_range, 1.0 if dof_enabled else 0.0)
+		)
 
 	if dof_mat != null:
-		var max_r := clampf(minf(float(sub_vp.size.y), float(sub_vp.size.x) * 1.6) * 0.012, 2.0, dof_max_radius)
+		var max_r := clampf(
+				minf(float(sub_vp.size.y), float(sub_vp.size.x) * 1.6) * 0.012,
+				2.0,
+				dof_max_radius
+		)
 		dof_mat.set_shader_parameter("u_dof", Vector4(cam_dist, dof_far_start, dof_far_range, max_r))
 		dof_mat.set_shader_parameter("u_near", Vector4(9.0, 16.0, 0.6, 0.25))
+
 
 func _attach_atmosphere_passes() -> void:
 	var mq := QuadMesh.new()
@@ -211,6 +227,7 @@ func _attach_atmosphere_passes() -> void:
 		dof_mat = dof_mesh.material_override as ShaderMaterial
 		dof_mesh.visible = dof_enabled
 		cam.add_child(dof_mesh)
+
 
 func _make_fullscreen_quad(mq: QuadMesh, shader: Shader, priority: int) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()

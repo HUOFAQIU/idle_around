@@ -25,12 +25,12 @@ func get_base(key: StringName, fallback: float = 0.0) -> float:
 
 func has_key(key: StringName) -> bool:
 	return (
-		_base.has(key)
-		or _mod_add.has(key)
-		or _mod_mul.has(key)
-		or _aura_add.has(key)
-		or _aura_mul.has(key)
-		or _aura_derived.has(key)
+			_base.has(key)
+			or _mod_add.has(key)
+			or _mod_mul.has(key)
+			or _aura_add.has(key)
+			or _aura_mul.has(key)
+			or _aura_derived.has(key)
 	)
 
 
@@ -140,7 +140,10 @@ func seed_from_soul(soul: SoulData, defaults: Dictionary = {}) -> void:
 				_base[attr_key] = SoulEmotionValues.value(soul, emotion_id)
 	if not _base.has(SoulAttrKeys.CRIT_MULTIPLIER):
 		_base[SoulAttrKeys.CRIT_MULTIPLIER] = SoulAttrKeys.DEFAULT_CRIT_MULTIPLIER
-	if float(_base.get(SoulAttrKeys.COOLDOWN_MAX, 0.0)) > 0.0 and not _base.has(SoulAttrKeys.MULTICAST):
+	if (
+			float(_base.get(SoulAttrKeys.COOLDOWN_MAX, 0.0)) > 0.0
+			and not _base.has(SoulAttrKeys.MULTICAST)
+	):
 		_base[SoulAttrKeys.MULTICAST] = 1.0
 
 

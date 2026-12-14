@@ -1,6 +1,7 @@
 """idle_around 的 lint 入口。"""
 
 import argparse
+from collections import Counter
 import subprocess
 import sys
 from pathlib import Path
@@ -166,10 +167,12 @@ def main(argv: list[str] | None = None) -> int:
     scope.add_argument("--deps", metavar="FILE", help="查询文件的直接依赖")
     scope.add_argument("--dependents", metavar="FILE", help="查询直接引用该文件的位置")
     scope.add_argument("--cycles", action="store_true", help="列出静态加载、文件引用和模块循环")
+    scope.add_argument("--duplicates", action="store_true", help="独立报告重复代码，不阻断常规检查")
     scope.add_argument("--staged", action="store_true")
     scope.add_argument("--file", action="append", default=[])
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--quiet", action="store_true")
+    parser.add_argument("--warning-summary", action="store_true", help="按规则汇总警告，错误仍逐条显示")
     parser.add_argument("--list-rules", action="store_true")
     parser.add_argument("--rule", action="append", default=[])
     parser.add_argument("--skip-rule", action="append", default=[], help="按 ID 跳过规则或规则组")
@@ -177,6 +180,12 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
+    if args.duplicates:
+        from duplicates import report_duplicates
+
+        if args.rule or args.skip_rule or args.list_rules or args.with_index_meta:
+            parser.error("重复代码报告不能与规则筛选、规则列表或索引检查混用")
+        return report_duplicates(root, _collect_all(root), _DEFAULT_CONFIG)
     if args.deps is not None or args.dependents is not None or args.cycles:
         if args.rule or args.skip_rule or args.list_rules or args.with_index_meta:
             parser.error("依赖查询不能与规则筛选、规则列表或索引检查混用")
@@ -262,14 +271,22 @@ def main(argv: list[str] | None = None) -> int:
 
     errors = 0
     warnings = 0
+    summary = Counter()
     for diagnostic in diagnostics:
-        print(diagnostic.format(root))
         if diagnostic.severity == "error":
             errors += 1
         else:
             warnings += 1
+            if args.warning_summary and not args.strict:
+                summary[diagnostic.rule_id] += 1
+                continue
+        print(diagnostic.format(root))
 
     if not args.quiet:
+        if summary:
+            print("警告汇总（bash tools/check.sh --lint 查看明细）")
+            for key, count in summary.most_common():
+                print(f"  [{key}] {count}")
         print(f"\n检查 {len(files)} 个文件：{errors} 个错误，{warnings} 个警告")
     code_failed = bool(errors or (warnings and args.strict))
     meta_failed = False

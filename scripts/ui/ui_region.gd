@@ -124,7 +124,7 @@ static func _corridor(from: Vector2, to: Vector2) -> PackedVector2Array:
 
 static func _largest(polygons: Array[PackedVector2Array]) -> PackedVector2Array:
 	var best := PackedVector2Array()
-	var best_area := 0.0
+	var best_area: float = 0.0
 	for polygon in polygons:
 		var cleaned := _clean(polygon)
 		if cleaned.size() < 3:
@@ -148,9 +148,15 @@ static func _finalize(polygon: PackedVector2Array) -> PackedVector2Array:
 	var min_sq := MIN_VERTEX_DISTANCE * MIN_VERTEX_DISTANCE
 	for point in polygon:
 		var rounded := point.round()
-		if simplified.is_empty() or simplified[simplified.size() - 1].distance_squared_to(rounded) >= min_sq:
+		if (
+				simplified.is_empty()
+				or simplified[simplified.size() - 1].distance_squared_to(rounded) >= min_sq
+		):
 			simplified.append(rounded)
-	while simplified.size() >= 2 and simplified[0].distance_squared_to(simplified[simplified.size() - 1]) < min_sq:
+	while (
+			simplified.size() >= 2
+			and simplified[0].distance_squared_to(simplified[simplified.size() - 1]) < min_sq
+	):
 		simplified.remove_at(simplified.size() - 1)
 	if simplified.size() < 3:
 		return _clockwise(polygon)
@@ -177,7 +183,7 @@ static func _bounds_center(polygon: PackedVector2Array) -> Vector2:
 
 
 static func _signed_area(polygon: PackedVector2Array) -> float:
-	var area := 0.0
+	var area: float = 0.0
 	var count := polygon.size()
 	for index in count:
 		var current := polygon[index]

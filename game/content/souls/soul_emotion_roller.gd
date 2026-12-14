@@ -16,7 +16,7 @@ static func roll(soul: SoulData, rarity: int, rng: RandomNumberGenerator) -> voi
 	var junk_count := mini(SoulEmotion.MAX_TYPES - effective.size(), junk_pool.size())
 	var junk := _pick(junk_pool, junk_count, rng)
 
-	var total := 0
+	var total: int = 0
 	if effective.is_empty():
 		total = 0
 	elif junk.is_empty():
@@ -34,7 +34,7 @@ static func roll(soul: SoulData, rarity: int, rng: RandomNumberGenerator) -> voi
 
 
 static func _pick(
-	source: Array[StringName], count: int, rng: RandomNumberGenerator
+		source: Array[StringName], count: int, rng: RandomNumberGenerator
 ) -> Array[StringName]:
 	var pool: Array[StringName] = source.duplicate()
 	var result: Array[StringName] = []

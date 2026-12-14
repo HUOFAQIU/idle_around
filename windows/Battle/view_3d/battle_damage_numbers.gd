@@ -42,7 +42,7 @@ const KIND_COLORS: Array[Color] = [
 const KIND_SCALES: PackedFloat32Array = [1.0, 1.35, 0.85, 0.85, 0.95, 0.95, 1.15]
 const KIND_DURATIONS: PackedFloat32Array = [0.68, 0.92, 0.62, 0.62, 0.72, 0.70, 0.82]
 
-const GLYPH_ROWS: Array = [
+const GLYPH_ROWS: Array[Array] = [
 	["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
 	["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
 	["01110", "10001", "00001", "00110", "01000", "10000", "11111"],
@@ -112,11 +112,11 @@ func amount_at(index: int) -> int:
 
 
 func spawn(
-	world_pos: Vector3,
-	raw_amount: float,
-	kind: Kind,
-	unit_id: int = 0,
-	tint: Color = Color.TRANSPARENT
+		world_pos: Vector3,
+		raw_amount: float,
+		kind: Kind,
+		unit_id: int = 0,
+		tint: Color = Color.TRANSPARENT
 ) -> int:
 	var val := int(roundf(raw_amount))
 	if val <= 0:
@@ -213,10 +213,10 @@ func draw(canvas: CanvasItem, world_to_screen: Callable, ui_scale: float) -> voi
 		for g_idx in count:
 			var glyph := _digit_buf[g_idx]
 			canvas.draw_texture_rect_region(
-				_atlas,
-				Rect2(x + float(g_idx) * step_x, y, draw_w, draw_h),
-				_glyph_rects[glyph],
-				col
+					_atlas,
+					Rect2(x + float(g_idx) * step_x, y, draw_w, draw_h),
+					_glyph_rects[glyph],
+					col
 			)
 
 
@@ -239,10 +239,10 @@ func _acquire_slot(allow_replace_low: bool) -> int:
 		if _active[i] == 0:
 			return i
 
-	var oldest_low := -1
-	var oldest_low_age := -1.0
-	var oldest_any := -1
-	var oldest_any_age := -1.0
+	var oldest_low: int = -1
+	var oldest_low_age: float = -1.0
+	var oldest_any: int = -1
+	var oldest_any_age: float = -1.0
 	for i in CAPACITY:
 		var a := _age[i]
 		if a > oldest_any_age:
@@ -259,7 +259,7 @@ func _acquire_slot(allow_replace_low: bool) -> int:
 
 
 func _encode_glyphs(val: int, kind_i: int) -> int:
-	var n := 0
+	var n: int = 0
 	if kind_i == int(Kind.HEAL) or kind_i == int(Kind.SHIELD):
 		_digit_buf[n] = GLYPH_PLUS
 		n += 1

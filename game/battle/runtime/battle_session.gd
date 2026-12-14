@@ -62,11 +62,14 @@ func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
 	battle.loot_sink = loot_sink
 	battle.setup()
 	battle.map_data = _map_item.map_data if _map_item != null else null
-	battle.weather.setup(battle, WeatherCatalog.resolve_map_weather_id(battle.map_data, run_modifiers))
+	battle.weather.setup(
+			battle,
+			WeatherCatalog.resolve_map_weather_id(battle.map_data, run_modifiers)
+	)
 	var base_rarity := (
-		_map_item.effective_rarity()
-		if _map_item != null
-		else SoulEmotion.DEFAULT_RARITY
+			_map_item.effective_rarity()
+			if _map_item != null
+			else SoulEmotion.DEFAULT_RARITY
 	)
 	battle.loot_context = LootContext.from_rarity(base_rarity)
 	if run_modifiers != null:
@@ -202,13 +205,13 @@ func get_state() -> Dictionary:
 		kills[String(id)] = _map_kills[id]
 	state["map_kills"] = kills
 
-	var enemies : Array = []
+	var enemies: Array[Dictionary] = []
 	for unit in battle.units:
 		if unit != battle.player:
 			enemies.append(_unit_state(unit))
 	state["enemies"] = enemies
 
-	var player_souls : Array = []
+	var player_souls: Array[Dictionary] = []
 	var player := battle.player
 	if player != null and player.soul_loadout != null:
 		for runtime in player.soul_loadout.runtimes:
@@ -238,7 +241,12 @@ func _physics_process(delta: float) -> void:
 
 
 func advance(delta: float) -> void:
-	if session_state != SessionState.RUNNING or battle == null or not battle.is_running or _map_run == null:
+	if (
+			session_state != SessionState.RUNNING
+			or battle == null
+			or not battle.is_running
+			or _map_run == null
+	):
 		return
 	var alive_non_boss := _count_alive_non_boss_enemies() + _pending_spawns.size()
 	var due := _map_run.advance(delta, battle.rng, alive_non_boss)
@@ -256,9 +264,14 @@ func advance(delta: float) -> void:
 func _count_alive_non_boss_enemies() -> int:
 	if battle == null:
 		return 0
-	var count := 0
+	var count: int = 0
 	for enemy in battle.enemies:
-		if enemy != null and not enemy.is_dead and not enemy.is_test_spawn and enemy.tier != MonsterData.Tier.BOSS:
+		if (
+				enemy != null
+				and not enemy.is_dead
+				and not enemy.is_test_spawn
+				and enemy.tier != MonsterData.Tier.BOSS
+		):
 			count += 1
 	return count
 
@@ -266,7 +279,12 @@ func _count_alive_non_boss_enemies() -> int:
 func _announce_boss_spawn(req: Dictionary) -> void:
 	var boss_id := StringName(req.get("monster_id", &""))
 	var boss_data := ModLoader.get_monster(boss_id)
-	var boss_name := boss_data.display_name if boss_data != null and not boss_data.display_name.is_empty() else String(boss_id)
+	var boss_name := (
+			boss_data.display_name
+			if boss_data != null
+			and not boss_data.display_name.is_empty()
+			else String(boss_id)
+	)
 	var boss_level := maxi(int(req.get("level", 1)), 1)
 	battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], Color.YELLOW)
 	battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_spawned", {
@@ -301,7 +319,7 @@ func _spawn_player() -> BattleUnit:
 		if rt.soul != null and rt.ability != null:
 			rt.refresh_from_ability()
 
-	var granted := 0
+	var granted: int = 0
 	for ability in unit.soul_loadout.abilities:
 		if ability != null:
 			granted += 1
@@ -348,7 +366,10 @@ func _spawn_enemy(req: Dictionary) -> bool:
 		unit.absorbed_mob_count = int(absorb["mobs"])
 		unit.absorbed_elite_count = int(absorb["elites"])
 		unit.absorbed_rarity_bonus = unit.absorbed_mob_count + unit.absorbed_elite_count * 10
-		var hp_bonus := float(unit.absorbed_mob_count) * NineRings.absorb_mob_hp_pct + float(unit.absorbed_elite_count) * NineRings.absorb_elite_hp_pct
+		var hp_bonus := (
+				float(unit.absorbed_mob_count) * NineRings.absorb_mob_hp_pct
+				+ float(unit.absorbed_elite_count) * NineRings.absorb_elite_hp_pct
+		)
 		if hp_bonus > 0.0:
 			unit.max_health = maxf(1.0, unit.max_health * (1.0 + hp_bonus))
 		_last_boss_absorb = {
@@ -359,14 +380,19 @@ func _spawn_enemy(req: Dictionary) -> bool:
 		}
 		if unit.absorbed_mob_count > 0 or unit.absorbed_elite_count > 0:
 			battle.log_line(
-				"首领吞噬残余敌人：小怪×%d 精英×%d（生命 +%d%%）" % [
-					unit.absorbed_mob_count,
-					unit.absorbed_elite_count,
-					int(roundf(hp_bonus * 100.0)),
+					"首领吞噬残余敌人：小怪×%d 精英×%d（生命 +%d%%）" % [
+						unit.absorbed_mob_count,
+						unit.absorbed_elite_count,
+						int(roundf(hp_bonus * 100.0)),
 				],
-				Color.YELLOW
+					Color.YELLOW
 			)
-			battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_absorbed", _last_boss_absorb.duplicate(), BattleEvent.IMPORTANCE_IMPORTANT)
+			battle.events.emit_event(
+					BattleEvent.CATEGORY_BATTLE,
+					"boss_absorbed",
+					_last_boss_absorb.duplicate(),
+					BattleEvent.IMPORTANCE_IMPORTANT
+			)
 	unit.anim_phase = battle.rng.randf() * TAU
 	unit.is_test_spawn = is_test
 	if is_pooled:
@@ -402,16 +428,30 @@ func _recycle_enemy(unit: BattleUnit) -> void:
 
 
 func _place_spawned_enemy(unit: BattleUnit) -> void:
-	var min_r := spawn_radius_min_logic if spawn_radius_min_logic > 0.0 else (NineRings.max_bounded_radius() + NineRings.ring_width() * 0.5)
-	var max_r := spawn_radius_max_logic if spawn_radius_max_logic >= min_r else maxf(min_r, NineRings.max_bounded_radius() + NineRings.ring_width() * 2.0)
+	var min_r := (
+			spawn_radius_min_logic
+			if spawn_radius_min_logic > 0.0
+			else (NineRings.max_bounded_radius() + NineRings.ring_width() * 0.5)
+	)
+	var max_r := spawn_radius_max_logic if spawn_radius_max_logic >= min_r else maxf(
+			min_r,
+			NineRings.max_bounded_radius() + NineRings.ring_width() * 2.0
+	)
 	var origin: Vector2 = battle.player.position if battle.player != null else Vector2.ZERO
-	unit.position = battle.spatial.find_clear_spawn_pos(origin, min_r, max_r, unit.body_radius, battle.rng, 4)
+	unit.position = battle.spatial.find_clear_spawn_pos(
+			origin,
+			min_r,
+			max_r,
+			unit.body_radius,
+			battle.rng,
+			4
+	)
 	unit.ground_y_dirty = true
 
 
 func _absorb_remaining_enemies_for_boss() -> Dictionary:
-	var mobs := 0
-	var elites := 0
+	var mobs: int = 0
+	var elites: int = 0
 	if battle == null:
 		return {"mobs": 0, "elites": 0}
 	var to_absorb: Array[BattleUnit] = []
@@ -436,7 +476,13 @@ func _enqueue_spawns(requests: Array[Dictionary]) -> void:
 
 
 func _on_enemy_died(unit: BattleUnit) -> void:
-	if unit == null or unit.is_test_spawn or battle == null or not battle.is_running or _map_run == null:
+	if (
+			unit == null
+			or unit.is_test_spawn
+			or battle == null
+			or not battle.is_running
+			or _map_run == null
+	):
 		return
 	var monster := unit.monster_data
 	if monster == null:
@@ -450,7 +496,12 @@ func _on_enemy_died(unit: BattleUnit) -> void:
 		if bool(req.get("is_boss", false)):
 			var boss_id := StringName(req.get("monster_id", &""))
 			var boss_data := ModLoader.get_monster(boss_id)
-			var boss_name := boss_data.display_name if boss_data != null and not boss_data.display_name.is_empty() else String(boss_id)
+			var boss_name := (
+					boss_data.display_name
+					if boss_data != null
+					and not boss_data.display_name.is_empty()
+					else String(boss_id)
+			)
 			var boss_level := maxi(int(req.get("level", 1)), 1)
 			battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], Color.YELLOW)
 			battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_spawned", {
@@ -512,7 +563,7 @@ func _unit_state(unit: BattleUnit) -> Dictionary:
 			soul_names.append(soul.item_name)
 	var regen_attr := unit.asc.get_attribute("regen") if unit.asc != null else null
 	var poison_attr := unit.asc.get_attribute("poison") if unit.asc != null else null
-	var distance_to_player := -1.0
+	var distance_to_player: float = -1.0
 	var in_attack_range := false
 	if battle != null and battle.player != null:
 		distance_to_player = unit.distance_to_unit(battle.player)

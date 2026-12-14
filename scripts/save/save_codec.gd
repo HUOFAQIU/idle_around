@@ -60,7 +60,7 @@ static func encode_item(item: ItemData) -> Dictionary:
 	return {}
 
 
-static func decode_item(record: Dictionary, orphans: Array = []) -> ItemData:
+static func decode_item(record: Dictionary, orphans: Array[Dictionary] = []) -> ItemData:
 	var kind := String(record.get("kind", ""))
 	var id := StringName(String(record.get("id", "")))
 	if kind == KIND_SOUL:
@@ -96,8 +96,8 @@ static func decode_item(record: Dictionary, orphans: Array = []) -> ItemData:
 	return null
 
 
-static func encode_container(container: ContainerData) -> Array:
-	var records: Array = []
+static func encode_container(container: ContainerData) -> Array[Dictionary]:
+	var records: Array[Dictionary] = []
 	for item in container.items:
 		var record := encode_item(item)
 		if record.is_empty():
@@ -112,14 +112,18 @@ static func encode_container(container: ContainerData) -> Array:
 	return records
 
 
-static func _encode_contents(vessel: SoulVesselData) -> Array:
+static func _encode_contents(vessel: SoulVesselData) -> Array[Dictionary]:
 	return encode_container(vessel.ensure_contents())
 
 
-static func _decode_contents(vessel: SoulVesselData, raw_records: Variant, orphans: Array) -> void:
+static func _decode_contents(
+		vessel: SoulVesselData,
+		raw_records: Variant,
+		orphans: Array[Dictionary]
+) -> void:
 	if not raw_records is Array:
 		return
-	var records: Array = []
+	var records: Array[Dictionary] = []
 	for record in raw_records as Array:
 		if record is Dictionary:
 			records.append(record)
@@ -159,7 +163,7 @@ static func _decode_emotions(raw: Variant) -> Dictionary:
 	return result
 
 
-static func _append_orphan(orphans: Array, record: Dictionary) -> void:
+static func _append_orphan(orphans: Array[Dictionary], record: Dictionary) -> void:
 	orphans.append(record.duplicate(true))
 
 

@@ -188,8 +188,8 @@ func _grow_to_content() -> void:
 		return
 	var content_min := _content_min_size()
 	var wanted := Vector2(
-		maxf(size.x, content_min.x),
-		maxf(size.y, content_min.y + TITLE_BAR_HEIGHT)
+			maxf(size.x, content_min.x),
+			maxf(size.y, content_min.y + TITLE_BAR_HEIGHT)
 	)
 	var bounds := Vector2(_parent_viewport_size())
 	wanted = Vector2(minf(wanted.x, bounds.x), minf(wanted.y, bounds.y))

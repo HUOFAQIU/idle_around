@@ -6,7 +6,7 @@ const GRID_SEPARATOR_FORMAT : String = "==[ %d ][ %d ]======================="
 
 
 static func build(
-	vessel: SoulVesselData, format: TooltipText.Format = TooltipText.Format.PLAIN
+		vessel: SoulVesselData, format: TooltipText.Format = TooltipText.Format.PLAIN
 ) -> String:
 	if vessel == null:
 		return TooltipText.EMPTY_TEXT
@@ -37,7 +37,11 @@ static func _grid_lines(vessel: SoulVesselData) -> PackedStringArray:
 	for column in vessel.container_columns:
 		var cells := PackedStringArray()
 		for row in vessel.container_rows:
-			var item := container.find_item_data_by_grid(Vector2i(column, row)) if container != null else null
+			var item := (
+					container.find_item_data_by_grid(Vector2i(column, row))
+					if container != null
+					else null
+			)
 			cells.append(_cell_text(item))
 		lines.append(" ".join(cells))
 	return lines

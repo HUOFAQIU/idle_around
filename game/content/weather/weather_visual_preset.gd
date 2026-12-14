@@ -202,12 +202,12 @@ func lerp_from(a: WeatherVisualPreset, b: WeatherVisualPreset, t: float) -> void
 
 
 func blend_channels(
-	a: WeatherVisualPreset,
-	b: WeatherVisualPreset,
-	lighting_t: float,
-	mist_t: float,
-	wind_t: float,
-	surface_t: float
+		a: WeatherVisualPreset,
+		b: WeatherVisualPreset,
+		lighting_t: float,
+		mist_t: float,
+		wind_t: float,
+		surface_t: float
 ) -> void:
 	if a == null and b == null:
 		return

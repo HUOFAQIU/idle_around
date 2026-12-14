@@ -1,6 +1,6 @@
 extends ScenarioCase
 
-const BING_CHA_JI_SCRIPT = preload("res://base_mods/core/souls/bing_cha_ji/bing_cha_ji_soul.gd")
+const BingChaJiScript = preload("res://base_mods/core/souls/bing_cha_ji/bing_cha_ji_soul.gd")
 
 
 func case_name() -> StringName:
@@ -34,24 +34,24 @@ func _test_stepped_freeze_and_tooltip(ctx: ScenarioContext, template: SoulData) 
 		var attrs := SoulAttributes.new()
 		attrs.seed_from_soul(inst, inst.base_attributes)
 		ctx.equal(
-			attrs.get_int(SoulAttrKeys.FREEZE),
-			int(item["expected"]),
-			"冰叉戟 freeze %d%% 应为阶梯整数 %d" % [int(item["pct"]), int(item["expected"])]
+				attrs.get_int(SoulAttrKeys.FREEZE),
+				int(item["expected"]),
+				"冰叉戟 freeze %d%% 应为阶梯整数 %d" % [int(item["pct"]), int(item["expected"])]
 		)
 
 	var max_inst := template.make_instance() as SoulData
 	max_inst.emotions = {&"cooldown": 100, &"freeze": 100, &"damage": 0}
 	var max_tip := SoulTooltip.build(max_inst, TooltipText.Format.PLAIN)
-	var expected_freeze := TooltipText.format_number(BING_CHA_JI_SCRIPT.FREEZE_DURATION)
+	var expected_freeze := TooltipText.format_number(BingChaJiScript.FREEZE_DURATION)
 	ctx.check(max_tip.contains("(近一，中一)"), "冰叉戟 Tooltip 显示范围 (近一，中一)")
 	ctx.check(max_tip.contains("累计 5 次"), "冰叉戟 100% 冻结情绪 Tooltip 显示累计 5 次")
 	ctx.check(
-		max_tip.contains("冻结命中的第一个敌人 %s 秒" % expected_freeze),
-		"冰叉戟 Tooltip 应动态显示冻结时长 %s 秒" % expected_freeze
+			max_tip.contains("冻结命中的第一个敌人 %s 秒" % expected_freeze),
+			"冰叉戟 Tooltip 应动态显示冻结时长 %s 秒" % expected_freeze
 	)
 	ctx.check(
-		not max_tip.contains("{") and not max_tip.contains("}"),
-		"冰叉戟 Tooltip 不应残留未替换占位符"
+			not max_tip.contains("{") and not max_tip.contains("}"),
+			"冰叉戟 Tooltip 不应残留未替换占位符"
 	)
 
 	var min_inst := template.make_instance() as SoulData
@@ -61,7 +61,7 @@ func _test_stepped_freeze_and_tooltip(ctx: ScenarioContext, template: SoulData) 
 
 
 func _test_line_attack_and_freeze_stack_trigger(
-	ctx: ScenarioContext, template: SoulData
+		ctx: ScenarioContext, template: SoulData
 ) -> void:
 	var host := Node.new()
 	var tree := Engine.get_main_loop() as SceneTree
@@ -129,12 +129,12 @@ func _test_line_attack_and_freeze_stack_trigger(
 	ctx.near(e3.health_attr.current_value, 500.0, 0.01, "偏离直线的敌人不受伤害")
 	ctx.near(e4.health_attr.current_value, 500.0, 0.01, "超出使用范围的直线上敌人不受伤害")
 	ctx.check(
-		e1.asc != null and e1.asc.has_tag(GameplayTags.State_Frozen),
-		"直线上第一个敌人被冻结"
+			e1.asc != null and e1.asc.has_tag(GameplayTags.State_Frozen),
+			"直线上第一个敌人被冻结"
 	)
 	ctx.check(
-		e2.asc != null and not e2.asc.has_tag(GameplayTags.State_Frozen),
-		"直线上第二个敌人不被冻结"
+			e2.asc != null and not e2.asc.has_tag(GameplayTags.State_Frozen),
+			"直线上第二个敌人不被冻结"
 	)
 
 	var rt := player.loadout[0]
@@ -149,13 +149,13 @@ func _test_line_attack_and_freeze_stack_trigger(
 	var needed := 5 - accum_after_cast
 	for i in range(needed):
 		UnitTriggerDispatcher.notify_freeze_applied(
-			player, e1, CombatTrace.new("test_freeze_hit_%d" % i)
+				player, e1, CombatTrace.new("test_freeze_hit_%d" % i)
 		)
 
 	ctx.equal(
-		int(rt.counters.get("activations", 0)),
-		acts_before + 1,
-		"累计 5 次冻结时立即免费使用冰叉戟"
+			int(rt.counters.get("activations", 0)),
+			acts_before + 1,
+			"累计 5 次冻结时立即免费使用冰叉戟"
 	)
 	ctx.equal(int(rt.counters.get("freeze_accum", 0)), 0, "触发后扣除累计次数并清零余数")
 	ctx.check(e1.health_attr.current_value < e1_hp_before, "免费释放再次命中范围内直线敌人")
@@ -172,18 +172,18 @@ func _test_line_attack_and_freeze_stack_trigger(
 	var empty_casts_before := int(rt.counters.get("empty_casts", 0))
 	for i in range(5):
 		UnitTriggerDispatcher.notify_freeze_applied(
-			player, e4, CombatTrace.new("test_freeze_empty_%d" % i)
+				player, e4, CombatTrace.new("test_freeze_empty_%d" % i)
 		)
 
 	ctx.equal(
-		int(rt.counters.get("activations", 0)),
-		acts_empty_before + 1,
-		"范围内无敌人时累计满 5 次仍照常触发释放"
+			int(rt.counters.get("activations", 0)),
+			acts_empty_before + 1,
+			"范围内无敌人时累计满 5 次仍照常触发释放"
 	)
 	ctx.equal(
-		int(rt.counters.get("empty_casts", 0)),
-		empty_casts_before + 1,
-		"无敌人触发计为空放且不丢弃累计"
+			int(rt.counters.get("empty_casts", 0)),
+			empty_casts_before + 1,
+			"无敌人触发计为空放且不丢弃累计"
 	)
 	ctx.equal(int(rt.counters.get("freeze_accum", 0)), 0, "无敌人触发后同样扣除 5 次累计")
 

@@ -1,7 +1,7 @@
 class_name ModInfo
 extends RefCounted
 
-const CONTENT_KIND: GDScript = preload("res://scripts/mod/content_kind.gd")
+const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
 
 enum Source {
 	LOCAL,

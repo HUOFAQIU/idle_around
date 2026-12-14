@@ -1,5 +1,6 @@
 extends Control
 
+
 func _ready() -> void:
 	var panel := get_node_or_null("Panel") as Panel
 	if panel == null:

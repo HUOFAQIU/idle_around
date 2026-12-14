@@ -195,7 +195,7 @@ func _score_item(item: Dictionary, query: String) -> int:
 	var hay := "%s %s %s" % [title, category, keywords]
 
 	var tokens := query.split(" ", false)
-	var total := 0
+	var total: int = 0
 	for tok in tokens:
 		if not hay.contains(tok):
 			return -1

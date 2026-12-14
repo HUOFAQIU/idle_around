@@ -2,9 +2,9 @@ class_name CombatTelemetryQuery extends RefCounted
 
 
 static func query(
-	events: Array[Dictionary],
-	filter: Dictionary = {},
-	limit: int = 1000
+		events: Array[Dictionary],
+		filter: Dictionary = {},
+		limit: int = 1000
 ) -> Array[Dictionary]:
 	var matched: Array[Dictionary] = []
 	for event in events:
@@ -68,9 +68,9 @@ static func normalize_trace(event: Dictionary) -> void:
 
 
 static func detail_allowed(
-	event: Dictionary,
-	record_detail_globally: bool,
-	watch_unit_id: int
+		event: Dictionary,
+		record_detail_globally: bool,
+		watch_unit_id: int
 ) -> bool:
 	if record_detail_globally:
 		return true
@@ -88,7 +88,11 @@ static func detail_allowed(
 static func raw_detail_matches_watch(fields: Dictionary, watch_unit_id: int) -> bool:
 	for key in ["actor_unit", "target_unit", "unit"]:
 		var raw: Variant = fields.get(key)
-		if raw is Object and is_instance_valid(raw) and (raw as Object).get_instance_id() == watch_unit_id:
+		if (
+				raw is Object
+				and is_instance_valid(raw)
+				and (raw as Object).get_instance_id() == watch_unit_id
+		):
 			return true
 	for key in ["actor", "target", "unit"]:
 		var info: Variant = fields.get(key)
@@ -128,9 +132,9 @@ static func matches_filter(event: Dictionary, filter: Dictionary) -> bool:
 
 
 static func export_jsonl(
-	events: Array[Dictionary],
-	meta: Dictionary,
-	path: String = ""
+		events: Array[Dictionary],
+		meta: Dictionary,
+		path: String = ""
 ) -> String:
 	var target_path := path
 	if target_path.is_empty():

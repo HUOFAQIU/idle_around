@@ -1,6 +1,7 @@
 extends RefCounted
 
-const COMMON = preload("res://scripts/test_api/common.gd")
+const Common = preload("res://scripts/test_api/common.gd")
+
 
 static func set_window_pinned(window_name : String, pinned : bool) -> bool:
 	if window_name != "MainWindow":
@@ -66,16 +67,16 @@ static func _main_window() -> Window:
 
 
 static func _cube_placement() -> CubePlacement:
-	return COMMON.find_node_in_scene(CubePlacement) as CubePlacement
+	return Common.find_node_in_scene(CubePlacement) as CubePlacement
 
 
 static func _sync_main_pin_button(pinned : bool) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:
 		return
-	var status := tree.root.find_child("StatusBarContainer", true, false)
+	var status: HBoxContainer = tree.root.find_child("StatusBarContainer", true, false)
 	if status == null:
 		return
-	var button := status.get_node_or_null("Button2")
-	if button is Button:
-		(button as Button).set_pressed_no_signal(pinned)
+	var button := status.get_node_or_null("Button2") as Button
+	if button != null:
+		button.set_pressed_no_signal(pinned)

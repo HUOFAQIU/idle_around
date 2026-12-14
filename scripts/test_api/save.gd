@@ -1,9 +1,9 @@
 extends RefCounted
 
-const MEMORY_SAVE_STORAGE = preload("res://scripts/save/testing/memory_save_storage.gd")
-const FAKE_SAVE_PARTICIPANT = preload("res://scripts/save/testing/fake_save_participant.gd")
-const SAVE_PIPELINE = preload("res://scripts/save/save_pipeline.gd")
-const SAVE_LOAD_RESULT = preload("res://scripts/save/save_load_result.gd")
+const MemorySaveStorageScript = preload("res://scripts/save/testing/memory_save_storage.gd")
+const FakeSaveParticipantScript = preload("res://scripts/save/testing/fake_save_participant.gd")
+const SavePipelineScript = preload("res://scripts/save/save_pipeline.gd")
+const SaveLoadResultScript = preload("res://scripts/save/save_load_result.gd")
 
 
 static func save_now() -> bool:
@@ -58,11 +58,11 @@ static func dump_save() -> Dictionary:
 
 
 static func check_save_pipeline() -> Dictionary:
-	var storage: MemorySaveStorage = MEMORY_SAVE_STORAGE.new()
-	var participant: FakeSaveParticipant = FAKE_SAVE_PARTICIPANT.new(
+	var storage: MemorySaveStorage = MemorySaveStorageScript.new()
+	var participant: FakeSaveParticipant = FakeSaveParticipantScript.new(
 			"fake_section", {"amount": 7})
 	var participants: Array[SaveParticipant] = [participant]
-	var pipeline: SavePipeline = SAVE_PIPELINE.new(storage, participants)
+	var pipeline: SavePipeline = SavePipelineScript.new(storage, participants)
 	var checks: Array[Dictionary] = []
 
 	var write_ok: bool = pipeline.save(0, 12.5, {"character_id": &"test", "display_name": "测试"})
@@ -78,12 +78,12 @@ static func check_save_pipeline() -> Dictionary:
 	var applied: bool = pipeline.apply(result.data, true)
 	var applied_section: Dictionary = participant.last_document.get("fake_section", {})
 	_check(checks, "读档与 apply",
-			result.status == SAVE_LOAD_RESULT.Status.LOADED
-				and participant.apply_count == 1
-				and participant.finish_count == 1
-				and participant.last_has_disk_data
-				and int(applied_section.get("amount", 0)) == 7
-				and not applied,
+			result.status == SaveLoadResultScript.Status.LOADED
+			and participant.apply_count == 1
+			and participant.finish_count == 1
+			and participant.last_has_disk_data
+			and int(applied_section.get("amount", 0)) == 7
+			and not applied,
 			{"status": result.status})
 
 	participant.finish_write_back = true
@@ -95,23 +95,23 @@ static func check_save_pipeline() -> Dictionary:
 	storage.seed(1, {}, SaveDocument.build(3.0, {"character_id": &"bak"}))
 	var backup_result: SaveLoadResult = pipeline.load(1)
 	_check(checks, "备份回退",
-			backup_result.status == SAVE_LOAD_RESULT.Status.LOADED
-				and backup_result.write_back
-				and backup_result.keep_backup
-				and not backup_result.read_only)
+			backup_result.status == SaveLoadResultScript.Status.LOADED
+			and backup_result.write_back
+			and backup_result.keep_backup
+			and not backup_result.read_only)
 
 	var future := SaveDocument.build(0.0, {})
 	future[SaveDocument.KEY_VERSION] = SaveDocument.VERSION + 1
 	storage.seed(2, future)
 	var future_result: SaveLoadResult = pipeline.load(2)
 	_check(checks, "版本过高只读",
-			future_result.status == SAVE_LOAD_RESULT.Status.LOADED
-				and future_result.read_only
-				and not future_result.write_back)
+			future_result.status == SaveLoadResultScript.Status.LOADED
+			and future_result.read_only
+			and not future_result.write_back)
 
 	storage.seed(3, {SaveDocument.KEY_VERSION: 1, SaveDocument.KEY_PLAY_TIME: 4.0})
 	var legacy: SaveLoadResult = pipeline.load(3)
-	_check(checks, "不可迁移旧版本拒绝", legacy.status == SAVE_LOAD_RESULT.Status.EMPTY)
+	_check(checks, "不可迁移旧版本拒绝", legacy.status == SaveLoadResultScript.Status.EMPTY)
 
 	storage.seed(4, {
 		SaveDocument.KEY_VERSION: 2,
@@ -120,18 +120,18 @@ static func check_save_pipeline() -> Dictionary:
 	})
 	var migrated: SaveLoadResult = pipeline.load(4)
 	_check(checks, "v2 自动迁移到最新",
-			migrated.status == SAVE_LOAD_RESULT.Status.LOADED
-				and migrated.migrated_from == 2
-				and migrated.write_back
-				and migrated.keep_backup
-				and SaveDocument.version_of(migrated.data) == SaveDocument.VERSION)
+			migrated.status == SaveLoadResultScript.Status.LOADED
+			and migrated.migrated_from == 2
+			and migrated.write_back
+			and migrated.keep_backup
+			and SaveDocument.version_of(migrated.data) == SaveDocument.VERSION)
 
 	var with_missing_mod := SaveDocument.build(5.0, {}, [{"id": "nonexistent_mod", "version": "1.0.0"}])
 	storage.seed(5, with_missing_mod)
 	var mod_result: SaveLoadResult = pipeline.load(5)
 	_check(checks, "缺失 Mod 检测",
-			mod_result.status == SAVE_LOAD_RESULT.Status.LOADED
-				and mod_result.missing_mods.has("nonexistent_mod"),
+			mod_result.status == SaveLoadResultScript.Status.LOADED
+			and mod_result.missing_mods.has("nonexistent_mod"),
 			mod_result.missing_mods)
 
 	var slot_flags := ""
@@ -140,14 +140,14 @@ static func check_save_pipeline() -> Dictionary:
 		slot_flags += "1" if bool(summary["occupied"]) else "0"
 	_check(checks, "槽位摘要与兼容性",
 			slot_flags == "111111"
-				and not bool(summaries[3]["compatible"])
-				and bool(summaries[4]["needs_migration"]),
+			and not bool(summaries[3]["compatible"])
+			and bool(summaries[4]["needs_migration"]),
 			slot_flags)
 
 	var single_summary := pipeline.summary(0)
 	_check(checks, "单槽摘要一致",
 			bool(single_summary.get("occupied", false))
-				and int(single_summary.get("version", 0)) == SaveDocument.VERSION)
+			and int(single_summary.get("version", 0)) == SaveDocument.VERSION)
 
 	pipeline.set_read_only(true)
 	var blocked_write := pipeline.save(0, 99.0, {})
@@ -167,8 +167,8 @@ static func check_save_pipeline() -> Dictionary:
 	MapBoard.restore([], null, saved_board_state)
 	_check(checks, "未知修饰石无损保留",
 			exported_unlocked.has("mod_a:ghost_stone")
-				and exported_slots.size() >= 2
-				and String(exported_slots[1]) == "mod_a:ghost_stone",
+			and exported_slots.size() >= 2
+			and String(exported_slots[1]) == "mod_a:ghost_stone",
 			exported_stones)
 
 	var mb_participant := MapBoardSaveParticipant.new()
@@ -181,7 +181,7 @@ static func check_save_pipeline() -> Dictionary:
 			"slot": 0,
 			"pending": false,
 			"record": {"kind": SaveCodec.KIND_MAP, "id": "forest_map", "name": "森林"},
-		}],
+		},],
 		"stones": {},
 	}
 	var orphan_write_back := mb_participant.apply_from(orphan_doc, true)

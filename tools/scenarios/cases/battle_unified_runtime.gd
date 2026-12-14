@@ -38,7 +38,7 @@ class BoosterRuntimeSoul:
 			"name": "左邻成长",
 			"events": [SoulEvents.SOUL_USED],
 			"handler": _on_soul_used,
-		}]
+		},]
 
 	func _on_soul_used(ctx: SoulCombatCtx) -> void:
 		var used: Variant = ctx.event_payload.get("used_runtime", null)
@@ -108,12 +108,12 @@ func run(ctx: ScenarioContext) -> void:
 		return
 
 	ctx.check(
-		is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE), 100.0),
-		"开战光环求值：电钻伤害应为 50+50=100，实际=%.1f" % drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE)
+			is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE), 100.0),
+			"开战光环求值：电钻伤害应为 50+50=100，实际=%.1f" % drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE)
 	)
 	ctx.check(
-		is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.POISON), 10.0),
-		"开战光环求值：电钻派生剧毒应为 floor(100*0.1)=10，实际=%.1f" % drill_rt.attributes.get_value(SoulAttrKeys.POISON)
+			is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.POISON), 10.0),
+			"开战光环求值：电钻派生剧毒应为 floor(100*0.1)=10，实际=%.1f" % drill_rt.attributes.get_value(SoulAttrKeys.POISON)
 	)
 
 	var slow_applied := drill_rt.ability.apply_slow(3.0)
@@ -132,20 +132,20 @@ func run(ctx: ScenarioContext) -> void:
 	var enemy_poison := enemy.asc.get_attribute("poison").current_value
 
 	ctx.check(
-		is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE), 200.0),
-		"左邻使用触发局内成长后，电钻伤害应涨至 200，实际=%.1f" % drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE)
+			is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE), 200.0),
+			"左邻使用触发局内成长后，电钻伤害应涨至 200，实际=%.1f" % drill_rt.attributes.get_value(SoulAttrKeys.DAMAGE)
 	)
 	ctx.check(
-		is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.POISON), 20.0),
-		"局内成长后动态光环重算，电钻剧毒应同步涨至 20，实际=%.1f" % drill_rt.attributes.get_value(SoulAttrKeys.POISON)
+			is_equal_approx(drill_rt.attributes.get_value(SoulAttrKeys.POISON), 20.0),
+			"局内成长后动态光环重算，电钻剧毒应同步涨至 20，实际=%.1f" % drill_rt.attributes.get_value(SoulAttrKeys.POISON)
 	)
 	ctx.check(
-		enemy_hp < initial_hp,
-		"电钻主动释放应命中靶怪造成伤害（剩余生命=%.1f）" % enemy_hp
+			enemy_hp < initial_hp,
+			"电钻主动释放应命中靶怪造成伤害（剩余生命=%.1f）" % enemy_hp
 	)
 	ctx.check(
-		enemy_poison >= 10.0,
-		"电钻主动释放应施加派生剧毒（剧毒=%.1f）" % enemy_poison
+			enemy_poison >= 10.0,
+			"电钻主动释放应施加派生剧毒（剧毒=%.1f）" % enemy_poison
 	)
 
 	session.stop()

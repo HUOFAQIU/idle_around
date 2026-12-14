@@ -3,17 +3,26 @@ extends RefCounted
 
 
 static func dispatch_self_event(
-	owner: BattleUnit,
-	event_tag: StringName,
-	event_target: BattleUnit = null,
-	parent_trace: CombatTrace = null,
-	extra: Dictionary = {}
+		owner: BattleUnit,
+		event_tag: StringName,
+		event_target: BattleUnit = null,
+		parent_trace: CombatTrace = null,
+		extra: Dictionary = {}
 ) -> void:
-	if owner == null or owner.is_dead or owner.battle == null or not owner.battle.is_running or owner.asc == null:
+	if (
+			owner == null
+			or owner.is_dead
+			or owner.battle == null
+			or not owner.battle.is_running
+			or owner.asc == null
+	):
 		return
 	if owner.soul_loadout == null or not owner.soul_loadout.has_trigger(event_tag):
 		return
-	var trace := parent_trace if parent_trace != null else CombatTrace.new("event:" + String(event_tag), null)
+	var trace := parent_trace if parent_trace != null else CombatTrace.new(
+			"event:" + String(event_tag),
+			null
+	)
 	var payload: Dictionary = extra.duplicate()
 	payload["source"] = owner
 	payload["target"] = event_target if event_target != null else owner
@@ -31,7 +40,10 @@ static func dispatch_enemy_killed(battle: BattleManager, dead_unit: BattleUnit) 
 	for unit in listeners:
 		if unit.team == dead_unit.team or unit.asc == null:
 			continue
-		if unit.soul_loadout == null or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_EnemyKilled):
+		if (
+				unit.soul_loadout == null
+				or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_EnemyKilled)
+		):
 			continue
 		unit.asc.send_gameplay_event(GameplayTags.Event_Combat_EnemyKilled, {
 			"source": unit,
@@ -42,11 +54,16 @@ static func dispatch_enemy_killed(battle: BattleManager, dead_unit: BattleUnit) 
 
 
 static func dispatch_from_effect_received(
-	target_unit: BattleUnit,
-	source_asc: CombatComponent,
-	spec: CombatEffectSpec
+		target_unit: BattleUnit,
+		source_asc: CombatComponent,
+		spec: CombatEffectSpec
 ) -> void:
-	if target_unit == null or spec == null or target_unit.battle == null or not target_unit.battle.is_running:
+	if (
+			target_unit == null
+			or spec == null
+			or target_unit.battle == null
+			or not target_unit.battle.is_running
+	):
 		return
 	var source_unit: BattleUnit = null
 	if source_asc != null and source_asc.get_parent() is BattleUnit:
@@ -63,61 +80,64 @@ static func dispatch_from_effect_received(
 	var damage_dealt := maxf(-health_delta, 0.0) + maxf(-shield_delta, 0.0)
 	if damage_dealt > 0.0 and source_unit != null and source_unit != target_unit:
 		dispatch_self_event(
-			source_unit,
-			GameplayTags.Event_Combat_DamageDealt,
-			target_unit,
-			parent_trace,
-			{"amount": damage_dealt, "is_crit": is_crit, "is_dot": is_dot}
+				source_unit,
+				GameplayTags.Event_Combat_DamageDealt,
+				target_unit,
+				parent_trace,
+				{"amount": damage_dealt, "is_crit": is_crit, "is_dot": is_dot}
 		)
 
 	if shield_delta > 0.0:
 		dispatch_self_event(
-			target_unit,
-			GameplayTags.Event_Combat_ShieldGained,
-			target_unit,
-			parent_trace,
-			{"amount": shield_delta, "is_crit": is_crit}
+				target_unit,
+				GameplayTags.Event_Combat_ShieldGained,
+				target_unit,
+				parent_trace,
+				{"amount": shield_delta, "is_crit": is_crit}
 		)
 
 	if health_delta > 0.0 and not is_dot:
 		dispatch_self_event(
-			target_unit,
-			GameplayTags.Event_Combat_HealApplied,
-			target_unit,
-			parent_trace,
-			{"amount": health_delta, "is_crit": is_crit}
+				target_unit,
+				GameplayTags.Event_Combat_HealApplied,
+				target_unit,
+				parent_trace,
+				{"amount": health_delta, "is_crit": is_crit}
 		)
 
 	if poison_delta > 0.0 and source_unit != null:
 		dispatch_self_event(
-			source_unit,
-			GameplayTags.Event_Combat_PoisonApplied,
-			target_unit,
-			parent_trace,
-			{"amount": poison_delta, "is_crit": is_crit}
+				source_unit,
+				GameplayTags.Event_Combat_PoisonApplied,
+				target_unit,
+				parent_trace,
+				{"amount": poison_delta, "is_crit": is_crit}
 		)
 
 	if burn_delta > 0.0 and source_unit != null:
 		dispatch_self_event(
-			source_unit,
-			GameplayTags.Event_Combat_BurnApplied,
-			target_unit,
-			parent_trace,
-			{"amount": burn_delta, "is_crit": is_crit}
+				source_unit,
+				GameplayTags.Event_Combat_BurnApplied,
+				target_unit,
+				parent_trace,
+				{"amount": burn_delta, "is_crit": is_crit}
 		)
 
 
 static func on_enemy_moved(
-	owner: BattleUnit,
-	moving_unit: BattleUnit,
-	from_pos: Vector2,
-	to_pos: Vector2
+		owner: BattleUnit,
+		moving_unit: BattleUnit,
+		from_pos: Vector2,
+		to_pos: Vector2
 ) -> void:
 	if owner.is_dead or owner.battle == null or not owner.battle.is_running or owner.asc == null:
 		return
 	if moving_unit == null or moving_unit.is_dead or moving_unit.team == owner.team:
 		return
-	if owner.soul_loadout == null or not owner.soul_loadout.has_trigger(GameplayTags.Event_Movement_UnitMoved):
+	if (
+			owner.soul_loadout == null
+			or not owner.soul_loadout.has_trigger(GameplayTags.Event_Movement_UnitMoved)
+	):
 		return
 	var trace := CombatTrace.new("event:UnitMoved", null)
 	owner.asc.send_gameplay_event(GameplayTags.Event_Movement_UnitMoved, {
@@ -150,13 +170,16 @@ static func check_health_triggers(owner: BattleUnit, old_value: float, new_value
 
 
 static func notify_soul_used(
-	owner: BattleUnit,
-	used: ChargedAbility,
-	parent_trace: CombatTrace = null
+		owner: BattleUnit,
+		used: ChargedAbility,
+		parent_trace: CombatTrace = null
 ) -> void:
 	if owner.is_dead or owner.battle == null or not owner.battle.is_running or owner.asc == null:
 		return
-	if owner.soul_loadout == null or not owner.soul_loadout.has_trigger(GameplayTags.Event_Combat_SoulUsed):
+	if (
+			owner.soul_loadout == null
+			or not owner.soul_loadout.has_trigger(GameplayTags.Event_Combat_SoulUsed)
+	):
 		return
 	var trace := parent_trace if parent_trace != null else CombatTrace.new("event:SoulUsed", null)
 	var used_soul: SoulData = null
@@ -175,9 +198,9 @@ static func notify_soul_used(
 
 
 static func notify_freeze_applied(
-	owner: BattleUnit,
-	event_target: BattleUnit,
-	parent_trace: CombatTrace = null
+		owner: BattleUnit,
+		event_target: BattleUnit,
+		parent_trace: CombatTrace = null
 ) -> void:
 	if owner.battle == null or not owner.battle.is_running or event_target == null:
 		return
@@ -185,7 +208,10 @@ static func notify_freeze_applied(
 	for unit in owner.battle.trigger_listeners(GameplayTags.Event_Combat_FreezeApplied):
 		if unit.team == event_target.team or unit.asc == null:
 			continue
-		if unit.soul_loadout == null or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_FreezeApplied):
+		if (
+				unit.soul_loadout == null
+				or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_FreezeApplied)
+		):
 			continue
 		unit.asc.send_gameplay_event(GameplayTags.Event_Combat_FreezeApplied, {
 			"target": event_target,
@@ -201,7 +227,10 @@ static func notify_slow_applied(owner: BattleUnit, parent_trace: CombatTrace = n
 	for unit in owner.battle.trigger_listeners(GameplayTags.Event_Combat_SlowApplied):
 		if unit.team == owner.team or unit.asc == null:
 			continue
-		if unit.soul_loadout == null or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_SlowApplied):
+		if (
+				unit.soul_loadout == null
+				or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_SlowApplied)
+		):
 			continue
 		unit.asc.send_gameplay_event(GameplayTags.Event_Combat_SlowApplied, {
 			"target": owner,
@@ -211,9 +240,9 @@ static func notify_slow_applied(owner: BattleUnit, parent_trace: CombatTrace = n
 
 
 static func notify_sluggish_applied(
-	owner: BattleUnit,
-	event_target: BattleUnit,
-	parent_trace: CombatTrace = null
+		owner: BattleUnit,
+		event_target: BattleUnit,
+		parent_trace: CombatTrace = null
 ) -> void:
 	if owner.battle == null or not owner.battle.is_running or event_target == null:
 		return
@@ -221,7 +250,10 @@ static func notify_sluggish_applied(
 	for unit in owner.battle.trigger_listeners(GameplayTags.Event_Combat_SluggishApplied):
 		if unit.team == event_target.team or unit.asc == null:
 			continue
-		if unit.soul_loadout == null or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_SluggishApplied):
+		if (
+				unit.soul_loadout == null
+				or not unit.soul_loadout.has_trigger(GameplayTags.Event_Combat_SluggishApplied)
+		):
 			continue
 		unit.asc.send_gameplay_event(GameplayTags.Event_Combat_SluggishApplied, {
 			"target": event_target,
@@ -250,10 +282,10 @@ static func dispatch_battle_started(battle: BattleManager) -> void:
 
 
 static func dispatch_weather_changed(
-	battle: BattleManager,
-	weather: WeatherDef,
-	previous: WeatherDef,
-	parent_trace: CombatTrace = null
+		battle: BattleManager,
+		weather: WeatherDef,
+		previous: WeatherDef,
+		parent_trace: CombatTrace = null
 ) -> void:
 	if battle == null or not battle.is_running:
 		return
@@ -278,9 +310,9 @@ static func dispatch_weather_changed(
 
 
 static func dispatch_weather_ticked(
-	battle: BattleManager,
-	weather: WeatherDef,
-	parent_trace: CombatTrace = null
+		battle: BattleManager,
+		weather: WeatherDef,
+		parent_trace: CombatTrace = null
 ) -> void:
 	if battle == null or not battle.is_running:
 		return

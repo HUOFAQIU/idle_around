@@ -177,16 +177,19 @@ func near(pos: Vector2, radius: float) -> Array[BattleUnit]:
 
 
 func find_clear_spawn_pos(
-	origin: Vector2,
-	min_dist: float,
-	max_dist: float,
-	unit_radius: float,
-	rng: RandomNumberGenerator,
-	samples: int = 4
+		origin: Vector2,
+		min_dist: float,
+		max_dist: float,
+		unit_radius: float,
+		rng: RandomNumberGenerator,
+		samples: int = 4
 ) -> Vector2:
 	if _grid_dirty:
 		rebuild_grid()
-	var best_pos := origin + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(min_dist, max_dist)
+	var best_pos := origin + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(
+			min_dist,
+			max_dist
+	)
 	var best_overlap := INF
 	var check_r := maxf(unit_radius * 2.2, 16.0) + _max_radius
 	var key_r := int(ceil(check_r * INV_BUCKET_PX))
@@ -199,7 +202,7 @@ func find_clear_spawn_pos(
 		var x1 := mini(cx + key_r, GRID_DIM - 1)
 		var y0 := maxi(cy - key_r, 0)
 		var y1 := mini(cy + key_r, GRID_DIM - 1)
-		var overlap := 0.0
+		var overlap: float = 0.0
 		for gy in range(y0, y1 + 1):
 			var row := gy * GRID_DIM
 			for gx in range(x0, x1 + 1):
@@ -237,12 +240,12 @@ func clear() -> void:
 
 
 func compute_push_displacement(
-	unit: BattleUnit,
-	max_hits: int = 16,
-	max_scan: int = 48,
-	max_push: float = 8.0,
-	target_pos: Vector2 = Vector2.ZERO,
-	has_target: bool = false
+		unit: BattleUnit,
+		max_hits: int = 16,
+		max_scan: int = 48,
+		max_push: float = 8.0,
+		target_pos: Vector2 = Vector2.ZERO,
+		has_target: bool = false
 ) -> Vector2:
 	if unit == null:
 		return Vector2.ZERO
@@ -257,10 +260,10 @@ func compute_push_displacement(
 	var ty := target_pos.y
 	var max_sq := max_push * max_push
 
-	var push_x := 0.0
-	var push_y := 0.0
-	var hits := 0
-	var scanned := 0
+	var push_x: float = 0.0
+	var push_y: float = 0.0
+	var hits: int = 0
+	var scanned: int = 0
 
 	for k in _large_slots.size():
 		var j := _large_slots[k]
@@ -301,15 +304,15 @@ func compute_push_displacement(
 
 
 func _pair_push_soa(
-	my_uid: int,
-	pos_x: float,
-	pos_y: float,
-	my_r: float,
-	inv_my_r: float,
-	j: int,
-	tx: float,
-	ty: float,
-	has_target: bool
+		my_uid: int,
+		pos_x: float,
+		pos_y: float,
+		my_r: float,
+		inv_my_r: float,
+		j: int,
+		tx: float,
+		ty: float,
+		has_target: bool
 ) -> Vector2:
 	var other_r := _pr[j]
 	var ratio := other_r * inv_my_r
@@ -337,7 +340,11 @@ func _pair_push_soa(
 		dir_x = dx * inv_d
 		dir_y = dy * inv_d
 	var pen := min_d - d
-	var mass_w := SMALL_ON_BIG_PUSH if ratio <= 1.0 / MASS_RATIO_THRESHOLD else clampf(ratio * ratio, 1.0, MASS_PUSH_MAX)
+	var mass_w := SMALL_ON_BIG_PUSH if ratio <= 1.0 / MASS_RATIO_THRESHOLD else clampf(
+			ratio * ratio,
+			1.0,
+			MASS_PUSH_MAX
+	)
 	var scale := pen * PBD_COMPLIANCE * mass_w
 	var rx := dir_x * scale
 	var ry := dir_y * scale
@@ -350,7 +357,11 @@ func _pair_push_soa(
 			fx *= inv_f
 			fy *= inv_f
 			var cross_z := fx * dy - fy * dx
-			var side_sign := signf(cross_z) if absf(cross_z) >= 0.01 else (1.0 if (my_uid & 1) == 0 else -1.0)
+			var side_sign := (
+					signf(cross_z)
+					if absf(cross_z) >= 0.01
+					else (1.0 if (my_uid & 1) == 0 else -1.0)
+			)
 			var ts := side_sign * pen * PBD_COMPLIANCE * TANGENT_PART_STRENGTH * clampf(ratio, 1.0, 2.8)
 			rx += (-fy) * ts
 			ry += fx * ts
@@ -382,7 +393,7 @@ func _ensure_capacity(new_cap: int) -> void:
 
 func _rebuild_large_slots() -> void:
 	_large_slots.clear()
-	var m := 12.0
+	var m: float = 12.0
 	for i in _count:
 		var r := _pr[i]
 		if r >= LARGE_RADIUS_THRESHOLD:

@@ -13,7 +13,7 @@ func resolve_soul() -> SoulData:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or tree.root == null:
 		return null
-	var ml := tree.root.get_node_or_null(^"ModLoader")
+	var ml: Node = tree.root.get_node_or_null(^"ModLoader")
 	if ml == null or not ml.has_method("get_soul"):
 		return null
 	return ml.call("get_soul", soul_id) as SoulData

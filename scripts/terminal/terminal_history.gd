@@ -22,11 +22,11 @@ func _init(initial_cols: int = 80, line_capacity: int = 1000) -> void:
 
 
 func push_row(
-	chars: PackedInt32Array,
-	fg_colors: PackedColorArray,
-	bg_colors: PackedColorArray,
-	attrs: PackedByteArray,
-	source_base: int
+		chars: PackedInt32Array,
+		fg_colors: PackedColorArray,
+		bg_colors: PackedColorArray,
+		attrs: PackedByteArray,
+		source_base: int
 ) -> void:
 	if capacity <= 0:
 		return

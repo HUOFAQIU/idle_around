@@ -288,9 +288,9 @@ func clear() -> void:
 
 
 func restore(
-	slots: Array[MapItemData],
-	pending: MapItemData,
-	stone_state: Dictionary = {}
+		slots: Array[MapItemData],
+		pending: MapItemData,
+		stone_state: Dictionary = {}
 ) -> void:
 	_slots.resize(SLOT_COUNT)
 	for index in SLOT_COUNT:

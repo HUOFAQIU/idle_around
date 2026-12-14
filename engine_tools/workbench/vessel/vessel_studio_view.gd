@@ -2,11 +2,17 @@
 extends Control
 
 signal status_changed(msg: String, is_warn: bool)
-signal action_toast_requested(msg: String, kind: String, action_label: String, action_cb: Callable, duration: float)
+signal action_toast_requested(
+		msg: String,
+		kind: String,
+		action_label: String,
+		action_cb: Callable,
+		duration: float
+)
 signal dirty_changed(is_dirty: bool)
 signal preview_in_scanline_requested(folder: String)
 
-const IO_SCRIPT = preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
+const IoScript = preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
 
 var _entries: Array[Dictionary] = []
 var _selected_folder: String = ""
@@ -130,9 +136,9 @@ func _build_left_sidebar(parent: Control) -> void:
 	filter_row.add_theme_constant_override("separation", 4)
 	v.add_child(filter_row)
 	for item in [
-		{"label": "全部", "kind": ""},
-		{"label": "战斗 COMBAT", "kind": "COMBAT"},
-		{"label": "工具 TOOL", "kind": "TOOL"},
+			{"label": "全部", "kind": ""},
+			{"label": "战斗 COMBAT", "kind": "COMBAT"},
+			{"label": "工具 TOOL", "kind": "TOOL"},
 	]:
 		var btn := Button.new()
 		btn.text = String(item["label"])
@@ -317,7 +323,7 @@ func _build_create_dialog() -> void:
 
 
 func _reload_vessels() -> void:
-	_entries = IO_SCRIPT.scan_vessels()
+	_entries = IoScript.scan_vessels()
 	if not _pending_delete.is_empty():
 		var pending_folder := String(_pending_delete.get("folder", ""))
 		for i in range(_entries.size() - 1, -1, -1):
@@ -518,32 +524,35 @@ func _refresh_preview() -> void:
 		return
 	var vessel := entry["vessel"] as SoulVesselData
 	_preview_icon.texture = vessel.icon
-	_preview_rich.text = IO_SCRIPT.build_tooltip_bbcode(vessel)
+	_preview_rich.text = IoScript.build_tooltip_bbcode(vessel)
 
 	var outer_cells := maxi(vessel.columns * vessel.rows, 1)
 	var inner_cells := maxi(vessel.container_columns * vessel.container_rows, 0)
 	var ratio := float(inner_cells) / float(outer_cells)
 	var total_dmg_bonus := vessel.soul_damage_bonus()
 	var max_small := int(floor(float(inner_cells) / 2.0)) if vessel.container_rows >= 2 else 0
-	var max_large := int(floor(float(vessel.container_columns) / 3.0)) * int(floor(float(vessel.container_rows) / 2.0))
+	var max_large := (
+			int(floor(float(vessel.container_columns) / 3.0))
+			* int(floor(float(vessel.container_rows) / 2.0))
+	)
 	_metrics_label.text = (
-		"外形占格: %dx%d (%d 格)  →  内部容量: %dx%d (%d 格)\n空间倍率: %.2fx\n满装估算: 最多 %d 颗小型 / %d 颗大型魂灵\n属性加成条数: %d · 直伤加成: +%.0f"
-		% [
-			vessel.columns,
-			vessel.rows,
-			outer_cells,
-			vessel.container_columns,
-			vessel.container_rows,
-			inner_cells,
-			ratio,
-			max_small,
-			max_large,
-			vessel.stat_bonuses.size(),
-			total_dmg_bonus,
+			"外形占格: %dx%d (%d 格)  →  内部容量: %dx%d (%d 格)\n空间倍率: %.2fx\n满装估算: 最多 %d 颗小型 / %d 颗大型魂灵\n属性加成条数: %d · 直伤加成: +%.0f"
+			% [
+				vessel.columns,
+				vessel.rows,
+				outer_cells,
+				vessel.container_columns,
+				vessel.container_rows,
+				inner_cells,
+				ratio,
+				max_small,
+				max_large,
+				vessel.stat_bonuses.size(),
+				total_dmg_bonus,
 		]
 	)
 
-	var errs: Array[String] = IO_SCRIPT.validate_vessel(entry)
+	var errs: Array[String] = IoScript.validate_vessel(entry)
 	if errs.is_empty():
 		_validation_label.text = "✓ 校验通过（0 错误）"
 		_validation_label.modulate = Color(0.45, 0.9, 0.55)
@@ -565,19 +574,19 @@ func _open_create_dialog() -> void:
 
 func _on_create_confirmed() -> void:
 	var kind := "TOOL" if _new_kind_opt.selected == 1 else "COMBAT"
-	var res: Dictionary = IO_SCRIPT.create_new_vessel(
-		_new_id_edit.text,
-		_new_name_edit.text,
-		kind,
-		int(_new_outer_cols.value),
-		int(_new_outer_rows.value),
-		int(_new_inner_cols.value),
-		int(_new_inner_rows.value),
+	var res: Dictionary = IoScript.create_new_vessel(
+			_new_id_edit.text,
+			_new_name_edit.text,
+			kind,
+			int(_new_outer_cols.value),
+			int(_new_outer_rows.value),
+			int(_new_inner_cols.value),
+			int(_new_inner_rows.value),
 	)
 	if not bool(res.get("ok", false)):
 		_status_label.text = "创建失败：%s" % String(res.get("error", ""))
 		return
-	IO_SCRIPT.sync_mod_json()
+	IoScript.sync_mod_json()
 	_selected_folder = String(res["folder"])
 	_reload_vessels()
 	_notify_editor_fs()
@@ -610,7 +619,7 @@ func _on_delete_current() -> void:
 
 func _on_save_current() -> void:
 	var entry := _current_entry()
-	var res: Dictionary = IO_SCRIPT.save_vessel_entry(entry)
+	var res: Dictionary = IoScript.save_vessel_entry(entry)
 	if not bool(res.get("ok", false)):
 		var err_msg := "保存失败：%s" % String(res.get("error", ""))
 		_status_label.text = err_msg
@@ -622,18 +631,18 @@ func _on_save_current() -> void:
 	var ok_msg := "已保存：%s" % String(entry.get("path", ""))
 	_status_label.text = ok_msg
 	action_toast_requested.emit(
-		ok_msg,
-		"ok",
-		"去扫描线预览 ↗",
+			ok_msg,
+			"ok",
+			"去扫描线预览 ↗",
 		func() -> void: preview_in_scanline_requested.emit(saved_folder),
-		4.5
+			4.5
 	)
 	_refresh_preview()
 
 
 func _on_sync_mod_json() -> void:
 	_commit_pending_delete()
-	var res: Dictionary = IO_SCRIPT.sync_mod_json()
+	var res: Dictionary = IoScript.sync_mod_json()
 	if not bool(res.get("ok", false)):
 		_status_label.text = "同步失败：%s" % String(res.get("error", ""))
 		return
@@ -773,7 +782,11 @@ func select_vessel_by_folder(folder_or_id: String) -> void:
 	_selected_folder = String(matched.get("folder", ""))
 	_set_dirty(false)
 	var vessel := matched.get("vessel") as SoulVesselData
-	var hidden_by_kind := not _kind_filter.is_empty() and vessel != null and vessel.vessel_kind != _kind_filter
+	var hidden_by_kind := (
+			not _kind_filter.is_empty()
+			and vessel != null
+			and vessel.vessel_kind != _kind_filter
+	)
 	var hay := ("%s %s" % [vessel.item_name if vessel != null else "", _selected_folder]).to_lower()
 	var hidden_by_search := not _search_text.is_empty() and not hay.contains(_search_text)
 	if hidden_by_kind or hidden_by_search:
@@ -818,7 +831,7 @@ func _commit_pending_delete(silent: bool = false) -> void:
 	var vname := String(_pending_delete.get("name", ""))
 	_pending_delete.clear()
 	_pending_delete_timer = 0.0
-	var res: Dictionary = IO_SCRIPT.delete_vessel(folder)
+	var res: Dictionary = IoScript.delete_vessel(folder)
 	if silent:
 		return
 	if not bool(res.get("ok", false)):

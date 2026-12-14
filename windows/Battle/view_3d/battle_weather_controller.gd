@@ -56,16 +56,16 @@ var _last_bolt: float = -1.0
 
 
 func init(
-	world: Node3D,
-	initial_visual: WeatherVisualPreset,
-	focus_dist: float,
-	world_env: WorldEnvironment,
-	sun_light: DirectionalLight3D,
-	fill_light: DirectionalLight3D,
-	mist_mat: ShaderMaterial,
-	post_mat: ShaderMaterial,
-	mat_world: ShaderMaterial,
-	grass_mat: ShaderMaterial
+		world: Node3D,
+		initial_visual: WeatherVisualPreset,
+		focus_dist: float,
+		world_env: WorldEnvironment,
+		sun_light: DirectionalLight3D,
+		fill_light: DirectionalLight3D,
+		mist_mat: ShaderMaterial,
+		post_mat: ShaderMaterial,
+		mat_world: ShaderMaterial,
+		grass_mat: ShaderMaterial
 ) -> void:
 	_focus_dist = focus_dist
 	_world_env = world_env
@@ -184,16 +184,16 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 		_transition_elapsed += rdt
 		var raw_t := clampf(_transition_elapsed / maxf(_transition_duration, 0.001), 0.0, 1.0)
 		var lw := WeatherTransitionProfile.eval_window(
-			raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"lighting")
+				raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"lighting")
 		)
 		var mw := WeatherTransitionProfile.eval_window(
-			raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"mist")
+				raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"mist")
 		)
 		var ww := WeatherTransitionProfile.eval_window(
-			raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"wind")
+				raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"wind")
 		)
 		var sw := WeatherTransitionProfile.eval_window(
-			raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"surface")
+				raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"surface")
 		)
 		_blended_visual.blend_channels(_from_visual, _target_visual, lw, mw, ww, sw)
 		_apply_env_visual(_blended_visual)
@@ -214,7 +214,11 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 				outgoing.sync_fade()
 
 	var p := _blended_visual
-	var can_lightning := p.allow_lightning and lightning_enabled and (not _transitioning or _target_visual.allow_lightning)
+	var can_lightning := (
+			p.allow_lightning
+			and lightning_enabled
+			and (not _transitioning or _target_visual.allow_lightning)
+	)
 	if can_lightning and not paused:
 		_lightning_timer -= rdt
 		if _lightning_timer <= 0.0:
@@ -222,12 +226,19 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 			_lightning_timer = randf_range(p.lightning_interval_min, p.lightning_interval_max)
 	_lightning_flash = maxf(0.0, _lightning_flash - rdt * 3.8)
 
-	var bolt := 0.0
+	var bolt: float = 0.0
 	if can_lightning and _lightning_flash > 0.01:
-		var dbl := 1.0 if (_lightning_flash > 0.65 or (_lightning_flash > 0.22 and _lightning_flash < 0.45)) else 0.25
+		var dbl := (
+				1.0
+				if (_lightning_flash > 0.65 or (_lightning_flash > 0.22 and _lightning_flash < 0.45))
+				else 0.25
+		)
 		bolt = _lightning_flash * dbl
 
-	if not _visual_dirty and is_equal_approx(bolt, _last_bolt) and is_equal_approx(screen_fade, _last_screen_fade):
+	if not _visual_dirty and is_equal_approx(
+			bolt,
+			_last_bolt
+	) and is_equal_approx(screen_fade, _last_screen_fade):
 		return
 	_visual_dirty = false
 	_last_bolt = bolt
@@ -243,12 +254,22 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 		_world_env.environment.ambient_light_energy = p.ambient_energy + bolt * p.lightning_ambient_boost
 
 	if _post_mat != null:
-		_post_mat.set_shader_parameter("u_grade", Vector4(p.exposure + bolt * p.lightning_exposure_boost, p.saturation, p.vignette, screen_fade))
+		_post_mat.set_shader_parameter(
+				"u_grade",
+				Vector4(p.exposure + bolt * p.lightning_exposure_boost, p.saturation, p.vignette, screen_fade)
+		)
 		_post_mat.set_shader_parameter("u_lift", p.shadow_lift)
-		_post_mat.set_shader_parameter("u_levels", Vector3(p.levels_black / 255.0, p.levels_white / 255.0, maxf(p.levels_gamma, 0.01)))
+		_post_mat.set_shader_parameter(
+				"u_levels",
+				Vector3(p.levels_black / 255.0, p.levels_white / 255.0, maxf(p.levels_gamma, 0.01))
+		)
 
 
-func set_point_lights(positions: PackedVector3Array, colors: PackedVector3Array, count: int) -> void:
+func set_point_lights(
+		positions: PackedVector3Array,
+		colors: PackedVector3Array,
+		count: int
+) -> void:
 	for slot in _slots:
 		if slot.mat == null:
 			continue
@@ -268,7 +289,10 @@ func _step_particle_slots(raw_t: float) -> void:
 	var in_progress := WeatherTransitionProfile.eval_window(raw_t, enter_w)
 	if _in_fade_start > 0.002:
 		# why: 中途反切回未淡完的原天气时从当前透明度平滑拉回，避免先降回零再淡入
-		in_progress = WeatherTransitionProfile.eval_window(raw_t, Vector2(0.0, maxf(enter_w.y - enter_w.x, 0.35)))
+		in_progress = WeatherTransitionProfile.eval_window(
+				raw_t,
+				Vector2(0.0, maxf(enter_w.y - enter_w.x, 0.35))
+		)
 	active.fade = lerpf(_in_fade_start, 1.0, in_progress)
 	active.sync_fade()
 
@@ -289,7 +313,10 @@ func _apply_env_visual(p: WeatherVisualPreset) -> void:
 
 	if _mist_mat != null:
 		_mist_mat.set_shader_parameter("u_mist_amb", Vector3(p.mist_color.r, p.mist_color.g, p.mist_color.b))
-		_mist_mat.set_shader_parameter("u_mist", Vector4(p.mist_base_y, p.mist_scale_h, p.mist_density, p.mist_gain))
+		_mist_mat.set_shader_parameter(
+				"u_mist",
+				Vector4(p.mist_base_y, p.mist_scale_h, p.mist_density, p.mist_gain)
+		)
 
 	if _mat_world != null:
 		_mat_world.set_shader_parameter("u_wet", p.ground_wetness)
@@ -301,7 +328,10 @@ func _apply_env_visual(p: WeatherVisualPreset) -> void:
 		_grass_mat.set_shader_parameter("u_grass_roughness", p.grass_roughness)
 	for slot in _slots:
 		if slot.mat != null:
-			slot.mat.set_shader_parameter("u_amb", Vector3(p.particle_ambient.r, p.particle_ambient.g, p.particle_ambient.b))
+			slot.mat.set_shader_parameter(
+					"u_amb",
+					Vector3(p.particle_ambient.r, p.particle_ambient.g, p.particle_ambient.b)
+			)
 
 
 func _apply_particle_visual(mat: ShaderMaterial, p: WeatherVisualPreset) -> void:
@@ -314,10 +344,22 @@ func _apply_particle_visual(mat: ShaderMaterial, p: WeatherVisualPreset) -> void
 	mat.set_shader_parameter("u_sway_b", p.particle_b_sway)
 	mat.set_shader_parameter("u_size_a", p.particle_a_size)
 	mat.set_shader_parameter("u_size_b", p.particle_b_size)
-	mat.set_shader_parameter("u_col_a", Vector4(p.particle_a_color.r, p.particle_a_color.g, p.particle_a_color.b, p.particle_a_color.a))
-	mat.set_shader_parameter("u_col_b", Vector4(p.particle_b_color.r, p.particle_b_color.g, p.particle_b_color.b, p.particle_b_color.a))
-	mat.set_shader_parameter("u_al_a", Vector3(p.particle_a_alpha, p.particle_a_twinkle, p.particle_a_stretch))
-	mat.set_shader_parameter("u_al_b", Vector3(p.particle_b_alpha, p.particle_b_twinkle, p.particle_b_stretch))
+	mat.set_shader_parameter(
+			"u_col_a",
+			Vector4(p.particle_a_color.r, p.particle_a_color.g, p.particle_a_color.b, p.particle_a_color.a)
+	)
+	mat.set_shader_parameter(
+			"u_col_b",
+			Vector4(p.particle_b_color.r, p.particle_b_color.g, p.particle_b_color.b, p.particle_b_color.a)
+	)
+	mat.set_shader_parameter(
+			"u_al_a",
+			Vector3(p.particle_a_alpha, p.particle_a_twinkle, p.particle_a_stretch)
+	)
+	mat.set_shader_parameter(
+			"u_al_b",
+			Vector3(p.particle_b_alpha, p.particle_b_twinkle, p.particle_b_stretch)
+	)
 	mat.set_shader_parameter("u_ya", p.particle_a_y_range)
 	mat.set_shader_parameter("u_yb", p.particle_b_y_range)
 
@@ -335,10 +377,10 @@ func _setup_particle_slots(world: Node3D) -> void:
 
 
 func _create_particle_slot(
-	world: Node3D,
-	wx_sh: Shader,
-	node_name: String,
-	seed_val: int
+		world: Node3D,
+		wx_sh: Shader,
+		node_name: String,
+		seed_val: int
 ) -> ParticleSlot:
 	var qm := QuadMesh.new()
 	qm.size = Vector2.ONE
@@ -351,7 +393,10 @@ func _create_particle_slot(
 	rng.seed = seed_val
 	for wi in range(MAX_PARTICLES):
 		mm.set_instance_transform(wi, Transform3D.IDENTITY)
-		mm.set_instance_custom_data(wi, Color(rng.randf(), rng.randf(), rng.randf(), (float(wi) + 0.5) / float(MAX_PARTICLES)))
+		mm.set_instance_custom_data(
+				wi,
+				Color(rng.randf(), rng.randf(), rng.randf(), (float(wi) + 0.5) / float(MAX_PARTICLES))
+		)
 
 	var mat := ShaderMaterial.new()
 	mat.shader = wx_sh

@@ -1,7 +1,7 @@
 extends RefCounted
 
-const BATTLE: GDScript = preload("res://scripts/test_api/battle.gd")
-const ARGS: GDScript = preload("res://scripts/commands/actions/action_args.gd")
+const Battle: GDScript = preload("res://scripts/test_api/battle.gd")
+const Args: GDScript = preload("res://scripts/commands/actions/action_args.gd")
 
 const USAGE_START := "battle.start [map_id]"
 const USAGE_SPAWN := "battle.spawn <monster_id> [count]"
@@ -15,39 +15,39 @@ const USAGE_WEATHER := "battle.weather [weather_id] [duration]"
 static func start(args: PackedStringArray) -> Dictionary:
 	var started := false
 	if args.is_empty():
-		started = BATTLE.start_battle()
+		started = Battle.start_battle()
 	else:
-		started = BATTLE.start_battle(StringName(args[0]))
+		started = Battle.start_battle(StringName(args[0]))
 	if not started:
 		return CommandResult.fail("开战失败：找不到战斗窗口或地图")
 	return CommandResult.ok(true)
 
 
 static func stop(_args: PackedStringArray) -> Dictionary:
-	BATTLE.stop_battle()
+	Battle.stop_battle()
 	return CommandResult.ok()
 
 
 static func state(_args: PackedStringArray) -> Dictionary:
-	return CommandResult.ok(BATTLE.get_battle_state())
+	return CommandResult.ok(Battle.get_battle_state())
 
 
 static func spawn(args: PackedStringArray) -> Dictionary:
-	var check: Dictionary = ARGS.require(args, 1, USAGE_SPAWN)
+	var check: Dictionary = Args.require(args, 1, USAGE_SPAWN)
 	if not check.ok:
 		return check
-	var count := 1
+	var count: int = 1
 	if args.size() > 1:
-		var parsed: Dictionary = ARGS.int_arg(args[1], USAGE_SPAWN)
+		var parsed: Dictionary = Args.int_arg(args[1], USAGE_SPAWN)
 		if not parsed.ok:
 			return parsed
 		count = int(parsed.value)
 		if count < 1 or count > MAX_SPAWN_COUNT:
 			return CommandResult.fail("数量必须是 1~%d\nusage: %s" % [MAX_SPAWN_COUNT, USAGE_SPAWN])
 	var monster_id := StringName(args[0])
-	var spawned := 0
+	var spawned: int = 0
 	for _i in range(count):
-		if not BATTLE.spawn_monster(monster_id):
+		if not Battle.spawn_monster(monster_id):
 			break
 		spawned += 1
 	if spawned == 0:
@@ -56,13 +56,13 @@ static func spawn(args: PackedStringArray) -> Dictionary:
 
 
 static func damage(args: PackedStringArray) -> Dictionary:
-	var check: Dictionary = ARGS.require(args, 2, USAGE_DAMAGE)
+	var check: Dictionary = Args.require(args, 2, USAGE_DAMAGE)
 	if not check.ok:
 		return check
-	var amount: Dictionary = ARGS.float_arg(args[1], USAGE_DAMAGE)
+	var amount: Dictionary = Args.float_arg(args[1], USAGE_DAMAGE)
 	if not amount.ok:
 		return amount
-	if not BATTLE.damage_unit(args[0], float(amount.value)):
+	if not Battle.damage_unit(args[0], float(amount.value)):
 		return CommandResult.fail("伤害失败：目标不存在或数值无效")
 	return CommandResult.ok(true)
 
@@ -97,21 +97,21 @@ static func dmgnum(args: PackedStringArray) -> Dictionary:
 
 static func weather(args: PackedStringArray) -> Dictionary:
 	if args.is_empty():
-		var cur_state: Dictionary = BATTLE.get_weather_state()
+		var cur_state: Dictionary = Battle.get_weather_state()
 		if cur_state.is_empty():
 			return CommandResult.fail("当前没有运行中的战斗")
 		return CommandResult.ok(cur_state)
 	var raw_id := args[0].strip_edges()
 	if raw_id == "clear_override":
-		if not BATTLE.clear_weather():
+		if not Battle.clear_weather():
 			return CommandResult.fail("清除临时天气失败：当前无临时天气或被阻止")
-		return CommandResult.ok(BATTLE.get_weather_state())
-	var duration := 0.0
+		return CommandResult.ok(Battle.get_weather_state())
+	var duration: float = 0.0
 	if args.size() > 1:
-		var parsed: Dictionary = ARGS.float_arg(args[1], USAGE_WEATHER)
+		var parsed: Dictionary = Args.float_arg(args[1], USAGE_WEATHER)
 		if not parsed.ok:
 			return parsed
 		duration = maxf(float(parsed.value), 0.0)
-	if not BATTLE.set_weather(StringName(raw_id), duration):
+	if not Battle.set_weather(StringName(raw_id), duration):
 		return CommandResult.fail("切换天气失败：未知天气 %s 或战斗未运行\nusage: %s" % [raw_id, USAGE_WEATHER])
-	return CommandResult.ok(BATTLE.get_weather_state())
+	return CommandResult.ok(Battle.get_weather_state())

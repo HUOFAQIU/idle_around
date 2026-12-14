@@ -1,8 +1,9 @@
 extends RefCounted
 
-const COMMON = preload("res://scripts/test_api/common.gd")
+const Common = preload("res://scripts/test_api/common.gd")
 
-static func get_debug_events(category : String = "", limit : int = 200) -> Array:
+
+static func get_debug_events(category : String = "", limit : int = 200) -> Array[Dictionary]:
 	var filter : Dictionary = {}
 	if not category.is_empty():
 		filter["category"] = category
@@ -18,7 +19,7 @@ static func get_debug_snapshot() -> Dictionary:
 
 
 static func get_soul_runtime(soul_name : String, target : String = "player") -> Dictionary:
-	var unit: BattleUnit = COMMON.find_unit(target)
+	var unit: BattleUnit = Common.find_unit(target)
 	if unit == null:
 		return {}
 	for runtime in unit.loadout:
@@ -27,11 +28,11 @@ static func get_soul_runtime(soul_name : String, target : String = "player") -> 
 	return {}
 
 
-static func get_trigger_state(soul_name : String, target : String = "player") -> Array:
-	var unit: BattleUnit = COMMON.find_unit(target)
+static func get_trigger_state(soul_name : String, target : String = "player") -> Array[Dictionary]:
+	var unit: BattleUnit = Common.find_unit(target)
 	if unit == null:
 		return []
-	var result : Array = []
+	var result: Array[Dictionary] = []
 	for trigger in CombatSnapshot.triggers(unit):
 		if String(trigger.get("source", "")) == soul_name:
 			result.append(trigger)
@@ -51,7 +52,7 @@ static func set_debug_recording(enabled : bool) -> void:
 
 
 static func watch_unit_for_debug(target : String = "player") -> bool:
-	var unit: BattleUnit = COMMON.find_unit(target)
+	var unit: BattleUnit = Common.find_unit(target)
 	if unit == null:
 		return false
 	CombatTelemetry.watch_unit(unit)

@@ -38,7 +38,14 @@ func init(owner: Node3D) -> void:
 	spark_quad.size = Vector2(0.42, 0.42)
 	_sparks_mat = ShaderMaterial.new()
 	_sparks_mat.shader = SPARK_SHADER
-	_sparks_mm = FxPoolUtil.create_mm_pool(owner, spark_quad, INITIAL_SPARKS, _sparks_mat, true, false)
+	_sparks_mm = FxPoolUtil.create_mm_pool(
+			owner,
+			spark_quad,
+			INITIAL_SPARKS,
+			_sparks_mat,
+			true,
+			false
+	)
 	_sparks_buf.resize(INITIAL_SPARKS * 16)
 
 	var puff_quad := QuadMesh.new()
@@ -87,7 +94,11 @@ func spawn_sparks(pos: Vector3, count: int, col: Color, spd: float = 3.8) -> voi
 func spawn_status_particles(pos: Vector3, count: int, col: Color, rise_speed: float = 1.8) -> void:
 	for _i in range(count):
 		var ofs := Vector3(randf_range(-0.36, 0.36), randf_range(0.12, 0.42), randf_range(-0.36, 0.36))
-		var vel := Vector3(randf_range(-0.55, 0.55), randf_range(rise_speed * 0.65, rise_speed), randf_range(-0.55, 0.55))
+		var vel := Vector3(
+				randf_range(-0.55, 0.55),
+				randf_range(rise_speed * 0.65, rise_speed),
+				randf_range(-0.55, 0.55)
+		)
 		_sparks.append({
 			"p": pos + ofs,
 			"v": vel,
@@ -125,11 +136,11 @@ func spawn_poison(pos: Vector3, scale_val: float, cue: BattleCueDef) -> void:
 
 
 func spawn_wisp_streak(
-	from_pos: Vector3,
-	to_pos: Vector3,
-	col: Color,
-	dur: float = 0.12,
-	scale_val: float = 1.0
+		from_pos: Vector3,
+		to_pos: Vector3,
+		col: Color,
+		dur: float = 0.12,
+		scale_val: float = 1.0
 ) -> void:
 	var delta := to_pos - from_pos
 	var dist := delta.length()
@@ -182,7 +193,7 @@ func spawn_trail_dot(pos: Vector3, col: Color) -> void:
 
 
 func spawn_shatter(pos: Vector3, sc: float, col: Color, dir: Vector3) -> void:
-	var n := 5
+	var n: int = 5
 	for _i in range(n):
 		var v := dir + Vector3(randf_range(-2.2, 2.2), randf_range(1.8, 4.4), randf_range(-2.2, 2.2))
 		_debris.append({
@@ -195,7 +206,7 @@ func spawn_shatter(pos: Vector3, sc: float, col: Color, dir: Vector3) -> void:
 			"t": 0.0,
 			"dur": randf_range(0.45, 0.85),
 		})
-	var puff_n := 4
+	var puff_n: int = 4
 	var tint := col.lerp(PUFF_WARM_WHITE, 0.65)
 	for i in range(puff_n):
 		var ang := (float(i) / maxf(float(puff_n), 1.0)) * TAU + randf_range(-0.4, 0.4)
@@ -214,7 +225,7 @@ func spawn_shatter(pos: Vector3, sc: float, col: Color, dir: Vector3) -> void:
 
 
 func spawn_slam_burst(center: Vector3, radius: float, rock_col: Color, dust_col: Color) -> void:
-	var rock_n := 14
+	var rock_n: int = 14
 	for i in range(rock_n):
 		var ang := (float(i) / maxf(float(rock_n), 1.0)) * TAU + randf_range(-0.22, 0.22)
 		var dist := randf_range(0.5, minf(radius * 0.45, 2.8))
@@ -233,14 +244,18 @@ func spawn_slam_burst(center: Vector3, radius: float, rock_col: Color, dust_col:
 			"sz": randf_range(0.15, 0.32),
 		})
 
-	var puff_n := 9
+	var puff_n: int = 9
 	var puff_ring := clampf(radius * 0.28, 0.65, 2.4)
 	for i in range(puff_n):
 		var ang := (float(i) / maxf(float(puff_n), 1.0)) * TAU + randf_range(-0.18, 0.18)
 		var dir := Vector3(cos(ang), 0.0, sin(ang))
 		var p_col := PUFF_WARM_WHITE.lerp(dust_col, randf_range(0.18, 0.48))
 		_puffs.append({
-			"p": center + dir * (puff_ring * randf_range(0.65, 1.15)) + Vector3(0.0, randf_range(0.42, 0.64), 0.0),
+			"p": (
+					center
+					+ dir * (puff_ring * randf_range(0.65, 1.15))
+					+ Vector3(0.0, randf_range(0.42, 0.64), 0.0)
+			),
 			"v": dir * randf_range(2.6, 5.4) + Vector3(0.0, randf_range(0.45, 1.15), 0.0),
 			"rot": randf() * TAU,
 			"rv": randf_range(-2.4, 2.4),
@@ -251,7 +266,7 @@ func spawn_slam_burst(center: Vector3, radius: float, rock_col: Color, dust_col:
 			"drag": 4.8,
 		})
 
-	var spark_n := 5
+	var spark_n: int = 5
 	for i in range(spark_n):
 		var ang := (float(i) / maxf(float(spark_n), 1.0)) * TAU + randf_range(-0.20, 0.20)
 		var dist := randf_range(0.6, minf(radius * 0.5, 3.2))
@@ -273,17 +288,29 @@ func write_spark(sc: int, pos: Vector3, sz: float, col: Color, alpha: float) -> 
 	if sc >= _sparks_mm.instance_count:
 		_sparks_buf = FxPoolUtil.ensure_mm_capacity(_sparks_mm, _sparks_buf, sc + 1, 16)
 	var off := sc * 16
-	_sparks_buf[off] = sz; _sparks_buf[off + 1] = 0.0; _sparks_buf[off + 2] = 0.0; _sparks_buf[off + 3] = pos.x
-	_sparks_buf[off + 4] = 0.0; _sparks_buf[off + 5] = sz; _sparks_buf[off + 6] = 0.0; _sparks_buf[off + 7] = pos.y
-	_sparks_buf[off + 8] = 0.0; _sparks_buf[off + 9] = 0.0; _sparks_buf[off + 10] = sz; _sparks_buf[off + 11] = pos.z
-	_sparks_buf[off + 12] = col.r; _sparks_buf[off + 13] = col.g; _sparks_buf[off + 14] = col.b; _sparks_buf[off + 15] = alpha
+	_sparks_buf[off] = sz
+	_sparks_buf[off + 1] = 0.0
+	_sparks_buf[off + 2] = 0.0
+	_sparks_buf[off + 3] = pos.x
+	_sparks_buf[off + 4] = 0.0
+	_sparks_buf[off + 5] = sz
+	_sparks_buf[off + 6] = 0.0
+	_sparks_buf[off + 7] = pos.y
+	_sparks_buf[off + 8] = 0.0
+	_sparks_buf[off + 9] = 0.0
+	_sparks_buf[off + 10] = sz
+	_sparks_buf[off + 11] = pos.z
+	_sparks_buf[off + 12] = col.r
+	_sparks_buf[off + 13] = col.g
+	_sparks_buf[off + 14] = col.b
+	_sparks_buf[off + 15] = alpha
 	return sc + 1
 
 
 func step_debris(dt: float, height_fn: Callable) -> void:
 	if _debris_mm != null:
 		_debris_buf = FxPoolUtil.ensure_mm_capacity(_debris_mm, _debris_buf, _debris.size(), 16)
-		var dc := 0
+		var dc: int = 0
 		for i in range(_debris.size() - 1, -1, -1):
 			var d := _debris[i]
 			d["t"] = float(d["t"]) + dt
@@ -297,19 +324,33 @@ func step_debris(dt: float, height_fn: Callable) -> void:
 			if p.y < gy + 0.26:
 				p.y = gy + 0.26
 				v.y = absf(v.y) * 0.35
-				v.x *= 0.72; v.z *= 0.72
-			d["p"] = p; d["v"] = v
+				v.x *= 0.72
+				v.z *= 0.72
+			d["p"] = p
+			d["v"] = v
 			var r: Vector3 = d["r"] + (d["rv"] as Vector3) * dt
 			d["r"] = r
 			var fade := 1.0 - float(d["t"]) / float(d["dur"])
 			var s := float(d["sz"]) * clampf(fade * 1.6, 0.05, 1.0)
 			var bas := Basis.from_euler(r).scaled(Vector3(s, s, s))
 			var off := dc * 16
-			_debris_buf[off] = bas.x.x; _debris_buf[off + 1] = bas.y.x; _debris_buf[off + 2] = bas.z.x; _debris_buf[off + 3] = p.x
-			_debris_buf[off + 4] = bas.x.y; _debris_buf[off + 5] = bas.y.y; _debris_buf[off + 6] = bas.z.y; _debris_buf[off + 7] = p.y
-			_debris_buf[off + 8] = bas.x.z; _debris_buf[off + 9] = bas.y.z; _debris_buf[off + 10] = bas.z.z; _debris_buf[off + 11] = p.z
+			_debris_buf[off] = bas.x.x
+			_debris_buf[off + 1] = bas.y.x
+			_debris_buf[off + 2] = bas.z.x
+			_debris_buf[off + 3] = p.x
+			_debris_buf[off + 4] = bas.x.y
+			_debris_buf[off + 5] = bas.y.y
+			_debris_buf[off + 6] = bas.z.y
+			_debris_buf[off + 7] = p.y
+			_debris_buf[off + 8] = bas.x.z
+			_debris_buf[off + 9] = bas.y.z
+			_debris_buf[off + 10] = bas.z.z
+			_debris_buf[off + 11] = p.z
 			var col: Color = d["col"]
-			_debris_buf[off + 12] = col.r; _debris_buf[off + 13] = col.g; _debris_buf[off + 14] = col.b; _debris_buf[off + 15] = 1.0
+			_debris_buf[off + 12] = col.r
+			_debris_buf[off + 13] = col.g
+			_debris_buf[off + 14] = col.b
+			_debris_buf[off + 15] = 1.0
 			dc += 1
 		_debris_mm.visible_instance_count = dc
 		if dc > 0:
@@ -321,7 +362,7 @@ func _step_puffs(dt: float) -> void:
 	if _puffs_mm == null:
 		return
 	_puffs_buf = FxPoolUtil.ensure_mm_capacity(_puffs_mm, _puffs_buf, _puffs.size(), 20)
-	var pc := 0
+	var pc: int = 0
 	for i in range(_puffs.size() - 1, -1, -1):
 		var pf := _puffs[i]
 		pf["t"] = float(pf["t"]) + dt
@@ -334,17 +375,30 @@ func _step_puffs(dt: float) -> void:
 		var v: Vector3 = (pf["v"] as Vector3) * drag
 		var p: Vector3 = (pf["p"] as Vector3) + v * dt
 		var rot := float(pf["rot"]) + float(pf["rv"]) * dt
-		pf["v"] = v; pf["p"] = p; pf["rot"] = rot
+		pf["v"] = v
+		pf["p"] = p
+		pf["rot"] = rot
 		var grow := lerpf(0.62, 1.38, 1.0 - pow(1.0 - u, 2.0))
 		var s := float(pf["sz"]) * grow
 		if s <= 0.02:
 			continue
 		var off := pc * 20
-		_puffs_buf[off] = s; _puffs_buf[off + 1] = 0.0; _puffs_buf[off + 2] = 0.0; _puffs_buf[off + 3] = p.x
-		_puffs_buf[off + 4] = 0.0; _puffs_buf[off + 5] = s; _puffs_buf[off + 6] = 0.0; _puffs_buf[off + 7] = p.y
-		_puffs_buf[off + 8] = 0.0; _puffs_buf[off + 9] = 0.0; _puffs_buf[off + 10] = s; _puffs_buf[off + 11] = p.z
+		_puffs_buf[off] = s
+		_puffs_buf[off + 1] = 0.0
+		_puffs_buf[off + 2] = 0.0
+		_puffs_buf[off + 3] = p.x
+		_puffs_buf[off + 4] = 0.0
+		_puffs_buf[off + 5] = s
+		_puffs_buf[off + 6] = 0.0
+		_puffs_buf[off + 7] = p.y
+		_puffs_buf[off + 8] = 0.0
+		_puffs_buf[off + 9] = 0.0
+		_puffs_buf[off + 10] = s
+		_puffs_buf[off + 11] = p.z
 		var col: Color = pf["col"]
-		_puffs_buf[off + 12] = col.r; _puffs_buf[off + 13] = col.g; _puffs_buf[off + 14] = col.b
+		_puffs_buf[off + 12] = col.r
+		_puffs_buf[off + 13] = col.g
+		_puffs_buf[off + 14] = col.b
 		_puffs_buf[off + 15] = col.a if pf.has("poison_origin") else 0.85
 		_puffs_buf[off + 16] = rot
 		_puffs_buf[off + 17] = u
@@ -357,7 +411,7 @@ func _step_puffs(dt: float) -> void:
 
 
 func step_sparks_begin(dt: float) -> int:
-	var sc := 0
+	var sc: int = 0
 	for i in range(_sparks.size() - 1, -1, -1):
 		var sp := _sparks[i]
 		sp["t"] = float(sp["t"]) + dt
@@ -367,7 +421,8 @@ func step_sparks_begin(dt: float) -> int:
 		var v: Vector3 = sp["v"]
 		v.y -= float(sp.get("grav", 9.5)) * dt
 		var p: Vector3 = sp["p"] + v * dt
-		sp["p"] = p; sp["v"] = v
+		sp["p"] = p
+		sp["v"] = v
 		var fade := 1.0 - float(sp["t"]) / float(sp["dur"])
 		var s := float(sp["sz"]) * clampf(0.45 + fade * 0.85, 0.2, 1.3)
 		var alpha := clampf(fade * 1.35, 0.0, 1.0)

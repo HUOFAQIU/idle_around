@@ -8,7 +8,12 @@ var _grab_offset : Vector2 = Vector2.ZERO
 var _view : ItemView
 var _last_size : Vector2i = Vector2i.ZERO
 ## 拖拽悬浮图标开放的输出端口方向（上/下/左/右）
-@export_flags("上:1", "下:2", "左:4", "右:8") var output_ports: int = LinkPorts.LEFT | LinkPorts.RIGHT | LinkPorts.BOTTOM
+@export_flags(
+		"上:1",
+		"下:2",
+		"左:4",
+		"右:8"
+) var output_ports: int = LinkPorts.LEFT | LinkPorts.RIGHT | LinkPorts.BOTTOM
 
 
 func _ready() -> void:
@@ -39,8 +44,8 @@ func hold(view: ItemView, grab_offset_cells: Vector2i, base_size: int) -> void:
 	_set_mouse_ignore(view)
 	view.position = Vector2.ZERO
 	_grab_offset = Vector2(
-		base_size * grab_offset_cells.x + base_size / 2.0,
-		base_size * grab_offset_cells.y + base_size / 2.0
+			base_size * grab_offset_cells.x + base_size / 2.0,
+			base_size * grab_offset_cells.y + base_size / 2.0
 	)
 	_sync_size()
 	visible = true

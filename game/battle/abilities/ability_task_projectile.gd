@@ -1,4 +1,4 @@
-class_name AbilityTask_Projectile
+class_name AbilityTaskProjectile
 extends RefCounted
 
 signal projectile_landed(hit_unit: BattleUnit)
@@ -12,10 +12,10 @@ var _active_projectiles: Array[SoulProjectile] = []
 
 
 func execute(
-	caster: BattleUnit,
-	targets: Array[BattleUnit],
-	speed: float = SoulProjectile.DEFAULT_SPEED,
-	tint: Color = DEFAULT_TINT
+		caster: BattleUnit,
+		targets: Array[BattleUnit],
+		speed: float = SoulProjectile.DEFAULT_SPEED,
+		tint: Color = DEFAULT_TINT
 ) -> void:
 	if caster == null or caster.battle == null or targets.is_empty():
 		finished.emit(0)

@@ -148,7 +148,7 @@ func _update_status_badge(badge: Control, seconds: float, position_mode: int) ->
 	badge.visible = seconds > 0.0
 	var host_size := _host.size
 	var x := roundf((host_size.x - STATUS_BADGE_SIZE.x) * 0.5)
-	var y := 0.0
+	var y: float = 0.0
 	match position_mode:
 		BADGE_TOP:
 			y = 0.0

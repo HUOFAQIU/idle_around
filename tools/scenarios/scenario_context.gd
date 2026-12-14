@@ -17,6 +17,6 @@ func equal(actual: Variant, expected: Variant, message: String) -> void:
 
 func near(actual: float, expected: float, epsilon: float, message: String) -> void:
 	check(
-		absf(actual - expected) <= epsilon,
-		"%s：实际 %s，期望 %s ± %s" % [message, actual, expected, epsilon]
+			absf(actual - expected) <= epsilon,
+			"%s：实际 %s，期望 %s ± %s" % [message, actual, expected, epsilon]
 	)

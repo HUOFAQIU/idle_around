@@ -20,7 +20,7 @@ static func build(battle: BattleManager, detail_unit: BattleUnit = null) -> Dict
 	}
 	if battle.player != null:
 		envelope["player"] = unit_detail(battle.player, battle)
-	var enemies: Array = []
+	var enemies: Array[Dictionary] = []
 	for unit in battle.units:
 		if unit == null or unit == battle.player:
 			continue
@@ -58,7 +58,7 @@ static func unit_summary(unit: BattleUnit, battle: BattleManager = null) -> Dict
 	if battle != null and battle.player != null:
 		result["distance_to_player"] = unit.distance_to_unit(battle.player)
 		result["in_attack_range"] = (
-			unit.team == BattleUnit.Team.ENEMY and unit.is_in_attack_range(battle.player)
+				unit.team == BattleUnit.Team.ENEMY and unit.is_in_attack_range(battle.player)
 		)
 	return result
 
@@ -100,8 +100,8 @@ static func tags(asc: CombatComponent) -> Dictionary:
 	return result
 
 
-static func effects(asc: CombatComponent) -> Array:
-	var result: Array = []
+static func effects(asc: CombatComponent) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	if asc == null:
 		return result
 	for active_effect in asc._active_effects:
@@ -133,8 +133,8 @@ static func effects(asc: CombatComponent) -> Array:
 	return result
 
 
-static func abilities(unit: BattleUnit) -> Array:
-	var result: Array = []
+static func abilities(unit: BattleUnit) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	if unit == null or unit.asc == null:
 		return result
 	for ability in unit.asc._active_abilities:
@@ -145,8 +145,8 @@ static func abilities(unit: BattleUnit) -> Array:
 			"name": CombatNames.ability_name(ability),
 			"tag": String(ability.ability_tag),
 			"class": (
-				ability.get_script().resource_path.get_file().get_basename()
-				if ability.get_script() != null else ""
+					ability.get_script().resource_path.get_file().get_basename()
+					if ability.get_script() != null else ""
 			),
 			"active": ability.is_active,
 			"trigger_event": String(ability.trigger_event_tag),
@@ -162,8 +162,8 @@ static func abilities(unit: BattleUnit) -> Array:
 	return result
 
 
-static func loadout(unit: BattleUnit) -> Array:
-	var result: Array = []
+static func loadout(unit: BattleUnit) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	if unit == null:
 		return result
 	for runtime in unit.loadout:
@@ -185,8 +185,8 @@ static func soul_runtime(runtime: SoulRuntime) -> Dictionary:
 	return data
 
 
-static func triggers(unit: BattleUnit) -> Array:
-	var result: Array = []
+static func triggers(unit: BattleUnit) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
 	if unit == null:
 		return result
 	for runtime in unit.loadout:

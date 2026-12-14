@@ -10,7 +10,9 @@ from lexer import Comment, _scan
 class FileContext:
     def __init__(self, path: Path, source: str, root: Path) -> None:
         self.path = path
-        self.source = source
+        self.has_bom = source.startswith("\ufeff")
+        self.has_cr = "\r" in source
+        self.source = source.removeprefix("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
         self.root = root
         self.suffix = path.suffix.lower()
         try:
@@ -25,7 +27,7 @@ class FileContext:
         cls, path: Path, root: Path
     ) -> tuple["FileContext | None", Diagnostic | None]:
         try:
-            source = path.read_text(encoding="utf-8")
+            source = path.read_bytes().decode("utf-8")
         except (OSError, UnicodeDecodeError) as error:
             return None, Diagnostic(
                 path, 1, 1, "read-error", f"读取失败：{error}"

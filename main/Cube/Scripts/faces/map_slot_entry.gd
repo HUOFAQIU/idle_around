@@ -38,7 +38,7 @@ func set_map(item: MapItemData) -> void:
 	var occupied := item != null
 	_main_button.disabled = not occupied
 	_main_button.mouse_filter = (
-		Control.MOUSE_FILTER_STOP if occupied else Control.MOUSE_FILTER_IGNORE
+			Control.MOUSE_FILTER_STOP if occupied else Control.MOUSE_FILTER_IGNORE
 	)
 	_name_label.text = item.item_name if occupied else ""
 	_eject_button.visible = occupied
@@ -83,13 +83,13 @@ func _apply_styles() -> void:
 	_main_button.add_theme_stylebox_override("pressed", _make_style(0.26, 1.0))
 	_main_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	_eject_button.add_theme_stylebox_override(
-		"normal", _make_round_style(_accent_color.darkened(0.25))
+			"normal", _make_round_style(_accent_color.darkened(0.25))
 	)
 	_eject_button.add_theme_stylebox_override(
-		"hover", _make_round_style(_accent_color)
+			"hover", _make_round_style(_accent_color)
 	)
 	_eject_button.add_theme_stylebox_override(
-		"pressed", _make_round_style(_accent_color.darkened(0.15))
+			"pressed", _make_round_style(_accent_color.darkened(0.15))
 	)
 	_eject_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	var text_color := GameTheme.TEXT_PRIMARY
@@ -142,10 +142,10 @@ func _on_mouse_entered() -> void:
 	if _item == null:
 		return
 	TooltipService.show_tip(
-		self,
-		TooltipService.Layer.ITEM,
-		_item.tooltip_title(),
-		MapTooltip.build(_item, TooltipText.Format.PLAIN),
+			self,
+			TooltipService.Layer.ITEM,
+			_item.tooltip_title(),
+			MapTooltip.build(_item, TooltipText.Format.PLAIN),
 	)
 
 

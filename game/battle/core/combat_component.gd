@@ -1,7 +1,12 @@
 class_name CombatComponent
 extends RefCounted
 
-signal attribute_changed(attribute_name: String, old_value: float, new_value: float, spec: CombatEffectSpec)
+signal attribute_changed(
+		attribute_name: String,
+		old_value: float,
+		new_value: float,
+		spec: CombatEffectSpec
+)
 signal effect_applied_to_target(target_asc: CombatComponent, spec: CombatEffectSpec)
 signal effect_received(source_asc: CombatComponent, spec: CombatEffectSpec)
 signal active_effect_added(active_effect: ActiveCombatEffect)
@@ -156,8 +161,8 @@ func apply_effect_spec(spec: CombatEffectSpec) -> void:
 
 
 func apply_effect_spec_returning(
-	spec: CombatEffectSpec,
-	source_asc: CombatComponent = null
+		spec: CombatEffectSpec,
+		source_asc: CombatComponent = null
 ) -> ActiveCombatEffect:
 	if spec == null:
 		return null
@@ -165,7 +170,10 @@ func apply_effect_spec_returning(
 	return _receive_effect_spec(spec, src)
 
 
-func _receive_effect_spec(spec: CombatEffectSpec, source_asc: CombatComponent) -> ActiveCombatEffect:
+func _receive_effect_spec(
+		spec: CombatEffectSpec,
+		source_asc: CombatComponent
+) -> ActiveCombatEffect:
 	var def := spec.effect_def
 	if def == null:
 		return null
@@ -237,7 +245,11 @@ func _execute_periodic_tick(active: ActiveCombatEffect) -> void:
 	if spec == null:
 		return
 	var source_asc: CombatComponent = null
-	if spec.source_unit != null and is_instance_valid(spec.source_unit) and spec.source_unit.get("asc") is CombatComponent:
+	if (
+			spec.source_unit != null
+			and is_instance_valid(spec.source_unit)
+			and spec.source_unit.get("asc") is CombatComponent
+	):
 		source_asc = spec.source_unit.get("asc") as CombatComponent
 	var deltas := CombatResolver.evaluate(spec, self, source_asc)
 	spec.calculated_deltas = _apply_base_deltas(deltas, spec) if not deltas.is_empty() else {}
@@ -280,7 +292,10 @@ func _apply_base_deltas(deltas: Dictionary, spec: CombatEffectSpec) -> Dictionar
 	return applied
 
 
-func _recompute_modified_attrs(modifiers: Array[CombatStatModifier], spec: CombatEffectSpec) -> void:
+func _recompute_modified_attrs(
+		modifiers: Array[CombatStatModifier],
+		spec: CombatEffectSpec
+) -> void:
 	var seen: Dictionary = {}
 	for mod in modifiers:
 		if mod == null or mod.attribute_name.is_empty() or seen.has(mod.attribute_name):
@@ -294,9 +309,9 @@ func _recompute_attr(attribute_name: String, spec: CombatEffectSpec) -> void:
 	if attr == null:
 		return
 	var old_val := attr.current_value
-	var add_sum := 0.0
-	var pct_sum := 0.0
-	var mul_prod := 1.0
+	var add_sum: float = 0.0
+	var pct_sum: float = 0.0
+	var mul_prod: float = 1.0
 	for active in _active_effects:
 		var def := active.get_effect_def()
 		if def == null or active.is_suppressed:

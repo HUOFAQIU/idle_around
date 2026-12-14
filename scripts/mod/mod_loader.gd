@@ -1,12 +1,12 @@
 extends Node
 
-const CONTENT_KIND: GDScript = preload("res://scripts/mod/content_kind.gd")
+const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
 const GAME_VERSION_SETTING: String = "application/config/version"
-const MOD_PATHS: GDScript = preload("res://scripts/mod/mod_paths.gd")
-const MOD_VALIDATOR: GDScript = preload("res://scripts/mod/mod_content_validator.gd")
-const MOD_DISCOVERY = preload("res://scripts/mod/mod_discovery.gd")
-const MOD_REGISTRY = preload("res://scripts/mod/mod_content_registry.gd")
-const STARTUP_TIMING: GDScript = preload("res://scripts/debug/startup_timing.gd")
+const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
+const ModValidator: GDScript = preload("res://scripts/mod/mod_content_validator.gd")
+const ModDiscoveryScript = preload("res://scripts/mod/mod_discovery.gd")
+const ModRegistry = preload("res://scripts/mod/mod_content_registry.gd")
+const StartupTimingScript: GDScript = preload("res://scripts/debug/startup_timing.gd")
 
 var _mods: Array[ModInfo] = []
 var _sorted_enabled: Array[ModInfo] = []
@@ -17,22 +17,26 @@ var _mods_by_id: Dictionary[StringName, ModInfo] = {}
 var _errors: Array[String] = []
 var _warnings: Array[String] = []
 var _validator: ModContentValidator
-var _discovery: MOD_DISCOVERY
-var _registry: MOD_REGISTRY
+var _discovery: ModDiscoveryScript
+var _registry: ModRegistry
 var _config := ConfigFile.new()
 var _game_version: String = ""
 
 
 func _init() -> void:
-	STARTUP_TIMING.mark("首个 autoload")
+	StartupTimingScript.mark("首个 autoload")
 	_game_version = String(ProjectSettings.get_setting(GAME_VERSION_SETTING, "0.0.0"))
-	_validator = MOD_VALIDATOR.new(_mod_error, _content_root)
-	_registry = MOD_REGISTRY.new(_validator, _mod_error, func() -> int: return _errors.size(), report_warning)
-	_discovery = MOD_DISCOVERY.new(
-		_game_version,
-		_is_enabled,
-		_record_error,
-		_mod_error,
+	_validator = ModValidator.new(_mod_error, _content_root)
+	_registry = ModRegistry.new(
+			_validator, _mod_error,
+			func() -> int: return _errors.size(),
+			report_warning
+	)
+	_discovery = ModDiscoveryScript.new(
+			_game_version,
+			_is_enabled,
+			_record_error,
+			_mod_error,
 		func(message: String) -> void: _warnings.append(message)
 	)
 	_load_config()
@@ -49,7 +53,7 @@ func _init() -> void:
 		push_warning("ModLoader: " + message)
 	for message in _warnings:
 		push_warning("ModLoader: " + message)
-	STARTUP_TIMING.mark("mod 加载完成")
+	StartupTimingScript.mark("mod 加载完成")
 
 
 func get_mods() -> Array[ModInfo]:
@@ -67,97 +71,101 @@ func get_entries(kind: int) -> Array[ModContentEntry]:
 
 
 func get_soul_entries() -> Array[ModContentEntry]:
-	return _registry.entries_of(CONTENT_KIND.Kind.SOUL)
+	return _registry.entries_of(ContentKindScript.Kind.SOUL)
 
 
 func get_monster_entries() -> Array[ModContentEntry]:
-	return _registry.entries_of(CONTENT_KIND.Kind.MONSTER)
+	return _registry.entries_of(ContentKindScript.Kind.MONSTER)
 
 
 func get_vessel_entries() -> Array[ModContentEntry]:
-	return _registry.entries_of(CONTENT_KIND.Kind.VESSEL)
+	return _registry.entries_of(ContentKindScript.Kind.VESSEL)
 
 
 func get_weather_entries() -> Array[ModContentEntry]:
-	return _registry.entries_of(CONTENT_KIND.Kind.WEATHER)
+	return _registry.entries_of(ContentKindScript.Kind.WEATHER)
 
 
 func get_cue_entries() -> Array[ModContentEntry]:
-	return _registry.entries_of(CONTENT_KIND.Kind.CUE)
+	return _registry.entries_of(ContentKindScript.Kind.CUE)
 
 
 func get_map_entries() -> Array[ModContentEntry]:
-	return _registry.entries_of(CONTENT_KIND.Kind.MAP)
+	return _registry.entries_of(ContentKindScript.Kind.MAP)
 
 
 func get_item_entries() -> Array[ModContentEntry]:
-	return _registry.entries_of(CONTENT_KIND.Kind.ITEM)
+	return _registry.entries_of(ContentKindScript.Kind.ITEM)
 
 
 func get_stone_entries() -> Array[ModContentEntry]:
-	return _registry.entries_of(CONTENT_KIND.Kind.STONE)
+	return _registry.entries_of(ContentKindScript.Kind.STONE)
 
 
 func get_soul(id: StringName) -> SoulData:
-	return _registry.get_by_id(CONTENT_KIND.Kind.SOUL, id) as SoulData
+	return _registry.get_by_id(ContentKindScript.Kind.SOUL, id) as SoulData
 
 
 func get_soul_ids() -> Array[StringName]:
-	return _registry.ids_of(CONTENT_KIND.Kind.SOUL)
+	return _registry.ids_of(ContentKindScript.Kind.SOUL)
 
 
 func get_monster(id: StringName) -> MonsterData:
-	return _registry.get_by_id(CONTENT_KIND.Kind.MONSTER, id) as MonsterData
+	return _registry.get_by_id(ContentKindScript.Kind.MONSTER, id) as MonsterData
 
 
 func get_monster_ids() -> Array[StringName]:
-	return _registry.ids_of(CONTENT_KIND.Kind.MONSTER)
+	return _registry.ids_of(ContentKindScript.Kind.MONSTER)
 
 
 func get_vessel(id: StringName) -> SoulVesselData:
-	return _registry.get_by_id(CONTENT_KIND.Kind.VESSEL, id) as SoulVesselData
+	return _registry.get_by_id(ContentKindScript.Kind.VESSEL, id) as SoulVesselData
 
 
 func get_vessel_ids() -> Array[StringName]:
-	return _registry.ids_of(CONTENT_KIND.Kind.VESSEL)
+	return _registry.ids_of(ContentKindScript.Kind.VESSEL)
 
 
 func get_weather(id: StringName) -> WeatherDef:
-	return _registry.get_by_id(CONTENT_KIND.Kind.WEATHER, id) as WeatherDef
+	return _registry.get_by_id(ContentKindScript.Kind.WEATHER, id) as WeatherDef
 
 
 func get_weather_ids() -> Array[StringName]:
-	return _registry.ids_of(CONTENT_KIND.Kind.WEATHER)
+	return _registry.ids_of(ContentKindScript.Kind.WEATHER)
 
 
 func get_map(id: StringName) -> MapData:
-	return _registry.get_by_id(CONTENT_KIND.Kind.MAP, id) as MapData
+	return _registry.get_by_id(ContentKindScript.Kind.MAP, id) as MapData
 
 
 func get_map_ids() -> Array[StringName]:
-	return _registry.ids_of(CONTENT_KIND.Kind.MAP)
+	return _registry.ids_of(ContentKindScript.Kind.MAP)
 
 
 func get_item(id: StringName) -> ItemData:
-	return _registry.get_by_id(CONTENT_KIND.Kind.ITEM, id) as ItemData
+	return _registry.get_by_id(ContentKindScript.Kind.ITEM, id) as ItemData
 
 
 func get_item_ids() -> Array[StringName]:
-	return _registry.ids_of(CONTENT_KIND.Kind.ITEM)
+	return _registry.ids_of(ContentKindScript.Kind.ITEM)
 
 
 func get_stone(id: StringName) -> MapStoneData:
-	return _registry.get_by_id(CONTENT_KIND.Kind.STONE, id) as MapStoneData
+	return _registry.get_by_id(ContentKindScript.Kind.STONE, id) as MapStoneData
 
 
 func get_stone_ids() -> Array[StringName]:
-	return _registry.ids_of(CONTENT_KIND.Kind.STONE)
+	return _registry.ids_of(ContentKindScript.Kind.STONE)
 
 
 func get_any_item(id: StringName) -> ItemData:
 	if id.is_empty():
 		return null
-	for kind in [CONTENT_KIND.Kind.ITEM, CONTENT_KIND.Kind.SOUL, CONTENT_KIND.Kind.VESSEL]:
+	for kind in [
+			ContentKindScript.Kind.ITEM,
+			ContentKindScript.Kind.SOUL,
+			ContentKindScript.Kind.VESSEL,
+	]:
 		var res := _registry.get_by_id(kind, id) as ItemData
 		if res != null:
 			return res
@@ -165,7 +173,7 @@ func get_any_item(id: StringName) -> ItemData:
 
 
 func has_cue(tag: StringName) -> bool:
-	return _registry.has_id(CONTENT_KIND.Kind.CUE, tag)
+	return _registry.has_id(ContentKindScript.Kind.CUE, tag)
 
 
 func get_errors() -> Array[String]:
@@ -214,9 +222,9 @@ func set_mod_order(ids: Array[StringName]) -> bool:
 	for mod_id in _order:
 		packed.append(String(mod_id))
 	_config.set_value("order", "list", packed)
-	var err := _config.save(MOD_PATHS.CONFIG_PATH)
+	var err := _config.save(ModPathsScript.CONFIG_PATH)
 	if err != OK:
-		push_warning("ModLoader: 写入 %s 失败（%d）" % [MOD_PATHS.CONFIG_PATH, err])
+		push_warning("ModLoader: 写入 %s 失败（%d）" % [ModPathsScript.CONFIG_PATH, err])
 		return false
 	push_warning("ModLoader: 加载顺序已保存，重启后生效")
 	return true
@@ -244,14 +252,14 @@ func get_mod_list() -> Array[Dictionary]:
 			"source": _source_name(mod.source),
 			"builtin": mod.is_builtin(),
 			"locked": mod.is_builtin(),
-			"souls": mod.get_count(CONTENT_KIND.Kind.SOUL),
-			"monsters": mod.get_count(CONTENT_KIND.Kind.MONSTER),
-			"vessels": mod.get_count(CONTENT_KIND.Kind.VESSEL),
-			"weathers": mod.get_count(CONTENT_KIND.Kind.WEATHER),
-			"cues": mod.get_count(CONTENT_KIND.Kind.CUE),
-			"maps": mod.get_count(CONTENT_KIND.Kind.MAP),
-			"items": mod.get_count(CONTENT_KIND.Kind.ITEM),
-			"stones": mod.get_count(CONTENT_KIND.Kind.STONE),
+			"souls": mod.get_count(ContentKindScript.Kind.SOUL),
+			"monsters": mod.get_count(ContentKindScript.Kind.MONSTER),
+			"vessels": mod.get_count(ContentKindScript.Kind.VESSEL),
+			"weathers": mod.get_count(ContentKindScript.Kind.WEATHER),
+			"cues": mod.get_count(ContentKindScript.Kind.CUE),
+			"maps": mod.get_count(ContentKindScript.Kind.MAP),
+			"items": mod.get_count(ContentKindScript.Kind.ITEM),
+			"stones": mod.get_count(ContentKindScript.Kind.STONE),
 			"errors": mod.errors.duplicate(),
 			"warnings": mod.warnings.duplicate(),
 		})
@@ -273,9 +281,9 @@ func set_mod_enabled(mod_id: StringName, enabled: bool) -> bool:
 		return false
 	mod.enabled = enabled
 	_config.set_value("mods", String(mod_id), enabled)
-	var err := _config.save(MOD_PATHS.CONFIG_PATH)
+	var err := _config.save(ModPathsScript.CONFIG_PATH)
 	if err != OK:
-		push_warning("ModLoader: 写入 %s 失败（%d）" % [MOD_PATHS.CONFIG_PATH, err])
+		push_warning("ModLoader: 写入 %s 失败（%d）" % [ModPathsScript.CONFIG_PATH, err])
 		return false
 	push_warning("ModLoader: mod %s 的启用状态已保存，重启后生效" % mod_id)
 	return true
@@ -292,9 +300,9 @@ func _source_name(source: ModInfo.Source) -> String:
 
 
 func _load_config() -> void:
-	var err := _config.load(MOD_PATHS.CONFIG_PATH)
+	var err := _config.load(ModPathsScript.CONFIG_PATH)
 	if err != OK and err != ERR_FILE_NOT_FOUND:
-		_record_error("读取 %s 失败（%d）" % [MOD_PATHS.CONFIG_PATH, err])
+		_record_error("读取 %s 失败（%d）" % [ModPathsScript.CONFIG_PATH, err])
 
 
 func _load_order() -> void:

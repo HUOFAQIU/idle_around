@@ -64,9 +64,9 @@ func set_slot(slot: int, occupied: bool, character_name: String, active: bool) -
 	_character_name.visible = is_occupied
 	_character_name.text = character_name
 	_main_button.mouse_filter = (
-		Control.MOUSE_FILTER_STOP
-		if is_occupied
-		else Control.MOUSE_FILTER_IGNORE
+			Control.MOUSE_FILTER_STOP
+			if is_occupied
+			else Control.MOUSE_FILTER_IGNORE
 	)
 	_delete_button.visible = is_occupied and not is_active
 	_sync_delete_button_visual()
@@ -156,9 +156,9 @@ func _make_accent_style(state: StringName) -> StyleBoxFlat:
 
 func _refresh_delete_tooltip() -> void:
 	_delete_button.tooltip_text = (
-		"再次点击删除存档 %d" % (_slot + 1)
-		if is_confirming()
-		else "删除存档 %d" % (_slot + 1)
+			"再次点击删除存档 %d" % (_slot + 1)
+			if is_confirming()
+			else "删除存档 %d" % (_slot + 1)
 	)
 
 

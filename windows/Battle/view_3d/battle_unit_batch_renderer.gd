@@ -30,7 +30,12 @@ func get_batch_id(key: String) -> int:
 	return int(_key_to_id.get(key, -1))
 
 
-func register_batch(key: String, mesh: Mesh, capacity: int, anim_config: UnitAnimConfig = null) -> int:
+func register_batch(
+		key: String,
+		mesh: Mesh,
+		capacity: int,
+		anim_config: UnitAnimConfig = null
+) -> int:
 	if mesh == null:
 		return -1
 	if _key_to_id.has(key):
@@ -46,7 +51,11 @@ func register_batch(key: String, mesh: Mesh, capacity: int, anim_config: UnitAni
 	var mmi := MultiMeshInstance3D.new()
 	mmi.name = "Batch_" + key
 	mmi.multimesh = mm
-	var surface_mat := mesh.surface_get_material(0) as StandardMaterial3D if mesh.get_surface_count() > 0 else null
+	var surface_mat := (
+			mesh.surface_get_material(0) as StandardMaterial3D
+			if mesh.get_surface_count() > 0
+			else null
+	)
 	var albedo_tex: Texture2D = surface_mat.albedo_texture if surface_mat != null else null
 	if _material != null and (anim_config != null or albedo_tex != null):
 		var batch_mat := _material.duplicate() as ShaderMaterial
@@ -78,32 +87,43 @@ func begin_frame() -> void:
 
 
 func push_unit(
-	key: String,
-	pos: Vector3,
-	yaw: float,
-	scale_val: float,
-	anim_phase: float,
-	swing: float,
-	flash: float,
-	move_blend: float
+		key: String,
+		pos: Vector3,
+		yaw: float,
+		scale_val: float,
+		anim_phase: float,
+		swing: float,
+		flash: float,
+		move_blend: float
 ) -> void:
 	var batch_id := int(_key_to_id.get(key, -1))
 	if batch_id < 0:
 		return
-	push_unit_fast(batch_id, pos.x, pos.y, pos.z, yaw, scale_val, anim_phase, swing, flash, move_blend)
+	push_unit_fast(
+			batch_id,
+			pos.x,
+			pos.y,
+			pos.z,
+			yaw,
+			scale_val,
+			anim_phase,
+			swing,
+			flash,
+			move_blend
+	)
 
 
 func push_unit_fast(
-	batch_id: int,
-	px: float,
-	py: float,
-	pz: float,
-	yaw: float,
-	scale_val: float,
-	anim_phase: float,
-	swing: float,
-	flash: float,
-	move_blend: float
+		batch_id: int,
+		px: float,
+		py: float,
+		pz: float,
+		yaw: float,
+		scale_val: float,
+		anim_phase: float,
+		swing: float,
+		flash: float,
+		move_blend: float
 ) -> void:
 	if batch_id < 0 or batch_id >= _cnt_list.size():
 		return
@@ -117,9 +137,18 @@ func push_unit_fast(
 	var off := cnt * STRIDE
 
 	# invariant: buf[off+0..11] 是 3x4 变换基与平移
-	buf[off + 0] = cy;   buf[off + 1] = 0.0;       buf[off + 2] = sy;   buf[off + 3] = px
-	buf[off + 4] = 0.0;  buf[off + 5] = scale_val; buf[off + 6] = 0.0;  buf[off + 7] = py
-	buf[off + 8] = -sy;  buf[off + 9] = 0.0;       buf[off + 10] = cy;  buf[off + 11] = pz
+	buf[off + 0] = cy
+	buf[off + 1] = 0.0
+	buf[off + 2] = sy
+	buf[off + 3] = px
+	buf[off + 4] = 0.0
+	buf[off + 5] = scale_val
+	buf[off + 6] = 0.0
+	buf[off + 7] = py
+	buf[off + 8] = -sy
+	buf[off + 9] = 0.0
+	buf[off + 10] = cy
+	buf[off + 11] = pz
 	# invariant: buf[off+12..15] 对应 shader INSTANCE_CUSTOM
 	buf[off + 12] = anim_phase
 	buf[off + 13] = swing
@@ -139,7 +168,7 @@ func flush() -> void:
 
 
 func get_total_visible_units() -> int:
-	var total := 0
+	var total: int = 0
 	for i in _cnt_list.size():
 		total += _cnt_list[i]
 	return total

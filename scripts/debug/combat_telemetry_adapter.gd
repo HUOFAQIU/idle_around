@@ -17,9 +17,9 @@ func _on_unit_asc_ready(unit: BattleUnit) -> void:
 
 
 func _on_soul_runtime_created(
-	unit: BattleUnit,
-	ability: ChargedAbility,
-	runtime: SoulRuntime
+		unit: BattleUnit,
+		ability: ChargedAbility,
+		runtime: SoulRuntime
 ) -> void:
 	CombatTelemetry.bind_ability(ability, unit, runtime)
 

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const CONTAINER_IDS = preload("res://scripts/state/container_ids.gd")
+const ContainerIdsScript = preload("res://scripts/state/container_ids.gd")
 
 
 static func get_emotion_ids() -> Array[StringName]:
@@ -29,9 +29,9 @@ static func get_effective_emotion_ids(soul_id: StringName) -> Array[StringName]:
 
 
 static func roll_soul_emotions(
-	soul_id: StringName,
-	rarity: int = SoulEmotion.DEFAULT_RARITY,
-	rng_seed: int = 0
+		soul_id: StringName,
+		rarity: int = SoulEmotion.DEFAULT_RARITY,
+		rng_seed: int = 0
 ) -> Dictionary:
 	var soul := ModLoader.get_soul(soul_id)
 	if soul == null:
@@ -45,9 +45,9 @@ static func roll_soul_emotions(
 
 
 static func roll_loot_soul_emotions(
-	soul_id: StringName,
-	rarity: int = SoulEmotion.DEFAULT_RARITY,
-	rng_seed: int = 0
+		soul_id: StringName,
+		rarity: int = SoulEmotion.DEFAULT_RARITY,
+		rng_seed: int = 0
 ) -> Dictionary:
 	var soul := ModLoader.get_soul(soul_id)
 	if soul == null:
@@ -73,9 +73,9 @@ static func roll_loot_soul_emotions(
 
 
 static func roll_soul_to_warehouse(
-	soul_id: StringName,
-	rarity: int = SoulEmotion.DEFAULT_RARITY,
-	rng_seed: int = -1
+		soul_id: StringName,
+		rarity: int = SoulEmotion.DEFAULT_RARITY,
+		rng_seed: int = -1
 ) -> Dictionary:
 	var soul := ModLoader.get_soul(soul_id)
 	if soul == null:
@@ -104,7 +104,7 @@ static func apply_soul_emotions(soul_id: StringName, emotions: Dictionary) -> Di
 
 
 static func get_soul_tooltip_text_with_emotions(
-	soul_id: StringName, emotions: Dictionary
+		soul_id: StringName, emotions: Dictionary
 ) -> String:
 	var soul := ModLoader.get_soul(soul_id)
 	if soul == null:
@@ -116,9 +116,9 @@ static func get_soul_tooltip_text_with_emotions(
 
 
 static func check_soul_emotion_roundtrip(
-	soul_id: StringName,
-	rarity: int = SoulEmotion.DEFAULT_RARITY,
-	rng_seed: int = 0
+		soul_id: StringName,
+		rarity: int = SoulEmotion.DEFAULT_RARITY,
+		rng_seed: int = 0
 ) -> Dictionary:
 	var rolled := roll_soul_emotions(soul_id, rarity, rng_seed)
 	var soul := ModLoader.get_soul(soul_id)
@@ -132,10 +132,10 @@ static func check_soul_emotion_roundtrip(
 	var before := _snapshot(instance)
 	var after := _snapshot(restored)
 	_check(
-		checks,
-		"情绪随存档往返",
-		before["emotions"] == after["emotions"] and before["values"] == after["values"],
-		{"before": before["emotions"], "after": after["emotions"]}
+			checks,
+			"情绪随存档往返",
+			before["emotions"] == after["emotions"] and before["values"] == after["values"],
+			{"before": before["emotions"], "after": after["emotions"]}
 	)
 	var passed := true
 	for check in checks:
@@ -175,10 +175,10 @@ static func _normalize(emotions: Dictionary) -> Dictionary:
 
 
 static func _check(
-	checks: Array[Dictionary],
-	name: String,
-	passed: bool,
-	detail: Variant = ""
+		checks: Array[Dictionary],
+		name: String,
+		passed: bool,
+		detail: Variant = ""
 ) -> void:
 	checks.append({"name": name, "passed": passed, "detail": detail})
 
@@ -300,11 +300,11 @@ static func equipped_soul_context(id: StringName) -> Dictionary:
 	if entry.is_empty():
 		return {}
 	var soul := entry["soul"] as SoulData
-	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
+	var grid := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
 	return {
 		"soul": soul,
 		"preview": SoulPreview.for_vessels(
-			soul, SoulVesselData.combat_vessels_in(grid)
+				soul, SoulVesselData.combat_vessels_in(grid)
 		),
 	}
 
@@ -317,7 +317,7 @@ static func _player_runtime_for(id: StringName) -> SoulRuntime:
 
 
 static func _equipped_soul_entry(id: StringName) -> Dictionary:
-	var grid := ContainerRepository.instance.get_container(CONTAINER_IDS.VESSEL_GRID)
+	var grid := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
 	if grid == null:
 		return {}
 	for vessel in SoulVesselData.combat_vessels_in(grid):

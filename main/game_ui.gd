@@ -139,7 +139,10 @@ func preload_panel(panel_id: StringName) -> void:
 	var scene_path := String(spec.get("scene", ""))
 	if scene_path.is_empty():
 		return
-	if ResourceLoader.load_threaded_get_status(scene_path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+	if (
+			ResourceLoader.load_threaded_get_status(scene_path)
+			== ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+	):
 		ResourceLoader.load_threaded_request(scene_path)
 
 
@@ -217,7 +220,7 @@ func _ensure_tooltip_window() -> Control:
 		return null
 	tooltip.name = "TooltipWindow"
 	tooltip.visible = false
-	var layer := get_node_or_null("TooltipLayer")
+	var layer: CanvasLayer = get_node_or_null("TooltipLayer")
 	if layer != null:
 		layer.add_child(tooltip)
 	else:

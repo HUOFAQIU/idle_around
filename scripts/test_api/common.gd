@@ -1,5 +1,6 @@
 extends RefCounted
 
+
 static func scene_root() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null:

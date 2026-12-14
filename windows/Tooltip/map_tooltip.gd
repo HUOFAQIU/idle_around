@@ -1,9 +1,10 @@
 class_name MapTooltip
 extends RefCounted
 
+
 static func build(
-	map_item: MapItemData,
-	format: TooltipText.Format = TooltipText.Format.PLAIN
+		map_item: MapItemData,
+		format: TooltipText.Format = TooltipText.Format.PLAIN
 ) -> String:
 	if map_item == null or map_item.map_data == null:
 		return TooltipText.EMPTY_TEXT

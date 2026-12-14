@@ -42,7 +42,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if _state == InteractionState.UI_CAPTURING and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+	if (
+			_state == InteractionState.UI_CAPTURING
+			and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	):
 		_cancel_ui_capture()
 
 

@@ -27,10 +27,10 @@ static func default_emotion_shares(emo_ids: Array[StringName]) -> Dictionary:
 
 
 static func sync_emotion_shares(
-	current: Dictionary, emo_ids: Array[StringName]
+		current: Dictionary, emo_ids: Array[StringName]
 ) -> Dictionary:
 	var next: Dictionary = {}
-	var total := 0
+	var total: int = 0
 	for emo_id in emo_ids:
 		var val := share_of(current, emo_id)
 		next[emo_id] = val
@@ -41,14 +41,14 @@ static func sync_emotion_shares(
 
 
 static func set_emotion_share(
-	current: Dictionary,
-	emo_ids: Array[StringName],
-	changed_id: StringName,
-	target_value: int
+		current: Dictionary,
+		emo_ids: Array[StringName],
+		changed_id: StringName,
+		target_value: int
 ) -> Dictionary:
 	var target := clampi(target_value, 0, MAX_EMOTION_TOTAL)
 	var next: Dictionary = {}
-	var total := 0
+	var total: int = 0
 	for emo_id in emo_ids:
 		var val := target if emo_id == changed_id else share_of(current, emo_id)
 		next[emo_id] = val
@@ -63,14 +63,14 @@ static func share_of(emotion_shares: Dictionary, emo_id: StringName) -> int:
 
 
 static func total_share(emotion_shares: Dictionary, emo_ids: Array[StringName]) -> int:
-	var total := 0
+	var total: int = 0
 	for emo_id in emo_ids:
 		total += share_of(emotion_shares, emo_id)
 	return total
 
 
 static func simulated_emotion_value(
-	soul: SoulData, emo_id: StringName, emotion_shares: Dictionary
+		soul: SoulData, emo_id: StringName, emotion_shares: Dictionary
 ) -> float:
 	var r := _range_of(soul, emo_id)
 	if r == Vector2.INF:
@@ -118,11 +118,11 @@ static func simulate_values(soul: SoulData, emotion_shares: Dictionary) -> Dicti
 
 
 static func build_tooltip_bbcode(
-	soul: SoulData,
-	values: Dictionary,
-	emotion_shares: Dictionary,
-	_size_tag: StringName,
-	is_rolled: bool = false
+		soul: SoulData,
+		values: Dictionary,
+		emotion_shares: Dictionary,
+		_size_tag: StringName,
+		is_rolled: bool = false
 ) -> String:
 	var sim_soul := values.get("sim_soul", soul) as SoulData
 	if sim_soul == null:
@@ -136,12 +136,12 @@ static func build_tooltip_bbcode(
 		return title_bb + body_bb
 	var used := total_share(emotion_shares, emo_ids)
 	if is_rolled:
-		var total_all := 0
+		var total_all: int = 0
 		for raw_k in emotion_shares:
 			total_all += maxi(int(emotion_shares[raw_k]), 0)
 		var rolled_note := (
-			"\n[color=#8fa3bf]模拟掉落（%s · 已配 %d%% / 杂情绪 %d%%）[/color]"
-			% [SoulEmotion.rarity_name(SoulEmotion.DEFAULT_RARITY), used, maxi(total_all - used, 0)]
+				"\n[color=#8fa3bf]模拟掉落（%s · 已配 %d%% / 杂情绪 %d%%）[/color]"
+				% [SoulEmotion.rarity_name(SoulEmotion.DEFAULT_RARITY), used, maxi(total_all - used, 0)]
 		)
 		return title_bb + body_bb + rolled_note
 	var free := maxi(MAX_EMOTION_TOTAL - used, 0)
@@ -150,16 +150,16 @@ static func build_tooltip_bbcode(
 
 
 static func _deduct_excess(
-	shares: Dictionary,
-	emo_ids: Array[StringName],
-	excluded_id: StringName,
-	excess: int
+		shares: Dictionary,
+		emo_ids: Array[StringName],
+		excluded_id: StringName,
+		excess: int
 ) -> void:
 	var remaining := excess
 	if remaining <= 0:
 		return
 	var others: Array[StringName] = []
-	var others_sum := 0
+	var others_sum: int = 0
 	for emo_id in emo_ids:
 		if emo_id == excluded_id:
 			continue
@@ -184,8 +184,8 @@ static func _deduct_excess(
 
 	while leftover > 0:
 		var best_id: StringName = &""
-		var best_frac := -1.0
-		var best_val := -1
+		var best_frac: float = -1.0
+		var best_val: int = -1
 		for emo_id in others:
 			var cur := int(shares[emo_id])
 			if cur <= 0:

@@ -4,7 +4,7 @@ extends Control
 const BASE_VIEW_H := 25.0
 const MISSING_LAYER_FILL := Color(0.5, 0.5, 0.5, 1.0)
 const DEFAULT_MEADOW_PATH := "res://windows/Battle/scenes/meadow_map.tscn"
-const PIXEL_RIG := preload("res://windows/Battle/view_3d/pixel_viewport_rig.gd")
+const PixelRig := preload("res://windows/Battle/view_3d/pixel_viewport_rig.gd")
 
 @export_group("Grass Carpet")
 ## 草丛之间的网格间距（米，越小草坪越密）
@@ -38,7 +38,7 @@ var _mat_unit: ShaderMaterial
 var _tex_albedo: Texture2DArray
 var _tex_height: Texture2DArray
 
-var _rig = PIXEL_RIG.new()
+var _rig := PixelRig.new()
 var _grass_sys := BattleGrassSystem.new()
 var _weather_ctrl := BattleWeatherController.new()
 
@@ -56,7 +56,7 @@ func initialize() -> void:
 	_stage_root = meadow_map
 	_apply_world_material(_stage_root)
 
-	_rig.setup(sub_vp, cam, post_rect, true, PIXEL_RIG.DEFAULT_CAM_DIST)
+	_rig.setup(sub_vp, cam, post_rect, true, PixelRig.DEFAULT_CAM_DIST)
 	_rig.set_dof_params(dof_enabled, dof_far_start, dof_far_range, dof_max_radius)
 
 	_grass_sys.setup(world, height_at, grass_spacing, grass_blade_size, dirt_clearing_radius)
@@ -102,9 +102,19 @@ func height_at(x: float, z: float) -> float:
 
 
 func load_stage(preset: MapStagePreset) -> void:
-	var target_path := preset.stage_scene_path if preset != null and not preset.stage_scene_path.is_empty() else DEFAULT_MEADOW_PATH
+	var target_path := (
+			preset.stage_scene_path
+			if preset != null
+			and not preset.stage_scene_path.is_empty()
+			else DEFAULT_MEADOW_PATH
+	)
 	if target_path != _stage_scene_path:
-		var next_scene := preset.resolve_stage_scene() if preset != null and not preset.stage_scene_path.is_empty() else (load(target_path) as PackedScene)
+		var next_scene := (
+				preset.resolve_stage_scene()
+				if preset != null
+				and not preset.stage_scene_path.is_empty()
+				else (load(target_path) as PackedScene)
+		)
 		if next_scene != null:
 			if _stage_root != null and is_instance_valid(_stage_root):
 				world.remove_child(_stage_root)
@@ -173,9 +183,9 @@ func _on_view_resized() -> void:
 func _init_weather_controller() -> void:
 	var initial := WeatherCatalog.default_weather().visual_preset
 	_weather_ctrl.init(
-		world, initial, PIXEL_RIG.DEFAULT_CAM_DIST,
-		world_env, sun_light, fill_light,
-		_rig.mist_mat, _rig.post_mat, _mat_world, _grass_sys.grass_mat
+			world, initial, PixelRig.DEFAULT_CAM_DIST,
+			world_env, sun_light, fill_light,
+			_rig.mist_mat, _rig.post_mat, _mat_world, _grass_sys.grass_mat
 	)
 
 

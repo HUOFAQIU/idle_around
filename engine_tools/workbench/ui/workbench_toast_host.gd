@@ -50,11 +50,11 @@ func _process(delta: float) -> void:
 
 
 func push(
-	msg: String,
-	kind: String = "ok",
-	duration: float = DEFAULT_DURATION,
-	action_label: String = "",
-	action_cb: Callable = Callable()
+		msg: String,
+		kind: String = "ok",
+		duration: float = DEFAULT_DURATION,
+		action_label: String = "",
+		action_cb: Callable = Callable()
 ) -> void:
 	if _stack == null or msg.strip_edges().is_empty():
 		return

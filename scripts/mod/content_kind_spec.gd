@@ -1,12 +1,12 @@
 class_name ContentKindSpec extends RefCounted
 
-const CONTENT_KIND: GDScript = preload("res://scripts/mod/content_kind.gd")
+const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
 
 
 static func all() -> Array[Dictionary]:
 	return [
 		{
-			"kind": CONTENT_KIND.Kind.SOUL,
+			"kind": ContentKindScript.Kind.SOUL,
 			"key": "souls",
 			"label": "魂灵",
 			"id_field": "id",
@@ -17,7 +17,7 @@ static func all() -> Array[Dictionary]:
 			"core_suffixes": ["_soul.gd"],
 		},
 		{
-			"kind": CONTENT_KIND.Kind.MONSTER,
+			"kind": ContentKindScript.Kind.MONSTER,
 			"key": "monsters",
 			"label": "怪物",
 			"id_field": "id",
@@ -28,7 +28,7 @@ static func all() -> Array[Dictionary]:
 			"core_suffixes": ["_monster.tres"],
 		},
 		{
-			"kind": CONTENT_KIND.Kind.VESSEL,
+			"kind": ContentKindScript.Kind.VESSEL,
 			"key": "vessels",
 			"label": "魂器",
 			"id_field": "id",
@@ -39,7 +39,7 @@ static func all() -> Array[Dictionary]:
 			"core_suffixes": ["_vessel.tres"],
 		},
 		{
-			"kind": CONTENT_KIND.Kind.WEATHER,
+			"kind": ContentKindScript.Kind.WEATHER,
 			"key": "weathers",
 			"label": "天气",
 			"id_field": "id",
@@ -50,7 +50,7 @@ static func all() -> Array[Dictionary]:
 			"core_suffixes": ["_weather.gd", "_weather.tres"],
 		},
 		{
-			"kind": CONTENT_KIND.Kind.CUE,
+			"kind": ContentKindScript.Kind.CUE,
 			"key": "cues",
 			"label": "Cue",
 			"id_field": "tag",
@@ -61,7 +61,7 @@ static func all() -> Array[Dictionary]:
 			"core_suffixes": [".tscn", ".tres"],
 		},
 		{
-			"kind": CONTENT_KIND.Kind.MAP,
+			"kind": ContentKindScript.Kind.MAP,
 			"key": "maps",
 			"label": "地图",
 			"id_field": "id",
@@ -72,7 +72,7 @@ static func all() -> Array[Dictionary]:
 			"core_suffixes": ["_map.tres"],
 		},
 		{
-			"kind": CONTENT_KIND.Kind.ITEM,
+			"kind": ContentKindScript.Kind.ITEM,
 			"key": "items",
 			"label": "物品",
 			"id_field": "id",
@@ -83,7 +83,7 @@ static func all() -> Array[Dictionary]:
 			"core_suffixes": [".tres"],
 		},
 		{
-			"kind": CONTENT_KIND.Kind.STONE,
+			"kind": ContentKindScript.Kind.STONE,
 			"key": "stones",
 			"label": "修饰石",
 			"id_field": "id",

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const TERMINAL_TUI = preload("res://scripts/terminal/terminal_tui.gd")
+const TerminalTuiScript = preload("res://scripts/terminal/terminal_tui.gd")
 const MAX_TABLE_COLUMNS: int = 8
 
 
@@ -22,8 +22,8 @@ static func format_ansi(value: Variant, use_nerd: bool = false) -> PackedStringA
 	if value is bool or value is int or value is float:
 		return PackedStringArray([str(value)])
 	if value is Array and _is_tabular_rows(value as Array):
-		return TERMINAL_TUI.table(value as Array)
-	return TERMINAL_TUI.tree(value, "", use_nerd)
+		return TerminalTuiScript.table(value as Array)
+	return TerminalTuiScript.tree(value, "", use_nerd)
 
 
 static func _is_tabular_rows(rows: Array) -> bool:

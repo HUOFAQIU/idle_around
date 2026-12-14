@@ -105,13 +105,19 @@ func _physics_process(delta: float) -> void:
 		return
 	if asc != null and not asc.manual_time:
 		asc.advance_time(delta)
-	if brain != null and brain.is_physics_processing() and battle != null and battle.clock != null and not battle.clock.manual:
+	if (
+			brain != null
+			and brain.is_physics_processing()
+			and battle != null
+			and battle.clock != null
+			and not battle.clock.manual
+	):
 		brain.advance()
 
 
 func setup_from_scene(
-	p_battle: BattleManager,
-	passive_effects: Array[CombatEffectDef] = []
+		p_battle: BattleManager,
+		passive_effects: Array[CombatEffectDef] = []
 ) -> void:
 	battle = p_battle
 	lifecycle = LifecycleState.ALIVE
@@ -201,7 +207,6 @@ func notify_sluggish_applied(event_target: BattleUnit, parent_trace: CombatTrace
 	UnitTriggerDispatcher.notify_sluggish_applied(self, event_target, parent_trace)
 
 
-
 func ensure_soul_abilities_loaded() -> void:
 	if _souls_loaded:
 		return
@@ -229,8 +234,8 @@ func cache_monster_visuals(data: MonsterData) -> void:
 
 
 func add_soul_abilities(
-	soul_list: Array[SoulData],
-	slots: Array[SoulSlot] = []
+		soul_list: Array[SoulData],
+		slots: Array[SoulSlot] = []
 ) -> Array[AutoCastAbility]:
 	soul_loadout = SoulLoadout.new(self, soul_list, slots)
 	_refresh_trigger_listeners()
@@ -312,7 +317,7 @@ func distance_to_unit(other: BattleUnit) -> float:
 func compute_soul_engage_ring() -> int:
 	if monster_data != null:
 		return monster_data.effective_engage_ring()
-	var best_ring := 0
+	var best_ring: int = 0
 	for soul in souls:
 		if soul != null:
 			best_ring = maxi(best_ring, NineRings.mask_highest_ring(soul.use_ring_mask()))
@@ -340,7 +345,10 @@ func is_in_attack_range(other: BattleUnit) -> bool:
 
 
 func is_dying() -> bool:
-	return lifecycle != LifecycleState.ALIVE or (health_attr != null and health_attr.current_value <= 0.0)
+	return (
+			lifecycle != LifecycleState.ALIVE
+			or (health_attr != null and health_attr.current_value <= 0.0)
+	)
 
 
 func is_unit_frozen() -> bool:
@@ -359,7 +367,12 @@ func get_move_speed() -> float:
 	return maxf(move_speed, 0.0)
 
 
-func _on_attribute_changed(attribute_name: String, old_value: float, new_value: float, _spec: CombatEffectSpec) -> void:
+func _on_attribute_changed(
+		attribute_name: String,
+		old_value: float,
+		new_value: float,
+		_spec: CombatEffectSpec
+) -> void:
 	if attribute_name != "health":
 		return
 	if new_value <= 0.0:

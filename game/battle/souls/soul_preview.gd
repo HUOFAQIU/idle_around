@@ -57,15 +57,15 @@ static func for_runtime(runtime: SoulRuntime) -> SoulPreview:
 
 
 static func for_vessels(
-	target_soul: SoulData,
-	vessels: Array[SoulVesselData]
+		target_soul: SoulData,
+		vessels: Array[SoulVesselData]
 ) -> SoulPreview:
 	var preview := SoulPreview.new()
 	if target_soul == null:
 		return preview
 	preview.is_dynamic = true
 
-	var entries: Array = []
+	var entries: Array[PreviewEntry] = []
 	var board_souls: Array[SoulData] = []
 	var vessel_entries: Array[Dictionary] = []
 	var target_entry: PreviewEntry = null
@@ -80,7 +80,7 @@ static func for_vessels(
 			"container_name": cname,
 			"vessel": vessel,
 		})
-		var fallback_col := 0
+		var fallback_col: int = 0
 		for item in container.items:
 			if not (item is SoulData):
 				continue
@@ -117,11 +117,11 @@ static func _merge_vars(preview: SoulPreview, runtime_vars: Dictionary, soul: So
 
 
 static func _make_entry(
-	soul: SoulData,
-	vessel: SoulVesselData,
-	container_name: String,
-	column: int,
-	width: int
+		soul: SoulData,
+		vessel: SoulVesselData,
+		container_name: String,
+		column: int,
+		width: int
 ) -> PreviewEntry:
 	var entry := PreviewEntry.new()
 	entry.soul = soul
@@ -137,7 +137,7 @@ static func _make_entry(
 
 
 static func _passive_damage_bonus(board_souls: Array[SoulData]) -> float:
-	var bonus := 0.0
+	var bonus: float = 0.0
 	for soul in board_souls:
 		if soul == null:
 			continue
@@ -146,9 +146,9 @@ static func _passive_damage_bonus(board_souls: Array[SoulData]) -> float:
 				continue
 			for modifier in effect.modifiers:
 				if (
-					modifier != null
-					and modifier.attribute_name == "damage_bonus"
-					and modifier.operation == CombatStatModifier.Operation.ADD
+						modifier != null
+						and modifier.attribute_name == "damage_bonus"
+						and modifier.operation == CombatStatModifier.Operation.ADD
 				):
 					bonus += modifier.magnitude
 	return maxf(bonus, 0.0)

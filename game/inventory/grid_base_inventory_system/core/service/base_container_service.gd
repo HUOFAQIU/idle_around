@@ -4,7 +4,13 @@ class_name BaseContainerService
 var _container_repository: ContainerRepository = ContainerRepository.instance
 
 
-func regist(container_name: String, columns: int, rows: int, is_shop: bool, avilable_types: Array[String] = []) -> ContainerData:
+func regist(
+		container_name: String,
+		columns: int,
+		rows: int,
+		is_shop: bool,
+		avilable_types: Array[String] = []
+) -> ContainerData:
 	return _container_repository.add_container(container_name, columns, rows, avilable_types, is_shop)
 
 
@@ -27,7 +33,10 @@ func place_to(container_name: String, item_data: ItemData, grid_id: Vector2i) ->
 func place_to_container(container: ContainerData, item_data: ItemData, grid_id: Vector2i) -> bool:
 	if container == null or item_data == null:
 		return false
-	var grids := container.try_add_to_grid(item_data, grid_id - GBIS.moving_item_service.moving_item_offset)
+	var grids := container.try_add_to_grid(
+			item_data,
+			grid_id - GBIS.moving_item_service.moving_item_offset
+	)
 	if not grids.is_empty():
 		GBIS.sig_inv_item_added.emit(container.container_name, item_data, grids)
 		return true

@@ -28,8 +28,8 @@ enum Camp {
 @export var include_self: bool = false
 
 
-func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
-	var groups: Array = []
+func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array[Array]:
+	var groups: Array[Array] = []
 	if caster_asc == null or battle == null:
 		return groups
 
@@ -46,7 +46,7 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
 	if camp == Camp.ENEMY:
 		wanted_team = BattleUnit.opposing_team(caster.team)
 
-	var candidates: Array = []
+	var candidates: Array[BattleUnit] = []
 	var team_units := battle.units_of_team(wanted_team)
 	var use_rings := ring_mask > 0 and camp == Camp.ENEMY
 	if not use_rings:
@@ -58,7 +58,7 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
 			candidates.append(unit)
 	else:
 		var outer_r := NineRings.mask_outer_radius(ring_mask)
-		var source: Array = team_units
+		var source: Array[BattleUnit] = team_units
 		if is_finite(outer_r) and team_units.size() > 32:
 			var query_r := outer_r + caster.body_radius + battle.spatial.max_radius()
 			source = battle.units_near(caster.position, query_r)
@@ -68,9 +68,9 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
 			if unit == caster and not include_self:
 				continue
 			var ring := (
-				NineRings.unit_ring_from_origin(unit.position, caster.position, caster.body_radius)
-				if caster.team == BattleUnit.Team.ENEMY and unit.team == BattleUnit.Team.PLAYER
-				else NineRings.unit_ring_from_origin(caster.position, unit.position, unit.body_radius)
+					NineRings.unit_ring_from_origin(unit.position, caster.position, caster.body_radius)
+					if caster.team == BattleUnit.Team.ENEMY and unit.team == BattleUnit.Team.PLAYER
+					else NineRings.unit_ring_from_origin(caster.position, unit.position, unit.body_radius)
 			)
 			if not NineRings.mask_contains_ring(ring_mask, ring):
 				continue
@@ -109,17 +109,22 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array:
 				var sorted := candidates.duplicate()
 				sorted.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
 					return (
-						caster.position.distance_squared_to(a.position)
-						< caster.position.distance_squared_to(b.position)
+							caster.position.distance_squared_to(a.position)
+							< caster.position.distance_squared_to(b.position)
 					))
 				groups.append(sorted.slice(0, mini(count, sorted.size())))
 
 	return groups
 
 
-static func _pick_random(candidates: Array, n: int, rng: RandomNumberGenerator, with_replacement: bool) -> Array:
+static func _pick_random(
+		candidates: Array[BattleUnit],
+		n: int,
+		rng: RandomNumberGenerator,
+		with_replacement: bool
+) -> Array[BattleUnit]:
 	var pool := candidates.duplicate()
-	var picked: Array = []
+	var picked: Array[BattleUnit] = []
 	var draws := n if with_replacement else mini(n, pool.size())
 	for i in draws:
 		if pool.is_empty():
@@ -130,11 +135,15 @@ static func _pick_random(candidates: Array, n: int, rng: RandomNumberGenerator, 
 			pool.remove_at(idx)
 	return picked
 
-static func _shuffle(candidates: Array, rng: RandomNumberGenerator) -> Array:
+
+static func _shuffle(
+		candidates: Array[BattleUnit],
+		rng: RandomNumberGenerator
+) -> Array[BattleUnit]:
 	var pool := candidates.duplicate()
 	for i in range(pool.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
-		var tmp = pool[i]
+		var tmp: BattleUnit = pool[i]
 		pool[i] = pool[j]
 		pool[j] = tmp
 	return pool

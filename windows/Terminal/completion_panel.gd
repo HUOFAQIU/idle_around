@@ -25,7 +25,7 @@ func _ready() -> void:
 	visible = false
 
 
-func show_candidates(candidates: PackedStringArray, width: float, hint := "") -> void:
+func show_candidates(candidates: PackedStringArray, width: float, hint: String = "") -> void:
 	if candidates.is_empty():
 		hide_panel()
 		return
@@ -80,25 +80,25 @@ func _draw() -> void:
 		hint_baseline += (row_height - draw_font.get_height(font_size)) * 0.5
 		hint_baseline += draw_font.get_ascent(font_size)
 		draw_string(
-			draw_font,
-			Vector2(TEXT_PADDING, hint_baseline),
-			_hint,
-			HORIZONTAL_ALIGNMENT_LEFT,
-			size.x - TEXT_PADDING * 2.0,
-			font_size,
-			TerminalPalette.color(8)
+				draw_font,
+				Vector2(TEXT_PADDING, hint_baseline),
+				_hint,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				size.x - TEXT_PADDING * 2.0,
+				font_size,
+				TerminalPalette.color(8)
 		)
 		draw_line(
-			Vector2(0.0, ROW_PADDING + _header_height()),
-			Vector2(size.x, ROW_PADDING + _header_height()),
-			TerminalPalette.color(8)
+				Vector2(0.0, ROW_PADDING + _header_height()),
+				Vector2(size.x, ROW_PADDING + _header_height()),
+				TerminalPalette.color(8)
 		)
 	var visible_rows := mini(_candidates.size() - _scroll, MAX_VISIBLE_ROWS)
 	for row in visible_rows:
 		var index := _scroll + row
 		var row_rect := Rect2(
-			Vector2(BORDER_WIDTH, _rows_top() + row * row_height),
-			Vector2(size.x - BORDER_WIDTH * 2.0, row_height)
+				Vector2(BORDER_WIDTH, _rows_top() + row * row_height),
+				Vector2(size.x - BORDER_WIDTH * 2.0, row_height)
 		)
 		if index == _selected:
 			draw_rect(row_rect, selected_bg, true)
@@ -106,13 +106,13 @@ func _draw() -> void:
 		baseline += (row_height - draw_font.get_height(font_size)) * 0.5
 		baseline += draw_font.get_ascent(font_size)
 		draw_string(
-			draw_font,
-			Vector2(TEXT_PADDING, baseline),
-			_candidates[index],
-			HORIZONTAL_ALIGNMENT_LEFT,
-			size.x - TEXT_PADDING * 2.0,
-			font_size,
-			selected_fg if index == _selected else text_color
+				draw_font,
+				Vector2(TEXT_PADDING, baseline),
+				_candidates[index],
+				HORIZONTAL_ALIGNMENT_LEFT,
+				size.x - TEXT_PADDING * 2.0,
+				font_size,
+				selected_fg if index == _selected else text_color
 		)
 
 

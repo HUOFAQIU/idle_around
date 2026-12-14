@@ -241,10 +241,10 @@ func _to_viewport_position(world_position: Vector3) -> Vector2:
 func _is_inside_content(viewport_position: Vector2) -> bool:
 	var content_pixel_size := Vector2(_viewport.size)
 	return (
-		viewport_position.x >= 0.0
-		and viewport_position.y >= 0.0
-		and viewport_position.x < content_pixel_size.x
-		and viewport_position.y < content_pixel_size.y
+			viewport_position.x >= 0.0
+			and viewport_position.y >= 0.0
+			and viewport_position.x < content_pixel_size.x
+			and viewport_position.y < content_pixel_size.y
 	)
 
 

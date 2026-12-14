@@ -3,12 +3,12 @@ extends RefCounted
 
 
 static func create_mm_pool(
-	owner: Node3D,
-	mesh: Mesh,
-	max_instances: int,
-	material: Material,
-	use_colors: bool = true,
-	use_custom_data: bool = false
+		owner: Node3D,
+		mesh: Mesh,
+		max_instances: int,
+		material: Material,
+		use_colors: bool = true,
+		use_custom_data: bool = false
 ) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -28,10 +28,10 @@ static func create_mm_pool(
 
 
 static func ensure_mm_capacity(
-	mm: MultiMesh,
-	buf: PackedFloat32Array,
-	needed: int,
-	stride: int
+		mm: MultiMesh,
+		buf: PackedFloat32Array,
+		needed: int,
+		stride: int
 ) -> PackedFloat32Array:
 	if mm == null or needed <= mm.instance_count:
 		return buf

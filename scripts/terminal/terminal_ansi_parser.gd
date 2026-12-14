@@ -24,7 +24,7 @@ func write(buffer: TerminalBuffer, text: String) -> void:
 		return
 	var data := _pending + text
 	_pending = ""
-	var index := 0
+	var index: int = 0
 	var length := data.length()
 	while index < length:
 		var esc := data.find(_esc_text, index)
@@ -107,7 +107,7 @@ func _apply_sgr(param_text: String) -> void:
 	if params.is_empty() or (params.size() == 1 and params[0].is_empty()):
 		style.reset()
 		return
-	var index := 0
+	var index: int = 0
 	while index < params.size():
 		var code := int(params[index]) if not params[index].is_empty() else 0
 		if code == 0:

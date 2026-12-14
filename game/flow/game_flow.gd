@@ -17,7 +17,7 @@ const FACE_ENTRY: int = 0
 const FACE_MENU: int = 1
 const FACE_CHARACTER: int = 3
 const FACE_MAP: int = 4
-const STARTUP_TIMING: GDScript = preload("res://scripts/debug/startup_timing.gd")
+const StartupTimingScript: GDScript = preload("res://scripts/debug/startup_timing.gd")
 
 var _state: State = State.NO_SESSION
 var _active_character: CharacterDefinition
@@ -25,11 +25,11 @@ var _profile: PlayerProfile
 
 
 func _init() -> void:
-	STARTUP_TIMING.mark("autoload 脚本加载完成")
+	StartupTimingScript.mark("autoload 脚本加载完成")
 
 
 func _ready() -> void:
-	STARTUP_TIMING.mark("autoload 全部就绪")
+	StartupTimingScript.mark("autoload 全部就绪")
 	SaveManager.slot_list_changed.connect(_on_slot_list_changed)
 	SaveManager.active_slot_changed.connect(_on_active_slot_changed)
 
@@ -170,9 +170,9 @@ func get_state_snapshot() -> Dictionary:
 		"active_slot": SaveManager.get_active_slot(),
 		"character_id": _active_character.id if _active_character != null else &"",
 		"character_name": (
-			_active_character.display_name
-			if _active_character != null
-			else ""
+				_active_character.display_name
+				if _active_character != null
+				else ""
 		),
 	}
 

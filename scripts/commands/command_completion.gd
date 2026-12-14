@@ -1,12 +1,12 @@
 class_name CommandCompletion
 extends RefCounted
 
-const PARSER: GDScript = preload("res://scripts/commands/command_parser.gd")
-const CATALOG: GDScript = preload("res://scripts/commands/command_catalog.gd")
+const Parser: GDScript = preload("res://scripts/commands/command_parser.gd")
+const Catalog: GDScript = preload("res://scripts/commands/command_catalog.gd")
 
 
 static func complete(line: String, caret: int = -1) -> Dictionary:
-	var span: Dictionary = PARSER.token_at(line, caret)
+	var span: Dictionary = Parser.token_at(line, caret)
 	var start := int(span.get("start", 0))
 	var end := int(span.get("end", start))
 	var pos := clampi(caret if caret >= 0 else line.length(), 0, line.length())
@@ -29,10 +29,10 @@ static func complete(line: String, caret: int = -1) -> Dictionary:
 		return result
 	var candidates := PackedStringArray()
 	if int(result["token_index"]) == 0:
-		candidates = _filter(CATALOG.command_names(), prefix)
+		candidates = _filter(Catalog.command_names(), prefix)
 	else:
 		var command := _command_before(line, start)
-		var entry: Dictionary = CATALOG.get_entry(command)
+		var entry: Dictionary = Catalog.get_entry(command)
 		result["usage"] = String(entry.get("usage", ""))
 		result["summary"] = String(entry.get("summary", ""))
 		candidates = _argument_candidates(entry, int(result["token_index"]), prefix)
@@ -42,7 +42,7 @@ static func complete(line: String, caret: int = -1) -> Dictionary:
 
 
 static func _argument_candidates(
-	entry: Dictionary, token_index: int, prefix: String
+		entry: Dictionary, token_index: int, prefix: String
 ) -> PackedStringArray:
 	var completers: Array = entry.get("complete", [])
 	var arg_index := token_index - 1
@@ -55,7 +55,7 @@ static func _argument_candidates(
 
 
 static func _command_before(line: String, token_start: int) -> String:
-	var parsed: Dictionary = PARSER.parse(line.substr(0, token_start))
+	var parsed: Dictionary = Parser.parse(line.substr(0, token_start))
 	if not bool(parsed.get("ok", false)):
 		return ""
 	return String(parsed.get("command", ""))

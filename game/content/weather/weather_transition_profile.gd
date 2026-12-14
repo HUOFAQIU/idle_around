@@ -71,9 +71,9 @@ func exit_window(channel: StringName) -> Vector2:
 
 
 static func resolve_env_window(
-	from_p: WeatherTransitionProfile,
-	to_p: WeatherTransitionProfile,
-	channel: StringName
+		from_p: WeatherTransitionProfile,
+		to_p: WeatherTransitionProfile,
+		channel: StringName
 ) -> Vector2:
 	var fp := from_p if from_p != null else default_profile()
 	var tp := to_p if to_p != null else default_profile()

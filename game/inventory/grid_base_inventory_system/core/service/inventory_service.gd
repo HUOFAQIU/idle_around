@@ -35,15 +35,25 @@ func add_item_instance_to(container: ContainerData, item_data: ItemData) -> bool
 	return false
 
 
-func drop_state_at(container_name: String, item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vector2i) -> ContainerData.DropState:
-	return drop_state_at_container(_container_repository.get_container(container_name), item_data, hovered_grid, grab_offset)
+func drop_state_at(
+		container_name: String,
+		item_data: ItemData,
+		hovered_grid: Vector2i,
+		grab_offset: Vector2i
+) -> ContainerData.DropState:
+	return drop_state_at_container(
+			_container_repository.get_container(container_name),
+			item_data,
+			hovered_grid,
+			grab_offset
+	)
 
 
 func drop_state_at_container(
-	container: ContainerData,
-	item_data: ItemData,
-	hovered_grid: Vector2i,
-	grab_offset: Vector2i
+		container: ContainerData,
+		item_data: ItemData,
+		hovered_grid: Vector2i,
+		grab_offset: Vector2i
 ) -> ContainerData.DropState:
 	if container == null or item_data == null:
 		return ContainerData.DropState.BLOCKED
@@ -78,7 +88,11 @@ func place_moving_item_in(container: ContainerData, grid_id: Vector2i) -> bool:
 	return place_to_container(container, GBIS.moving_item_service.moving_item, grid_id)
 
 
-func swap_moving_item_in(container: ContainerData, grid_id: Vector2i, grab_offset: Vector2i) -> Dictionary:
+func swap_moving_item_in(
+		container: ContainerData,
+		grid_id: Vector2i,
+		grab_offset: Vector2i
+) -> Dictionary:
 	var moving := GBIS.moving_item_service.moving_item
 	if container == null or moving == null:
 		return {}
@@ -86,7 +100,11 @@ func swap_moving_item_in(container: ContainerData, grid_id: Vector2i, grab_offse
 	if target == null:
 		return {}
 	var target_grids := container.find_grids_by_item_data(target)
-	var target_anchor := ContainerData.anchor_of(target_grids) if not target_grids.is_empty() else grid_id
+	var target_anchor := (
+			ContainerData.anchor_of(target_grids)
+			if not target_grids.is_empty()
+			else grid_id
+	)
 	remove_item_from_container(container, target, true)
 	var placed_grids := container.try_add_to_grid(moving, grid_id - grab_offset)
 	if placed_grids.is_empty():
@@ -145,7 +163,12 @@ func split_item(inv_name: String, grid_id: Vector2i, offset: Vector2i, base_size
 	return split_item_in(_container_repository.get_container(inv_name), grid_id, offset, base_size)
 
 
-func split_item_in(container: ContainerData, grid_id: Vector2i, offset: Vector2i, base_size: int) -> ItemData:
+func split_item_in(
+		container: ContainerData,
+		grid_id: Vector2i,
+		offset: Vector2i,
+		base_size: int
+) -> ItemData:
 	if container == null:
 		return null
 	var item := container.find_item_data_by_grid(grid_id)
@@ -216,7 +239,11 @@ func remove_item_by_data(inv_name: String, item_data: ItemData) -> void:
 	remove_item_from_container(_container_repository.get_container(inv_name), item_data)
 
 
-func remove_item_from_container(container: ContainerData, item_data: ItemData, is_transfer: bool = false) -> void:
+func remove_item_from_container(
+		container: ContainerData,
+		item_data: ItemData,
+		is_transfer: bool = false
+) -> void:
 	if container != null and container.remove_item(item_data):
 		GBIS.sig_inv_item_removed.emit(container.container_name, item_data)
 		if not is_transfer:

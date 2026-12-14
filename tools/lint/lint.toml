@@ -8,8 +8,8 @@ first_party_roots = [
 	"godot_gas",
 	"windows",
 	"base_mods",
-	"engine_tools/modkit",
-	"tools/scenarios",
+	"engine_tools",
+	"tools",
 ]
 relevant_suffixes = [".gd", ".tscn", ".tres"]
 
@@ -18,6 +18,13 @@ generated_files = ["godot_gas/gameplay_tags.gd"]
 max_contract_len = 120
 
 [file_access]
+allowed_files = [
+	"engine_tools/workbench/monster/workbench_monster_data.gd",
+	"engine_tools/workbench/soul/soul_studio_io.gd",
+	"engine_tools/workbench/vessel/vessel_studio_io.gd",
+	"tools/compile_check/check_scene.gd",
+	"tools/monster_icons/dump_monster_mesh.gd",
+]
 allowed_prefixes = [
 	"scripts/save/",
 	"scripts/mod/",
@@ -28,3 +35,13 @@ allowed_prefixes = [
 [mod_path]
 allowed_files = ["scripts/mod/mod_paths.gd"]
 allowed_prefixes = ["engine_tools/modkit/"]
+
+[quality]
+max_function_lines = 60
+max_file_lines = 600
+max_nesting = 4
+max_parameters = 5
+max_line_length = 99
+max_cyclomatic_complexity = 10
+max_consecutive_blank_lines = 2
+duplicate_lines = 15

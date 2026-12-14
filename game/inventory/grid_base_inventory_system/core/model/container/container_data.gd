@@ -37,28 +37,36 @@ enum DropState {
 var _owner_ref: WeakRef = null
 var accept_rule: Callable = Callable()
 
+
 @warning_ignore("shadowed_variable")
-func _init(container_name: String = GBIS.DEFAULT_INVENTORY_NAME, columns: int = 0, rows: int = 0, avilable_types: Array[String] = []) -> void:
+func _init(
+		container_name: String = GBIS.DEFAULT_INVENTORY_NAME,
+		columns: int = 0,
+		rows: int = 0,
+		avilable_types: Array[String] = []
+) -> void:
 	self.container_name = container_name
 	self.avilable_types = avilable_types
 	self.columns = columns
 	self.rows = rows
 	for row in rows:
 		for col in columns:
-			var pos = Vector2i(col, row)
+			var pos := Vector2i(col, row)
 			grid_item_map[pos] = null
+
 
 func clear() -> void:
 	items = []
 	item_grids_map = {}
 	for row in rows:
 		for col in columns:
-			var pos = Vector2i(col, row)
+			var pos := Vector2i(col, row)
 			grid_item_map[pos] = null
 	cleared.emit()
 
+
 func deep_duplicate() -> ContainerData:
-	var ret = ContainerData.new(container_name, columns, rows, avilable_types)
+	var ret := ContainerData.new(container_name, columns, rows, avilable_types)
 	ret.vessel_kind = vessel_kind
 	ret.max_items = max_items
 	ret.is_shop = is_shop
@@ -67,10 +75,11 @@ func deep_duplicate() -> ContainerData:
 		ret.item_grids_map[item_data.make_instance()] = item_grids_map[item_data].duplicate(true)
 	ret.items.append_array(ret.item_grids_map.keys())
 	for item in ret.items:
-		var grids = ret.item_grids_map[item]
+		var grids := ret.item_grids_map[item]
 		for grid in grids:
 			ret.grid_item_map[grid] = item
 	return ret
+
 
 func can_fit(item_data: ItemData) -> bool:
 	if not is_item_avilable(item_data):
@@ -81,13 +90,14 @@ func can_fit(item_data: ItemData) -> bool:
 func add_item(item_data: ItemData) -> Array[Vector2i]:
 	if not is_item_avilable(item_data):
 		return []
-	var grids = _find_first_availble_grids(item_data)
+	var grids := _find_first_availble_grids(item_data)
 	_add_item_to_grids(item_data, grids)
 	return grids
 
+
 func remove_item(item: ItemData) -> bool:
 	if items.has(item):
-		var grids = item_grids_map[item]
+		var grids := item_grids_map[item]
 		for grid in grids:
 			grid_item_map[grid] = null
 		items.erase(item)
@@ -95,6 +105,7 @@ func remove_item(item: ItemData) -> bool:
 		item_removed.emit(item)
 		return true
 	return false
+
 
 func is_item_avilable(item_data: ItemData, replacing: ItemData = null) -> bool:
 	if item_data == null or item_data == get_owner_item():
@@ -111,7 +122,11 @@ func is_item_avilable(item_data: ItemData, replacing: ItemData = null) -> bool:
 	return true
 
 
-func drop_state_at(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vector2i) -> DropState:
+func drop_state_at(
+		item_data: ItemData,
+		hovered_grid: Vector2i,
+		grab_offset: Vector2i
+) -> DropState:
 	if item_data == null:
 		return DropState.BLOCKED
 	var scan := _scan_footprint(item_data, hovered_grid, grab_offset)
@@ -124,26 +139,39 @@ func drop_state_at(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vec
 		return DropState.BLOCKED
 	var covered := int(scan["covered"])
 	var occupied := int(scan["occupied"])
-	if occupied == covered and item_data is StackableData and occupant is StackableData and item_data.item_name == occupant.item_name:
+	if (
+			occupied == covered
+			and item_data is StackableData
+			and occupant is StackableData
+			and item_data.item_name == occupant.item_name
+	):
 		var occupant_grids: Array = item_grids_map.get(occupant, [])
 		if not occupant.is_full() and occupant_grids.size() == covered:
 			return DropState.STACK
 	return DropState.SWAP
 
 
-func find_swap_target(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vector2i) -> ItemData:
+func find_swap_target(
+		item_data: ItemData,
+		hovered_grid: Vector2i,
+		grab_offset: Vector2i
+) -> ItemData:
 	if drop_state_at(item_data, hovered_grid, grab_offset) != DropState.SWAP:
 		return null
 	var scan := _scan_footprint(item_data, hovered_grid, grab_offset)
 	return scan["occupant"] as ItemData
 
 
-func _scan_footprint(item_data: ItemData, hovered_grid: Vector2i, grab_offset: Vector2i) -> Dictionary:
+func _scan_footprint(
+		item_data: ItemData,
+		hovered_grid: Vector2i,
+		grab_offset: Vector2i
+) -> Dictionary:
 	var start := hovered_grid - grab_offset
 	var shape := item_data.get_shape()
 	var occupant: ItemData = null
-	var covered := 0
-	var occupied := 0
+	var covered: int = 0
+	var occupied: int = 0
 	for row in shape.y:
 		for col in shape.x:
 			var grid := Vector2i(start.x + col, start.y + row)
@@ -160,6 +188,7 @@ func _scan_footprint(item_data: ItemData, hovered_grid: Vector2i, grab_offset: V
 				return {"valid": false, "occupant": null, "covered": 0, "occupied": 0}
 	return {"valid": true, "occupant": occupant, "covered": covered, "occupied": occupied}
 
+
 func find_grids_by_item_data(item_data: ItemData) -> Array[Vector2i]:
 	return item_grids_map.get(item_data, [] as Array[Vector2i])
 
@@ -171,18 +200,22 @@ static func anchor_of(grids: Array[Vector2i]) -> Vector2i:
 		anchor.y = mini(anchor.y, grid.y)
 	return anchor
 
+
 func has_item(item: ItemData) -> bool:
 	return items.has(item)
+
 
 func find_item_data_by_grid(grid_id: Vector2i) -> ItemData:
 	return grid_item_map.get(grid_id)
 
+
 func try_add_to_grid(item_data: ItemData, grid_id: Vector2i) -> Array[Vector2i]:
 	if drop_state_at(item_data, grid_id, Vector2i.ZERO) != DropState.PLACE:
 		return []
-	var grids = _try_get_empty_grids_by_shape(grid_id, item_data.get_shape())
+	var grids := _try_get_empty_grids_by_shape(grid_id, item_data.get_shape())
 	_add_item_to_grids(item_data, grids)
 	return grids
+
 
 func find_item_data_by_item_name(item_name: String) -> Array[ItemData]:
 	var ret: Array[ItemData] = []
@@ -190,6 +223,7 @@ func find_item_data_by_item_name(item_name: String) -> Array[ItemData]:
 		if item.item_name == item_name:
 			ret.append(item)
 	return ret
+
 
 func notify_item_updated(grid_id: Vector2i) -> void:
 	item_updated.emit(grid_id)
@@ -205,21 +239,23 @@ func _add_item_to_grids(item_data: ItemData, grids: Array[Vector2i]) -> bool:
 		return true
 	return false
 
+
 func _find_first_availble_grids(item: ItemData) -> Array[Vector2i]:
-	var item_shape = item.get_shape()
+	var item_shape := item.get_shape()
 	for row in rows:
 		for col in columns:
 			if grid_item_map[Vector2i(col, row)] == null:
-				var grids = _try_get_empty_grids_by_shape(Vector2i(col, row), item_shape)
+				var grids := _try_get_empty_grids_by_shape(Vector2i(col, row), item_shape)
 				if not grids.is_empty():
 					return grids
 	return []
+
 
 func _try_get_empty_grids_by_shape(start: Vector2i, shape: Vector2i) -> Array[Vector2i]:
 	var ret: Array[Vector2i] = []
 	for row in shape.y:
 		for col in shape.x:
-			var grid_id = Vector2i(start.x + col, start.y + row)
+			var grid_id := Vector2i(start.x + col, start.y + row)
 			if grid_item_map.has(grid_id) and grid_item_map[grid_id] == null:
 				ret.append(grid_id)
 			else:

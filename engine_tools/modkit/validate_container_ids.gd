@@ -1,6 +1,6 @@
 extends SceneTree
 
-const CONTAINER_IDS: GDScript = preload("res://scripts/state/container_ids.gd")
+const ContainerIdsScript: GDScript = preload("res://scripts/state/container_ids.gd")
 
 
 func _init() -> void:
@@ -16,23 +16,23 @@ func _init() -> void:
 
 func _validate() -> Array[String]:
 	var errors: Array[String] = []
-	var vessel_names: Array[String] = [CONTAINER_IDS.VESSEL_GRID]
+	var vessel_names: Array[String] = [ContainerIdsScript.VESSEL_GRID]
 	_check_scene(
-		"res://windows/Character/character_window.tscn",
-		vessel_names,
-		errors
+			"res://windows/Character/character_window.tscn",
+			vessel_names,
+			errors
 	)
-	var inventory_names: Array[String] = [CONTAINER_IDS.MAIN_INVENTORY]
+	var inventory_names: Array[String] = [ContainerIdsScript.MAIN_INVENTORY]
 	_check_scene(
-		"res://windows/Inventory/inventory_window.tscn",
-		inventory_names,
-		errors
+			"res://windows/Inventory/inventory_window.tscn",
+			inventory_names,
+			errors
 	)
-	var shop_names: Array[String] = [CONTAINER_IDS.SHOP]
+	var shop_names: Array[String] = [ContainerIdsScript.SHOP]
 	_check_scene(
-		"res://windows/Shop/shop_window.tscn",
-		shop_names,
-		errors
+			"res://windows/Shop/shop_window.tscn",
+			shop_names,
+			errors
 	)
 	return errors
 

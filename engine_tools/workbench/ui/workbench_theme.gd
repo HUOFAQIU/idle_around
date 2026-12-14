@@ -23,10 +23,10 @@ const TOGGLE_ON_BG := Color(0.16, 0.30, 0.38, 0.95)
 
 
 static func make_panel_style(
-	alpha: float = 0.90,
-	radius: int = 6,
-	pad_h: int = 10,
-	pad_v: int = 6
+		alpha: float = 0.90,
+		radius: int = 6,
+		pad_h: int = 10,
+		pad_v: int = 6
 ) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(PANEL_BG.r, PANEL_BG.g, PANEL_BG.b, alpha)

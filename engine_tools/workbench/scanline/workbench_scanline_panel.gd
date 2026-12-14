@@ -4,8 +4,8 @@ extends PanelContainer
 signal status_changed(msg: String, is_warn: bool)
 
 const SCANLINE_SHADER: Shader = preload("res://assets/shaders/soul_scanline.gdshader")
-const VESSEL_IO := preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
-const SOUL_IO := preload("res://engine_tools/workbench/soul/soul_studio_io.gd")
+const VesselIo := preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
+const SoulIo := preload("res://engine_tools/workbench/soul/soul_studio_io.gd")
 
 const PANEL_BG := Color(0.08, 0.10, 0.13, 0.94)
 const PANEL_BORDER := Color(0.32, 0.38, 0.48, 0.92)
@@ -66,18 +66,27 @@ func setup() -> void:
 
 
 func reload_data() -> void:
-	_vessels = VESSEL_IO.scan_vessels()
-	_souls = SOUL_IO.scan_souls()
+	_vessels = VesselIo.scan_vessels()
+	_souls = SoulIo.scan_souls()
 	_vessel_opt.clear()
 	for v in _vessels:
 		var res := v.get("vessel", v.get("resource")) as SoulVesselData
-		var label := "%s (%dx%d)" % [res.item_name if (res != null and not res.item_name.is_empty()) else String(v.get("folder", "")), res.container_columns if res != null else 0, res.container_rows if res != null else 0]
+		var label := "%s (%dx%d)" % [
+			res.item_name if (res != null and not res.item_name.is_empty()) else String(v.get("folder", "")),
+			res.container_columns if res != null else 0,
+			res.container_rows if res != null else 0,
+		]
 		_vessel_opt.add_item(label)
 	_soul_opt.clear()
 	for s in _souls:
 		var res := s.get("soul", s.get("resource")) as SoulData
 		var cd := _soul_cooldown(res)
-		var label := "%s (%dx%d · %.1fs)" % [res.item_name if (res != null and not res.item_name.is_empty()) else String(s.get("folder", "")), res.columns if res != null else 1, res.rows if res != null else 1, cd]
+		var label := "%s (%dx%d · %.1fs)" % [
+			res.item_name if (res != null and not res.item_name.is_empty()) else String(s.get("folder", "")),
+			res.columns if res != null else 1,
+			res.rows if res != null else 1,
+			cd,
+		]
 		_soul_opt.add_item(label)
 	if not _vessels.is_empty():
 		_select_vessel(clampi(_selected_vessel_idx, 0, _vessels.size() - 1))
@@ -344,7 +353,15 @@ func _build_ui() -> void:
 	right_box.add_child(def_btn)
 
 
-func _add_slider(parent: Control, label_text: String, min_v: float, max_v: float, step_v: float, init_v: float, cb: Callable) -> Array:
+func _add_slider(
+		parent: Control,
+		label_text: String,
+		min_v: float,
+		max_v: float,
+		step_v: float,
+		init_v: float,
+		cb: Callable
+) -> Array[Control]:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
@@ -375,7 +392,10 @@ func _add_slider(parent: Control, label_text: String, min_v: float, max_v: float
 func _current_vessel() -> SoulVesselData:
 	if _selected_vessel_idx < 0 or _selected_vessel_idx >= _vessels.size():
 		return null
-	return _vessels[_selected_vessel_idx].get("vessel", _vessels[_selected_vessel_idx].get("resource")) as SoulVesselData
+	return _vessels[_selected_vessel_idx].get(
+			"vessel",
+			_vessels[_selected_vessel_idx].get("resource")
+	) as SoulVesselData
 
 
 func _current_soul() -> SoulData:
@@ -387,7 +407,9 @@ func _current_soul() -> SoulData:
 func _soul_cooldown(soul: SoulData) -> float:
 	if soul == null:
 		return 3.0
-	var cd := float(soul.base_attributes.get(SoulAttrKeys.COOLDOWN_MAX, soul.base_attributes.get("cooldown_max", 3.0)))
+	var cd := float(
+			soul.base_attributes.get(SoulAttrKeys.COOLDOWN_MAX, soul.base_attributes.get("cooldown_max", 3.0))
+	)
 	return cd if cd > 0.1 else 3.0
 
 
@@ -413,8 +435,8 @@ func _load_tuner_from_soul(soul: SoulData) -> void:
 	var src_mat := soul.material as ShaderMaterial
 	var lc := Color(0.54902, 0.85098, 1.0, 1.0)
 	var fc := Color(0.58, 0.86, 1.0, 1.0)
-	var bw := 0.16
-	var inten := 0.85
+	var bw: float = 0.16
+	var inten: float = 0.85
 	if src_mat != null:
 		var v_lc: Variant = src_mat.get_shader_parameter("line_color")
 		if v_lc is Color:
@@ -535,7 +557,7 @@ func _on_random_fill_vessel() -> void:
 	_placed_items.clear()
 	var pool := _souls.duplicate()
 	pool.shuffle()
-	var added := 0
+	var added: int = 0
 	for s_entry in pool:
 		var soul := s_entry.get("soul", s_entry.get("resource")) as SoulData
 		if soul != null and _try_place_soul(soul):

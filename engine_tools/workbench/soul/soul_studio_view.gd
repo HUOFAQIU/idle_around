@@ -1,10 +1,10 @@
 @tool
 extends Control
 
-const IO_SCRIPT = preload("res://engine_tools/workbench/soul/soul_studio_io.gd")
-const METRICS_SCRIPT = preload("res://engine_tools/workbench/soul/soul_studio_metrics.gd")
-const RADAR_SCRIPT = preload("res://engine_tools/workbench/soul/soul_range_radar.gd")
-const DRAFT_EDITOR_SCRIPT = preload("res://engine_tools/workbench/soul/soul_tooltip_draft_editor.gd")
+const IoScript = preload("res://engine_tools/workbench/soul/soul_studio_io.gd")
+const MetricsScript = preload("res://engine_tools/workbench/soul/soul_studio_metrics.gd")
+const RadarScript = preload("res://engine_tools/workbench/soul/soul_range_radar.gd")
+const DraftEditorScript = preload("res://engine_tools/workbench/soul/soul_tooltip_draft_editor.gd")
 
 const BG_COLOR := Color(0.118, 0.137, 0.176, 1.0)
 const SUB_COLOR := Color(0.7, 0.76, 0.86, 1.0)
@@ -140,10 +140,10 @@ func _build_left_sidebar(parent: Control) -> void:
 	var filter_group := ButtonGroup.new()
 	filter_group.allow_unpress = false
 	for item in [
-		{"label": "全部", "tag": &""},
-		{"label": "Small", "tag": &"Soul.tags.Small"},
-		{"label": "Medium", "tag": &"Soul.tags.Medium"},
-		{"label": "Large", "tag": &"Soul.tags.Large"},
+			{"label": "全部", "tag": &""},
+			{"label": "Small", "tag": &"Soul.tags.Small"},
+			{"label": "Medium", "tag": &"Soul.tags.Medium"},
+			{"label": "Large", "tag": &"Soul.tags.Large"},
 	]:
 		var btn := Button.new()
 		btn.text = String(item["label"])
@@ -218,7 +218,7 @@ func _build_center_inspector(parent: Control) -> void:
 	_code_view.gutters_draw_line_numbers = true
 	v.add_child(_code_view)
 
-	_draft_editor = DRAFT_EDITOR_SCRIPT.new() as PanelContainer
+	_draft_editor = DraftEditorScript.new() as PanelContainer
 	_draft_editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_draft_editor.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_draft_editor.custom_minimum_size = Vector2(350, 0)
@@ -340,7 +340,7 @@ func _build_right_preview(parent: Control) -> void:
 	_metrics_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(_metrics_label)
 
-	_range_radar = RADAR_SCRIPT.new()
+	_range_radar = RadarScript.new()
 	v.add_child(_range_radar)
 
 	_validation_label = Label.new()
@@ -370,7 +370,7 @@ func _build_bottom_bar(parent: Control) -> void:
 
 
 func _reload_souls() -> void:
-	_entries = IO_SCRIPT.scan_souls()
+	_entries = IoScript.scan_souls()
 	_count_label.text = "%d" % _entries.size()
 	if _selected_folder.is_empty() and not _entries.is_empty():
 		_selected_folder = String(_entries[0]["folder"])
@@ -386,7 +386,7 @@ func _rebuild_list() -> void:
 	for entry in _entries:
 		var soul := entry["soul"] as SoulData
 		var folder := String(entry["folder"])
-		var size_tag: StringName = IO_SCRIPT.get_size_tag(soul)
+		var size_tag: StringName = IoScript.get_size_tag(soul)
 		if not _size_filter.is_empty() and size_tag != _size_filter:
 			continue
 		if not _search_text.is_empty():
@@ -439,10 +439,10 @@ func _load_selected() -> void:
 			hooks_text.append("%s (%s)" % [String(hd.get("name", "钩子")), ", ".join(PackedStringArray(hd.get("events", [])))])
 	var cues_text := ", ".join(PackedStringArray(soul.declared_cues()))
 	_summary_label.text = (
-		"ID: [code]%s[/code]   路径: [code]%s[/code]\n"
-		+ "基础属性: [code]%s[/code]\n"
-		+ "类型: [code]%s[/code]   标签: [code]%s[/code]\n"
-		+ "事件钩子: %s   声明 Cue: %s"
+			"ID: [code]%s[/code]   路径: [code]%s[/code]\n"
+			+ "基础属性: [code]%s[/code]\n"
+			+ "类型: [code]%s[/code]   标签: [code]%s[/code]\n"
+			+ "事件钩子: %s   声明 Cue: %s"
 	) % [
 		String(entry.get("id", "")),
 		path,
@@ -452,7 +452,7 @@ func _load_selected() -> void:
 		"；".join(hooks_text) if not hooks_text.is_empty() else "无",
 		cues_text if not cues_text.is_empty() else "无",
 	]
-	_code_view.text = IO_SCRIPT.read_source(path)
+	_code_view.text = IoScript.read_source(path)
 	_refresh_preview()
 
 
@@ -518,23 +518,23 @@ func _refresh_preview() -> void:
 	_sync_emotion_sliders(soul)
 	var is_rolled := not _rolled_emotion_shares.is_empty()
 	var active_shares := _rolled_emotion_shares if is_rolled else _emotion_shares
-	var size_tag: StringName = IO_SCRIPT.get_size_tag(soul)
-	var vals: Dictionary = METRICS_SCRIPT.simulate_values(soul, active_shares)
-	_preview_rich.text = METRICS_SCRIPT.build_tooltip_bbcode(
-		soul, vals, active_shares, size_tag, is_rolled
+	var size_tag: StringName = IoScript.get_size_tag(soul)
+	var vals: Dictionary = MetricsScript.simulate_values(soul, active_shares)
+	_preview_rich.text = MetricsScript.build_tooltip_bbcode(
+			soul, vals, active_shares, size_tag, is_rolled
 	)
 	_metrics_label.text = (
-		"占格: %dx%d (%d 格)\n当前冷却: %.2f 秒\n单次伤害: %.0f × %d\n总 DPS: %.1f  |  每格 DPS: %.2f\n使用范围: %s"
-		% [
-			soul.columns,
-			soul.rows,
-			int(vals["cells"]),
-			float(vals["cooldown"]),
-			float(vals["damage"]),
-			int(vals["cast_times"]),
-			float(vals["dps"]),
-			float(vals["dps_per_cell"]),
-			String(vals["use_ring_label"]),
+			"占格: %dx%d (%d 格)\n当前冷却: %.2f 秒\n单次伤害: %.0f × %d\n总 DPS: %.1f  |  每格 DPS: %.2f\n使用范围: %s"
+			% [
+				soul.columns,
+				soul.rows,
+				int(vals["cells"]),
+				float(vals["cooldown"]),
+				float(vals["damage"]),
+				int(vals["cast_times"]),
+				float(vals["dps"]),
+				float(vals["dps_per_cell"]),
+				String(vals["use_ring_label"]),
 		]
 	)
 
@@ -542,7 +542,7 @@ func _refresh_preview() -> void:
 		_range_radar.call("set_ring_mask", int(vals["use_ring_mask"]))
 
 	if _preview_draft_mode and _draft_editor != null:
-		var parse_errs: Array = _draft_editor.call("get_parse_errors")
+		var parse_errs: Array[String] = _draft_editor.call("get_parse_errors")
 		if parse_errs.is_empty():
 			_validation_label.text = "✓ 草稿格式正常 · 点「复制给 AI」即可发给 AI 核对落地"
 			_validation_label.modulate = DRAFT_OK_COLOR
@@ -550,7 +550,7 @@ func _refresh_preview() -> void:
 			_validation_label.text = "✗ 草稿解析提示：\n- %s" % "\n- ".join(PackedStringArray(parse_errs))
 			_validation_label.modulate = ERR_COLOR
 	else:
-		var errs: Array[String] = IO_SCRIPT.validate_soul(entry)
+		var errs: Array[String] = IoScript.validate_soul(entry)
 		if errs.is_empty():
 			_validation_label.text = "✓ 校验通过（0 错误）"
 			_validation_label.modulate = OK_COLOR
@@ -560,12 +560,12 @@ func _refresh_preview() -> void:
 
 
 func _sync_emotion_sliders(soul: SoulData) -> void:
-	var emo_ids: Array[StringName] = METRICS_SCRIPT.declared_emotion_ids(soul)
+	var emo_ids: Array[StringName] = MetricsScript.declared_emotion_ids(soul)
 	if not _emotion_sliders_built or emo_ids != _emotion_slider_ids:
 		if _emotion_slider_ids.is_empty() and _emotion_shares.is_empty():
-			_emotion_shares = METRICS_SCRIPT.default_emotion_shares(emo_ids)
+			_emotion_shares = MetricsScript.default_emotion_shares(emo_ids)
 		else:
-			_emotion_shares = METRICS_SCRIPT.sync_emotion_shares(_emotion_shares, emo_ids)
+			_emotion_shares = MetricsScript.sync_emotion_shares(_emotion_shares, emo_ids)
 		_emotion_slider_ids = emo_ids
 		_emotion_sliders_built = true
 		_rebuild_emotion_sliders(emo_ids)
@@ -580,22 +580,22 @@ func _sync_emotion_sliders(soul: SoulData) -> void:
 
 	var is_rolled := not _rolled_emotion_shares.is_empty()
 	var active_shares := _rolled_emotion_shares if is_rolled else _emotion_shares
-	var used: int = METRICS_SCRIPT.total_share(active_shares, emo_ids)
-	var free := maxi(METRICS_SCRIPT.MAX_EMOTION_TOTAL - used, 0)
+	var used: int = MetricsScript.total_share(active_shares, emo_ids)
+	var free := maxi(MetricsScript.MAX_EMOTION_TOTAL - used, 0)
 	_emotion_header_label.text = (
-		"情绪（模拟掉落）" if is_rolled else ("情绪（%d%% / 余%d%%）" % [used, free])
+			"情绪（模拟掉落）" if is_rolled else ("情绪（%d%% / 余%d%%）" % [used, free])
 	)
 
 	_syncing_emotion_sliders = true
 	for emo_id in emo_ids:
-		var pct: int = METRICS_SCRIPT.share_of(active_shares, emo_id)
+		var pct: int = MetricsScript.share_of(active_shares, emo_id)
 		var slider := _emotion_sliders.get(emo_id) as HSlider
 		if slider != null and not is_equal_approx(slider.value, float(pct)):
 			slider.set_value_no_signal(float(pct))
 		var val_lbl := _emotion_value_labels.get(emo_id) as Label
 		if val_lbl != null:
-			var sim_v: float = METRICS_SCRIPT.simulated_emotion_value(
-				soul, emo_id, active_shares
+			var sim_v: float = MetricsScript.simulated_emotion_value(
+					soul, emo_id, active_shares
 			)
 			val_lbl.text = "%d%% (%s)" % [pct, TooltipText.format_number(sim_v)]
 	_syncing_emotion_sliders = false
@@ -636,9 +636,9 @@ func _rebuild_emotion_sliders(emo_ids: Array[StringName]) -> void:
 
 		var slider := HSlider.new()
 		slider.min_value = 0.0
-		slider.max_value = float(METRICS_SCRIPT.MAX_EMOTION_TOTAL)
+		slider.max_value = float(MetricsScript.MAX_EMOTION_TOTAL)
 		slider.step = 1.0
-		slider.value = float(METRICS_SCRIPT.share_of(_emotion_shares, emo_id))
+		slider.value = float(MetricsScript.share_of(_emotion_shares, emo_id))
 		slider.value_changed.connect(_on_emotion_slider_changed.bind(emo_id))
 		item_box.add_child(slider)
 		_emotion_sliders[emo_id] = slider
@@ -648,8 +648,8 @@ func _on_emotion_slider_changed(val: float, emo_id: StringName) -> void:
 	if _syncing_emotion_sliders:
 		return
 	_rolled_emotion_shares.clear()
-	_emotion_shares = METRICS_SCRIPT.set_emotion_share(
-		_emotion_shares, _emotion_slider_ids, emo_id, int(round(val))
+	_emotion_shares = MetricsScript.set_emotion_share(
+			_emotion_shares, _emotion_slider_ids, emo_id, int(round(val))
 	)
 	_refresh_preview()
 
@@ -674,7 +674,7 @@ func _on_emotion_roll_pressed() -> void:
 
 func _on_emotion_even_pressed() -> void:
 	_rolled_emotion_shares.clear()
-	_emotion_shares = METRICS_SCRIPT.default_emotion_shares(_emotion_slider_ids)
+	_emotion_shares = MetricsScript.default_emotion_shares(_emotion_slider_ids)
 	_refresh_preview()
 
 
@@ -687,7 +687,7 @@ func _on_emotion_zero_pressed() -> void:
 
 
 func _on_sync_mod_json() -> void:
-	var res: Dictionary = IO_SCRIPT.sync_mod_json()
+	var res: Dictionary = IoScript.sync_mod_json()
 	if not bool(res.get("ok", false)):
 		_status_label.text = "同步失败：%s" % String(res.get("error", ""))
 		return
@@ -753,7 +753,7 @@ func select_soul_by_folder(folder_or_id: String) -> void:
 		return
 	_selected_folder = String(matched.get("folder", ""))
 	var soul := matched.get("soul") as SoulData
-	var size_tag: StringName = IO_SCRIPT.get_size_tag(soul)
+	var size_tag: StringName = IoScript.get_size_tag(soul)
 	var hidden_by_size := not _size_filter.is_empty() and size_tag != _size_filter
 	var hay := ("%s %s" % [soul.item_name if soul != null else "", _selected_folder]).to_lower()
 	var hidden_by_search := not _search_text.is_empty() and not hay.contains(_search_text)

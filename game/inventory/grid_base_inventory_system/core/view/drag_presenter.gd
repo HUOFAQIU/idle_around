@@ -27,7 +27,13 @@ func end() -> void:
 		_drop_area.hide()
 
 
-func apply_stack_style(base_size: int, font: Font, font_size: int, margin: int, color: Color) -> void:
+func apply_stack_style(
+		base_size: int,
+		font: Font,
+		font_size: int,
+		margin: int,
+		color: Color
+) -> void:
 	if _view == null:
 		return
 	_view.base_size = base_size

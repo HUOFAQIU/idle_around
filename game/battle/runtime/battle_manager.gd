@@ -59,7 +59,8 @@ func add_unit(unit: BattleUnit) -> void:
 	events.emit_event(BattleEvent.CATEGORY_BATTLE, "unit_added", {
 		"actor_unit": unit,
 		"pos": [unit.position.x, unit.position.y],
-		"souls": unit.loadout.map(func(runtime): return runtime.display_name() if runtime != null else ""),
+		"souls": unit.loadout.map(func(runtime: SoulRuntime) -> String:
+			return runtime.display_name() if runtime != null else ""),
 	}, BattleEvent.IMPORTANCE_DETAIL)
 
 	if not unit.died.is_connected(_on_unit_died):
@@ -68,7 +69,13 @@ func add_unit(unit: BattleUnit) -> void:
 		unit.moved.connect(_on_unit_moved)
 	if is_running:
 		unit.brain.begin_charge()
-	if (unit.team == BattleUnit.Team.ENEMY or (unit.is_friend and unit.attack_ai != MonsterData.AttackAI.SUPPORT_PLAYER)) and unit.brain != null:
+	if (
+			(
+					unit.team == BattleUnit.Team.ENEMY
+					or (unit.is_friend and unit.attack_ai != MonsterData.AttackAI.SUPPORT_PLAYER)
+			)
+			and unit.brain != null
+	):
 		unit.brain.set_physics_process(false)
 	if clock != null and unit.asc != null:
 		unit.asc.manual_time = clock.manual
@@ -210,10 +217,10 @@ func elapsed_seconds() -> float:
 func log_line(text: String, color: Color = Color.WHITE) -> void:
 	var line := "[%5.2fs] %s" % [elapsed_seconds(), text]
 	events.emit_event(
-		BattleEvent.CATEGORY_LOG,
-		"line",
-		{"text": line, "color": color},
-		BattleEvent.IMPORTANCE_IMPORTANT
+			BattleEvent.CATEGORY_LOG,
+			"line",
+			{"text": line, "color": color},
+			BattleEvent.IMPORTANCE_IMPORTANT
 	)
 
 
@@ -243,11 +250,15 @@ func _on_unit_died(unit: BattleUnit) -> void:
 	spatial.unregister(unit)
 	registry.remove(unit)
 	loot_context.rarity = loot_rarity
-	var shared_loot := map_data.loot_table_for_tier(unit.monster_data.tier) if map_data != null and unit.monster_data != null else null
+	var shared_loot := (
+			map_data.loot_table_for_tier(unit.monster_data.tier)
+			if map_data != null
+			and unit.monster_data != null
+			else null
+	)
 	_loot.roll_with_context(unit, rng, loot_context, shared_loot)
 	if recycle_enemy.is_valid():
 		recycle_enemy.call_deferred(unit)
 	else:
 		unit.cleanup_asc()
 		unit.queue_free()
-

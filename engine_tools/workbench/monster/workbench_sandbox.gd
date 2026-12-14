@@ -101,7 +101,7 @@ func step(delta: float, time_scale: float = 1.0, view_h: float = BattleView3D.BA
 	_elapsed += dt
 	var tick_dt := _battle.clock.tick_seconds if _battle.clock != null else (1.0 / 60.0)
 	_tick_accum += dt
-	var steps := 0
+	var steps: int = 0
 	while _tick_accum >= tick_dt and steps < 8:
 		_tick_accum -= tick_dt
 		steps += 1
@@ -121,7 +121,11 @@ func get_summary() -> String:
 	if not _active or _battle == null:
 		return ""
 	var dps := _total_dmg / maxf(_elapsed, 0.1)
-	var kind_str := "伙伴试跑" if (_monster != null and _monster.unit_kind == MonsterData.UnitKind.FRIEND) else "敌怪试跑"
+	var kind_str := (
+			"伙伴试跑"
+			if (_monster != null and _monster.unit_kind == MonsterData.UnitKind.FRIEND)
+			else "敌怪试跑"
+	)
 	var cast_counts := _collect_cast_counts()
 	var acts := int(cast_counts[0])
 	var rels := int(cast_counts[1])
@@ -155,7 +159,7 @@ func _spawn_friend_trial(monster: MonsterData, count: int) -> void:
 		var ofs := Vector2(-24.0 - float(i) * 14.0, (float(i % 2) * 2.0 - 1.0) * 16.0)
 		var unit := _spawn_monster_unit(monster, BattleUnit.Team.PLAYER, true, ofs, 1.0)
 		_subject_units.append(unit)
-	var dummy_specs: Array = [
+	var dummy_specs: Array[Array] = [
 		[FALLBACK_TARGET_A, Vector2(68.0, -24.0), 1.0],
 		[FALLBACK_TARGET_B, Vector2(82.0, 28.0), 0.35],
 		[FALLBACK_TARGET_BOSS, Vector2(105.0, 4.0), 1.0],
@@ -172,16 +176,20 @@ func _spawn_friend_trial(monster: MonsterData, count: int) -> void:
 
 
 func _spawn_monster_unit(
-	data: MonsterData,
-	team: BattleUnit.Team,
-	is_friend: bool,
-	pos: Vector2,
-	hp_ratio: float,
-	grant_souls: bool = true
+		data: MonsterData,
+		team: BattleUnit.Team,
+		is_friend: bool,
+		pos: Vector2,
+		hp_ratio: float,
+		grant_souls: bool = true
 ) -> BattleUnit:
 	var unit := BattleUnit.create_headless(team)
 	unit.name = "Sandbox_%s_%d" % [String(data.content_id), randi() % 9999]
-	unit.unit_name = data.display_name if not data.display_name.is_empty() else String(data.content_id)
+	unit.unit_name = (
+			data.display_name
+			if not data.display_name.is_empty()
+			else String(data.content_id)
+	)
 	unit.is_friend = is_friend
 	unit.level = 1
 	unit.tier = data.tier
@@ -211,18 +219,18 @@ func _watch_target_damage(target: BattleUnit) -> void:
 
 
 func _on_target_attribute_changed(
-	attribute_name: String,
-	old_value: float,
-	new_value: float,
-	_spec: CombatEffectSpec
+		attribute_name: String,
+		old_value: float,
+		new_value: float,
+		_spec: CombatEffectSpec
 ) -> void:
 	if attribute_name == "health" and new_value < old_value:
 		_total_dmg += old_value - new_value
 
 
 func _collect_cast_counts() -> Array[int]:
-	var acts := 0
-	var rels := 0
+	var acts: int = 0
+	var rels: int = 0
 	for unit in _subject_units:
 		if unit == null or not is_instance_valid(unit):
 			continue

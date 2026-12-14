@@ -146,8 +146,8 @@ func apply_to_material(mat: ShaderMaterial) -> void:
 	mat.set_shader_parameter("u_anim_move", Vector3(move_amp, move_freq, idle_sway))
 	mat.set_shader_parameter("u_anim_atk", Vector3(windup, strike, attack_lunge))
 	mat.set_shader_parameter(
-		"u_flash_style",
-		Vector4(flash_color.r, flash_color.g, flash_color.b, flash_intensity)
+			"u_flash_style",
+			Vector4(flash_color.r, flash_color.g, flash_color.b, flash_intensity)
 	)
 	mat.set_shader_parameter("u_anim_lut", get_lut_texture())
 
@@ -167,7 +167,7 @@ func sample_flash(flash_u: float) -> float:
 
 
 func custom_curve_count() -> int:
-	var count := 0
+	var count: int = 0
 	for c in _all_curves():
 		if c != null:
 			count += 1
@@ -299,14 +299,18 @@ func _bake_lut_into(img: Image) -> void:
 		var atk_arm := attack_arm_curve.sample_baked(u) if attack_arm_curve != null else def_atk.x
 		var atk_twist := attack_twist_curve.sample_baked(u) if attack_twist_curve != null else def_atk.y
 		var atk_lunge := attack_lunge_curve.sample_baked(u) if attack_lunge_curve != null else def_atk.z
-		var atk_pounce := attack_pounce_curve.sample_baked(u) if attack_pounce_curve != null else sin(u * PI)
+		var atk_pounce := (
+				attack_pounce_curve.sample_baked(u)
+				if attack_pounce_curve != null
+				else sin(u * PI)
+		)
 		img.set_pixel(x, 0, Color(atk_arm, atk_twist, atk_lunge, atk_pounce))
 
 		var hop := move_hop_curve.sample_baked(u) if move_hop_curve != null else absf(sin(u * PI))
 		var squash := (
-			move_squash_curve.sample_baked(u)
-			if move_squash_curve != null
-			else (absf(sin(u * PI)) - 0.35) * 0.34
+				move_squash_curve.sample_baked(u)
+				if move_squash_curve != null
+				else (absf(sin(u * PI)) - 0.35) * 0.34
 		)
 		var stride := move_stride_curve.sample_baked(u) if move_stride_curve != null else sin(u * TAU)
 		var bob := move_bob_curve.sample_baked(u) if move_bob_curve != null else absf(sin(u * TAU))
@@ -316,9 +320,9 @@ func _bake_lut_into(img: Image) -> void:
 		var recoil := hit_recoil_curve.sample_baked(u) if hit_recoil_curve != null else sin(u * PI)
 		var fl := flash_curve.sample_baked(u) if flash_curve != null else u
 		var blend := (
-			move_blend_curve.sample_baked(u)
-			if move_blend_curve != null
-			else (u * u * (3.0 - 2.0 * u))
+				move_blend_curve.sample_baked(u)
+				if move_blend_curve != null
+				else (u * u * (3.0 - 2.0 * u))
 		)
 		img.set_pixel(x, 2, Color(breath, recoil, fl, blend))
 		img.set_pixel(x, 3, ZERO_PIXEL)
@@ -333,15 +337,15 @@ static func _eval_default_attack(u: float, wu: float, st: float) -> Vector3:
 		var st_t := (u - wu) / (st - wu)
 		var ew := 1.0 - pow(1.0 - st_t, 3.0)
 		return Vector3(
-			lerpf(-2.15, 0.80, ew),
-			lerpf(-0.40, 0.50, ew),
-			lerpf(-0.08, 0.22, ew)
+				lerpf(-2.15, 0.80, ew),
+				lerpf(-0.40, 0.50, ew),
+				lerpf(-0.08, 0.22, ew)
 		)
 	var rec_t := (u - st) / maxf(1.0 - st, 0.05)
 	return Vector3(
-		lerpf(0.80, 0.0, rec_t),
-		lerpf(0.50, 0.0, rec_t),
-		lerpf(0.22, 0.0, rec_t)
+			lerpf(0.80, 0.0, rec_t),
+			lerpf(0.50, 0.0, rec_t),
+			lerpf(0.22, 0.0, rec_t)
 	)
 
 

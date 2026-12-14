@@ -8,9 +8,9 @@ signal soul_runtime_created(unit: BattleUnit, ability: ChargedAbility, runtime: 
 
 
 func emit_event(
-	category: String,
-	type: String,
-	fields: Dictionary = {},
-	importance: String = BattleEvent.IMPORTANCE_IMPORTANT
+		category: String,
+		type: String,
+		fields: Dictionary = {},
+		importance: String = BattleEvent.IMPORTANCE_IMPORTANT
 ) -> void:
 	emitted.emit(BattleEvent.new(category, type, fields, importance))

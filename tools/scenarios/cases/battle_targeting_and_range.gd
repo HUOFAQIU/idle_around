@@ -83,9 +83,9 @@ func run(ctx: ScenarioContext) -> void:
 	e1.health_attr.current_value = e1.max_health * 0.4
 	var low_batches := low_rule.resolve(player.asc, battle)
 	var picked_low: BattleUnit = (
-		low_batches[0][0]
-		if not low_batches.is_empty() and not (low_batches[0] as Array).is_empty()
-		else null
+			low_batches[0][0]
+			if not low_batches.is_empty() and not (low_batches[0] as Array).is_empty()
+			else null
 	)
 	ctx.equal(picked_low, e1, "LOWEST_HP_PERCENT 优先命中血量百分比最低的目标")
 

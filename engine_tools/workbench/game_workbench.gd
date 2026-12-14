@@ -17,9 +17,9 @@ const StudioData := preload("res://engine_tools/workbench/monster/workbench_mons
 const StudioStage := preload("res://engine_tools/workbench/workbench_stage.gd")
 const StudioSandbox := preload("res://engine_tools/workbench/monster/workbench_sandbox.gd")
 const StudioTable := preload("res://engine_tools/workbench/monster/workbench_monster_table.gd")
-const MonsterPanelScript := preload("res://engine_tools/workbench/monster/monster_panel.gd")
-const FxPanelScript := preload("res://engine_tools/workbench/fx/fx_panel.gd")
-const ScanlinePanelScript := preload("res://engine_tools/workbench/scanline/scanline_panel.gd")
+const MonsterPanelScript := preload("res://engine_tools/workbench/monster/workbench_monster_panel.gd")
+const FxPanelScript := preload("res://engine_tools/workbench/fx/workbench_fx_panel.gd")
+const ScanlinePanelScript := preload("res://engine_tools/workbench/scanline/workbench_scanline_panel.gd")
 const SoulViewScript := preload("res://engine_tools/workbench/soul/soul_studio_view.gd")
 const VesselViewScript := preload("res://engine_tools/workbench/vessel/vessel_studio_view.gd")
 
@@ -303,8 +303,8 @@ func _build_top_bar() -> void:
 
 	_trial_chip = PanelContainer.new()
 	_trial_chip.add_theme_stylebox_override(
-		"panel",
-		ThemeLib.make_badge_style(ThemeLib.ACTIVE_TAB_BG, ThemeLib.ACTIVE_TAB_COLOR)
+			"panel",
+			ThemeLib.make_badge_style(ThemeLib.ACTIVE_TAB_BG, ThemeLib.ACTIVE_TAB_COLOR)
 	)
 	_trial_chip.visible = false
 	hbox.add_child(_trial_chip)
@@ -386,33 +386,33 @@ func _build_stage_toolbar() -> void:
 	hbox.add_child(_grass_btn)
 
 	_post_pixel_btn = _make_stage_btn(
-		"像素后处理",
-		true,
-		"开启/关闭主屏幕 2D 后处理（色调映射/暗角/抖动/颗粒）与像素化低分输出；关闭后以原生分辨率直出 3D 画面"
+			"像素后处理",
+			true,
+			"开启/关闭主屏幕 2D 后处理（色调映射/暗角/抖动/颗粒）与像素化低分输出；关闭后以原生分辨率直出 3D 画面"
 	)
 	_post_pixel_btn.button_pressed = _stage.is_post_pixel_enabled()
 	_post_pixel_btn.toggled.connect(func(on: bool) -> void:
 		_stage.set_post_pixel_enabled(on)
 		_set_status(
-			"已开启主屏幕 2D 后处理与像素化输出" if on else "已关闭主屏幕 2D 后处理与像素化输出（原生分辨率直出）",
-			false
+				"已开启主屏幕 2D 后处理与像素化输出" if on else "已关闭主屏幕 2D 后处理与像素化输出（原生分辨率直出）",
+				false
 		)
 	)
 	hbox.add_child(_post_pixel_btn)
 
 	_guides_btn = _make_stage_btn(
-		"辅助线",
-		true,
-		"红/绿环=碰撞半径 · 蓝环=交战范围 · 黄十字=受击高度 · 品红菱形=模型顶高"
+			"辅助线",
+			true,
+			"红/绿环=碰撞半径 · 蓝环=交战范围 · 黄十字=受击高度 · 品红菱形=模型顶高"
 	)
 	_guides_btn.button_pressed = false
 	_guides_btn.toggled.connect(func(on: bool) -> void: _stage.set_guides_visible(on))
 	hbox.add_child(_guides_btn)
 
 	_nine_rings_btn = _make_stage_btn(
-		"九环",
-		true,
-		"显示/隐藏九环范围参考线（青=近 / 黄=中 / 橙=远）"
+			"九环",
+			true,
+			"显示/隐藏九环范围参考线（青=近 / 黄=中 / 橙=远）"
 	)
 	_nine_rings_btn.button_pressed = false
 	_nine_rings_btn.toggled.connect(func(on: bool) -> void: _stage.set_nine_rings_visible(on))
@@ -513,8 +513,8 @@ func _refresh_quick_save_btn() -> void:
 	var is_dirty := bool(_tab_dirty.get(_active_tab, false))
 	_quick_save_btn.text = "保存 *  Ctrl+S" if is_dirty else "保存  Ctrl+S"
 	ThemeLib.apply_chip_button_style(
-		_quick_save_btn,
-		ThemeLib.WARN_COLOR if is_dirty else ThemeLib.OK_COLOR
+			_quick_save_btn,
+			ThemeLib.WARN_COLOR if is_dirty else ThemeLib.OK_COLOR
 	)
 	if is_dirty:
 		_quick_save_btn.add_theme_color_override("font_color", ThemeLib.WARN_COLOR)
@@ -575,11 +575,11 @@ func _set_status(msg: String, is_warn: bool = false) -> void:
 
 
 func _push_action_toast(
-	msg: String,
-	kind: String,
-	action_label: String,
-	action_cb: Callable,
-	duration: float = 4.2
+		msg: String,
+		kind: String,
+		action_label: String,
+		action_cb: Callable,
+		duration: float = 4.2
 ) -> void:
 	if _toast_host != null:
 		_toast_host.push(msg, kind, duration, action_label, action_cb)
@@ -639,11 +639,11 @@ func _collect_palette_items() -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
 
 	for mode in [
-		TabMode.MONSTER,
-		TabMode.FX,
-		TabMode.SOUL,
-		TabMode.VESSEL,
-		TabMode.SCANLINE,
+			TabMode.MONSTER,
+			TabMode.FX,
+			TabMode.SOUL,
+			TabMode.VESSEL,
+			TabMode.SCANLINE,
 	]:
 		var target_mode: TabMode = mode
 		items.append({

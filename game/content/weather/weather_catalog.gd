@@ -31,8 +31,8 @@ static func default_weather() -> WeatherDef:
 
 
 static func resolve_map_weather_id(
-	map_data: MapData,
-	run_modifiers: MapRunModifiers = null
+		map_data: MapData,
+		run_modifiers: MapRunModifiers = null
 ) -> StringName:
 	if run_modifiers != null and run_modifiers.override_weather_id != &"":
 		return run_modifiers.override_weather_id

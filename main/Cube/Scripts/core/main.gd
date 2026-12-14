@@ -1,6 +1,6 @@
 extends Node3D
 
-const STARTUP_TIMING: GDScript = preload("res://scripts/debug/startup_timing.gd")
+const StartupTimingScript: GDScript = preload("res://scripts/debug/startup_timing.gd")
 
 @onready var _cube_rig: CubeRig = get_node(CubeScenePaths.RIG)
 @onready var _hud: CubeHud = $HUD
@@ -32,9 +32,9 @@ func _ready() -> void:
 	_placement.apply_now()
 	_refresh_slots()
 	_apply_face_locks()
-	STARTUP_TIMING.mark("主场景就绪")
+	StartupTimingScript.mark("主场景就绪")
 	await RenderingServer.frame_post_draw
-	STARTUP_TIMING.mark("首帧绘制")
+	StartupTimingScript.mark("首帧绘制")
 	_preload_battle_after_first_frame()
 
 
@@ -97,5 +97,8 @@ func _preload_battle_after_first_frame() -> void:
 	_game_ui.preload_panel(&"battle")
 	_game_ui.preload_panel(&"terminal")
 	var arena_path := "res://windows/Battle/scenes/battle_arena.tscn"
-	if ResourceLoader.load_threaded_get_status(arena_path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+	if (
+			ResourceLoader.load_threaded_get_status(arena_path)
+			== ResourceLoader.THREAD_LOAD_INVALID_RESOURCE
+	):
 		ResourceLoader.load_threaded_request(arena_path)

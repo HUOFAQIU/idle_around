@@ -1,7 +1,8 @@
 extends RefCounted
 
-const COMMON = preload("res://scripts/test_api/common.gd")
-const WINDOW = preload("res://scripts/test_api/window.gd")
+const Common = preload("res://scripts/test_api/common.gd")
+const WindowScript = preload("res://scripts/test_api/window.gd")
+
 
 static func set_cube_passthrough_enabled(enabled : bool) -> bool:
 	var module := WindowPassthrough.instance
@@ -36,7 +37,7 @@ static func get_cube_state() -> Dictionary:
 	var ui_face_viewport := _ui_face_viewport()
 	return {
 		"cube_scale": _cube_scale(),
-		"screen_center": WINDOW.get_cube_screen_position(),
+		"screen_center": WindowScript.get_cube_screen_position(),
 		"view_layer": _cube_view_layer(),
 		"orientation": pivot.quaternion if pivot != null else Quaternion.IDENTITY,
 		"front_face_index": _front_face_index(camera) if camera != null else -1,
@@ -75,12 +76,12 @@ static func get_cube_layering_state() -> Dictionary:
 		"above_game_ui": game_ui != null and cube_layer > game_ui.layer,
 		"above_hud": hud != null and cube_layer > hud.layer,
 		"hud_above_cube": (
-			hud != null and cube_view != null
-			and (
-				hud.layer > cube_view.layer
-				or (
-					hud.layer == cube_view.layer
-					and hud.get_index() > cube_view.get_index()
+				hud != null and cube_view != null
+				and (
+						hud.layer > cube_view.layer
+						or (
+								hud.layer == cube_view.layer
+								and hud.get_index() > cube_view.get_index()
 				)
 			)
 		),
@@ -173,7 +174,7 @@ static func click_cube_pet_button(panel_id: StringName) -> bool:
 
 
 static func _cube_rig() -> CubeRig:
-	return COMMON.find_node_in_scene(CubeRig) as CubeRig
+	return Common.find_node_in_scene(CubeRig) as CubeRig
 
 
 static func _cube_orientation() -> CubeOrientation:
@@ -244,7 +245,7 @@ static func _front_face_index(camera : Camera3D) -> int:
 	if orientation == null:
 		return -1
 	var to_camera := (camera.global_position - orientation.global_position).normalized()
-	var best_index := -1
+	var best_index: int = -1
 	var best_alignment := -INF
 	for child in orientation.get_children():
 		if not child is Face3D:

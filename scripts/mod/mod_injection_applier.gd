@@ -1,6 +1,6 @@
 class_name ModInjectionApplier extends RefCounted
 
-const CONTENT_KIND: GDScript = preload("res://scripts/mod/content_kind.gd")
+const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
 
 var _get_by_id_fn: Callable
 var _mod_error_fn: Callable
@@ -36,7 +36,7 @@ func _apply_one(mod: ModInfo, spec: Dictionary) -> void:
 
 
 func _inject_map(mod: ModInfo, target_id: StringName, pool_name: String, spec: Dictionary) -> void:
-	var map_data := _get_by_id_fn.call(CONTENT_KIND.Kind.MAP, target_id) as MapData
+	var map_data := _get_by_id_fn.call(ContentKindScript.Kind.MAP, target_id) as MapData
 	if map_data == null:
 		_mod_error_fn.call(mod, "injection 找不到目标地图：%s" % target_id)
 		return
@@ -56,8 +56,13 @@ func _inject_map(mod: ModInfo, target_id: StringName, pool_name: String, spec: D
 			_mod_error_fn.call(mod, "地图 injection 不支持的 pool：%s" % pool_name)
 
 
-func _inject_monster(mod: ModInfo, target_id: StringName, pool_name: String, spec: Dictionary) -> void:
-	var monster := _get_by_id_fn.call(CONTENT_KIND.Kind.MONSTER, target_id) as MonsterData
+func _inject_monster(
+		mod: ModInfo,
+		target_id: StringName,
+		pool_name: String,
+		spec: Dictionary
+) -> void:
+	var monster := _get_by_id_fn.call(ContentKindScript.Kind.MONSTER, target_id) as MonsterData
 	if monster == null:
 		_mod_error_fn.call(mod, "injection 找不到目标怪物：%s" % target_id)
 		return
@@ -72,9 +77,17 @@ func _inject_monster(mod: ModInfo, target_id: StringName, pool_name: String, spe
 			_mod_error_fn.call(mod, "怪物 injection 不支持的 pool：%s" % pool_name)
 
 
-func _inject_map_spawn(mod: ModInfo, map_data: MapData, pool_name: String, spec: Dictionary) -> void:
+func _inject_map_spawn(
+		mod: ModInfo,
+		map_data: MapData,
+		pool_name: String,
+		spec: Dictionary
+) -> void:
 	var monster_id := StringName(String(spec.get("monster_id", "")))
-	if monster_id.is_empty() or _get_by_id_fn.call(CONTENT_KIND.Kind.MONSTER, monster_id) == null:
+	if monster_id.is_empty() or _get_by_id_fn.call(
+			ContentKindScript.Kind.MONSTER,
+			monster_id
+	) == null:
 		_mod_error_fn.call(mod, "injection 找不到怪物：%s" % monster_id)
 		return
 	var entry := MapSpawnPoolEntry.new()
@@ -95,7 +108,7 @@ func _inject_map_spawn(mod: ModInfo, map_data: MapData, pool_name: String, spec:
 
 func _inject_monster_soul(mod: ModInfo, monster: MonsterData, spec: Dictionary) -> void:
 	var soul_id := StringName(String(spec.get("soul_id", "")))
-	var soul := _get_by_id_fn.call(CONTENT_KIND.Kind.SOUL, soul_id) as SoulData
+	var soul := _get_by_id_fn.call(ContentKindScript.Kind.SOUL, soul_id) as SoulData
 	if soul == null:
 		_mod_error_fn.call(mod, "injection 找不到魂灵：%s" % soul_id)
 		return
@@ -132,7 +145,11 @@ func _inject_loot_entry(mod: ModInfo, table: LootTable, label: String, spec: Dic
 func _resolve_item(item_id: StringName) -> ItemData:
 	if item_id.is_empty():
 		return null
-	for kind in [CONTENT_KIND.Kind.ITEM, CONTENT_KIND.Kind.SOUL, CONTENT_KIND.Kind.VESSEL]:
+	for kind in [
+			ContentKindScript.Kind.ITEM,
+			ContentKindScript.Kind.SOUL,
+			ContentKindScript.Kind.VESSEL,
+	]:
 		var res := _get_by_id_fn.call(kind, item_id) as ItemData
 		if res != null:
 			return res

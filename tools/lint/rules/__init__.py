@@ -10,6 +10,8 @@ from .invariants import ProjectInvariantsRule
 from .paths import FILE_ACCESS_ALLOWED, FileAccessBoundaryRule, ModPathRule
 from .references import BrokenResPathRule
 from .style import ResourceNameRule
+from .quality import QualityRule
+from .guide import GuideRule
 
 
 def build_rules(
@@ -22,6 +24,8 @@ def build_rules(
     resolved = config if config is not None else load_config()
     return [
         NoCommentsRule(resolved),
+        QualityRule(resolved),
+        GuideRule(resolved),
         ResourceNameRule(),
         FileAccessBoundaryRule(resolved),
         ModPathRule(resolved),

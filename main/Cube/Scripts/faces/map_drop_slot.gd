@@ -104,10 +104,10 @@ func _show_tooltip() -> void:
 	if _pending == null:
 		return
 	TooltipService.show_tip(
-		self,
-		TooltipService.Layer.ITEM,
-		_pending.tooltip_title(),
-		MapTooltip.build(_pending, TooltipText.Format.PLAIN),
+			self,
+			TooltipService.Layer.ITEM,
+			_pending.tooltip_title(),
+			MapTooltip.build(_pending, TooltipText.Format.PLAIN),
 	)
 
 

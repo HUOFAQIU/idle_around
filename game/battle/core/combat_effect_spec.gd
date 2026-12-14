@@ -16,11 +16,11 @@ var _tags: Dictionary = {}
 
 
 func _init(
-	p_effect: CombatEffectDef = null,
-	p_source_unit: Node = null,
-	p_level: float = 1.0,
-	p_trace: CombatTrace = null,
-	p_soul_runtime: RefCounted = null
+		p_effect: CombatEffectDef = null,
+		p_source_unit: Node = null,
+		p_level: float = 1.0,
+		p_trace: CombatTrace = null,
+		p_soul_runtime: RefCounted = null
 ) -> void:
 	effect_def = p_effect
 	source_unit = p_source_unit

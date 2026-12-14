@@ -82,7 +82,7 @@ func _set_text(title_text: String, body_text: String) -> void:
 	_body_terminal.fit_text(body_text, body_top, maxi(title_size.x, 1))
 	if not body_text.is_empty():
 		_body_terminal.set_ansi_content(
-			PackedStringArray([TooltipText.to_ansi(body_text)]), body_top
+				PackedStringArray([TooltipText.to_ansi(body_text)]), body_top
 		)
 	if title_span != null:
 		var spans: Array[TerminalSpan] = []
@@ -93,7 +93,7 @@ func _set_text(title_text: String, body_text: String) -> void:
 
 func show_item_tip(item_data: ItemData, container_name: String) -> void:
 	var body := ItemTooltipRegistry.build(
-		item_data, container_name, TooltipText.Format.PLAIN
+			item_data, container_name, TooltipText.Format.PLAIN
 	)
 	show_tip(self, Layer.ITEM, item_data.tooltip_title(), body)
 

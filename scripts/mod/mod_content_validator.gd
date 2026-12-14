@@ -1,8 +1,8 @@
 class_name ModContentValidator
 extends RefCounted
 
-const CONTENT_NAMING: GDScript = preload("res://scripts/mod/content_naming.gd")
-const MOD_PATHS: GDScript = preload("res://scripts/mod/mod_paths.gd")
+const ContentNamingScript: GDScript = preload("res://scripts/mod/content_naming.gd")
+const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
 var _report_error: Callable
 var _content_root_of: Callable
@@ -18,10 +18,13 @@ func validate_content_id(mod: ModInfo, spec: Dictionary, raw_id: String) -> bool
 	var global_namespace := mod.manifest.content_namespace == "global"
 	if bool(spec.get("is_tag", false)):
 		var cue_prefix := _cue_tag_prefix(mod)
-		if not global_namespace and (not raw_id.begins_with(cue_prefix) or raw_id.length() == cue_prefix.length()):
+		if (
+				not global_namespace
+				and (not raw_id.begins_with(cue_prefix) or raw_id.length() == cue_prefix.length())
+		):
 			_report_error.call(mod, "cue 标签必须使用 %s 前缀：%s" % [cue_prefix, raw_id])
 			return false
-		if not CONTENT_NAMING.is_valid_tag(raw_id):
+		if not ContentNamingScript.is_valid_tag(raw_id):
 			_report_error.call(mod, "cue 标签不是合法 GAS 标签：%s" % raw_id)
 			return false
 		return true
@@ -29,8 +32,8 @@ func validate_content_id(mod: ModInfo, spec: Dictionary, raw_id: String) -> bool
 	if not global_namespace and not raw_id.begins_with(String(mod.id) + ":"):
 		_report_error.call(mod, "内容 ID 必须以 %s: 开头：%s" % [mod.id, raw_id])
 		return false
-	var local_id: String = CONTENT_NAMING.local_id_of(StringName(raw_id), mod.id)
-	if not CONTENT_NAMING.is_valid_local_id(local_id):
+	var local_id: String = ContentNamingScript.local_id_of(StringName(raw_id), mod.id)
+	if not ContentNamingScript.is_valid_local_id(local_id):
 		_report_error.call(mod, "内容 ID 不合法（小写 snake_case）：%s" % raw_id)
 		return false
 	var suffix := String(spec.get("id_suffix", ""))
@@ -76,10 +79,10 @@ func _is_protected_override(path: String) -> bool:
 		return true
 	if path.begins_with("res://scripts/mod/"):
 		return true
-	if path.begins_with(MOD_PATHS.BUILTIN_MODS_DIR + "/") and path.ends_with("/mod.json"):
+	if path.begins_with(ModPathsScript.BUILTIN_MODS_DIR + "/") and path.ends_with("/mod.json"):
 		return true
 	return false
 
 
 func _cue_tag_prefix(mod: ModInfo) -> String:
-	return "Cue.Mod.%s." % CONTENT_NAMING.to_pascal(String(mod.id))
+	return "Cue.Mod.%s." % ContentNamingScript.to_pascal(String(mod.id))

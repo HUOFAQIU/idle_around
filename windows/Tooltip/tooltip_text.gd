@@ -116,10 +116,12 @@ static func _append_line_runs(runs: Array[Run], line: String) -> void:
 
 
 static func _append_keyword_runs(runs: Array[Run], line: String, emphasis: bool) -> void:
-	var cursor := 0
+	var cursor: int = 0
 	for found in _get_keyword_regex().search_all(line):
 		if found.get_start() > cursor:
-			runs.append(Run.new(line.substr(cursor, found.get_start() - cursor), Color.TRANSPARENT, emphasis))
+			runs.append(
+					Run.new(line.substr(cursor, found.get_start() - cursor), Color.TRANSPARENT, emphasis)
+			)
 		var word := found.get_string()
 		runs.append(Run.new(word, GameColors.status_color(word), emphasis))
 		cursor = found.get_end()
@@ -143,7 +145,11 @@ class Run:
 	var color: Color
 	var emphasis: bool
 
-	func _init(run_text: String = "", run_color: Color = Color.TRANSPARENT, is_emphasis: bool = false) -> void:
+	func _init(
+			run_text: String = "",
+			run_color: Color = Color.TRANSPARENT,
+			is_emphasis: bool = false
+	) -> void:
 		text = run_text
 		color = run_color
 		emphasis = is_emphasis

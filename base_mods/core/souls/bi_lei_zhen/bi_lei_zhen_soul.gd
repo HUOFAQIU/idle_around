@@ -28,7 +28,7 @@ func event_hooks() -> Array[Dictionary]:
 			SoulEvents.SLUGGISH_APPLIED,
 		],
 		"handler": _on_trigger,
-	}]
+	},]
 
 
 func _on_trigger(ctx: SoulCombatCtx) -> void:

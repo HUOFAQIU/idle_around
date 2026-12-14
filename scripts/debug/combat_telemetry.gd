@@ -7,8 +7,8 @@ signal run_ended(run_id: int)
 const MAX_EVENTS_DEFAULT: int = 5000
 const FILE_FLUSH_EVERY: int = 50
 const TRIM_RATIO: float = 0.1
-const BINDER_SCRIPT = preload("res://scripts/debug/combat_telemetry_binder.gd")
-const QUERY_SCRIPT = preload("res://scripts/debug/combat_telemetry_query.gd")
+const BinderScript = preload("res://scripts/debug/combat_telemetry_binder.gd")
+const QueryScript = preload("res://scripts/debug/combat_telemetry_query.gd")
 
 var enabled: bool = true
 var show_colliders: bool = false
@@ -24,7 +24,7 @@ var current_battle: BattleManager
 var watch_unit_id: int = 0
 
 var _seq: int = 0
-var _binder: BINDER_SCRIPT
+var _binder: BinderScript
 var _file: FileAccess
 var _file_path: String = ""
 var _file_lines: int = 0
@@ -32,27 +32,27 @@ var _run_started_msec: int = 0
 
 
 func _init() -> void:
-	_binder = BINDER_SCRIPT.new(record, is_unit_detailed, func() -> int: return watch_unit_id)
+	_binder = BinderScript.new(record, is_unit_detailed, func() -> int: return watch_unit_id)
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
-func begin_run(run_id: int, battle: BattleManager, loadout: Array = []) -> void:
+func begin_run(run_id: int, battle: BattleManager, loadout: Array[SoulRuntime] = []) -> void:
 	current_run_id = run_id
 	current_battle = battle
 	watch_unit_id = 0
 	_run_started_msec = Time.get_ticks_msec()
-	var souls: Array = []
+	var souls: Array[Dictionary] = []
 	for entry in loadout:
 		if entry != null:
 			souls.append({
 				"name": entry.soul.item_name if entry.soul != null else "?",
 				"vessel": (
-					entry.slot.vessel.item_name
-					if entry.slot != null and entry.slot.vessel != null
-					else (entry.slot.container_name if entry.slot != null else "")
+						entry.slot.vessel.item_name
+						if entry.slot != null and entry.slot.vessel != null
+						else (entry.slot.container_name if entry.slot != null else "")
 				),
 				"column": entry.slot.column if entry.slot != null else -1,
 			})
@@ -95,23 +95,23 @@ func get_record_path() -> String:
 
 
 func record(
-	category: String,
-	type: String,
-	fields: Dictionary = {},
-	importance: String = CombatTelemetrySchema.IMPORTANT
+		category: String,
+		type: String,
+		fields: Dictionary = {},
+		importance: String = CombatTelemetrySchema.IMPORTANT
 ) -> Dictionary:
 	if not enabled:
 		return {}
 	if importance == CombatTelemetrySchema.DETAIL and not record_detail_globally:
-		if watch_unit_id == 0 or not QUERY_SCRIPT.raw_detail_matches_watch(fields, watch_unit_id):
+		if watch_unit_id == 0 or not QueryScript.raw_detail_matches_watch(fields, watch_unit_id):
 			return {}
 
 	var event: Dictionary = fields.duplicate()
-	QUERY_SCRIPT.normalize_units(event)
-	QUERY_SCRIPT.normalize_trace(event)
+	QueryScript.normalize_units(event)
+	QueryScript.normalize_trace(event)
 
-	if importance == CombatTelemetrySchema.DETAIL and not QUERY_SCRIPT.detail_allowed(
-		event, record_detail_globally, watch_unit_id
+	if importance == CombatTelemetrySchema.DETAIL and not QueryScript.detail_allowed(
+			event, record_detail_globally, watch_unit_id
 	):
 		return {}
 
@@ -144,9 +144,9 @@ func is_unit_detailed(unit: BattleUnit) -> bool:
 	if unit == null:
 		return record_detail_globally
 	return (
-		unit.team == BattleUnit.Team.PLAYER
-		or record_detail_globally
-		or unit.get_instance_id() == watch_unit_id
+			unit.team == BattleUnit.Team.PLAYER
+			or record_detail_globally
+			or unit.get_instance_id() == watch_unit_id
 	)
 
 
@@ -168,15 +168,15 @@ func bind_ability(ability: CombatAbility, unit: BattleUnit, runtime: SoulRuntime
 
 
 func query(filter: Dictionary = {}, limit: int = 1000) -> Array[Dictionary]:
-	return QUERY_SCRIPT.query(events, filter, limit)
+	return QueryScript.query(events, filter, limit)
 
 
 func get_trace_chain(trace_id: int) -> Array[Dictionary]:
-	return QUERY_SCRIPT.get_trace_chain(events, trace_id)
+	return QueryScript.get_trace_chain(events, trace_id)
 
 
 func export_jsonl(path: String = "") -> String:
-	return QUERY_SCRIPT.export_jsonl(events, {
+	return QueryScript.export_jsonl(events, {
 		"meta": true,
 		"run_id": current_run_id,
 		"exported_msec": Time.get_ticks_msec(),
@@ -203,7 +203,7 @@ func get_stats() -> Dictionary:
 		"record_to_file": record_to_file,
 		"record_path": _file_path,
 		"watch_unit_id": watch_unit_id,
-		"counts": QUERY_SCRIPT.category_counts(events),
+		"counts": QueryScript.category_counts(events),
 	}
 
 

@@ -40,7 +40,7 @@ func _apply_face_number(index: int, accent: Color) -> void:
 func _ensure_face_number_label() -> Label:
 	if _face_number_label != null:
 		return _face_number_label
-	var backdrop := get_node_or_null(backdrop_path)
+	var backdrop: Control = get_node_or_null(backdrop_path)
 	if backdrop == null or backdrop.get_parent() == null:
 		return null
 	var parent := backdrop.get_parent()

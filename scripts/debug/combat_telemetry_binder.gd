@@ -110,11 +110,11 @@ func _on_tag_removed(tag: StringName, unit: BattleUnit) -> void:
 
 
 func _on_attribute_changed(
-	attribute_name: String,
-	old_value: float,
-	new_value: float,
-	spec: CombatEffectSpec,
-	unit: BattleUnit
+		attribute_name: String,
+		old_value: float,
+		new_value: float,
+		spec: CombatEffectSpec,
+		unit: BattleUnit
 ) -> void:
 	var fields := _spec_fields(spec)
 	fields["actor_unit"] = unit
@@ -126,9 +126,9 @@ func _on_attribute_changed(
 
 
 func _on_effect_applied_to_target(
-	target_asc: CombatComponent,
-	spec: CombatEffectSpec,
-	source_unit: BattleUnit
+		target_asc: CombatComponent,
+		spec: CombatEffectSpec,
+		source_unit: BattleUnit
 ) -> void:
 	var fields := _spec_fields(spec)
 	fields["actor_unit"] = source_unit
@@ -138,9 +138,9 @@ func _on_effect_applied_to_target(
 
 
 func _on_effect_received(
-	source_asc: CombatComponent,
-	spec: CombatEffectSpec,
-	target_unit: BattleUnit
+		source_asc: CombatComponent,
+		spec: CombatEffectSpec,
+		target_unit: BattleUnit
 ) -> void:
 	if spec == null:
 		return
@@ -154,10 +154,10 @@ func _on_effect_received(
 	fields["shield_delta"] = float(spec.calculated_deltas.get("shield", 0.0))
 	var important := target_unit.team == BattleUnit.Team.PLAYER or bool(fields.get("crit", false))
 	_record_fn.call(
-		CombatTelemetrySchema.EFFECT,
-		"received",
-		fields,
-		CombatTelemetrySchema.IMPORTANT if important else CombatTelemetrySchema.DETAIL
+			CombatTelemetrySchema.EFFECT,
+			"received",
+			fields,
+			CombatTelemetrySchema.IMPORTANT if important else CombatTelemetrySchema.DETAIL
 	)
 
 
@@ -177,10 +177,10 @@ func _on_active_effect_added(active_effect: ActiveCombatEffect, unit: BattleUnit
 	fields["effect_tags"] = _string_array(active_effect.get_effect_def().granted_tags)
 	fields["persistent_cues"] = _string_array(active_effect.get_effect_def().persistent_cue_tags)
 	_record_fn.call(
-		CombatTelemetrySchema.EFFECT,
-		"added",
-		fields,
-		_event_importance(unit, source_unit)
+			CombatTelemetrySchema.EFFECT,
+			"added",
+			fields,
+			_event_importance(unit, source_unit)
 	)
 
 
@@ -194,17 +194,17 @@ func _on_active_effect_removed(active_effect: ActiveCombatEffect, unit: BattleUn
 	fields["target_unit"] = unit
 	fields["stacks"] = active_effect.stack_count
 	_record_fn.call(
-		CombatTelemetrySchema.EFFECT,
-		"removed",
-		fields,
-		_event_importance(unit, source_unit)
+			CombatTelemetrySchema.EFFECT,
+			"removed",
+			fields,
+			_event_importance(unit, source_unit)
 	)
 
 
 func _on_periodic_effect_ticked(
-	_active_effect: ActiveCombatEffect,
-	spec: CombatEffectSpec,
-	unit: BattleUnit
+		_active_effect: ActiveCombatEffect,
+		spec: CombatEffectSpec,
+		unit: BattleUnit
 ) -> void:
 	if spec == null:
 		return
@@ -235,10 +235,10 @@ func _on_ability_removed(ability: CombatAbility, unit: BattleUnit) -> void:
 
 
 func _on_ability_activation_failed(
-	ability: CombatAbility,
-	reason: int,
-	payload: Dictionary,
-	unit: BattleUnit
+		ability: CombatAbility,
+		reason: int,
+		payload: Dictionary,
+		unit: BattleUnit
 ) -> void:
 	_record_fn.call(CombatTelemetrySchema.CAST, "blocked", {
 		"actor_unit": unit,
@@ -250,15 +250,15 @@ func _on_ability_activation_failed(
 
 
 func _on_gameplay_event_received(
-	event_tag: StringName,
-	payload: Variant,
-	unit: BattleUnit
+		event_tag: StringName,
+		payload: Variant,
+		unit: BattleUnit
 ) -> void:
 	var tag := String(event_tag)
 	var important := (
-		tag.contains("SoulUsed")
-		or tag.contains("FreezeApplied")
-		or tag.contains("BelowPercent")
+			tag.contains("SoulUsed")
+			or tag.contains("FreezeApplied")
+			or tag.contains("BelowPercent")
 	)
 	_record_fn.call(CombatTelemetrySchema.TRIGGER, "event", {
 		"actor_unit": unit,
@@ -268,26 +268,26 @@ func _on_gameplay_event_received(
 
 
 func _on_ability_became_ready(
-	ability: CombatAbility,
-	unit: BattleUnit,
-	runtime: SoulRuntime
+		ability: CombatAbility,
+		unit: BattleUnit,
+		runtime: SoulRuntime
 ) -> void:
 	_record_fn.call(
-		CombatTelemetrySchema.SOUL,
-		"ready",
-		_ability_event_fields(ability, unit, runtime),
-		CombatTelemetrySchema.DETAIL
+			CombatTelemetrySchema.SOUL,
+			"ready",
+			_ability_event_fields(ability, unit, runtime),
+			CombatTelemetrySchema.DETAIL
 	)
 
 
 func _on_ability_charge_added(
-	seconds: float,
-	old_seconds: float,
-	new_seconds: float,
-	trace: CombatTrace,
-	ability: CombatAbility,
-	unit: BattleUnit,
-	runtime: SoulRuntime
+		seconds: float,
+		old_seconds: float,
+		new_seconds: float,
+		trace: CombatTrace,
+		ability: CombatAbility,
+		unit: BattleUnit,
+		runtime: SoulRuntime
 ) -> void:
 	var fields := _ability_event_fields(ability, unit, runtime)
 	fields["amount"] = new_seconds - old_seconds
@@ -297,20 +297,22 @@ func _on_ability_charge_added(
 	if trace != null:
 		fields["trace"] = trace
 	_record_fn.call(
-		CombatTelemetrySchema.SOUL,
-		"charge",
-		fields,
-		CombatTelemetrySchema.IMPORTANT if unit.team == BattleUnit.Team.PLAYER else CombatTelemetrySchema.DETAIL
+			CombatTelemetrySchema.SOUL,
+			"charge",
+			fields,
+			CombatTelemetrySchema.IMPORTANT
+			if unit.team == BattleUnit.Team.PLAYER
+			else CombatTelemetrySchema.DETAIL
 	)
 
 
 func _on_ability_status_applied(
-	status_name: String,
-	seconds: float,
-	trace: CombatTrace,
-	ability: CombatAbility,
-	unit: BattleUnit,
-	runtime: SoulRuntime
+		status_name: String,
+		seconds: float,
+		trace: CombatTrace,
+		ability: CombatAbility,
+		unit: BattleUnit,
+		runtime: SoulRuntime
 ) -> void:
 	var fields := _ability_event_fields(ability, unit, runtime)
 	fields["status"] = status_name
@@ -318,26 +320,30 @@ func _on_ability_status_applied(
 	if trace != null:
 		fields["trace"] = trace
 	_record_fn.call(
-		CombatTelemetrySchema.SOUL,
-		"status",
-		fields,
-		CombatTelemetrySchema.IMPORTANT if unit.team == BattleUnit.Team.PLAYER else CombatTelemetrySchema.DETAIL
+			CombatTelemetrySchema.SOUL,
+			"status",
+			fields,
+			CombatTelemetrySchema.IMPORTANT
+			if unit.team == BattleUnit.Team.PLAYER
+			else CombatTelemetrySchema.DETAIL
 	)
 
 
 func _on_ability_status_expired(
-	status_name: String,
-	ability: CombatAbility,
-	unit: BattleUnit,
-	runtime: SoulRuntime
+		status_name: String,
+		ability: CombatAbility,
+		unit: BattleUnit,
+		runtime: SoulRuntime
 ) -> void:
 	var fields := _ability_event_fields(ability, unit, runtime)
 	fields["status"] = status_name
 	_record_fn.call(
-		CombatTelemetrySchema.SOUL,
-		"status_end",
-		fields,
-		CombatTelemetrySchema.IMPORTANT if unit.team == BattleUnit.Team.PLAYER else CombatTelemetrySchema.DETAIL
+			CombatTelemetrySchema.SOUL,
+			"status_end",
+			fields,
+			CombatTelemetrySchema.IMPORTANT
+			if unit.team == BattleUnit.Team.PLAYER
+			else CombatTelemetrySchema.DETAIL
 	)
 
 
@@ -371,16 +377,16 @@ func _source_unit(spec: CombatEffectSpec) -> BattleUnit:
 
 func _event_importance(target: BattleUnit, _source: BattleUnit) -> String:
 	return (
-		CombatTelemetrySchema.IMPORTANT
-		if target != null and target.team == BattleUnit.Team.PLAYER
-		else CombatTelemetrySchema.DETAIL
+			CombatTelemetrySchema.IMPORTANT
+			if target != null and target.team == BattleUnit.Team.PLAYER
+			else CombatTelemetrySchema.DETAIL
 	)
 
 
 func _ability_event_fields(
-	ability: CombatAbility,
-	unit: BattleUnit,
-	runtime: SoulRuntime
+		ability: CombatAbility,
+		unit: BattleUnit,
+		runtime: SoulRuntime
 ) -> Dictionary:
 	var fields: Dictionary = {
 		"actor_unit": unit,

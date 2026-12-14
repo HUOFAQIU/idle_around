@@ -85,9 +85,9 @@ func load_from_soul(soul: SoulData) -> void:
 	_source_size_index = _size_index
 	_seeded_base_attrs = soul.base_attributes.duplicate()
 	_crit_spin.value = float(
-		soul.base_attributes.get(
-			SoulAttrKeys.CRIT_CHANCE,
-			soul.base_attributes.get(String(SoulAttrKeys.CRIT_CHANCE), 0.0)
+			soul.base_attributes.get(
+					SoulAttrKeys.CRIT_CHANCE,
+					soul.base_attributes.get(String(SoulAttrKeys.CRIT_CHANCE), 0.0)
 		)
 	)
 	var type_labels := PackedStringArray()
@@ -124,7 +124,7 @@ func get_parse_errors() -> Array[String]:
 
 func build_preview_soul() -> SoulData:
 	var soul: SoulData = (
-		(_source_soul.make_instance() as SoulData) if _source_soul != null else SoulData.new()
+			(_source_soul.make_instance() as SoulData) if _source_soul != null else SoulData.new()
 	)
 	var clean_name := _name_edit.text.strip_edges()
 	soul.item_name = clean_name if not clean_name.is_empty() else "未命名魂灵"
@@ -133,14 +133,14 @@ func build_preview_soul() -> SoulData:
 		soul.icon = _source_soul.icon
 	else:
 		var icon_path := String(
-			SoulData.SIZE_TO_ICON.get(soul.size_tag(), SoulData.SIZE_TO_ICON[&"Soul.tags.Small"])
+				SoulData.SIZE_TO_ICON.get(soul.size_tag(), SoulData.SIZE_TO_ICON[&"Soul.tags.Small"])
 		)
 		if ResourceLoader.exists(icon_path):
 			soul.icon = ResourceLoader.load(icon_path) as Texture2D
 	soul.use_rings = _use_rings
 	soul.set_tooltip(_body_edit.text)
 
-	var type_list: Array = []
+	var type_list: Array[StringName] = []
 	var raw_types := _types_edit.text.replace("，", ",").replace("、", ",").replace("/", ",")
 	for raw_tok in raw_types.split(",", false):
 		var tok := raw_tok.strip_edges()
@@ -350,11 +350,11 @@ func _build_ring_selector(parent: VBoxContainer) -> void:
 	top.add_child(_ring_summary_label)
 
 	for spec in [
-		{"label": "无限", "mask": 0},
-		{"label": "近", "mask": NineRings.NEAR_RINGS_MASK},
-		{"label": "近+中", "mask": NineRings.NEAR_RINGS_MASK | NineRings.MID_RINGS_MASK},
-		{"label": "中", "mask": NineRings.MID_RINGS_MASK},
-		{"label": "远", "mask": NineRings.FAR_RINGS_MASK},
+			{"label": "无限", "mask": 0},
+			{"label": "近", "mask": NineRings.NEAR_RINGS_MASK},
+			{"label": "近+中", "mask": NineRings.NEAR_RINGS_MASK | NineRings.MID_RINGS_MASK},
+			{"label": "中", "mask": NineRings.MID_RINGS_MASK},
+			{"label": "远", "mask": NineRings.FAR_RINGS_MASK},
 	]:
 		var btn := Button.new()
 		btn.text = String(spec["label"])
@@ -404,10 +404,10 @@ func _build_body_editor(parent: VBoxContainer) -> void:
 	bar.add_child(lbl)
 
 	for spec in [
-		{"label": "+ 冷却行", "snippet": "( 4 秒 )"},
-		{"label": "+ 主动行", "snippet": "> "},
-		{"label": "+ 被动行", "snippet": "- "},
-		{"label": "+ 分隔", "snippet": "---"},
+			{"label": "+ 冷却行", "snippet": "( 4 秒 )"},
+			{"label": "+ 主动行", "snippet": "> "},
+			{"label": "+ 被动行", "snippet": "- "},
+			{"label": "+ 分隔", "snippet": "---"},
 	]:
 		var btn := Button.new()
 		btn.text = String(spec["label"])
@@ -774,11 +774,11 @@ func _format_emotion_ranges_line() -> String:
 		if bounds_var is Vector2:
 			var span := bounds_var as Vector2
 			parts.append(
-				"%s: %s~%s"
-				% [
-					SoulEmotion.display_name(emo_id),
-					TooltipText.format_number(span.x),
-					TooltipText.format_number(span.y),
+					"%s: %s~%s"
+					% [
+						SoulEmotion.display_name(emo_id),
+						TooltipText.format_number(span.x),
+						TooltipText.format_number(span.y),
 				]
 			)
 	return ", ".join(parts)
@@ -857,9 +857,9 @@ static func _flatten_static_vars(text: String, soul: SoulData) -> String:
 		var key_str := String(raw_k)
 		var key_sn := StringName(key_str)
 		if (
-			SoulEmotion.is_valid(key_sn)
-			or SoulAttrKeys.is_known(key_sn)
-			or SoulData.PLACEHOLDER_ALIASES.has(key_str)
+				SoulEmotion.is_valid(key_sn)
+				or SoulAttrKeys.is_known(key_sn)
+				or SoulData.PLACEHOLDER_ALIASES.has(key_str)
 		):
 			continue
 		var token := "{%s}" % key_str
@@ -867,9 +867,9 @@ static func _flatten_static_vars(text: String, soul: SoulData) -> String:
 			continue
 		var val: Variant = vars[raw_k]
 		var formatted := (
-			TooltipText.format_number(float(val))
-			if (val is int or val is float)
-			else String(val)
+				TooltipText.format_number(float(val))
+				if (val is int or val is float)
+				else String(val)
 		)
 		out = out.replace(token, formatted)
 	return out

@@ -13,6 +13,6 @@ func _on_event(event: BattleEvent) -> void:
 	if event.category != BattleEvent.CATEGORY_LOG or not _sink.is_valid():
 		return
 	_sink.call(
-		String(event.fields.get("text", "")),
-		event.fields.get("color", Color.WHITE)
+			String(event.fields.get("text", "")),
+			event.fields.get("color", Color.WHITE)
 	)

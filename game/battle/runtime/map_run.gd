@@ -80,9 +80,9 @@ func take_initial_spawns(rng: RandomNumberGenerator = null) -> Array[Dictionary]
 
 
 func advance(
-	delta: float,
-	rng: RandomNumberGenerator = null,
-	alive_non_boss_enemies: int = -1
+		delta: float,
+		rng: RandomNumberGenerator = null,
+		alive_non_boss_enemies: int = -1
 ) -> Array[Dictionary]:
 	var due: Array[Dictionary] = []
 	if map_data == null or _phase != Phase.MOB_PHASE:
@@ -113,9 +113,9 @@ func advance(
 
 	var time_reached := _elapsed_seconds >= NineRings.boss_spawn_seconds
 	var cleared_early := (
-		_mob_spawned >= mob_total
-		and alive_non_boss_enemies == 0
-		and due.is_empty()
+			_mob_spawned >= mob_total
+			and alive_non_boss_enemies == 0
+			and due.is_empty()
 	)
 	if time_reached or cleared_early:
 		var boss_reqs := _trigger_boss_phase(rng, time_reached)
@@ -125,9 +125,9 @@ func advance(
 
 
 func on_monster_killed(
-	_monster_id: StringName,
-	tier: int = MonsterData.Tier.MOB,
-	rng: RandomNumberGenerator = null
+		_monster_id: StringName,
+		tier: int = MonsterData.Tier.MOB,
+		rng: RandomNumberGenerator = null
 ) -> Array[Dictionary]:
 	var due: Array[Dictionary] = []
 	if map_data == null:
@@ -206,17 +206,17 @@ func state() -> Dictionary:
 
 
 func _pick_from_pool(
-	pool: Array[MapSpawnPoolEntry],
-	rng: RandomNumberGenerator
+		pool: Array[MapSpawnPoolEntry],
+		rng: RandomNumberGenerator
 ) -> Dictionary:
-	var total_weight := 0.0
+	var total_weight: float = 0.0
 	for entry in pool:
 		if entry != null and not entry.monster_id.is_empty() and entry.weight > 0.0:
 			total_weight += entry.weight
 	if total_weight <= 0.0:
 		return {}
 	var roll := rng.randf() * total_weight if rng != null else 0.0
-	var acc := 0.0
+	var acc: float = 0.0
 	var chosen: MapSpawnPoolEntry = null
 	for entry in pool:
 		if entry == null or entry.monster_id.is_empty() or entry.weight <= 0.0:

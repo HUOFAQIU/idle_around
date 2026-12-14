@@ -123,7 +123,7 @@ func _on_stone_slot_pressed(slot_index: int) -> void:
 		return
 	_active_stone_slot = slot_index
 	_stone_menu.clear()
-	var item_id := 0
+	var item_id: int = 0
 	var current_id := MapBoard.get_stone_slot(slot_index)
 	if not current_id.is_empty():
 		_stone_menu.add_item("卸下当前修饰石", item_id)

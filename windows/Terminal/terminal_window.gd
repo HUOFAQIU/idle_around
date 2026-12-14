@@ -1,16 +1,16 @@
 class_name TerminalWindow
 extends BaseWindow
 
-const COMMAND_REGISTRY: GDScript = preload("res://scripts/commands/command_registry.gd")
-const COMMAND_FORMATTER: GDScript = preload("res://scripts/commands/command_formatter.gd")
+const CommandRegistryScript: GDScript = preload("res://scripts/commands/command_registry.gd")
+const CommandFormatter: GDScript = preload("res://scripts/commands/command_formatter.gd")
 
 const WELCOME_TITLE: String = "IDLE AROUND // 终端"
 const WELCOME_HINT: String = "输入 help 查看调试命令；输入时自动提示，Tab 补全。"
 const COMPLETION_GAP: float = 2.0
 const MAX_HISTORY_SIZE: int = 200
-const TERMINAL_ICONS = preload("res://scripts/terminal/terminal_icons.gd")
-const TERMINAL_TUI = preload("res://scripts/terminal/terminal_tui.gd")
-const TERMINAL_STATUS_BAR = preload("res://windows/Terminal/terminal_status_bar.gd")
+const TerminalIconsScript = preload("res://scripts/terminal/terminal_icons.gd")
+const TerminalTuiScript = preload("res://scripts/terminal/terminal_tui.gd")
+const TerminalStatusBarScript = preload("res://windows/Terminal/terminal_status_bar.gd")
 
 @onready var _layout: VBoxContainer = $Layout
 @onready var terminal: TerminalView = $Layout/TerminalView
@@ -32,7 +32,7 @@ var _error_style: TerminalStyle
 var _prompt_style: TerminalStyle
 var _cmd_style: TerminalStyle
 var _dim_style: TerminalStyle
-var _status_bar: TERMINAL_STATUS_BAR
+var _status_bar: TerminalStatusBarScript
 
 
 func _ready() -> void:
@@ -83,7 +83,7 @@ func submit_command(line: String) -> void:
 	input.clear()
 	_write_powerline_prompt(text)
 	var start_usec := Time.get_ticks_usec()
-	var result: Dictionary = COMMAND_REGISTRY.run(text)
+	var result: Dictionary = CommandRegistryScript.run(text)
 	var elapsed_ms := float(Time.get_ticks_usec() - start_usec) / 1000.0
 	if String(result.get("action", "")) == "clear":
 		terminal.clear()
@@ -162,12 +162,20 @@ func _setup_completion() -> void:
 func _write_powerline_prompt(command_text: String) -> void:
 	var use_nerd := terminal.has_nerd_font()
 	var segments: Array[Dictionary] = [
-		{"text": " %s %s " % [TERMINAL_ICONS.get_icon("slot", use_nerd), _session_badge_text()], "bg": 4, "fg": 0},
-		{"text": " %s %d mod " % [TERMINAL_ICONS.get_icon("mod", use_nerd), ModLoader.get_load_order().size()], "bg": 2, "fg": 0},
-		{"text": " %s %s " % [TERMINAL_ICONS.get_icon("clock", use_nerd), Time.get_time_string_from_system()], "bg": 5, "fg": 0},
+		{"text": " %s %s " % [TerminalIconsScript.get_icon("slot", use_nerd), _session_badge_text()], "bg": 4, "fg": 0},
+		{
+			"text": " %s %d mod " % [TerminalIconsScript.get_icon("mod", use_nerd), ModLoader.get_load_order().size()],
+			"bg": 2,
+			"fg": 0,
+		},
+		{
+			"text": " %s %s " % [TerminalIconsScript.get_icon("clock", use_nerd), Time.get_time_string_from_system()],
+			"bg": 5,
+			"fg": 0,
+		},
 	]
-	terminal.write_ansi_line(TERMINAL_TUI.pills(segments, use_nerd, use_nerd))
-	terminal.write_text(TERMINAL_ICONS.get_icon("prompt", use_nerd) + " ", _prompt_style)
+	terminal.write_ansi_line(TerminalTuiScript.pills(segments, use_nerd, use_nerd))
+	terminal.write_text(TerminalIconsScript.get_icon("prompt", use_nerd) + " ", _prompt_style)
 	terminal.write_line(command_text, _cmd_style)
 
 
@@ -185,7 +193,7 @@ func _session_badge_text() -> String:
 func _build_status_bar() -> void:
 	if _layout == null:
 		return
-	_status_bar = TERMINAL_STATUS_BAR.new()
+	_status_bar = TerminalStatusBarScript.new()
 	_status_bar.name = "StatusBar"
 	_layout.add_child(_status_bar)
 	_status_bar.setup(["终端"], _session_badge_text(), terminal.get_ui_font())
@@ -213,8 +221,8 @@ func _update_status_bar(ok: bool, elapsed_ms: float) -> void:
 	_status_bar.set_session_text(_session_badge_text())
 	_status_bar.refresh_clock()
 	_status_bar.set_status_text(
-		"%s %.1fms" % ["✓" if ok else "✗", elapsed_ms],
-		TerminalPalette.color(2) if ok else TerminalPalette.color(1)
+			"%s %.1fms" % ["✓" if ok else "✗", elapsed_ms],
+			TerminalPalette.color(2) if ok else TerminalPalette.color(1)
 	)
 
 
@@ -245,7 +253,7 @@ func _write_result(result: Dictionary, elapsed_ms: float) -> void:
 		return
 	terminal.write_text("✓ OK", _ok_style)
 	terminal.write_line(timing, _dim_style)
-	terminal.write_ansi_lines(COMMAND_FORMATTER.format_ansi(value, terminal.has_nerd_font()))
+	terminal.write_ansi_lines(CommandFormatter.format_ansi(value, terminal.has_nerd_font()))
 
 
 func _on_input_gui_input(event: InputEvent) -> void:
@@ -292,7 +300,7 @@ func _handle_tab() -> void:
 	if completion.is_open():
 		_accept_completion()
 		return
-	var result: Dictionary = COMMAND_REGISTRY.complete(input.text, input.caret_column)
+	var result: Dictionary = CommandRegistryScript.complete(input.text, input.caret_column)
 	if not bool(result.get("ok", false)):
 		return
 	var candidates: PackedStringArray = result.get("candidates", PackedStringArray())
@@ -305,7 +313,7 @@ func _handle_tab() -> void:
 	var prefix: String = String(result.get("prefix", ""))
 	if common.length() > prefix.length():
 		_replace_token(result, common)
-	var refreshed: Dictionary = COMMAND_REGISTRY.complete(input.text, input.caret_column)
+	var refreshed: Dictionary = CommandRegistryScript.complete(input.text, input.caret_column)
 	if not bool(refreshed.get("ok", false)):
 		return
 	_show_completion(refreshed)
@@ -337,7 +345,7 @@ func _accept_completion() -> void:
 	if candidate.is_empty():
 		_hide_completion()
 		return
-	var result: Dictionary = COMMAND_REGISTRY.complete(input.text, input.caret_column)
+	var result: Dictionary = CommandRegistryScript.complete(input.text, input.caret_column)
 	if not _can_accept(result, candidate):
 		_hide_completion()
 		return
@@ -369,7 +377,7 @@ func _replace_token(result: Dictionary, replacement: String) -> void:
 
 
 func _on_candidate_chosen(candidate: String) -> void:
-	var result: Dictionary = COMMAND_REGISTRY.complete(input.text, input.caret_column)
+	var result: Dictionary = CommandRegistryScript.complete(input.text, input.caret_column)
 	if not _can_accept(result, candidate):
 		_hide_completion()
 		return
@@ -386,7 +394,7 @@ func _refresh_completion() -> void:
 	if input.text.is_empty():
 		_hide_completion()
 		return
-	var result: Dictionary = COMMAND_REGISTRY.complete(input.text, input.caret_column)
+	var result: Dictionary = CommandRegistryScript.complete(input.text, input.caret_column)
 	if not bool(result.get("ok", false)):
 		_hide_completion()
 		return

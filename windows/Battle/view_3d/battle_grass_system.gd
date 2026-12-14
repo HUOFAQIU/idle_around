@@ -15,11 +15,11 @@ var _dirt_radius: float = 2.0
 
 
 func setup(
-	world: Node3D,
-	height_fn: Callable,
-	spacing: float = 0.11,
-	blade_size: Vector2 = Vector2(0.48, 0.36),
-	dirt_radius: float = 2.0
+		world: Node3D,
+		height_fn: Callable,
+		spacing: float = 0.11,
+		blade_size: Vector2 = Vector2(0.48, 0.36),
+		dirt_radius: float = 2.0
 ) -> void:
 	var g_sh := load("res://windows/Battle/shaders/meadow_grass.gdshader") as Shader
 	if g_sh == null:
@@ -62,11 +62,11 @@ func setup(
 
 
 func configure(
-	enabled: bool,
-	spacing: float,
-	blade_size: Vector2,
-	dirt_radius: float,
-	height_fn: Callable
+		enabled: bool,
+		spacing: float,
+		blade_size: Vector2,
+		dirt_radius: float,
+		height_fn: Callable
 ) -> void:
 	if _mmi == null:
 		return
@@ -74,10 +74,10 @@ func configure(
 	if not enabled:
 		return
 	var same_params := (
-		is_equal_approx(_spacing, spacing)
-		and _blade_size.is_equal_approx(blade_size)
-		and is_equal_approx(_dirt_radius, dirt_radius)
-		and _height_fn == height_fn
+			is_equal_approx(_spacing, spacing)
+			and _blade_size.is_equal_approx(blade_size)
+			and is_equal_approx(_dirt_radius, dirt_radius)
+			and _height_fn == height_fn
 	)
 	if same_params:
 		return
@@ -92,9 +92,9 @@ func configure(
 
 
 func _load_baked_multimesh(
-	spacing: float,
-	blade_size: Vector2,
-	dirt_radius: float
+		spacing: float,
+		blade_size: Vector2,
+		dirt_radius: float
 ) -> MultiMesh:
 	if not ResourceLoader.exists(BAKED_GRASS_PATH):
 		return null
@@ -104,24 +104,27 @@ func _load_baked_multimesh(
 	var sp := float(mm.get_meta("grass_spacing", -1.0))
 	var bs: Vector2 = mm.get_meta("blade_size", Vector2.ZERO)
 	var dr := float(mm.get_meta("dirt_radius", -1.0))
-	if not is_equal_approx(sp, spacing) or not bs.is_equal_approx(blade_size) or not is_equal_approx(dr, dirt_radius):
+	if not is_equal_approx(
+			sp,
+			spacing
+	) or not bs.is_equal_approx(blade_size) or not is_equal_approx(dr, dirt_radius):
 		return null
 	return mm
 
 
 func _build_procedural_multimesh(
-	height_fn: Callable,
-	spacing: float,
-	blade_size: Vector2,
-	dirt_radius: float
+		height_fn: Callable,
+		spacing: float,
+		blade_size: Vector2,
+		dirt_radius: float
 ) -> MultiMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261126
-	var half := 33.0
+	var half: float = 33.0
 	var jitter := spacing * 0.48
-	var inv_s2 := 0.70710678
+	var inv_s2: float = 0.70710678
 	var buf := PackedFloat32Array()
-	var cnt := 0
+	var cnt: int = 0
 	var gx := -half
 	while gx <= half:
 		var gz := -half
@@ -133,7 +136,14 @@ func _build_procedural_multimesh(
 			if u <= 25.0 and v <= 23.5:
 				var r := sqrt(x * x + z * z)
 				var ang := atan2(z, x)
-				var dr := dirt_radius + 0.45 * sin(ang * 2.0 + 0.7) + 0.30 * cos(ang * 3.0 - 0.9) + 0.18 * sin(ang * 5.0 + 1.4)
+				var dr := (
+						dirt_radius
+						+ 0.45 * sin(ang * 2.0
+								+ 0.7)
+						+ 0.30 * cos(ang * 3.0 - 0.9)
+						+ 0.18 * sin(ang * 5.0
+								+ 1.4)
+				)
 				var edge_f := clampf((r - (dr - 0.25)) / 1.15, 0.0, 1.0)
 				if edge_f > 0.0 and (edge_f >= 1.0 or rng.randf() < edge_f * edge_f):
 					var y: float = height_fn.call(x, z)

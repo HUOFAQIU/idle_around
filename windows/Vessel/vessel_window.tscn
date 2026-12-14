@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://1fwkiki4udvg"]
 
-[ext_resource type="Script" uid="uid://clbw63tqecdrx" path="res://windows/Vessel/vessel_window.gd" id="1_window"]
+[ext_resource type="Script" uid="uid://clbw63tqecdrx" path="res://windows/Vessel/soul_vessel_window.gd" id="1_window"]
 [ext_resource type="Script" uid="uid://b3x4mwtjmm4tp" path="res://game/inventory/grid_base_inventory_system/core/view/container/inventory/inventory_view.gd" id="2_view"]
 
 [node name="VesselWindow" type="Control" unique_id=1506164693]

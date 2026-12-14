@@ -13,9 +13,9 @@ var grid: Vector2i = Vector2i.ZERO
 
 
 static func from_grid(
-	source_container: String,
-	source_grid: Vector2i,
-	source_data: ContainerData = null
+		source_container: String,
+		source_grid: Vector2i,
+		source_data: ContainerData = null
 ) -> DragOrigin:
 	var origin := DragOrigin.new()
 	origin.kind = Kind.GRID

@@ -11,9 +11,9 @@ func _init(get_by_id_fn: Callable, mod_error_fn: Callable) -> void:
 	_mod_error_fn = mod_error_fn
 
 
-func apply_all(sorted_enabled: Array[ModInfo]) -> void:
-	for mod in sorted_enabled:
-		if not mod.loaded or mod.blocked:
+func apply_all(loaded_mods: Array[ModInfo]) -> void:
+	for mod in loaded_mods:
+		if not mod.is_loaded():
 			continue
 		for spec in mod.manifest.injections:
 			_apply_one(mod, spec)

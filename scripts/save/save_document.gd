@@ -61,7 +61,7 @@ static func capture_mods_snapshot() -> Array[Dictionary]:
 	if ModLoader == null:
 		return snapshot
 	for mod in ModLoader.get_mods():
-		if mod == null or not mod.loaded or mod.blocked:
+		if mod == null or not mod.is_loaded():
 			continue
 		snapshot.append({
 			"id": String(mod.id),
@@ -88,6 +88,6 @@ static func missing_mods_of(document: Dictionary) -> Array[String]:
 static func _loaded_mod_ids() -> Dictionary[String, bool]:
 	var loaded_ids: Dictionary[String, bool] = {}
 	for mod in ModLoader.get_mods():
-		if mod != null and mod.loaded and not mod.blocked:
+		if mod != null and mod.is_loaded():
 			loaded_ids[String(mod.id)] = true
 	return loaded_ids

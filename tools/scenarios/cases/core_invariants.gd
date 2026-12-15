@@ -1,5 +1,7 @@
 extends ScenarioCase
 
+const ModLoaderScript: GDScript = preload("res://scripts/mod/mod_loader.gd")
+
 
 func case_name() -> StringName:
 	return &"core_invariants"
@@ -12,6 +14,7 @@ func needs_main_scene() -> bool:
 func run(ctx: ScenarioContext) -> void:
 	_test_clean_startup_state(ctx)
 	_test_mod_and_content_validators(ctx)
+	_test_mod_load_order_and_states(ctx)
 	_test_color_catalog_validator(ctx)
 	_test_vessel_tooltip_does_not_mutate_template(ctx)
 	await _test_vessel_name_labels_hidden(ctx)
@@ -260,3 +263,117 @@ func _make_soul(s_name: String) -> SoulData:
 	soul.columns = 1
 	soul.rows = 2
 	return soul
+
+
+func _test_mod_load_order_and_states(ctx: ScenarioContext) -> void:
+	_test_live_mod_load_order(ctx)
+	_test_mod_discovery_cycles_and_states(ctx)
+	_test_mod_mount_cascade_and_pending_toggle(ctx)
+
+
+func _test_live_mod_load_order(ctx: ScenarioContext) -> void:
+	var load_order := ModLoader.get_load_order()
+	var expected_order: Array[StringName] = []
+	for mod in ModLoader.get_mods():
+		if mod.is_loaded():
+			expected_order.append(mod.id)
+	ctx.equal(
+			load_order.size(),
+			expected_order.size(),
+			"get_load_order() 数量应与已加载 mod 一致"
+	)
+	for mod_id in load_order:
+		ctx.check(expected_order.has(mod_id), "get_load_order() 不应包含未加载 mod：%s" % mod_id)
+	for entry in ModLoader.get_mod_list():
+		var mod_id := StringName(String(entry.get("id", "")))
+		var load_state := int(entry.get("load_state", ModInfo.LoadState.PENDING))
+		var load_index := int(entry.get("load_index", -1))
+		if ModInfo.is_loaded_state(load_state):
+			ctx.equal(load_index, load_order.find(mod_id), "已加载 mod 的 load_index 应匹配")
+		else:
+			ctx.equal(load_index, -1, "未加载 mod 的 load_index 应为 -1")
+
+
+func _test_mod_discovery_cycles_and_states(ctx: ScenarioContext) -> void:
+	var discovery := ModDiscovery.new(
+			"1.0.0",
+			func(mod_id: StringName) -> bool: return mod_id != &"off",
+			func(_msg: String) -> void: pass,
+			func(_mod: ModInfo, _msg: String) -> void: pass,
+			func(_msg: String) -> void: pass
+	)
+	var m_off := _make_test_mod(&"off", false)
+	var m_cyc_a := _make_test_mod(&"cyc_a", true, [], [&"cyc_b"])
+	var m_cyc_b := _make_test_mod(&"cyc_b", true, [], [&"cyc_a"])
+	var m_dep_cyc := _make_test_mod(&"dep_cyc", true, [&"cyc_a"])
+	var m_soft := _make_test_mod(&"soft", true, [], [&"cyc_a"])
+	var mods: Array[ModInfo] = [m_off, m_cyc_a, m_cyc_b, m_dep_cyc, m_soft]
+	var by_id: Dictionary[StringName, ModInfo] = {}
+	for mod in mods:
+		by_id[mod.id] = mod
+	discovery.resolve_dependencies(mods, by_id)
+	var candidates := discovery.sort_enabled(mods, by_id)
+	ctx.equal(m_off.load_state, ModInfo.LoadState.DISABLED, "禁用 mod 应为 DISABLED")
+	ctx.equal(m_cyc_a.load_state, ModInfo.LoadState.BLOCKED, "load_after 环入口应被阻止")
+	ctx.equal(m_cyc_b.load_state, ModInfo.LoadState.BLOCKED, "load_after 环成员应全部被阻止")
+	ctx.equal(m_dep_cyc.load_state, ModInfo.LoadState.BLOCKED, "硬依赖环成员的 mod 应级联阻止")
+	ctx.equal(m_soft.load_state, ModInfo.LoadState.PENDING, "仅 load_after 被阻止项不应被阻止")
+	ctx.equal(candidates.size(), 1, "sort_enabled 应仅保留未被阻止的候选 mod")
+	ctx.equal(candidates[0].id, &"soft", "仅 soft 应留在候选中")
+
+
+func _test_mod_mount_cascade_and_pending_toggle(ctx: ScenarioContext) -> void:
+	var m_bad_ovr := _make_test_mod(&"bad_ovr")
+	var m_dep_ovr := _make_test_mod(&"dep_ovr", true, [&"bad_ovr"])
+	var m_bad_pck := _make_test_mod(&"bad_pck", true, [], [], "res://missing.pck")
+	var m_dep_pck := _make_test_mod(&"dep_pck", true, [&"bad_pck"])
+	var m_ok_loose := _make_test_mod(&"ok_loose")
+	var m_ok_pck := _make_test_mod(&"ok_pck", true, [&"ok_loose"], [], "res://ok.pck")
+	var candidates: Array[ModInfo] = [
+		m_bad_ovr, m_dep_ovr, m_bad_pck, m_dep_pck, m_ok_loose, m_ok_pck,
+	]
+	var by_id: Dictionary[StringName, ModInfo] = {}
+	for mod in candidates:
+		by_id[mod.id] = mod
+	var mounted_calls: Array[StringName] = []
+	var loaded: Array[ModInfo] = ModLoaderScript.mount_candidates(
+			candidates,
+			by_id,
+			func(mod: ModInfo) -> bool: return mod.id != &"bad_ovr",
+			func(mod: ModInfo) -> bool:
+				mounted_calls.append(mod.id)
+				return mod.id == &"ok_pck",
+			func(_mod: ModInfo, _msg: String) -> void: pass
+	)
+	ctx.equal(m_bad_ovr.load_state, ModInfo.LoadState.BLOCKED, "override 失败应为 BLOCKED")
+	ctx.equal(m_dep_ovr.load_state, ModInfo.LoadState.BLOCKED, "override 失败下游应级联 BLOCKED")
+	ctx.equal(m_bad_pck.load_state, ModInfo.LoadState.MOUNT_FAILED, "PCK 失败应为 MOUNT_FAILED")
+	ctx.equal(m_dep_pck.load_state, ModInfo.LoadState.BLOCKED, "PCK 失败下游应级联 BLOCKED")
+	ctx.equal(m_ok_loose.load_state, ModInfo.LoadState.LOADED_LOOSE, "松散目录应为 LOADED_LOOSE")
+	ctx.equal(m_ok_pck.load_state, ModInfo.LoadState.LOADED_PACK, "PCK 成功应为 LOADED_PACK")
+	ctx.equal(mounted_calls, [&"bad_pck", &"ok_pck"], "级联阻止的 mod 不应进入挂载步骤")
+	var expected_loaded: Array[ModInfo] = [m_ok_loose, m_ok_pck]
+	ctx.equal(loaded, expected_loaded, "挂载返回值应仅含实际成功加载的有序列表")
+	m_ok_pck.configured_enabled = false
+	ctx.check(m_ok_pck.is_loaded(), "修改配置启用状态不应改变当次 load_state")
+	ctx.check(m_ok_pck.has_pending_enabled_change(), "禁用已加载 mod 应标记重启生效")
+
+
+func _make_test_mod(
+		mod_id: StringName,
+		enabled: bool = true,
+		deps: Array[StringName] = [],
+		after: Array[StringName] = [],
+		pack_path: String = ""
+) -> ModInfo:
+	var manifest := ModManifest.new()
+	manifest.id = mod_id
+	manifest.dependencies = deps
+	manifest.load_after = after
+	var mod := ModInfo.new()
+	mod.id = mod_id
+	mod.manifest = manifest
+	mod.pack_path = pack_path
+	mod.configured_enabled = enabled
+	mod.load_state = ModInfo.LoadState.PENDING if enabled else ModInfo.LoadState.DISABLED
+	return mod

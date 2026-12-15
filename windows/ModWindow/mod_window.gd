@@ -9,7 +9,6 @@ var _summary_label: Label
 var _list_box: VBoxContainer
 var _order_box: VBoxContainer
 var _status_label: Label
-var _startup_enabled: Dictionary[StringName, bool] = {}
 var _startup_order: Array[StringName] = []
 
 
@@ -19,8 +18,6 @@ func _ready() -> void:
 	size = Vector2(760, 520)
 	visibility_changed.connect(_on_visibility_changed)
 	_build_ui()
-	for mod in ModLoader.get_mod_list():
-		_startup_enabled[StringName(mod.get("id", ""))] = bool(mod.get("enabled", true))
 	_startup_order = ModLoader.get_user_order()
 	refresh()
 
@@ -37,11 +34,12 @@ func refresh() -> void:
 	var blocked: int = 0
 	var pending: int = 0
 	for mod in mods:
-		if bool(mod.get("loaded", false)):
+		var load_state := int(mod.get("load_state", ModInfo.LoadState.PENDING))
+		if ModInfo.is_loaded_state(load_state):
 			loaded += 1
-		if bool(mod.get("blocked", false)):
+		if load_state == ModInfo.LoadState.BLOCKED:
 			blocked += 1
-		var is_pending := _has_pending(mod)
+		var is_pending := bool(mod.get("pending_enabled", false))
 		if is_pending:
 			pending += 1
 		ModRows.add_mod_row(_list_box, mod, is_pending, _on_mod_toggled)
@@ -73,9 +71,10 @@ func get_test_state() -> Dictionary:
 	var loaded: int = 0
 	var pending: int = 0
 	for mod in mods:
-		if bool(mod.get("loaded", false)):
+		var load_state := int(mod.get("load_state", ModInfo.LoadState.PENDING))
+		if ModInfo.is_loaded_state(load_state):
 			loaded += 1
-		if _has_pending(mod):
+		if bool(mod.get("pending_enabled", false)):
 			pending += 1
 	var order_ids: Array[String] = []
 	for mod_id in ModLoader.get_user_order():
@@ -237,13 +236,6 @@ func _move_order(index: int, delta: int) -> void:
 	if not saved:
 		_status_label.text = "写入 user://mods.cfg 失败；重启后可能恢复原顺序。"
 		_status_label.add_theme_color_override("font_color", GameTheme.DANGER)
-
-
-func _has_pending(mod: Dictionary) -> bool:
-	var mod_id := StringName(mod.get("id", ""))
-	if not _startup_enabled.has(mod_id):
-		return false
-	return bool(mod.get("enabled", true)) != bool(_startup_enabled[mod_id])
 
 
 func _order_pending() -> bool:

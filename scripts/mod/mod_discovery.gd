@@ -1,5 +1,11 @@
 class_name ModDiscovery extends RefCounted
 
+enum VisitState {
+	UNVISITED,
+	VISITING,
+	VISITED,
+}
+
 const PACK_FILE: String = "content.pck"
 const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
@@ -45,20 +51,10 @@ func resolve_dependencies(
 	while changed:
 		changed = false
 		for mod in mods:
-			if not mod.enabled or mod.blocked:
+			if mod.load_state != ModInfo.LoadState.PENDING:
 				continue
-			for dependency in mod.manifest.dependencies:
-				var target: ModInfo = mods_by_id.get(dependency)
-				if target == null:
-					mod.blocked = true
-					_mod_error_fn.call(mod, "缺少依赖 mod：%s" % dependency)
-					changed = true
-					break
-				if not target.enabled or target.blocked:
-					mod.blocked = true
-					_mod_error_fn.call(mod, "依赖 mod 未启用：%s" % dependency)
-					changed = true
-					break
+			if _block_if_missing_dependency(mod, mods_by_id):
+				changed = true
 
 
 func sort_enabled(
@@ -67,10 +63,13 @@ func sort_enabled(
 ) -> Array[ModInfo]:
 	var sorted: Array[ModInfo] = []
 	var states: Dictionary[StringName, int] = {}
+	var stack: Array[ModInfo] = []
 	for mod in mods:
-		if mod.enabled and not mod.blocked:
-			_visit_mod(mod, mods_by_id, states, sorted)
-	return sorted.filter(func(mod: ModInfo) -> bool: return not mod.blocked)
+		if mod.load_state == ModInfo.LoadState.PENDING:
+			_visit_mod(mod, mods_by_id, states, stack, sorted)
+	return sorted.filter(
+			func(mod: ModInfo) -> bool: return mod.load_state == ModInfo.LoadState.PENDING
+	)
 
 
 func _ensure_mods_dir() -> bool:
@@ -187,7 +186,14 @@ func _create_mod_info(
 	mod.root_path = folder
 	mod.manifest_path = manifest_path
 	mod.manifest = manifest
-	mod.enabled = true if source == ModInfo.Source.BUILTIN else bool(_is_enabled_fn.call(manifest.id))
+	mod.configured_enabled = (
+			true if source == ModInfo.Source.BUILTIN else bool(_is_enabled_fn.call(manifest.id))
+	)
+	mod.load_state = (
+			ModInfo.LoadState.PENDING
+			if mod.configured_enabled
+			else ModInfo.LoadState.DISABLED
+	)
 	for message in manifest.warnings:
 		var warning := "%s: %s" % [manifest.id, message]
 		mod.warnings.append(warning)
@@ -195,34 +201,88 @@ func _create_mod_info(
 	return mod
 
 
+func _block_if_missing_dependency(
+		mod: ModInfo,
+		mods_by_id: Dictionary[StringName, ModInfo]
+) -> bool:
+	for dependency in mod.manifest.dependencies:
+		var target: ModInfo = mods_by_id.get(dependency)
+		if target == null:
+			_block_with_error(mod, "缺少依赖 mod：%s" % dependency)
+			return true
+		if target.load_state != ModInfo.LoadState.PENDING:
+			var reason := "依赖 mod 未启用：%s" if target.is_disabled() else "依赖 mod 不可用：%s"
+			_block_with_error(mod, reason % dependency)
+			return true
+	return false
+
+
+func _block_with_error(mod: ModInfo, message: String) -> void:
+	if mod.is_blocked():
+		return
+	mod.load_state = ModInfo.LoadState.BLOCKED
+	_mod_error_fn.call(mod, message)
+
+
+func _mark_cycle_blocked(entry: ModInfo, stack: Array[ModInfo]) -> void:
+	var start := stack.find(entry)
+	if start < 0:
+		_block_with_error(entry, "加载顺序存在循环依赖")
+		return
+	for index in range(start, stack.size()):
+		_block_with_error(stack[index], "加载顺序存在循环依赖")
+
+
 func _can_visit(target: ModInfo) -> bool:
-	return target != null and target.enabled and not target.blocked
+	return target != null and target.load_state == ModInfo.LoadState.PENDING
 
 
 func _visit_mod(
 		mod: ModInfo,
 		mods_by_id: Dictionary[StringName, ModInfo],
 		states: Dictionary[StringName, int],
+		stack: Array[ModInfo],
 		sorted: Array[ModInfo]
 ) -> void:
-	var state: int = states.get(mod.id, 0)
-	if state == 2:
+	var state: int = states.get(mod.id, VisitState.UNVISITED)
+	if state == VisitState.VISITED:
 		return
-	if state == 1:
-		mod.blocked = true
-		_mod_error_fn.call(mod, "加载顺序存在循环依赖")
+	if state == VisitState.VISITING:
+		_mark_cycle_blocked(mod, stack)
 		return
-	states[mod.id] = 1
+	states[mod.id] = VisitState.VISITING
+	stack.append(mod)
+	_visit_dependencies(mod, mods_by_id, states, stack, sorted)
+	_visit_load_after(mod, mods_by_id, states, stack, sorted)
+	stack.pop_back()
+	states[mod.id] = VisitState.VISITED
+	if mod.load_state == ModInfo.LoadState.PENDING:
+		sorted.append(mod)
+
+
+func _visit_dependencies(
+		mod: ModInfo,
+		mods_by_id: Dictionary[StringName, ModInfo],
+		states: Dictionary[StringName, int],
+		stack: Array[ModInfo],
+		sorted: Array[ModInfo]
+) -> void:
 	for dependency in mod.manifest.dependencies:
 		var target: ModInfo = mods_by_id.get(dependency)
 		if _can_visit(target):
-			_visit_mod(target, mods_by_id, states, sorted)
-			if target.blocked:
-				mod.blocked = true
+			_visit_mod(target, mods_by_id, states, stack, sorted)
+		if target == null or target.load_state != ModInfo.LoadState.PENDING:
+			_block_with_error(mod, "依赖 mod 未能加载：%s" % dependency)
+
+
+func _visit_load_after(
+		mod: ModInfo,
+		mods_by_id: Dictionary[StringName, ModInfo],
+		states: Dictionary[StringName, int],
+		stack: Array[ModInfo],
+		sorted: Array[ModInfo]
+) -> void:
 	for after_id in mod.manifest.load_after:
 		var target: ModInfo = mods_by_id.get(after_id)
 		if _can_visit(target):
-			_visit_mod(target, mods_by_id, states, sorted)
-	states[mod.id] = 2
-	if not mod.blocked:
-		sorted.append(mod)
+			_visit_mod(target, mods_by_id, states, stack, sorted)

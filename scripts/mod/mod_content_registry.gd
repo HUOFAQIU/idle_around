@@ -33,11 +33,11 @@ func _init(
 		_items_by_kind[kind] = {}
 
 
-func load_all(sorted_enabled: Array[ModInfo]) -> void:
-	for mod in sorted_enabled:
-		if mod.loaded and not mod.blocked:
+func load_all(loaded_mods: Array[ModInfo]) -> void:
+	for mod in loaded_mods:
+		if mod.is_loaded():
 			_load_mod_content(mod)
-	_injection_applier.apply_all(sorted_enabled)
+	_injection_applier.apply_all(loaded_mods)
 	if (
 			by_id_map(ContentKindScript.Kind.SOUL).is_empty()
 			or by_id_map(ContentKindScript.Kind.MONSTER).is_empty()

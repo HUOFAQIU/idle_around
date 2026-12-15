@@ -9,7 +9,7 @@ const ModRegistry = preload("res://scripts/mod/mod_content_registry.gd")
 const StartupTimingScript: GDScript = preload("res://scripts/debug/startup_timing.gd")
 
 var _mods: Array[ModInfo] = []
-var _sorted_enabled: Array[ModInfo] = []
+var _loaded_mods: Array[ModInfo] = []
 var _order: Array[StringName] = []
 var _order_index: Dictionary[StringName, int] = {}
 var _load_index: Dictionary[StringName, int] = {}
@@ -21,6 +21,48 @@ var _discovery: ModDiscoveryScript
 var _registry: ModRegistry
 var _config := ConfigFile.new()
 var _game_version: String = ""
+
+
+static func mount_candidates(
+		candidates: Array[ModInfo],
+		mods_by_id: Dictionary[StringName, ModInfo],
+		validate_overrides_fn: Callable,
+		mount_pack_fn: Callable,
+		mod_error_fn: Callable
+) -> Array[ModInfo]:
+	var loaded_mods: Array[ModInfo] = []
+	for mod in candidates:
+		var failed_dep := _first_unloaded_dependency(mod, mods_by_id)
+		if not failed_dep.is_empty():
+			mod.load_state = ModInfo.LoadState.BLOCKED
+			mod_error_fn.call(mod, "依赖 mod 未能加载：%s" % failed_dep)
+			continue
+		if not bool(validate_overrides_fn.call(mod)):
+			mod.load_state = ModInfo.LoadState.BLOCKED
+			continue
+		if mod.pack_path.is_empty():
+			mod.load_state = ModInfo.LoadState.LOADED_LOOSE
+			loaded_mods.append(mod)
+			continue
+		if not bool(mount_pack_fn.call(mod)):
+			mod.load_state = ModInfo.LoadState.MOUNT_FAILED
+			continue
+		mod.load_state = ModInfo.LoadState.LOADED_PACK
+		loaded_mods.append(mod)
+	return loaded_mods
+
+
+static func _first_unloaded_dependency(
+		mod: ModInfo,
+		mods_by_id: Dictionary[StringName, ModInfo]
+) -> StringName:
+	if mod.manifest == null:
+		return &""
+	for dependency in mod.manifest.dependencies:
+		var target: ModInfo = mods_by_id.get(dependency)
+		if target == null or not target.is_loaded():
+			return dependency
+	return &""
 
 
 func _init() -> void:
@@ -43,12 +85,10 @@ func _init() -> void:
 	_load_order()
 	_discovery.discover(_mods, _mods_by_id, _order_index)
 	_discovery.resolve_dependencies(_mods, _mods_by_id)
-	_sorted_enabled = _discovery.sort_enabled(_mods, _mods_by_id)
-	_load_index.clear()
-	for index in _sorted_enabled.size():
-		_load_index[_sorted_enabled[index].id] = index
-	_mount_all()
-	_registry.load_all(_sorted_enabled)
+	var candidates := _discovery.sort_enabled(_mods, _mods_by_id)
+	_loaded_mods = _mount_all(candidates)
+	_rebuild_load_index()
+	_registry.load_all(_loaded_mods)
 	for message in _errors:
 		push_warning("ModLoader: " + message)
 	for message in _warnings:
@@ -186,7 +226,7 @@ func get_warnings() -> Array[String]:
 
 func get_load_order() -> Array[StringName]:
 	var result: Array[StringName] = []
-	for mod in _sorted_enabled:
+	for mod in _loaded_mods:
 		result.append(mod.id)
 	return result
 
@@ -244,10 +284,9 @@ func get_mod_list() -> Array[Dictionary]:
 			"version": mod.version,
 			"author": mod.author,
 			"description": mod.description,
-			"enabled": mod.enabled,
-			"blocked": mod.blocked,
-			"loaded": mod.loaded,
-			"mounted": mod.mounted,
+			"enabled": mod.configured_enabled,
+			"load_state": mod.load_state,
+			"pending_enabled": mod.has_pending_enabled_change(),
 			"load_index": _load_index.get(mod.id, -1),
 			"source": _source_name(mod.source),
 			"builtin": mod.is_builtin(),
@@ -268,7 +307,7 @@ func get_mod_list() -> Array[Dictionary]:
 
 func is_mod_enabled(mod_id: StringName) -> bool:
 	var mod: ModInfo = _mods_by_id.get(mod_id)
-	return mod != null and mod.enabled
+	return mod != null and mod.configured_enabled
 
 
 func set_mod_enabled(mod_id: StringName, enabled: bool) -> bool:
@@ -279,12 +318,19 @@ func set_mod_enabled(mod_id: StringName, enabled: bool) -> bool:
 	if mod.is_builtin():
 		push_warning("ModLoader: 内置 mod %s 不能禁用" % mod_id)
 		return false
-	mod.enabled = enabled
-	_config.set_value("mods", String(mod_id), enabled)
+	var key := String(mod_id)
+	var had_key := _config.has_section_key("mods", key)
+	var prev_value: Variant = _config.get_value("mods", key, true)
+	_config.set_value("mods", key, enabled)
 	var err := _config.save(ModPathsScript.CONFIG_PATH)
 	if err != OK:
+		if had_key:
+			_config.set_value("mods", key, prev_value)
+		else:
+			_config.erase_section_key("mods", key)
 		push_warning("ModLoader: 写入 %s 失败（%d）" % [ModPathsScript.CONFIG_PATH, err])
 		return false
+	mod.configured_enabled = enabled
 	push_warning("ModLoader: mod %s 的启用状态已保存，重启后生效" % mod_id)
 	return true
 
@@ -326,23 +372,31 @@ func _is_enabled(mod_id: StringName) -> bool:
 	return bool(_config.get_value("mods", String(mod_id), true))
 
 
-func _mount_all() -> void:
-	for mod in _sorted_enabled:
-		if not _validator.validate_override_paths(mod):
-			mod.blocked = true
-			continue
-		if mod.pack_path.is_empty():
-			mod.loaded = true
-			continue
-		if not FileAccess.file_exists(mod.pack_path):
-			_mod_error(mod, "找不到 %s" % mod.pack_path)
-			continue
-		var absolute_path := ProjectSettings.globalize_path(mod.pack_path)
-		if not ProjectSettings.load_resource_pack(absolute_path, true):
-			_mod_error(mod, "PCK 挂载失败：%s" % mod.pack_path)
-			continue
-		mod.mounted = true
-		mod.loaded = true
+func _mount_all(candidates: Array[ModInfo]) -> Array[ModInfo]:
+	return mount_candidates(
+			candidates,
+			_mods_by_id,
+			_validator.validate_override_paths,
+			_mount_pack,
+			_mod_error
+	)
+
+
+func _mount_pack(mod: ModInfo) -> bool:
+	if not FileAccess.file_exists(mod.pack_path):
+		_mod_error(mod, "找不到 %s" % mod.pack_path)
+		return false
+	var absolute_path := ProjectSettings.globalize_path(mod.pack_path)
+	if not ProjectSettings.load_resource_pack(absolute_path, true):
+		_mod_error(mod, "PCK 挂载失败：%s" % mod.pack_path)
+		return false
+	return true
+
+
+func _rebuild_load_index() -> void:
+	_load_index.clear()
+	for index in _loaded_mods.size():
+		_load_index[_loaded_mods[index].id] = index
 
 
 func _content_root(mod: ModInfo) -> String:

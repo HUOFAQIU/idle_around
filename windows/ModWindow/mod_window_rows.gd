@@ -173,56 +173,70 @@ static func add_order_row(
 
 
 static func order_state_text(mod: ModInfo) -> String:
-	if mod.blocked:
-		return "被阻止"
-	if mod.is_builtin():
-		return "内置" if not mod.loaded else "内置 · 已加载"
-	if not mod.enabled:
-		return "已禁用"
-	return "已加载" if mod.loaded else "未加载"
+	match mod.load_state:
+		ModInfo.LoadState.BLOCKED:
+			return "被阻止"
+		ModInfo.LoadState.MOUNT_FAILED:
+			return "挂载失败"
+		ModInfo.LoadState.DISABLED:
+			return "已禁用"
+		ModInfo.LoadState.LOADED_LOOSE, ModInfo.LoadState.LOADED_PACK:
+			return "内置 · 已加载" if mod.is_builtin() else "已加载"
+		_:
+			return "内置" if mod.is_builtin() else "未加载"
 
 
 static func order_state_color(mod: ModInfo) -> Color:
-	if mod.blocked:
-		return GameTheme.DANGER
-	if not mod.enabled:
-		return GameTheme.TEXT_DISABLED
-	if mod.loaded:
-		return GameTheme.SUCCESS
-	return GameTheme.WARNING
+	match mod.load_state:
+		ModInfo.LoadState.BLOCKED, ModInfo.LoadState.MOUNT_FAILED:
+			return GameTheme.DANGER
+		ModInfo.LoadState.DISABLED:
+			return GameTheme.TEXT_DISABLED
+		ModInfo.LoadState.LOADED_LOOSE, ModInfo.LoadState.LOADED_PACK:
+			return GameTheme.SUCCESS
+		_:
+			return GameTheme.WARNING
+
+
+static func _load_state_parts(mod: Dictionary, load_state: int) -> Array[String]:
+	match load_state:
+		ModInfo.LoadState.BLOCKED:
+			return ["被阻止"]
+		ModInfo.LoadState.MOUNT_FAILED:
+			return ["挂载失败"]
+		ModInfo.LoadState.DISABLED:
+			return ["已禁用"]
+		ModInfo.LoadState.LOADED_LOOSE:
+			return ["已加载", "内置" if bool(mod.get("builtin", false)) else "目录"]
+		ModInfo.LoadState.LOADED_PACK:
+			return ["已加载", "内置" if bool(mod.get("builtin", false)) else "PCK"]
+		_:
+			return ["未加载"]
 
 
 static func status_text(mod: Dictionary, has_pending: bool) -> String:
-	var parts: Array[String] = []
-	if bool(mod.get("blocked", false)):
-		parts.append("被阻止")
-	elif not bool(mod.get("enabled", true)):
-		parts.append("已禁用")
-	elif bool(mod.get("loaded", false)):
-		parts.append("已加载")
-		if bool(mod.get("builtin", false)):
-			parts.append("内置")
-		else:
-			parts.append("PCK" if bool(mod.get("mounted", false)) else "目录")
-	else:
-		parts.append("未加载")
+	var load_state := int(mod.get("load_state", ModInfo.LoadState.PENDING))
+	var parts := _load_state_parts(mod, load_state)
 	if has_pending:
 		parts.append("重启后生效")
 	return " · ".join(parts)
 
 
 static func status_color(mod: Dictionary, has_pending: bool) -> Color:
+	var load_state := int(mod.get("load_state", ModInfo.LoadState.PENDING))
 	var mod_errors: Array = mod.get("errors", [])
-	if bool(mod.get("blocked", false)) or not mod_errors.is_empty():
+	var failed := (
+			load_state == ModInfo.LoadState.BLOCKED
+			or load_state == ModInfo.LoadState.MOUNT_FAILED
+	)
+	if failed or not mod_errors.is_empty():
 		return GameTheme.DANGER
 	var mod_warnings: Array = mod.get("warnings", [])
-	if not mod_warnings.is_empty():
+	if has_pending or not mod_warnings.is_empty():
 		return GameTheme.WARNING
-	if has_pending:
-		return GameTheme.WARNING
-	if not bool(mod.get("enabled", true)):
+	if load_state == ModInfo.LoadState.DISABLED:
 		return GameTheme.TEXT_DISABLED
-	if bool(mod.get("loaded", false)):
+	if ModInfo.is_loaded_state(load_state):
 		return GameTheme.SUCCESS
 	return GameTheme.WARNING
 

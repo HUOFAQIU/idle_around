@@ -1,5 +1,5 @@
-extends RefCounted
 class_name BaseContainerService
+extends RefCounted
 
 var _container_repository: ContainerRepository = ContainerRepository.instance
 

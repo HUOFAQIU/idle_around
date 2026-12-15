@@ -79,6 +79,36 @@ var _spawned_this_frame: int = 0
 var _jitter_seq: int = 0
 
 
+static func _ensure_atlas() -> void:
+	if _atlas != null:
+		return
+	var glyph_count := GLYPH_ROWS.size()
+	var img := Image.create(glyph_count * GLYPH_W, GLYPH_H, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	_glyph_rects.clear()
+
+	for g in glyph_count:
+		var ox := g * GLYPH_W
+		_stamp_glyph(img, ox, GLYPH_ROWS[g] as Array)
+		_glyph_rects.append(Rect2(float(ox), 0.0, float(GLYPH_W), float(GLYPH_H)))
+
+	_atlas = ImageTexture.create_from_image(img)
+
+
+static func _stamp_glyph(img: Image, ox: int, rows: Array) -> void:
+	var points: Array[Vector2i] = []
+	for y in 7:
+		var line := String(rows[y])
+		for x in 5:
+			if line[x] == "1":
+				points.append(Vector2i(ox + x + 1, y + 1))
+	for pt in points:
+		for off in OUTLINE_OFFSETS:
+			img.set_pixel(pt.x + off.x, pt.y + off.y, COL_OUTLINE)
+	for pt in points:
+		img.set_pixel(pt.x, pt.y, Color.WHITE)
+
+
 func _init() -> void:
 	_active.resize(CAPACITY)
 	_pos.resize(CAPACITY)
@@ -290,33 +320,3 @@ func _encode_glyphs(val: int, kind_i: int) -> int:
 		_digit_buf[n] = GLYPH_BANG
 		n += 1
 	return n
-
-
-static func _ensure_atlas() -> void:
-	if _atlas != null:
-		return
-	var glyph_count := GLYPH_ROWS.size()
-	var img := Image.create(glyph_count * GLYPH_W, GLYPH_H, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	_glyph_rects.clear()
-
-	for g in glyph_count:
-		var ox := g * GLYPH_W
-		_stamp_glyph(img, ox, GLYPH_ROWS[g] as Array)
-		_glyph_rects.append(Rect2(float(ox), 0.0, float(GLYPH_W), float(GLYPH_H)))
-
-	_atlas = ImageTexture.create_from_image(img)
-
-
-static func _stamp_glyph(img: Image, ox: int, rows: Array) -> void:
-	var points: Array[Vector2i] = []
-	for y in 7:
-		var line := String(rows[y])
-		for x in 5:
-			if line[x] == "1":
-				points.append(Vector2i(ox + x + 1, y + 1))
-	for pt in points:
-		for off in OUTLINE_OFFSETS:
-			img.set_pixel(pt.x + off.x, pt.y + off.y, COL_OUTLINE)
-	for pt in points:
-		img.set_pixel(pt.x, pt.y, Color.WHITE)

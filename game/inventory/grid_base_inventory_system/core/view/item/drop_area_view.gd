@@ -1,6 +1,6 @@
 @tool
-extends Control
 class_name DropAreaView
+extends Control
 
 
 func _ready() -> void:

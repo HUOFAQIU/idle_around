@@ -139,72 +139,72 @@ offset_right = 5.0
 offset_bottom = 5.0
 mouse_filter = 2
 
-[node name="@HBoxContainer@2" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate" unique_id=630640736]
+[node name="StatsRow" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate" unique_id=630640736]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="@HBoxContainer@3" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2" unique_id=2137727756]
+[node name="WaveStat" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate/StatsRow" unique_id=2137727756]
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="@TextureRect@4" type="TextureRect" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2/@HBoxContainer@3" unique_id=608257772]
+[node name="WaveIcon" type="TextureRect" parent="BattleHud/HudRoot/StatsPlate/StatsRow/WaveStat" unique_id=608257772]
 custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
 texture = ExtResource("6_53d0w")
 stretch_mode = 3
 
-[node name="WaveLabel" type="Label" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2/@HBoxContainer@3" unique_id=847094095]
+[node name="WaveLabel" type="Label" parent="BattleHud/HudRoot/StatsPlate/StatsRow/WaveStat" unique_id=847094095]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(18, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.78, 0.36, 1)
 text = "W1"
 
-[node name="@HBoxContainer@5" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2" unique_id=2054988698]
+[node name="HpStat" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate/StatsRow" unique_id=2054988698]
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="@TextureRect@6" type="TextureRect" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2/@HBoxContainer@5" unique_id=386058356]
+[node name="HpIcon" type="TextureRect" parent="BattleHud/HudRoot/StatsPlate/StatsRow/HpStat" unique_id=386058356]
 custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
 texture = ExtResource("7_fn4jk")
 stretch_mode = 3
 
-[node name="HpLabel" type="Label" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2/@HBoxContainer@5" unique_id=924279067]
+[node name="HpLabel" type="Label" parent="BattleHud/HudRoot/StatsPlate/StatsRow/HpStat" unique_id=924279067]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.88, 0.96, 1)
 text = "360/360"
 
-[node name="@HBoxContainer@7" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2" unique_id=1571342096]
+[node name="KillsStat" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate/StatsRow" unique_id=1571342096]
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="@TextureRect@8" type="TextureRect" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2/@HBoxContainer@7" unique_id=895745297]
+[node name="KillsIcon" type="TextureRect" parent="BattleHud/HudRoot/StatsPlate/StatsRow/KillsStat" unique_id=895745297]
 custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
 texture = ExtResource("8_vwtpn")
 stretch_mode = 3
 
-[node name="KillsLabel" type="Label" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2/@HBoxContainer@7" unique_id=866548244]
+[node name="KillsLabel" type="Label" parent="BattleHud/HudRoot/StatsPlate/StatsRow/KillsStat" unique_id=866548244]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(26, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.88, 0.76, 1)
 text = "0"
 
-[node name="@HBoxContainer@9" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2" unique_id=1101943572]
+[node name="MobsStat" type="HBoxContainer" parent="BattleHud/HudRoot/StatsPlate/StatsRow" unique_id=1101943572]
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="@TextureRect@10" type="TextureRect" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2/@HBoxContainer@9" unique_id=1430590191]
+[node name="MobsIcon" type="TextureRect" parent="BattleHud/HudRoot/StatsPlate/StatsRow/MobsStat" unique_id=1430590191]
 custom_minimum_size = Vector2(9, 9)
 layout_mode = 2
 texture = ExtResource("9_k76y7")
 stretch_mode = 3
 
-[node name="MobsLabel" type="Label" parent="BattleHud/HudRoot/StatsPlate/@HBoxContainer@2/@HBoxContainer@9" unique_id=950454181]
+[node name="MobsLabel" type="Label" parent="BattleHud/HudRoot/StatsPlate/StatsRow/MobsStat" unique_id=950454181]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(26, 0)
 layout_mode = 2
@@ -276,17 +276,17 @@ offset_bottom = 52.0
 grow_horizontal = 0
 mouse_filter = 2
 
-[node name="@VBoxContainer@11" type="VBoxContainer" parent="BattleHud/HudRoot/PerfPlate" unique_id=1661824468]
+[node name="PerformanceLines" type="VBoxContainer" parent="BattleHud/HudRoot/PerfPlate" unique_id=1661824468]
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="PerfLine1" type="Label" parent="BattleHud/HudRoot/PerfPlate/@VBoxContainer@11" unique_id=2064553995]
+[node name="PerfLine1" type="Label" parent="BattleHud/HudRoot/PerfPlate/PerformanceLines" unique_id=2064553995]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.85, 0.45, 1)
 text = "FPS 60 · Mons 0 · Kills 0 · Units 0"
 
-[node name="PerfLine2" type="Label" parent="BattleHud/HudRoot/PerfPlate/@VBoxContainer@11" unique_id=1534005303]
+[node name="PerfLine2" type="Label" parent="BattleHud/HudRoot/PerfPlate/PerformanceLines" unique_id=1534005303]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.82, 0.9, 1)

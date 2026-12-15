@@ -1,6 +1,6 @@
 @tool
-extends Control
 class_name RefreshableView
+extends Control
 
 var _dirty: bool = true
 var _refresh_queued: bool = false

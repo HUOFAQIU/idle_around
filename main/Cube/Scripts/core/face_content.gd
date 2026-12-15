@@ -1,13 +1,13 @@
 class_name FaceContent
 extends Control
 
+@warning_ignore("unused_signal")
+signal identify_requested
+
 const FACE_NUMBER_FONT: Font = preload(
 		"res://main/Cube/Resources/UI/font_cjk_bold.tres")
 const FACE_NUMBER_HEIGHT_RATIO := 0.8
 const FACE_NUMBER_ALPHA := 0.16
-
-@warning_ignore("unused_signal")
-signal identify_requested
 
 ## 面号水印插入到该节点之后：在底色之上、内容之下
 @export var backdrop_path: NodePath = ^"Background"

@@ -24,15 +24,6 @@ const PixelRig := preload("res://windows/Battle/view_3d/pixel_viewport_rig.gd")
 ## 景深允许的最大模糊半径上限（像素）
 @export_range(1.0, 10.0, 0.5) var dof_max_radius: float = 7.0
 
-@onready var sub_vp: SubViewport = %SubViewport
-@onready var world: Node3D = %World
-@onready var world_env: WorldEnvironment = %WorldEnvironment
-@onready var sun_light: DirectionalLight3D = $SubViewport/World/MorningSunLight
-@onready var fill_light: DirectionalLight3D = $SubViewport/World/SkyFillLight
-@onready var cam: Camera3D = %Camera3D
-@onready var post_rect: TextureRect = %PostProcessRect
-@onready var meadow_map: Node3D = %MeadowMap
-
 var _mat_world: ShaderMaterial
 var _mat_unit: ShaderMaterial
 var _tex_albedo: Texture2DArray
@@ -46,6 +37,15 @@ var _screen_fade: float = 0.0
 var _initialized: bool = false
 var _stage_root: Node3D
 var _stage_scene_path: String = DEFAULT_MEADOW_PATH
+
+@onready var sub_vp: SubViewport = %SubViewport
+@onready var world: Node3D = %World
+@onready var world_env: WorldEnvironment = %WorldEnvironment
+@onready var sun_light: DirectionalLight3D = $SubViewport/World/MorningSunLight
+@onready var fill_light: DirectionalLight3D = $SubViewport/World/SkyFillLight
+@onready var cam: Camera3D = %Camera3D
+@onready var post_rect: TextureRect = %PostProcessRect
+@onready var meadow_map: Node3D = %MeadowMap
 
 
 func initialize() -> void:

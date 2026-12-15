@@ -1,5 +1,5 @@
-extends ItemData
 class_name MapItemData
+extends ItemData
 
 ## 这张地图对应的配置
 @export var map_data: MapData

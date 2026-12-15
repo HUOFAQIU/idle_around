@@ -1,5 +1,5 @@
-extends RefCounted
 class_name MovingItemService
+extends RefCounted
 
 signal drag_started(item: ItemData)
 signal drag_ended

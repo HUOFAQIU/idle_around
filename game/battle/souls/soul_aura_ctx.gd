@@ -7,6 +7,77 @@ var on_board: bool = true
 var weather: WeatherDef
 
 
+static func _normalize_type(type_tag: StringName) -> StringName:
+	var text := String(type_tag)
+	if text.begins_with("Soul.types."):
+		return type_tag
+	return StringName("Soul.types." + text)
+
+
+static func _normalize_tag(tag: StringName) -> StringName:
+	var text := String(tag)
+	if text.begins_with("Soul.tags."):
+		return tag
+	return StringName("Soul.tags." + text)
+
+
+static func _attrs_of(entry: Variant) -> SoulAttributes:
+	if entry is Object:
+		var raw: Variant = (entry as Object).get("attributes")
+		if raw is SoulAttributes:
+			return raw as SoulAttributes
+	return null
+
+
+static func _soul_of(entry: Variant) -> SoulData:
+	if entry is SoulData:
+		return entry as SoulData
+	if entry is Object:
+		var raw: Variant = (entry as Object).get("soul")
+		if raw is SoulData:
+			return raw as SoulData
+	return null
+
+
+static func _slot_of(entry: Variant) -> Object:
+	if entry is Object:
+		var raw: Variant = (entry as Object).get("slot")
+		if raw is Object:
+			return raw as Object
+	return null
+
+
+static func _container_of(entry: Variant) -> String:
+	var slot := _slot_of(entry)
+	return String(slot.get("container_name")) if slot != null else ""
+
+
+static func _same_container(a: Variant, b: Variant) -> bool:
+	var name_a := _container_of(a)
+	var name_b := _container_of(b)
+	return not name_a.is_empty() and name_a == name_b
+
+
+static func _is_left_of(candidate: Variant, target: Variant) -> bool:
+	if not _same_container(candidate, target):
+		return false
+	var slot_c := _slot_of(candidate)
+	var slot_t := _slot_of(target)
+	return int(slot_c.get("column")) + int(slot_c.get("width")) == int(slot_t.get("column"))
+
+
+static func _is_right_of(candidate: Variant, target: Variant) -> bool:
+	if not _same_container(candidate, target):
+		return false
+	var slot_c := _slot_of(candidate)
+	var slot_t := _slot_of(target)
+	return int(slot_c.get("column")) == int(slot_t.get("column")) + int(slot_t.get("width"))
+
+
+static func _is_adjacent(candidate: Variant, target: Variant) -> bool:
+	return _is_left_of(candidate, target) or _is_right_of(candidate, target)
+
+
 func _init(
 		p_source: Variant = null,
 		p_board: Array = [],
@@ -208,74 +279,3 @@ func set_var(key: StringName, value: Variant) -> void:
 	var vars: Variant = obj.get("tooltip_vars")
 	if vars is Dictionary:
 		(vars as Dictionary)[key] = value
-
-
-static func _normalize_type(type_tag: StringName) -> StringName:
-	var text := String(type_tag)
-	if text.begins_with("Soul.types."):
-		return type_tag
-	return StringName("Soul.types." + text)
-
-
-static func _normalize_tag(tag: StringName) -> StringName:
-	var text := String(tag)
-	if text.begins_with("Soul.tags."):
-		return tag
-	return StringName("Soul.tags." + text)
-
-
-static func _attrs_of(entry: Variant) -> SoulAttributes:
-	if entry is Object:
-		var raw: Variant = (entry as Object).get("attributes")
-		if raw is SoulAttributes:
-			return raw as SoulAttributes
-	return null
-
-
-static func _soul_of(entry: Variant) -> SoulData:
-	if entry is SoulData:
-		return entry as SoulData
-	if entry is Object:
-		var raw: Variant = (entry as Object).get("soul")
-		if raw is SoulData:
-			return raw as SoulData
-	return null
-
-
-static func _slot_of(entry: Variant) -> Object:
-	if entry is Object:
-		var raw: Variant = (entry as Object).get("slot")
-		if raw is Object:
-			return raw as Object
-	return null
-
-
-static func _container_of(entry: Variant) -> String:
-	var slot := _slot_of(entry)
-	return String(slot.get("container_name")) if slot != null else ""
-
-
-static func _same_container(a: Variant, b: Variant) -> bool:
-	var name_a := _container_of(a)
-	var name_b := _container_of(b)
-	return not name_a.is_empty() and name_a == name_b
-
-
-static func _is_left_of(candidate: Variant, target: Variant) -> bool:
-	if not _same_container(candidate, target):
-		return false
-	var slot_c := _slot_of(candidate)
-	var slot_t := _slot_of(target)
-	return int(slot_c.get("column")) + int(slot_c.get("width")) == int(slot_t.get("column"))
-
-
-static func _is_right_of(candidate: Variant, target: Variant) -> bool:
-	if not _same_container(candidate, target):
-		return false
-	var slot_c := _slot_of(candidate)
-	var slot_t := _slot_of(target)
-	return int(slot_c.get("column")) == int(slot_t.get("column")) + int(slot_t.get("width"))
-
-
-static func _is_adjacent(candidate: Variant, target: Variant) -> bool:
-	return _is_left_of(candidate, target) or _is_right_of(candidate, target)

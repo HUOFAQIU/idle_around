@@ -1,23 +1,6 @@
 class_name BattleFxPool
 extends RefCounted
 
-
-class HitLight:
-	extends OmniLight3D
-
-	var peak: float = 0.0
-	var life: float = 0.0
-	var duration: float = 0.0
-
-	func strength() -> float:
-		return peak * life * life
-
-	func extinguish() -> void:
-		life = 0.0
-		visible = false
-		light_energy = 0.0
-
-
 const MAX_HIT_LIGHTS := 4
 const HIT_LIGHT_BUDGET := 4.2
 const MERGE_DISTANCE := 1.85
@@ -239,3 +222,19 @@ func step(dt: float, height_fn: Callable) -> void:
 	_thrusts.step(dt)
 	_rings.step(dt)
 	_slams.step(dt)
+
+
+class HitLight:
+	extends OmniLight3D
+
+	var peak: float = 0.0
+	var life: float = 0.0
+	var duration: float = 0.0
+
+	func strength() -> float:
+		return peak * life * life
+
+	func extinguish() -> void:
+		life = 0.0
+		visible = false
+		light_energy = 0.0

@@ -1,5 +1,5 @@
-extends BaseContainerService
 class_name ShopService
+extends BaseContainerService
 
 
 func load_goods(shop_name: String, goods: Array[ItemData]) -> void:

@@ -12,11 +12,6 @@ const TerminalIconsScript = preload("res://scripts/terminal/terminal_icons.gd")
 const TerminalTuiScript = preload("res://scripts/terminal/terminal_tui.gd")
 const TerminalStatusBarScript = preload("res://windows/Terminal/terminal_status_bar.gd")
 
-@onready var _layout: VBoxContainer = $Layout
-@onready var terminal: TerminalView = $Layout/TerminalView
-@onready var input: LineEdit = $Layout/Input
-@onready var completion: CompletionPanel = $CompletionPanel
-
 var _welcomed: bool = false
 var _pending_lines: PackedStringArray = PackedStringArray()
 var _pending_style: TerminalStyle
@@ -33,6 +28,11 @@ var _prompt_style: TerminalStyle
 var _cmd_style: TerminalStyle
 var _dim_style: TerminalStyle
 var _status_bar: TerminalStatusBarScript
+
+@onready var _layout: VBoxContainer = $Layout
+@onready var terminal: TerminalView = $Layout/TerminalView
+@onready var input: LineEdit = $Layout/Input
+@onready var completion: CompletionPanel = $CompletionPanel
 
 
 func _ready() -> void:

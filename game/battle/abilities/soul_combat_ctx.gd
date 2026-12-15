@@ -1,9 +1,6 @@
 class_name SoulCombatCtx
 extends RefCounted
 
-const CLEAR_COLOR := Color(0.0, 0.0, 0.0, 0.0)
-const DEFAULT_PROJ_COLOR := Color(1.0, 0.85, 0.4, 1.0)
-
 enum EffectAction {
 	DEAL_DAMAGE,
 	APPLY_BURN,
@@ -15,6 +12,9 @@ enum EffectAction {
 	APPLY_SWIFT,
 	APPLY_SLUGGISH,
 }
+
+const CLEAR_COLOR := Color(0.0, 0.0, 0.0, 0.0)
+const DEFAULT_PROJ_COLOR := Color(1.0, 0.85, 0.4, 1.0)
 
 static var _effect_cache: Dictionary = {}
 static var _tick_cache: Dictionary = {}
@@ -33,6 +33,211 @@ var did_hit: bool = false
 var used_soul_verb: bool = false
 var empty_reasons: Array[String] = []
 var _cue_key: int = 0
+
+
+static func _on_projectile_landed(
+		hit_unit: BattleUnit,
+		p_owner: BattleUnit,
+		p_source_runtime: SoulRuntime,
+		p_battle: BattleManager,
+		p_trace: CombatTrace,
+		p_ability_name: String,
+		effect: CombatEffectDef,
+		tick_effect: CombatEffectDef,
+		magnitude: float,
+		duration: float,
+		p_crit_multiplier: float,
+		hit_cue_tag: StringName,
+		p_cast_ability: AutoCastAbility,
+		ring_radius: float
+) -> void:
+	if hit_unit == null or not is_instance_valid(hit_unit) or hit_unit.is_dead:
+		return
+	if (
+			p_owner == null
+			or not is_instance_valid(p_owner)
+			or p_battle == null
+			or not p_battle.is_running
+	):
+		return
+	AbilityEffectApplier.apply_one(
+			p_owner.asc,
+			p_ability_name,
+			1.0,
+			p_source_runtime,
+			effect,
+			hit_unit,
+			p_crit_multiplier,
+			p_trace,
+			magnitude,
+			duration
+	)
+	if tick_effect != null and not hit_unit.is_dead:
+		AbilityEffectApplier.apply_one(
+				p_owner.asc,
+				p_ability_name,
+				1.0,
+				p_source_runtime,
+				tick_effect,
+				hit_unit,
+				1.0,
+				p_trace,
+				-1.0,
+				0.0
+		)
+	_emit_hit_cue(
+			p_owner,
+			hit_unit,
+			hit_cue_tag,
+			p_cast_ability,
+			effect.get_instance_id(),
+			ring_radius
+	)
+
+
+static func _is_active_runtime(rt: SoulRuntime) -> bool:
+	return rt != null and rt.attributes != null and rt.attributes.get_value(
+			SoulAttrKeys.COOLDOWN_MAX,
+			0.0
+	) > 0.0
+
+
+static func _emit_hit_cue(
+		p_owner: BattleUnit,
+		target: BattleUnit,
+		hit_cue_tag: StringName,
+		p_cast_ability: AutoCastAbility,
+		cue_key: int,
+		ring_radius: float = 0.0,
+		hit_index: int = 0
+) -> void:
+	if hit_cue_tag == &"":
+		return
+	if p_cast_ability != null:
+		p_cast_ability.play_hit_cue(hit_cue_tag, target, cue_key, ring_radius, hit_index)
+		return
+	if target == null or not is_instance_valid(target) or target.asc == null:
+		return
+	if p_owner != null and p_owner.battle != null:
+		p_owner.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "hit_cue", {
+			"actor_unit": p_owner,
+			"target_unit": target,
+			"cue_tag": String(hit_cue_tag),
+			"direction": 1.0,
+			"ring_radius": ring_radius,
+			"hit_index": hit_index,
+		})
+
+
+static func _companion_tick_effect(kind: EffectAction) -> CombatEffectDef:
+	if (
+			kind != EffectAction.APPLY_BURN
+			and kind != EffectAction.APPLY_POISON
+			and kind != EffectAction.APPLY_REGEN
+	):
+		return null
+	if _tick_cache.has(kind):
+		return _tick_cache[kind] as CombatEffectDef
+
+	var tick := CombatEffectDef.new()
+	tick.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
+	tick.policy = CombatEffectDef.Policy.INFINITE
+	tick.max_stacks = 1
+	tick.base_amount = 1.0
+	match kind:
+		EffectAction.APPLY_BURN:
+			tick.kind = CombatEffectDef.Kind.BURN_TICK
+			tick.period = 0.5
+			tick.decay_rate = 0.03
+			var cues: Array[StringName] = [GameplayTags.Cue_Status_Burn]
+			tick.persistent_cue_tags = cues
+			var tags: Array[StringName] = [GameplayTags.State_Burning]
+			tick.granted_tags = tags
+		EffectAction.APPLY_POISON:
+			tick.kind = CombatEffectDef.Kind.POISON_TICK
+			tick.period = 1.0
+			var app_cues: Array[StringName] = [GameplayTags.Cue_Combat_PoisonApply]
+			tick.application_cue_tags = app_cues
+			var cues: Array[StringName] = [GameplayTags.Cue_Status_Poison]
+			tick.persistent_cue_tags = cues
+			tick.periodic_cue_tags = cues.duplicate()
+			var tags: Array[StringName] = [GameplayTags.State_Poisoned]
+			tick.granted_tags = tags
+		EffectAction.APPLY_REGEN:
+			tick.kind = CombatEffectDef.Kind.REGEN_TICK
+			tick.period = 1.0
+
+	_tick_cache[kind] = tick
+	return tick
+
+
+static func _effect_for(kind: EffectAction) -> CombatEffectDef:
+	if _effect_cache.has(kind):
+		return _effect_cache[kind] as CombatEffectDef
+
+	var effect := CombatEffectDef.new()
+	match kind:
+		EffectAction.DEAL_DAMAGE:
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.DEAL_DAMAGE
+		EffectAction.GAIN_SHIELD:
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.GAIN_SHIELD
+		EffectAction.HEAL:
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.HEAL
+		EffectAction.APPLY_BURN:
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
+			effect.attribute_name = "burn"
+		EffectAction.APPLY_POISON:
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
+			effect.attribute_name = "poison"
+		EffectAction.APPLY_REGEN:
+			effect.policy = CombatEffectDef.Policy.INSTANT
+			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
+			effect.attribute_name = "regen"
+		EffectAction.FREEZE_UNIT:
+			effect.policy = CombatEffectDef.Policy.DURATION
+			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
+			effect.duration = 1.0
+			effect.max_stacks = 1
+			var cues: Array[StringName] = [GameplayTags.Cue_Status_Freeze]
+			effect.persistent_cue_tags = cues
+			var tags: Array[StringName] = [GameplayTags.State_Frozen]
+			effect.granted_tags = tags
+		EffectAction.APPLY_SWIFT:
+			effect.policy = CombatEffectDef.Policy.DURATION
+			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
+			effect.duration = 1.0
+			effect.max_stacks = 1
+			var tags: Array[StringName] = [GameplayTags.State_Swift]
+			effect.granted_tags = tags
+			var mod := CombatStatModifier.new()
+			mod.attribute_name = "move_speed"
+			mod.operation = CombatStatModifier.Operation.PERCENT_ADD
+			mod.magnitude = 0.5
+			var mods: Array[CombatStatModifier] = [mod]
+			effect.modifiers = mods
+		EffectAction.APPLY_SLUGGISH:
+			effect.policy = CombatEffectDef.Policy.DURATION
+			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
+			effect.duration = 1.0
+			effect.max_stacks = 1
+			var tags: Array[StringName] = [GameplayTags.State_Sluggish]
+			effect.granted_tags = tags
+			var mod := CombatStatModifier.new()
+			mod.attribute_name = "move_speed"
+			mod.operation = CombatStatModifier.Operation.PERCENT_ADD
+			mod.magnitude = -0.5
+			var mods: Array[CombatStatModifier] = [mod]
+			effect.modifiers = mods
+		_:
+			return null
+
+	_effect_cache[kind] = effect
+	return effect
 
 
 func attr(key: StringName, fallback: float = 0.0) -> float:
@@ -640,66 +845,6 @@ func _apply_unit_effect_pair(
 	_emit_hit_cue(owner_unit, target, hit_cue, cast_ability, cue_key, ring_radius, hit_index)
 
 
-static func _on_projectile_landed(
-		hit_unit: BattleUnit,
-		p_owner: BattleUnit,
-		p_source_runtime: SoulRuntime,
-		p_battle: BattleManager,
-		p_trace: CombatTrace,
-		p_ability_name: String,
-		effect: CombatEffectDef,
-		tick_effect: CombatEffectDef,
-		magnitude: float,
-		duration: float,
-		p_crit_multiplier: float,
-		hit_cue_tag: StringName,
-		p_cast_ability: AutoCastAbility,
-		ring_radius: float
-) -> void:
-	if hit_unit == null or not is_instance_valid(hit_unit) or hit_unit.is_dead:
-		return
-	if (
-			p_owner == null
-			or not is_instance_valid(p_owner)
-			or p_battle == null
-			or not p_battle.is_running
-	):
-		return
-	AbilityEffectApplier.apply_one(
-			p_owner.asc,
-			p_ability_name,
-			1.0,
-			p_source_runtime,
-			effect,
-			hit_unit,
-			p_crit_multiplier,
-			p_trace,
-			magnitude,
-			duration
-	)
-	if tick_effect != null and not hit_unit.is_dead:
-		AbilityEffectApplier.apply_one(
-				p_owner.asc,
-				p_ability_name,
-				1.0,
-				p_source_runtime,
-				tick_effect,
-				hit_unit,
-				1.0,
-				p_trace,
-				-1.0,
-				0.0
-		)
-	_emit_hit_cue(
-			p_owner,
-			hit_unit,
-			hit_cue_tag,
-			p_cast_ability,
-			effect.get_instance_id(),
-			ring_radius
-	)
-
-
 func _resolve_units(
 		camp: TargetRule.Camp,
 		mode: TargetRule.Mode,
@@ -749,13 +894,6 @@ func _normalize_souls(raw: Variant) -> Array[SoulRuntime]:
 	return souls
 
 
-static func _is_active_runtime(rt: SoulRuntime) -> bool:
-	return rt != null and rt.attributes != null and rt.attributes.get_value(
-			SoulAttrKeys.COOLDOWN_MAX,
-			0.0
-	) > 0.0
-
-
 func _append_reason(text: String) -> void:
 	if not text.is_empty() and not empty_reasons.has(text):
 		empty_reasons.append(text)
@@ -789,141 +927,3 @@ func _emit_cast_fx(
 		"cue_tag": String(hit_cue_tag),
 		"tint": tint,
 	}, BattleEvent.IMPORTANCE_DETAIL)
-
-
-static func _emit_hit_cue(
-		p_owner: BattleUnit,
-		target: BattleUnit,
-		hit_cue_tag: StringName,
-		p_cast_ability: AutoCastAbility,
-		cue_key: int,
-		ring_radius: float = 0.0,
-		hit_index: int = 0
-) -> void:
-	if hit_cue_tag == &"":
-		return
-	if p_cast_ability != null:
-		p_cast_ability.play_hit_cue(hit_cue_tag, target, cue_key, ring_radius, hit_index)
-		return
-	if target == null or not is_instance_valid(target) or target.asc == null:
-		return
-	if p_owner != null and p_owner.battle != null:
-		p_owner.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "hit_cue", {
-			"actor_unit": p_owner,
-			"target_unit": target,
-			"cue_tag": String(hit_cue_tag),
-			"direction": 1.0,
-			"ring_radius": ring_radius,
-			"hit_index": hit_index,
-		})
-
-
-static func _companion_tick_effect(kind: EffectAction) -> CombatEffectDef:
-	if (
-			kind != EffectAction.APPLY_BURN
-			and kind != EffectAction.APPLY_POISON
-			and kind != EffectAction.APPLY_REGEN
-	):
-		return null
-	if _tick_cache.has(kind):
-		return _tick_cache[kind] as CombatEffectDef
-
-	var tick := CombatEffectDef.new()
-	tick.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
-	tick.policy = CombatEffectDef.Policy.INFINITE
-	tick.max_stacks = 1
-	tick.base_amount = 1.0
-	match kind:
-		EffectAction.APPLY_BURN:
-			tick.kind = CombatEffectDef.Kind.BURN_TICK
-			tick.period = 0.5
-			tick.decay_rate = 0.03
-			var cues: Array[StringName] = [GameplayTags.Cue_Status_Burn]
-			tick.persistent_cue_tags = cues
-			var tags: Array[StringName] = [GameplayTags.State_Burning]
-			tick.granted_tags = tags
-		EffectAction.APPLY_POISON:
-			tick.kind = CombatEffectDef.Kind.POISON_TICK
-			tick.period = 1.0
-			var app_cues: Array[StringName] = [GameplayTags.Cue_Combat_PoisonApply]
-			tick.application_cue_tags = app_cues
-			var cues: Array[StringName] = [GameplayTags.Cue_Status_Poison]
-			tick.persistent_cue_tags = cues
-			tick.periodic_cue_tags = cues.duplicate()
-			var tags: Array[StringName] = [GameplayTags.State_Poisoned]
-			tick.granted_tags = tags
-		EffectAction.APPLY_REGEN:
-			tick.kind = CombatEffectDef.Kind.REGEN_TICK
-			tick.period = 1.0
-
-	_tick_cache[kind] = tick
-	return tick
-
-
-static func _effect_for(kind: EffectAction) -> CombatEffectDef:
-	if _effect_cache.has(kind):
-		return _effect_cache[kind] as CombatEffectDef
-
-	var effect := CombatEffectDef.new()
-	match kind:
-		EffectAction.DEAL_DAMAGE:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.DEAL_DAMAGE
-		EffectAction.GAIN_SHIELD:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.GAIN_SHIELD
-		EffectAction.HEAL:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.HEAL
-		EffectAction.APPLY_BURN:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
-			effect.attribute_name = "burn"
-		EffectAction.APPLY_POISON:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
-			effect.attribute_name = "poison"
-		EffectAction.APPLY_REGEN:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
-			effect.attribute_name = "regen"
-		EffectAction.FREEZE_UNIT:
-			effect.policy = CombatEffectDef.Policy.DURATION
-			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
-			effect.duration = 1.0
-			effect.max_stacks = 1
-			var cues: Array[StringName] = [GameplayTags.Cue_Status_Freeze]
-			effect.persistent_cue_tags = cues
-			var tags: Array[StringName] = [GameplayTags.State_Frozen]
-			effect.granted_tags = tags
-		EffectAction.APPLY_SWIFT:
-			effect.policy = CombatEffectDef.Policy.DURATION
-			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
-			effect.duration = 1.0
-			effect.max_stacks = 1
-			var tags: Array[StringName] = [GameplayTags.State_Swift]
-			effect.granted_tags = tags
-			var mod := CombatStatModifier.new()
-			mod.attribute_name = "move_speed"
-			mod.operation = CombatStatModifier.Operation.PERCENT_ADD
-			mod.magnitude = 0.5
-			var mods: Array[CombatStatModifier] = [mod]
-			effect.modifiers = mods
-		EffectAction.APPLY_SLUGGISH:
-			effect.policy = CombatEffectDef.Policy.DURATION
-			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
-			effect.duration = 1.0
-			effect.max_stacks = 1
-			var tags: Array[StringName] = [GameplayTags.State_Sluggish]
-			effect.granted_tags = tags
-			var mod := CombatStatModifier.new()
-			mod.attribute_name = "move_speed"
-			mod.operation = CombatStatModifier.Operation.PERCENT_ADD
-			mod.magnitude = -0.5
-			var mods: Array[CombatStatModifier] = [mod]
-			effect.modifiers = mods
-		_:
-			return null
-
-	_effect_cache[kind] = effect
-	return effect

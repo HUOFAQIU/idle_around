@@ -39,6 +39,13 @@ var _last_crowd_frame: int = -1
 var projectiles: Array[SoulProjectile] = []
 
 
+func _physics_process(delta: float) -> void:
+	if clock != null and clock.manual:
+		return
+	advance_projectiles(delta)
+	advance(delta)
+
+
 func setup() -> void:
 	process_physics_priority = TICK_END_PHYSICS_PRIORITY
 	_tick_count = 0
@@ -116,13 +123,6 @@ func begin() -> void:
 		unit.brain.begin_charge()
 	weather.begin()
 	UnitTriggerDispatcher.dispatch_battle_started(self)
-
-
-func _physics_process(delta: float) -> void:
-	if clock != null and clock.manual:
-		return
-	advance_projectiles(delta)
-	advance(delta)
 
 
 func add_projectile(projectile: SoulProjectile) -> void:

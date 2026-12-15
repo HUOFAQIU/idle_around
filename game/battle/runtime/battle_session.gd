@@ -17,6 +17,7 @@ const MAX_ENEMY_POOL: int = 512
 const MAX_ALIVE_ENEMIES: int = 240
 const DEFAULT_SPAWN_MIN_LOGIC: float = 96.0
 const DEFAULT_SPAWN_MAX_LOGIC: float = 128.0
+
 var units_root: Node
 var attach_observers: Callable = Callable()
 var loot_sink: Callable = Callable()
@@ -40,6 +41,12 @@ var _manual_time: bool = false
 var _map_kills: Dictionary = {}
 var _last_boss_absorb: Dictionary = {}
 var _enemy_pool: Array[BattleUnit] = []
+
+
+func _physics_process(delta: float) -> void:
+	if battle == null or battle.clock == null or battle.clock.manual:
+		return
+	advance(delta)
 
 
 func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
@@ -232,12 +239,6 @@ func get_state() -> Dictionary:
 			})
 	state["player_souls"] = player_souls
 	return state
-
-
-func _physics_process(delta: float) -> void:
-	if battle == null or battle.clock == null or battle.clock.manual:
-		return
-	advance(delta)
 
 
 func advance(delta: float) -> void:

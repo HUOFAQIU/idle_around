@@ -8,13 +8,13 @@ const ContainerSpecsScript: GDScript = preload("res://scripts/state/container_sp
 const PAGE_COUNT: int = ContainerSpecsScript.WAREHOUSE_PAGE_COUNT
 
 
+static func page_name(page: int) -> String:
+	return ContainerIdsScript.warehouse_page(page)
+
+
 func _ready() -> void:
 	# why: 在 SaveManager 读档前完成所有常驻容器注册，保证存档回放容器就绪
 	ContainerSpecsScript.register_all()
-
-
-static func page_name(page: int) -> String:
-	return ContainerIdsScript.warehouse_page(page)
 
 
 func get_page_container(page: int) -> ContainerData:

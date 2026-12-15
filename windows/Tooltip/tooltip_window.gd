@@ -1,12 +1,12 @@
 class_name TooltipWindow
 extends PanelContainer
 
+enum Layer { COORD, ITEM }
+
 const GAP : float = 10.0
 
 const BODY_FONT_SIZE : int = 16
 const TITLE_SPAN_ROWS : int = 2
-
-enum Layer { COORD, ITEM }
 
 var _want_visible : bool = false
 var _hide_armed : bool = false
@@ -14,6 +14,7 @@ var _owner : Object
 var _layer : int = Layer.COORD
 var _title_text : String = ""
 var _body_text : String = ""
+
 @onready var _body_terminal : TerminalView = $Margin/VBox/BodyTerminal
 
 
@@ -28,10 +29,6 @@ func _ready() -> void:
 	GBIS.sig_item_focus_lost.connect(_on_item_focus_lost)
 
 
-func _exit_tree() -> void:
-	TooltipService.unbind(self)
-
-
 func _process(_delta: float) -> void:
 	if _hide_armed:
 		_hide_armed = false
@@ -41,6 +38,10 @@ func _process(_delta: float) -> void:
 		_place_tip()
 	if visible != _want_visible:
 		visible = _want_visible
+
+
+func _exit_tree() -> void:
+	TooltipService.unbind(self)
 
 
 func show_tip(tip_owner: Object, layer: int, title_name: String, body_text: String = "") -> void:

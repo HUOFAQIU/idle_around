@@ -1,16 +1,6 @@
 class_name SoulEventRunner
 extends CombatAbility
 
-
-class SharedState:
-	extends RefCounted
-
-	var fired: bool = false
-	var run_count: int = 0
-	var is_executing: bool = false
-	var last_root_trace_id: int = -1
-
-
 var hook: Dictionary = {}
 var source_runtime: SoulRuntime
 var source_index: int = -1
@@ -206,3 +196,12 @@ func _event_target(payload: Dictionary) -> BattleUnit:
 	if value is BattleUnit and is_instance_valid(value) and not (value as BattleUnit).is_dead:
 		return value as BattleUnit
 	return null
+
+
+class SharedState:
+	extends RefCounted
+
+	var fired: bool = false
+	var run_count: int = 0
+	var is_executing: bool = false
+	var last_root_trace_id: int = -1

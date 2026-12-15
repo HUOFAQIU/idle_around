@@ -1,5 +1,5 @@
-extends BaseContainerService
 class_name InventoryService
+extends BaseContainerService
 
 
 func add_item(inv_name: String, item_data: ItemData) -> bool:

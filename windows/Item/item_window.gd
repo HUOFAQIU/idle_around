@@ -1,7 +1,6 @@
 class_name ItemWindow
 extends Control
 
-
 static var instance : ItemWindow
 
 var _grab_offset : Vector2 = Vector2.ZERO
@@ -22,6 +21,13 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	DragPresenter.hold_item_view = hold
 	DragPresenter.clear_item_view = clear
+
+
+func _process(_delta: float) -> void:
+	if not visible:
+		return
+	_sync_size()
+	_reposition()
 
 
 func _exit_tree() -> void:
@@ -59,13 +65,6 @@ func clear() -> void:
 	_view = null
 	_last_size = Vector2i.ZERO
 	visible = false
-
-
-func _process(_delta: float) -> void:
-	if not visible:
-		return
-	_sync_size()
-	_reposition()
 
 
 func _sync_size() -> void:

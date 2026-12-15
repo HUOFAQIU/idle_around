@@ -6,6 +6,8 @@ const LUT_WIDTH: int = 64
 const LUT_HEIGHT: int = 4
 const ZERO_PIXEL := Color(0.0, 0.0, 0.0, 0.0)
 
+static var _default_lut_config: UnitAnimConfig
+
 @export_group("节奏（CPU）")
 ## 移动速度换算为动作相位的倍率
 @export_range(0.5, 10.0, 0.05) var move_phase_scale: float = 3.8
@@ -110,13 +112,70 @@ var _lut_image: Image
 var _lut_texture: ImageTexture
 var _lut_dirty: bool = true
 
-static var _default_lut_config: UnitAnimConfig
-
 
 static func get_default_lut_texture() -> ImageTexture:
 	if _default_lut_config == null:
 		_default_lut_config = UnitAnimConfig.new()
 	return _default_lut_config.get_lut_texture()
+
+
+static func _eval_default_attack(u: float, wu: float, st: float) -> Vector3:
+	if u < wu:
+		var wu_t := u / wu
+		var ew := wu_t * wu_t * (3.0 - 2.0 * wu_t)
+		return Vector3(-2.15 * ew, -0.40 * ew, -0.08 * ew)
+	if u < st:
+		var st_t := (u - wu) / (st - wu)
+		var ew := 1.0 - pow(1.0 - st_t, 3.0)
+		return Vector3(
+				lerpf(-2.15, 0.80, ew),
+				lerpf(-0.40, 0.50, ew),
+				lerpf(-0.08, 0.22, ew)
+		)
+	var rec_t := (u - st) / maxf(1.0 - st, 0.05)
+	return Vector3(
+			lerpf(0.80, 0.0, rec_t),
+			lerpf(0.50, 0.0, rec_t),
+			lerpf(0.22, 0.0, rec_t)
+	)
+
+
+static func _build_piecewise_curve(min_v: float, max_v: float, pts: Array[Vector2]) -> Curve:
+	var c := Curve.new()
+	c.min_value = min_v
+	c.max_value = max_v
+	for pt in pts:
+		c.add_point(pt)
+	return c
+
+
+static func _build_linear_curve(min_v: float, max_v: float, pts: Array[Vector2]) -> Curve:
+	var c := Curve.new()
+	c.min_value = min_v
+	c.max_value = max_v
+	for pt in pts:
+		c.add_point(pt, 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
+	return c
+
+
+static func _build_smoothstep_curve() -> Curve:
+	var c := Curve.new()
+	c.min_value = 0.0
+	c.max_value = 1.0
+	c.add_point(Vector2(0.0, 0.0), 0.0, 0.0, Curve.TANGENT_FREE, Curve.TANGENT_FREE)
+	c.add_point(Vector2(1.0, 1.0), 0.0, 0.0, Curve.TANGENT_FREE, Curve.TANGENT_FREE)
+	return c
+
+
+static func _sample_fn_to_curve(min_v: float, max_v: float, count: int, fn: Callable) -> Curve:
+	var c := Curve.new()
+	c.min_value = min_v
+	c.max_value = max_v
+	var denom := float(maxi(count - 1, 1))
+	for i in count:
+		var u := float(i) / denom
+		c.add_point(Vector2(u, float(fn.call(u))))
+	return c
 
 
 func get_lut_texture() -> ImageTexture:
@@ -326,62 +385,3 @@ func _bake_lut_into(img: Image) -> void:
 		)
 		img.set_pixel(x, 2, Color(breath, recoil, fl, blend))
 		img.set_pixel(x, 3, ZERO_PIXEL)
-
-
-static func _eval_default_attack(u: float, wu: float, st: float) -> Vector3:
-	if u < wu:
-		var wu_t := u / wu
-		var ew := wu_t * wu_t * (3.0 - 2.0 * wu_t)
-		return Vector3(-2.15 * ew, -0.40 * ew, -0.08 * ew)
-	if u < st:
-		var st_t := (u - wu) / (st - wu)
-		var ew := 1.0 - pow(1.0 - st_t, 3.0)
-		return Vector3(
-				lerpf(-2.15, 0.80, ew),
-				lerpf(-0.40, 0.50, ew),
-				lerpf(-0.08, 0.22, ew)
-		)
-	var rec_t := (u - st) / maxf(1.0 - st, 0.05)
-	return Vector3(
-			lerpf(0.80, 0.0, rec_t),
-			lerpf(0.50, 0.0, rec_t),
-			lerpf(0.22, 0.0, rec_t)
-	)
-
-
-static func _build_piecewise_curve(min_v: float, max_v: float, pts: Array[Vector2]) -> Curve:
-	var c := Curve.new()
-	c.min_value = min_v
-	c.max_value = max_v
-	for pt in pts:
-		c.add_point(pt)
-	return c
-
-
-static func _build_linear_curve(min_v: float, max_v: float, pts: Array[Vector2]) -> Curve:
-	var c := Curve.new()
-	c.min_value = min_v
-	c.max_value = max_v
-	for pt in pts:
-		c.add_point(pt, 0.0, 0.0, Curve.TANGENT_LINEAR, Curve.TANGENT_LINEAR)
-	return c
-
-
-static func _build_smoothstep_curve() -> Curve:
-	var c := Curve.new()
-	c.min_value = 0.0
-	c.max_value = 1.0
-	c.add_point(Vector2(0.0, 0.0), 0.0, 0.0, Curve.TANGENT_FREE, Curve.TANGENT_FREE)
-	c.add_point(Vector2(1.0, 1.0), 0.0, 0.0, Curve.TANGENT_FREE, Curve.TANGENT_FREE)
-	return c
-
-
-static func _sample_fn_to_curve(min_v: float, max_v: float, count: int, fn: Callable) -> Curve:
-	var c := Curve.new()
-	c.min_value = min_v
-	c.max_value = max_v
-	var denom := float(maxi(count - 1, 1))
-	for i in count:
-		var u := float(i) / denom
-		c.add_point(Vector2(u, float(fn.call(u))))
-	return c

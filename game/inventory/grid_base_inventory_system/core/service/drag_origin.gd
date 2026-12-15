@@ -1,5 +1,5 @@
-extends RefCounted
 class_name DragOrigin
+extends RefCounted
 
 enum Kind {
 	NONE,

@@ -1,51 +1,6 @@
 extends ScenarioCase
 
 
-class PortTestSoul:
-	extends SoulData
-
-	func _configure() -> void:
-		item_name = "测试端口魂灵"
-		content_id = &"test_port_soul"
-		set_size(Size.SMALL)
-		base_attributes = {
-			SoulAttrKeys.COOLDOWN_MAX: 1.0,
-			SoulAttrKeys.DAMAGE: 100.0,
-		}
-
-	func on_use(ctx: SoulCombatCtx) -> void:
-		ctx.deal_damage(ctx.lowest_hp_enemy(), ctx.attr(SoulAttrKeys.DAMAGE))
-
-	func event_hooks() -> Array[Dictionary]:
-		return [
-			{
-				"name": "造伤触发",
-				"events": [SoulEvents.DAMAGE_DEALT],
-				"handler": _on_damage_dealt,
-			},
-			{
-				"name": "击杀充能",
-				"events": [SoulEvents.ENEMY_KILLED],
-				"handler": _on_enemy_killed,
-			},
-			{
-				"name": "护盾递归测试",
-				"events": [SoulEvents.SHIELD_GAINED],
-				"handler": _on_shield_gained,
-			},
-		]
-
-	func _on_damage_dealt(ctx: SoulCombatCtx) -> void:
-		ctx.gain_shield(ctx.self_unit(), 15.0)
-		ctx.haste_souls(ctx.self_soul(), 1.5)
-
-	func _on_enemy_killed(ctx: SoulCombatCtx) -> void:
-		ctx.charge_souls(ctx.self_soul(), 0.5)
-
-	func _on_shield_gained(ctx: SoulCombatCtx) -> void:
-		ctx.gain_shield(ctx.self_unit(), 15.0)
-
-
 func case_name() -> StringName:
 	return &"battle_event_ports"
 
@@ -112,3 +67,48 @@ func run(ctx: ScenarioContext) -> void:
 	session.stop()
 	host.queue_free()
 	await tree.process_frame
+
+
+class PortTestSoul:
+	extends SoulData
+
+	func _configure() -> void:
+		item_name = "测试端口魂灵"
+		content_id = &"test_port_soul"
+		set_size(Size.SMALL)
+		base_attributes = {
+			SoulAttrKeys.COOLDOWN_MAX: 1.0,
+			SoulAttrKeys.DAMAGE: 100.0,
+		}
+
+	func on_use(ctx: SoulCombatCtx) -> void:
+		ctx.deal_damage(ctx.lowest_hp_enemy(), ctx.attr(SoulAttrKeys.DAMAGE))
+
+	func event_hooks() -> Array[Dictionary]:
+		return [
+			{
+				"name": "造伤触发",
+				"events": [SoulEvents.DAMAGE_DEALT],
+				"handler": _on_damage_dealt,
+			},
+			{
+				"name": "击杀充能",
+				"events": [SoulEvents.ENEMY_KILLED],
+				"handler": _on_enemy_killed,
+			},
+			{
+				"name": "护盾递归测试",
+				"events": [SoulEvents.SHIELD_GAINED],
+				"handler": _on_shield_gained,
+			},
+		]
+
+	func _on_damage_dealt(ctx: SoulCombatCtx) -> void:
+		ctx.gain_shield(ctx.self_unit(), 15.0)
+		ctx.haste_souls(ctx.self_soul(), 1.5)
+
+	func _on_enemy_killed(ctx: SoulCombatCtx) -> void:
+		ctx.charge_souls(ctx.self_soul(), 0.5)
+
+	func _on_shield_gained(ctx: SoulCombatCtx) -> void:
+		ctx.gain_shield(ctx.self_unit(), 15.0)

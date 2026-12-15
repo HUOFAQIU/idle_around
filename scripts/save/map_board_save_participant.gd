@@ -5,6 +5,22 @@ var _orphans: Array[Dictionary] = []
 var _mark_dirty: Callable
 
 
+static func _encode(item: MapItemData) -> Variant:
+	if item == null:
+		return null
+	var record := SaveCodec.encode_item(item)
+	if record.is_empty():
+		return null
+	return record
+
+
+static func _first_empty(slots: Array[MapItemData]) -> int:
+	for index in slots.size():
+		if slots[index] == null:
+			return index
+	return -1
+
+
 func collect_into(document: Dictionary) -> void:
 	var slots: Array = []
 	for index in MapBoard.SLOT_COUNT:
@@ -42,15 +58,6 @@ func apply_from(document: Dictionary, _has_disk_data: bool) -> bool:
 	pending = _restore_old_orphans(slots, pending)
 	MapBoard.restore(slots, pending, stone_state)
 	return _orphans.size() < before_orphans
-
-
-static func _encode(item: MapItemData) -> Variant:
-	if item == null:
-		return null
-	var record := SaveCodec.encode_item(item)
-	if record.is_empty():
-		return null
-	return record
 
 
 func _decode(record: Variant, slot_index: int, is_pending: bool) -> MapItemData:
@@ -103,13 +110,6 @@ func _restore_old_orphans(
 			remaining.append(entry)
 	_orphans = remaining
 	return pending
-
-
-static func _first_empty(slots: Array[MapItemData]) -> int:
-	for index in slots.size():
-		if slots[index] == null:
-			return index
-	return -1
 
 
 func _append_orphan(record: Dictionary, slot_index: int, is_pending: bool) -> void:

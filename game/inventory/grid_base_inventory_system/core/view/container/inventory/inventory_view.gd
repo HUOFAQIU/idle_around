@@ -1,6 +1,6 @@
 @tool
-extends BaseContainerView
 class_name InventoryView
+extends BaseContainerView
 
 ## 允许存放的物品大类，如果背包名字重复，可存放的物品大类需要一样
 @export_enum("ITEM", "SOUL", "VESSEL", "MAP") var avilable_types: Array[String] = []
@@ -11,6 +11,37 @@ class_name InventoryView
 ## 是否在 _ready 时注册容器。魂器窗口这种运行时才绑定数据源的视图设为 false，
 ## 避免在仓库/商店里留下一个看不见的占位容器。
 @export var auto_register: bool = true
+
+
+func _enter_tree() -> void:
+	if not Engine.is_editor_hint() and _bound_container != null:
+		_connect_bound_container(_bound_container)
+
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		call_deferred("_recalculate_size")
+		return
+
+	if not container_name:
+		push_error("Inventory must have a name.")
+		return
+
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_init_item_container()
+	mouse_exited.connect(_on_mouse_exited)
+	GBIS.sig_inv_refresh.connect(mark_dirty)
+	GBIS.moving_item_service.drag_ended.connect(_on_drag_ended)
+	visibility_changed.connect(_on_visible_changed)
+
+	if not stack_num_font:
+		stack_num_font = get_theme_font("font")
+
+	if auto_register:
+		var ret := _resolve_or_register_container(container_name)
+		bind(ret)
+	else:
+		mark_dirty()
 
 
 func bind(container: ContainerData) -> void:
@@ -120,37 +151,6 @@ func change_data_source(new_container_name: String) -> void:
 		return
 	var ret := _resolve_or_register_container(new_container_name)
 	bind(ret)
-
-
-func _ready() -> void:
-	if Engine.is_editor_hint():
-		call_deferred("_recalculate_size")
-		return
-
-	if not container_name:
-		push_error("Inventory must have a name.")
-		return
-
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	_init_item_container()
-	mouse_exited.connect(_on_mouse_exited)
-	GBIS.sig_inv_refresh.connect(mark_dirty)
-	GBIS.moving_item_service.drag_ended.connect(_on_drag_ended)
-	visibility_changed.connect(_on_visible_changed)
-
-	if not stack_num_font:
-		stack_num_font = get_theme_font("font")
-
-	if auto_register:
-		var ret := _resolve_or_register_container(container_name)
-		bind(ret)
-	else:
-		mark_dirty()
-
-
-func _enter_tree() -> void:
-	if not Engine.is_editor_hint() and _bound_container != null:
-		_connect_bound_container(_bound_container)
 
 
 func _exit_tree() -> void:

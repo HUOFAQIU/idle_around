@@ -172,10 +172,6 @@ func _ready() -> void:
 	_switch_tab(TabMode.MONSTER)
 
 
-func _exit_tree() -> void:
-	_sandbox.stop()
-
-
 func _process(delta: float) -> void:
 	if _sandbox.is_active():
 		_sandbox.step(delta, _stage.get_time_scale(), _stage.get_view_height())
@@ -191,6 +187,10 @@ func _process(delta: float) -> void:
 		_fx_panel.step(delta)
 	elif _active_tab == TabMode.SCANLINE:
 		_scanline_panel.step(delta)
+
+
+func _exit_tree() -> void:
+	_sandbox.stop()
 
 
 func _unhandled_input(event: InputEvent) -> void:

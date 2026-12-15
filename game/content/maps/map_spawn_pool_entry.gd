@@ -1,5 +1,5 @@
-extends Resource
 class_name MapSpawnPoolEntry
+extends Resource
 
 ## 刷出的怪物 content_id
 @export var monster_id: StringName = &""

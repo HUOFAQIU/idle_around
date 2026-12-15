@@ -36,15 +36,6 @@ func _ready() -> void:
 		_enter_read_only("依赖未就绪：%s" % ", ".join(PackedStringArray(missing)), true)
 
 
-func register_participant(participant: SaveParticipant) -> void:
-	if participant == null or _participants.has(participant):
-		return
-	_participants.append(participant)
-	participant.bind_dirty_signals(mark_dirty)
-	if _pipeline != null:
-		_pipeline = SavePipeline.new(_storage, _participants)
-
-
 func _process(delta: float) -> void:
 	if _active_slot < 0:
 		return
@@ -53,6 +44,15 @@ func _process(delta: float) -> void:
 		return
 	if _scheduler.advance(delta):
 		save_now()
+
+
+func register_participant(participant: SaveParticipant) -> void:
+	if participant == null or _participants.has(participant):
+		return
+	_participants.append(participant)
+	participant.bind_dirty_signals(mark_dirty)
+	if _pipeline != null:
+		_pipeline = SavePipeline.new(_storage, _participants)
 
 
 func _notification(what: int) -> void:

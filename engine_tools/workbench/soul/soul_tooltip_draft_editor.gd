@@ -48,6 +48,97 @@ var _emotion_rows_box: VBoxContainer
 var _notes_edit: TextEdit
 
 
+static func _emotion_step(emo_id: StringName) -> float:
+	match emo_id:
+		&"cooldown", &"charge", &"haste", &"slow", &"sluggish", &"swift", &"freeze":
+			return 0.1
+		_:
+			return 1.0
+
+
+static func _default_emotion_bounds(emo_id: StringName) -> Vector2:
+	match emo_id:
+		&"cooldown":
+			return Vector2(4.0, 1.5)
+		&"cast_times":
+			return Vector2(1.0, 3.0)
+		&"damage":
+			return Vector2(10.0, 50.0)
+		&"burn", &"poison":
+			return Vector2(2.0, 10.0)
+		&"shield", &"heal":
+			return Vector2(10.0, 40.0)
+		&"regen":
+			return Vector2(1.0, 6.0)
+		&"max_health":
+			return Vector2(20.0, 100.0)
+		&"crit_chance":
+			return Vector2(5.0, 30.0)
+		_:
+			return Vector2(1.0, 3.0)
+
+
+static func _emotion_color(emo_id: StringName) -> Color:
+	var label := SoulEmotion.display_name(emo_id)
+	if GameColors.STATUS.has(label):
+		return GameColors.status_color(label)
+	match emo_id:
+		&"cooldown":
+			return GameTheme.INFO
+		&"cast_times":
+			return GameTheme.WARNING
+		&"max_health":
+			return GameColors.HEAL
+		&"crit_chance":
+			return GameColors.CRIT
+		_:
+			return TITLE_COLOR
+
+
+static func _resolve_type_tag(token: String) -> StringName:
+	for key in SoulText.TYPE_NAMES:
+		if String(SoulText.TYPE_NAMES[key]) == token:
+			return key as StringName
+	if token.begins_with("Soul.types."):
+		return StringName(token)
+	return StringName("Soul.types." + token)
+
+
+static func _extract_cooldown_from_body(body: String) -> float:
+	var rx := RegEx.new()
+	rx.compile("\\(\\s*([0-9]+(?:\\.[0-9]+)?)\\s*秒\\s*\\)")
+	var m := rx.search(body)
+	return float(m.get_string(1)) if m != null else 0.0
+
+
+static func _flatten_static_vars(text: String, soul: SoulData) -> String:
+	if soul == null or text.is_empty():
+		return text
+	var preview := SoulPreview.base_for(soul)
+	var vars: Dictionary = soul.tooltip_vars(preview)
+	var out := text
+	for raw_k in vars:
+		var key_str := String(raw_k)
+		var key_sn := StringName(key_str)
+		if (
+				SoulEmotion.is_valid(key_sn)
+				or SoulAttrKeys.is_known(key_sn)
+				or SoulData.PLACEHOLDER_ALIASES.has(key_str)
+		):
+			continue
+		var token := "{%s}" % key_str
+		if not out.contains(token):
+			continue
+		var val: Variant = vars[raw_k]
+		var formatted := (
+				TooltipText.format_number(float(val))
+				if (val is int or val is float)
+				else String(val)
+		)
+		out = out.replace(token, formatted)
+	return out
+
+
 func _ready() -> void:
 	_build_ui()
 	reset_to_new_draft()
@@ -782,94 +873,3 @@ func _format_emotion_ranges_line() -> String:
 				]
 			)
 	return ", ".join(parts)
-
-
-static func _emotion_step(emo_id: StringName) -> float:
-	match emo_id:
-		&"cooldown", &"charge", &"haste", &"slow", &"sluggish", &"swift", &"freeze":
-			return 0.1
-		_:
-			return 1.0
-
-
-static func _default_emotion_bounds(emo_id: StringName) -> Vector2:
-	match emo_id:
-		&"cooldown":
-			return Vector2(4.0, 1.5)
-		&"cast_times":
-			return Vector2(1.0, 3.0)
-		&"damage":
-			return Vector2(10.0, 50.0)
-		&"burn", &"poison":
-			return Vector2(2.0, 10.0)
-		&"shield", &"heal":
-			return Vector2(10.0, 40.0)
-		&"regen":
-			return Vector2(1.0, 6.0)
-		&"max_health":
-			return Vector2(20.0, 100.0)
-		&"crit_chance":
-			return Vector2(5.0, 30.0)
-		_:
-			return Vector2(1.0, 3.0)
-
-
-static func _emotion_color(emo_id: StringName) -> Color:
-	var label := SoulEmotion.display_name(emo_id)
-	if GameColors.STATUS.has(label):
-		return GameColors.status_color(label)
-	match emo_id:
-		&"cooldown":
-			return GameTheme.INFO
-		&"cast_times":
-			return GameTheme.WARNING
-		&"max_health":
-			return GameColors.HEAL
-		&"crit_chance":
-			return GameColors.CRIT
-		_:
-			return TITLE_COLOR
-
-
-static func _resolve_type_tag(token: String) -> StringName:
-	for key in SoulText.TYPE_NAMES:
-		if String(SoulText.TYPE_NAMES[key]) == token:
-			return key as StringName
-	if token.begins_with("Soul.types."):
-		return StringName(token)
-	return StringName("Soul.types." + token)
-
-
-static func _extract_cooldown_from_body(body: String) -> float:
-	var rx := RegEx.new()
-	rx.compile("\\(\\s*([0-9]+(?:\\.[0-9]+)?)\\s*秒\\s*\\)")
-	var m := rx.search(body)
-	return float(m.get_string(1)) if m != null else 0.0
-
-
-static func _flatten_static_vars(text: String, soul: SoulData) -> String:
-	if soul == null or text.is_empty():
-		return text
-	var preview := SoulPreview.base_for(soul)
-	var vars: Dictionary = soul.tooltip_vars(preview)
-	var out := text
-	for raw_k in vars:
-		var key_str := String(raw_k)
-		var key_sn := StringName(key_str)
-		if (
-				SoulEmotion.is_valid(key_sn)
-				or SoulAttrKeys.is_known(key_sn)
-				or SoulData.PLACEHOLDER_ALIASES.has(key_str)
-		):
-			continue
-		var token := "{%s}" % key_str
-		if not out.contains(token):
-			continue
-		var val: Variant = vars[raw_k]
-		var formatted := (
-				TooltipText.format_number(float(val))
-				if (val is int or val is float)
-				else String(val)
-		)
-		out = out.replace(token, formatted)
-	return out

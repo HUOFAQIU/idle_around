@@ -1,5 +1,5 @@
-extends Control
 class_name ItemView
+extends Control
 
 const SoulOverlay := preload("res://game/inventory/grid_base_inventory_system/core/view/item/soul_item_overlay.gd")
 const ITEM_NAME_FONT_RATIO : float = 0.2

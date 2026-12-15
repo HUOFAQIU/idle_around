@@ -1,5 +1,5 @@
-extends Resource
 class_name ContainerRepository
+extends Resource
 
 static var instance: ContainerRepository:
 	get:

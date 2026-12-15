@@ -1,52 +1,6 @@
 extends ScenarioCase
 
 
-class DrillRuntimeSoul:
-	extends SoulData
-
-	func _configure() -> void:
-		item_name = "测试电钻"
-		content_id = &"test_drill"
-		set_size(Size.SMALL)
-		set_types([&"Tool"])
-		base_attributes = {
-			SoulAttrKeys.COOLDOWN_MAX: 1.0,
-			SoulAttrKeys.DAMAGE: 50.0,
-			SoulAttrKeys.SLOW_RESIST: 100.0,
-		}
-
-	func compute_derived(ctx: SoulAuraCtx) -> void:
-		var pre := ctx.self_pre_derived(SoulAttrKeys.DAMAGE)
-		ctx.add_derived(SoulAttrKeys.POISON, floorf(pre * 0.1))
-
-	func on_use(ctx: SoulCombatCtx) -> void:
-		var target := ctx.nearest_enemy()
-		ctx.deal_damage(target, ctx.attr(SoulAttrKeys.DAMAGE))
-		ctx.apply_poison(target, ctx.attr(SoulAttrKeys.POISON))
-
-
-class BoosterRuntimeSoul:
-	extends SoulData
-
-	func _configure() -> void:
-		item_name = "测试增幅器"
-		content_id = &"test_booster"
-		set_size(Size.SMALL)
-
-	func event_hooks() -> Array[Dictionary]:
-		return [{
-			"name": "左邻成长",
-			"events": [SoulEvents.SOUL_USED],
-			"handler": _on_soul_used,
-		},]
-
-	func _on_soul_used(ctx: SoulCombatCtx) -> void:
-		var used: Variant = ctx.event_payload.get("used_runtime", null)
-		var left := ctx.left_soul()
-		if used != null and used == left:
-			ctx.add_soul_attr(left, SoulAttrKeys.DAMAGE, 100.0)
-
-
 func case_name() -> StringName:
 	return &"battle_unified_runtime"
 
@@ -151,3 +105,49 @@ func run(ctx: ScenarioContext) -> void:
 	session.stop()
 	host.queue_free()
 	await tree.process_frame
+
+
+class DrillRuntimeSoul:
+	extends SoulData
+
+	func _configure() -> void:
+		item_name = "测试电钻"
+		content_id = &"test_drill"
+		set_size(Size.SMALL)
+		set_types([&"Tool"])
+		base_attributes = {
+			SoulAttrKeys.COOLDOWN_MAX: 1.0,
+			SoulAttrKeys.DAMAGE: 50.0,
+			SoulAttrKeys.SLOW_RESIST: 100.0,
+		}
+
+	func compute_derived(ctx: SoulAuraCtx) -> void:
+		var pre := ctx.self_pre_derived(SoulAttrKeys.DAMAGE)
+		ctx.add_derived(SoulAttrKeys.POISON, floorf(pre * 0.1))
+
+	func on_use(ctx: SoulCombatCtx) -> void:
+		var target := ctx.nearest_enemy()
+		ctx.deal_damage(target, ctx.attr(SoulAttrKeys.DAMAGE))
+		ctx.apply_poison(target, ctx.attr(SoulAttrKeys.POISON))
+
+
+class BoosterRuntimeSoul:
+	extends SoulData
+
+	func _configure() -> void:
+		item_name = "测试增幅器"
+		content_id = &"test_booster"
+		set_size(Size.SMALL)
+
+	func event_hooks() -> Array[Dictionary]:
+		return [{
+			"name": "左邻成长",
+			"events": [SoulEvents.SOUL_USED],
+			"handler": _on_soul_used,
+		},]
+
+	func _on_soul_used(ctx: SoulCombatCtx) -> void:
+		var used: Variant = ctx.event_payload.get("used_runtime", null)
+		var left := ctx.left_soul()
+		if used != null and used == left:
+			ctx.add_soul_attr(left, SoulAttrKeys.DAMAGE, 100.0)

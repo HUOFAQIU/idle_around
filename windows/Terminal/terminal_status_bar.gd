@@ -18,6 +18,10 @@ var _timer: Timer
 var _ui_font: Font
 
 
+static func _clock_text() -> String:
+	return Time.get_time_string_from_system().left(5)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED and _timer != null:
 		if is_visible_in_tree():
@@ -179,7 +183,3 @@ func _make_pill(text: String, bg: Color, fg: Color) -> PanelContainer:
 	label.add_theme_color_override("font_color", fg)
 	panel.add_child(label)
 	return panel
-
-
-static func _clock_text() -> String:
-	return Time.get_time_string_from_system().left(5)

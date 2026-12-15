@@ -1,35 +1,6 @@
 extends ScenarioCase
 
 
-class MockSoulEntry:
-	extends RefCounted
-
-	var soul: SoulData
-	var slot: SoulSlot
-	var attributes: SoulAttributes
-	var tooltip_vars: Dictionary = {}
-
-
-class DrillTestSoul:
-	extends SoulData
-
-	func compute_auras(ctx: SoulAuraCtx) -> void:
-		ctx.add_self(SoulAttrKeys.DAMAGE, 20.0)
-		ctx.mul_self(SoulAttrKeys.DAMAGE, 0.5)
-
-	func compute_derived(ctx: SoulAuraCtx) -> void:
-		var pre := ctx.self_pre_derived(SoulAttrKeys.DAMAGE)
-		ctx.add_derived(SoulAttrKeys.POISON, floorf(pre * 0.1))
-		ctx.add_derived(SoulAttrKeys.DAMAGE, 15.0 * float(ctx.count_type(&"Wolf")))
-
-
-class SameVesselTestSoul:
-	extends SoulData
-
-	func compute_derived(ctx: SoulAuraCtx) -> void:
-		ctx.add_derived(SoulAttrKeys.DAMAGE, 10.0 * float(ctx.same_vessel().size()))
-
-
 func case_name() -> StringName:
 	return &"soul_unified_core"
 
@@ -255,3 +226,32 @@ func _make_entry(
 	if damage > 0.0:
 		entry.attributes.set_base(SoulAttrKeys.DAMAGE, damage)
 	return entry
+
+
+class MockSoulEntry:
+	extends RefCounted
+
+	var soul: SoulData
+	var slot: SoulSlot
+	var attributes: SoulAttributes
+	var tooltip_vars: Dictionary = {}
+
+
+class DrillTestSoul:
+	extends SoulData
+
+	func compute_auras(ctx: SoulAuraCtx) -> void:
+		ctx.add_self(SoulAttrKeys.DAMAGE, 20.0)
+		ctx.mul_self(SoulAttrKeys.DAMAGE, 0.5)
+
+	func compute_derived(ctx: SoulAuraCtx) -> void:
+		var pre := ctx.self_pre_derived(SoulAttrKeys.DAMAGE)
+		ctx.add_derived(SoulAttrKeys.POISON, floorf(pre * 0.1))
+		ctx.add_derived(SoulAttrKeys.DAMAGE, 15.0 * float(ctx.count_type(&"Wolf")))
+
+
+class SameVesselTestSoul:
+	extends SoulData
+
+	func compute_derived(ctx: SoulAuraCtx) -> void:
+		ctx.add_derived(SoulAttrKeys.DAMAGE, 10.0 * float(ctx.same_vessel().size()))

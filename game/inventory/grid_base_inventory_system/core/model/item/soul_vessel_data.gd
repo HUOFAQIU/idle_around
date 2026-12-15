@@ -1,5 +1,5 @@
-extends ItemData
 class_name SoulVesselData
+extends ItemData
 
 ## 魂器类型；与 ContainerData.vessel_kind 的过滤值对应。
 ## COMBAT 可以装进角色魂器网格；TOOL 只能放在背包/仓库。
@@ -20,57 +20,6 @@ class_name SoulVesselData
 var contents: ContainerData
 var _mesh_3d_cache: Mesh
 var _mesh_3d_loaded_path: String = ""
-
-
-func resolve_mesh_3d() -> Mesh:
-	if mesh_3d_path.is_empty():
-		return null
-	if _mesh_3d_cache != null and _mesh_3d_loaded_path == mesh_3d_path:
-		return _mesh_3d_cache
-	_mesh_3d_loaded_path = mesh_3d_path
-	_mesh_3d_cache = ResourceLoader.load(mesh_3d_path) as Mesh
-	return _mesh_3d_cache
-
-
-func make_instance() -> ItemData:
-	var copy := duplicate() as SoulVesselData
-	copy.contents = copy._clone_contents_from(contents)
-	return copy
-
-
-func activate() -> bool:
-	return true
-
-
-func container_kind_tag() -> String:
-	return vessel_kind
-
-
-func ensure_contents() -> ContainerData:
-	if contents == null:
-		contents = _new_contents()
-	return contents
-
-
-func apply_vessel_auras(ctx: SoulAuraCtx, container_name: String) -> void:
-	if ctx == null or stat_bonuses.is_empty():
-		return
-	var targets := ctx.container_entries(container_name)
-	if targets.is_empty():
-		return
-	for raw_key in stat_bonuses:
-		var attr_key := StringName(String(raw_key))
-		var val := float(stat_bonuses[raw_key])
-		if is_zero_approx(val):
-			continue
-		for target in targets:
-			ctx.add_to(target, attr_key, val)
-
-
-func soul_damage_bonus() -> float:
-	if stat_bonuses.has(SoulAttrKeys.DAMAGE):
-		return float(stat_bonuses[SoulAttrKeys.DAMAGE])
-	return float(stat_bonuses.get(String(SoulAttrKeys.DAMAGE), 0.0))
 
 
 static func combat_vessels_in(container: ContainerData) -> Array[SoulVesselData]:
@@ -133,6 +82,64 @@ static func combat_souls_in(container: ContainerData) -> Array[SoulData]:
 	return souls
 
 
+static func _anchor_in(container: ContainerData, vessel: SoulVesselData) -> Vector2i:
+	var grids := container.find_grids_by_item_data(vessel)
+	if grids.is_empty():
+		return Vector2i(1 << 20, 1 << 20)
+	return ContainerData.anchor_of(grids)
+
+
+func resolve_mesh_3d() -> Mesh:
+	if mesh_3d_path.is_empty():
+		return null
+	if _mesh_3d_cache != null and _mesh_3d_loaded_path == mesh_3d_path:
+		return _mesh_3d_cache
+	_mesh_3d_loaded_path = mesh_3d_path
+	_mesh_3d_cache = ResourceLoader.load(mesh_3d_path) as Mesh
+	return _mesh_3d_cache
+
+
+func make_instance() -> ItemData:
+	var copy := duplicate() as SoulVesselData
+	copy.contents = copy._clone_contents_from(contents)
+	return copy
+
+
+func activate() -> bool:
+	return true
+
+
+func container_kind_tag() -> String:
+	return vessel_kind
+
+
+func ensure_contents() -> ContainerData:
+	if contents == null:
+		contents = _new_contents()
+	return contents
+
+
+func apply_vessel_auras(ctx: SoulAuraCtx, container_name: String) -> void:
+	if ctx == null or stat_bonuses.is_empty():
+		return
+	var targets := ctx.container_entries(container_name)
+	if targets.is_empty():
+		return
+	for raw_key in stat_bonuses:
+		var attr_key := StringName(String(raw_key))
+		var val := float(stat_bonuses[raw_key])
+		if is_zero_approx(val):
+			continue
+		for target in targets:
+			ctx.add_to(target, attr_key, val)
+
+
+func soul_damage_bonus() -> float:
+	if stat_bonuses.has(SoulAttrKeys.DAMAGE):
+		return float(stat_bonuses[SoulAttrKeys.DAMAGE])
+	return float(stat_bonuses.get(String(SoulAttrKeys.DAMAGE), 0.0))
+
+
 func _clone_contents_from(source: ContainerData) -> ContainerData:
 	var copy := _new_contents()
 	if source == null:
@@ -158,13 +165,6 @@ func _new_contents() -> ContainerData:
 	)
 	data.set_owner_item(self)
 	return data
-
-
-static func _anchor_in(container: ContainerData, vessel: SoulVesselData) -> Vector2i:
-	var grids := container.find_grids_by_item_data(vessel)
-	if grids.is_empty():
-		return Vector2i(1 << 20, 1 << 20)
-	return ContainerData.anchor_of(grids)
 
 
 func collect_problems() -> Array[String]:

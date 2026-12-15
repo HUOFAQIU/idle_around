@@ -3,16 +3,6 @@ extends RefCounted
 
 signal anchors_changed
 
-
-class Anchor:
-	extends RefCounted
-
-	var item_rect: Rect2
-	var bounds_rect: Rect2
-	var output_ports: int = LinkPorts.NONE
-	var is_dragged: bool = false
-
-
 var _host: Control
 var _drag_window: ItemWindow
 var _window_views: Dictionary = {}
@@ -213,3 +203,12 @@ func _on_drag_started(_item: ItemData) -> void:
 
 func _emit_changed() -> void:
 	anchors_changed.emit()
+
+
+class Anchor:
+	extends RefCounted
+
+	var item_rect: Rect2
+	var bounds_rect: Rect2
+	var output_ports: int = LinkPorts.NONE
+	var is_dragged: bool = false

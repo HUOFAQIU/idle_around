@@ -15,6 +15,12 @@ var _item_view: ItemView
 @onready var _hint: Label = $Hint
 
 
+static func _with_alpha(color: Color, alpha: float) -> Color:
+	var result := color
+	result.a = alpha
+	return result
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	resized.connect(_center_item_view)
@@ -113,12 +119,6 @@ func _show_tooltip() -> void:
 
 func _hide_tooltip() -> void:
 	TooltipService.hide_tip(self)
-
-
-static func _with_alpha(color: Color, alpha: float) -> Color:
-	var result := color
-	result.a = alpha
-	return result
 
 
 func _exit_tree() -> void:

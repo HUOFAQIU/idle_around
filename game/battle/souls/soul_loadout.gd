@@ -9,6 +9,17 @@ var runtimes: Array[SoulRuntime] = []
 var event_runners: Array[SoulEventRunner] = []
 
 
+static func collect_passive_effects(soul_list: Array[SoulData]) -> Array[CombatEffectDef]:
+	var effects: Array[CombatEffectDef] = []
+	for soul in soul_list:
+		if soul == null:
+			continue
+		for effect in soul.passive_effects():
+			if effect != null:
+				effects.append(effect)
+	return effects
+
+
 func _init(
 		owner_unit: BattleUnit,
 		soul_list: Array[SoulData],
@@ -24,17 +35,6 @@ func _init(
 	_create_runtimes()
 	_create_event_runners()
 	recompute_auras()
-
-
-static func collect_passive_effects(soul_list: Array[SoulData]) -> Array[CombatEffectDef]:
-	var effects: Array[CombatEffectDef] = []
-	for soul in soul_list:
-		if soul == null:
-			continue
-		for effect in soul.passive_effects():
-			if effect != null:
-				effects.append(effect)
-	return effects
 
 
 func recompute_auras() -> void:

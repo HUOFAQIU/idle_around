@@ -1,5 +1,5 @@
-extends RefCounted
 class_name DragPresenter
+extends RefCounted
 
 static var hold_item_view: Callable = Callable()
 static var clear_item_view: Callable = Callable()

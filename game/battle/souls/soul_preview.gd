@@ -1,34 +1,10 @@
 class_name SoulPreview
 extends RefCounted
 
-
-class PreviewEntry:
-	extends RefCounted
-
-	var soul: SoulData
-	var slot: SoulSlot
-	var attributes: SoulAttributes
-	var tooltip_vars: Dictionary = {}
-
-
 var attributes: SoulAttributes = SoulAttributes.new()
 var unit_damage_bonus: float = 0.0
 var is_dynamic: bool = false
 var vars: Dictionary = {}
-
-
-func has_damage() -> bool:
-	return attributes.has_key(SoulAttrKeys.DAMAGE)
-
-
-func total_damage() -> float:
-	if not has_damage():
-		return 0.0
-	return maxf(attributes.get_value(SoulAttrKeys.DAMAGE) + unit_damage_bonus, 0.0)
-
-
-func value(key: StringName, fallback: float = 0.0) -> float:
-	return attributes.get_value(key, fallback)
 
 
 static func base_for(soul: SoulData) -> SoulPreview:
@@ -152,3 +128,26 @@ static func _passive_damage_bonus(board_souls: Array[SoulData]) -> float:
 				):
 					bonus += modifier.magnitude
 	return maxf(bonus, 0.0)
+
+
+func has_damage() -> bool:
+	return attributes.has_key(SoulAttrKeys.DAMAGE)
+
+
+func total_damage() -> float:
+	if not has_damage():
+		return 0.0
+	return maxf(attributes.get_value(SoulAttrKeys.DAMAGE) + unit_damage_bonus, 0.0)
+
+
+func value(key: StringName, fallback: float = 0.0) -> float:
+	return attributes.get_value(key, fallback)
+
+
+class PreviewEntry:
+	extends RefCounted
+
+	var soul: SoulData
+	var slot: SoulSlot
+	var attributes: SoulAttributes
+	var tooltip_vars: Dictionary = {}

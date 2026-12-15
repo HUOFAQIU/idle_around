@@ -54,73 +54,73 @@ script = ExtResource("3_orientation")
 mesh = SubResource("BoxMesh_body")
 surface_material_override/0 = SubResource("StandardMaterial3D_body")
 
-[node name="EdgeX_TopBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=124204193]
+[node name="EdgeXTopBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=124204193]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_x")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeX_TopFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1530299172]
+[node name="EdgeXTopFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1530299172]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_x")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeX_BottomBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1310511773]
+[node name="EdgeXBottomBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1310511773]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, -1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_x")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeX_BottomFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1673925863]
+[node name="EdgeXBottomFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1673925863]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_x")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeY_LeftBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1782151106]
+[node name="EdgeYLeftBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1782151106]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_y")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeY_LeftFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1419432023]
+[node name="EdgeYLeftFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1419432023]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_y")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeY_RightBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1001619611]
+[node name="EdgeYRightBack" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1001619611]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, -1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_y")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeY_RightFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=803727447]
+[node name="EdgeYRightFront" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=803727447]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 1)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_y")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeZ_TopLeft" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1362907997]
+[node name="EdgeZTopLeft" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1362907997]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1, 0)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_z")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeZ_TopRight" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=15066142]
+[node name="EdgeZTopRight" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=15066142]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 0)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_z")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeZ_BottomLeft" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1295340277]
+[node name="EdgeZBottomLeft" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=1295340277]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -1, 0)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_z")
 surface_material_override/0 = SubResource("ShaderMaterial_edge_bar")
 
-[node name="EdgeZ_BottomRight" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=17109740]
+[node name="EdgeZBottomRight" type="MeshInstance3D" parent="CubeRig/OrientationPivot" unique_id=17109740]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -1, 0)
 cast_shadow = 0
 mesh = SubResource("BoxMesh_edge_z")

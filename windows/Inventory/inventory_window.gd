@@ -5,15 +5,15 @@ const WarehouseScript: GDScript = preload("res://scripts/state/warehouse.gd")
 const PAGE_BUTTON_SIZE: Vector2 = Vector2(30, 26)
 const STONE_BUTTON_SIZE: Vector2 = Vector2(68, 26)
 
-@onready var inventory_view: InventoryView = $InventoryView
-@onready var page_bar: HBoxContainer = $PageBar
-
 var _page_buttons: Array[Button] = []
 var _stone_button: Button
 var _stone_page: MapStonePage
 var _page_group: ButtonGroup = ButtonGroup.new()
 var _current_page: int = 0
 var _showing_stones: bool = false
+
+@onready var inventory_view: InventoryView = $InventoryView
+@onready var page_bar: HBoxContainer = $PageBar
 
 
 func _init() -> void:

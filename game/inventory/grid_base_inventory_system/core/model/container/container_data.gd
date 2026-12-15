@@ -1,5 +1,5 @@
-extends Resource
 class_name ContainerData
+extends Resource
 
 signal item_added(item_data: ItemData, grids: Array[Vector2i])
 signal item_removed(item_data: ItemData)
@@ -34,8 +34,17 @@ enum DropState {
 @export_storage var item_grids_map: Dictionary[ItemData, Array]
 ## 格子到物品的映射
 @export_storage var grid_item_map: Dictionary[Vector2i, ItemData] = {}
+
 var _owner_ref: WeakRef = null
 var accept_rule: Callable = Callable()
+
+
+static func anchor_of(grids: Array[Vector2i]) -> Vector2i:
+	var anchor: Vector2i = grids[0]
+	for grid in grids:
+		anchor.x = mini(anchor.x, grid.x)
+		anchor.y = mini(anchor.y, grid.y)
+	return anchor
 
 
 @warning_ignore("shadowed_variable")
@@ -191,14 +200,6 @@ func _scan_footprint(
 
 func find_grids_by_item_data(item_data: ItemData) -> Array[Vector2i]:
 	return item_grids_map.get(item_data, [] as Array[Vector2i])
-
-
-static func anchor_of(grids: Array[Vector2i]) -> Vector2i:
-	var anchor: Vector2i = grids[0]
-	for grid in grids:
-		anchor.x = mini(anchor.x, grid.x)
-		anchor.y = mini(anchor.y, grid.y)
-	return anchor
 
 
 func has_item(item: ItemData) -> bool:

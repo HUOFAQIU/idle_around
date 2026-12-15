@@ -1,5 +1,5 @@
-extends RefCounted
 class_name ItemFocusService
+extends RefCounted
 
 var current_item_data: ItemData
 var current_container_name: String = ""

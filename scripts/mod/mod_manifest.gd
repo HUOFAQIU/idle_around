@@ -27,18 +27,6 @@ var errors: Array[String] = []
 var warnings: Array[String] = []
 
 
-func load_from_file(path: String) -> bool:
-	var text := FileAccess.get_file_as_string(path)
-	if text.is_empty():
-		errors.append("mod.json 读取失败：%s" % path)
-		return false
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
-		errors.append("mod.json 不是合法 JSON 对象：%s" % path)
-		return false
-	return _apply(parsed as Dictionary)
-
-
 static func is_valid_id(value: String) -> bool:
 	var regex := RegEx.create_from_string(ID_PATTERN)
 	return regex.search(value) != null
@@ -68,6 +56,49 @@ static func version_in_range(
 	if not max_version.is_empty() and compare_versions(target_version, max_version) > 0:
 		return false
 	return true
+
+
+static func _to_string_name_array(value: Variant) -> Array[StringName]:
+	var result: Array[StringName] = []
+	if value is Array:
+		for item in value:
+			var text := String(item)
+			if not text.is_empty():
+				result.append(StringName(text))
+	return result
+
+
+static func _to_string_array(value: Variant) -> Array[String]:
+	var result: Array[String] = []
+	if value is Array:
+		for item in value:
+			result.append(String(item))
+	return result
+
+
+static func _version_parts(value: String) -> Array[int]:
+	var result: Array[int] = []
+	for part in value.split("."):
+		var digits := ""
+		for character in part:
+			if character >= "0" and character <= "9":
+				digits += character
+			else:
+				break
+		result.append(int(digits) if not digits.is_empty() else 0)
+	return result
+
+
+func load_from_file(path: String) -> bool:
+	var text := FileAccess.get_file_as_string(path)
+	if text.is_empty():
+		errors.append("mod.json 读取失败：%s" % path)
+		return false
+	var parsed: Variant = JSON.parse_string(text)
+	if not parsed is Dictionary:
+		errors.append("mod.json 不是合法 JSON 对象：%s" % path)
+		return false
+	return _apply(parsed as Dictionary)
 
 
 func _apply(data: Dictionary) -> bool:
@@ -131,34 +162,3 @@ func _apply(data: Dictionary) -> bool:
 		return false
 
 	return errors.is_empty()
-
-
-static func _to_string_name_array(value: Variant) -> Array[StringName]:
-	var result: Array[StringName] = []
-	if value is Array:
-		for item in value:
-			var text := String(item)
-			if not text.is_empty():
-				result.append(StringName(text))
-	return result
-
-
-static func _to_string_array(value: Variant) -> Array[String]:
-	var result: Array[String] = []
-	if value is Array:
-		for item in value:
-			result.append(String(item))
-	return result
-
-
-static func _version_parts(value: String) -> Array[int]:
-	var result: Array[int] = []
-	for part in value.split("."):
-		var digits := ""
-		for character in part:
-			if character >= "0" and character <= "9":
-				digits += character
-			else:
-				break
-		result.append(int(digits) if not digits.is_empty() else 0)
-	return result

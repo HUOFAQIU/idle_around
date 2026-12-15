@@ -18,6 +18,12 @@ var _appear_tween: Tween
 @onready var _eject_button: Button = $EjectButton
 
 
+static func _with_alpha(color: Color, alpha: float) -> Color:
+	var result := color
+	result.a = alpha
+	return result
+
+
 func _ready() -> void:
 	_main_button.pressed.connect(_on_main_pressed)
 	_eject_button.pressed.connect(_on_eject_pressed)
@@ -115,12 +121,6 @@ func _make_round_style(color: Color) -> StyleBoxFlat:
 	style.set_corner_radius_all(int(EJECT_HEIGHT * 0.5))
 	style.set_content_margin_all(0.0)
 	return style
-
-
-static func _with_alpha(color: Color, alpha: float) -> Color:
-	var result := color
-	result.a = alpha
-	return result
 
 
 func _update_eject_rect() -> void:

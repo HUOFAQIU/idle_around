@@ -10,6 +10,9 @@ const ORBIT_SPEED_RATIO: float = 0.65
 const HOLD_RETREAT_RATIO: float = 0.65
 const HOLD_RETREAT_SPEED_RATIO: float = 0.75
 
+const FRIEND_GUARD_RADIUS: float = 120.0
+const FRIEND_FOLLOW_DIST: float = 28.0
+
 var _move_slice: int = 0
 
 
@@ -251,10 +254,6 @@ func _clamp_unit_outside_player(
 	if after_d2 < min_dist * min_dist:
 		var push_dir := after / sqrt(after_d2) if after_d2 > 0.0001 else fallback_dir
 		unit.position = player_pos + push_dir * min_dist
-
-
-const FRIEND_GUARD_RADIUS: float = 120.0
-const FRIEND_FOLLOW_DIST: float = 28.0
 
 
 func step_friends(

@@ -1,6 +1,8 @@
 @tool
-extends RefreshableView
 class_name BaseContainerView
+extends RefreshableView
+
+signal items_changed
 
 enum CellState {
 	EMPTY,
@@ -8,8 +10,6 @@ enum CellState {
 	CONFLICT,
 	AVILABLE,
 }
-
-signal items_changed
 
 @export_group("Container Settings")
 ## 背包名字，如果重复，则显示同一来源的数据

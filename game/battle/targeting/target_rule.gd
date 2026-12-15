@@ -28,6 +28,38 @@ enum Camp {
 @export var include_self: bool = false
 
 
+static func _pick_random(
+		candidates: Array[BattleUnit],
+		n: int,
+		rng: RandomNumberGenerator,
+		with_replacement: bool
+) -> Array[BattleUnit]:
+	var pool := candidates.duplicate()
+	var picked: Array[BattleUnit] = []
+	var draws := n if with_replacement else mini(n, pool.size())
+	for i in draws:
+		if pool.is_empty():
+			break
+		var idx := rng.randi_range(0, pool.size() - 1)
+		picked.append(pool[idx])
+		if not with_replacement:
+			pool.remove_at(idx)
+	return picked
+
+
+static func _shuffle(
+		candidates: Array[BattleUnit],
+		rng: RandomNumberGenerator
+) -> Array[BattleUnit]:
+	var pool := candidates.duplicate()
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: BattleUnit = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	return pool
+
+
 func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array[Array]:
 	var groups: Array[Array] = []
 	if caster_asc == null or battle == null:
@@ -115,35 +147,3 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array[Array]
 				groups.append(sorted.slice(0, mini(count, sorted.size())))
 
 	return groups
-
-
-static func _pick_random(
-		candidates: Array[BattleUnit],
-		n: int,
-		rng: RandomNumberGenerator,
-		with_replacement: bool
-) -> Array[BattleUnit]:
-	var pool := candidates.duplicate()
-	var picked: Array[BattleUnit] = []
-	var draws := n if with_replacement else mini(n, pool.size())
-	for i in draws:
-		if pool.is_empty():
-			break
-		var idx := rng.randi_range(0, pool.size() - 1)
-		picked.append(pool[idx])
-		if not with_replacement:
-			pool.remove_at(idx)
-	return picked
-
-
-static func _shuffle(
-		candidates: Array[BattleUnit],
-		rng: RandomNumberGenerator
-) -> Array[BattleUnit]:
-	var pool := candidates.duplicate()
-	for i in range(pool.size() - 1, 0, -1):
-		var j := rng.randi_range(0, i)
-		var tmp: BattleUnit = pool[i]
-		pool[i] = pool[j]
-		pool[j] = tmp
-	return pool

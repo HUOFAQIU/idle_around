@@ -31,6 +31,11 @@ const GLYPH_CACHE_LIMIT: int = 2048
 const DEBUG_GRID_COLOR: Color = Color(1.0, 1.0, 1.0, 0.05)
 const SELECTION_COLOR: Color = Color(0.48, 0.64, 0.97, 0.32)
 
+static var _shared_font: Font
+static var _shared_cjk_font: Font
+static var _shared_variations: Dictionary = {}
+static var _active_instances: int = 0
+
 @export var font_size: int = 16
 @export var font: Font
 ## 双宽字符字体；留空时自动按 CJK_FALLBACK_FONTS 找系统字体
@@ -44,11 +49,6 @@ const SELECTION_COLOR: Color = Color(0.48, 0.64, 0.97, 0.32)
 @export var scrollback_lines: int = 1000
 ## 允许鼠标拖选并复制文本
 @export var selection_enabled: bool = true
-
-static var _shared_font: Font
-static var _shared_cjk_font: Font
-static var _shared_variations: Dictionary = {}
-static var _active_instances: int = 0
 
 var buffer: TerminalBuffer
 var view_offset: int = 0
@@ -80,31 +80,63 @@ var _sel_focus: Vector2i = Vector2i(-1, -1)
 var _counted_instance: bool = false
 
 
-class Overlay:
-	extends Control
+static func _get_shared_style_fonts(base: Font) -> Array[Font]:
+	var key := base.get_instance_id()
+	var existing: Variant = _shared_variations.get(key)
+	if existing != null:
+		return existing
+	if base.resource_path == BUNDLED_OPENMONO_REGULAR:
+		var b_font := _try_load_font(BUNDLED_OPENMONO_BOLD)
+		var i_font := _try_load_font(BUNDLED_OPENMONO_ITALIC)
+		var bi_font := _try_load_font(BUNDLED_OPENMONO_BOLD_ITALIC)
+		if b_font != null and i_font != null and bi_font != null:
+			var native_tuple: Array[Font] = [b_font, i_font, bi_font]
+			_shared_variations[key] = native_tuple
+			return native_tuple
+	var synth := _get_shared_variations(base)
+	var synth_tuple: Array[Font] = [synth[0], synth[1], synth[2]]
+	_shared_variations[key] = synth_tuple
+	return synth_tuple
 
-	var owner_view: TerminalView
+
+static func _try_load_font(path: String) -> Font:
+	if ResourceLoader.exists(path):
+		return ResourceLoader.load(path) as Font
+	return null
 
 
-	func _draw() -> void:
-		if owner_view != null:
-			owner_view._draw_overlay(self)
+static func _get_shared_variations(base: Font) -> Array[FontVariation]:
+	var key := base.get_instance_id() + 1
+	var existing: Variant = _shared_variations.get(key)
+	if existing != null:
+		return existing
+	var bold_v := FontVariation.new()
+	bold_v.base_font = base
+	bold_v.variation_embolden = BOLD_EMBOLDEN
+	var italic_v := FontVariation.new()
+	italic_v.base_font = base
+	italic_v.variation_transform = Transform2D(
+			Vector2(1.0, 0.0),
+			Vector2(ITALIC_SKEW, 1.0),
+			Vector2.ZERO
+	)
+	var bold_italic_v := FontVariation.new()
+	bold_italic_v.base_font = base
+	bold_italic_v.variation_embolden = BOLD_EMBOLDEN
+	bold_italic_v.variation_transform = Transform2D(
+			Vector2(1.0, 0.0),
+			Vector2(ITALIC_SKEW, 1.0),
+			Vector2.ZERO
+	)
+	var tuple: Array[FontVariation] = [bold_v, italic_v, bold_italic_v]
+	_shared_variations[key] = tuple
+	return tuple
 
 
 func _enter_tree() -> void:
 	if not _counted_instance:
 		_counted_instance = true
 		_active_instances += 1
-
-
-func _exit_tree() -> void:
-	if _counted_instance:
-		_counted_instance = false
-		_active_instances = maxi(_active_instances - 1, 0)
-		if _active_instances == 0:
-			_shared_font = null
-			_shared_cjk_font = null
-			_shared_variations.clear()
 
 
 func _ready() -> void:
@@ -124,6 +156,16 @@ func _ready() -> void:
 		add_child(_blink_timer)
 	resized.connect(_sync_grid_to_size)
 	_sync_grid_to_size()
+
+
+func _exit_tree() -> void:
+	if _counted_instance:
+		_counted_instance = false
+		_active_instances = maxi(_active_instances - 1, 0)
+		if _active_instances == 0:
+			_shared_font = null
+			_shared_cjk_font = null
+			_shared_variations.clear()
 
 
 func _notification(what: int) -> void:
@@ -949,59 +991,6 @@ func get_ui_font() -> Font:
 	return _ui_font if _ui_font != null else font
 
 
-static func _get_shared_style_fonts(base: Font) -> Array[Font]:
-	var key := base.get_instance_id()
-	var existing: Variant = _shared_variations.get(key)
-	if existing != null:
-		return existing
-	if base.resource_path == BUNDLED_OPENMONO_REGULAR:
-		var b_font := _try_load_font(BUNDLED_OPENMONO_BOLD)
-		var i_font := _try_load_font(BUNDLED_OPENMONO_ITALIC)
-		var bi_font := _try_load_font(BUNDLED_OPENMONO_BOLD_ITALIC)
-		if b_font != null and i_font != null and bi_font != null:
-			var native_tuple: Array[Font] = [b_font, i_font, bi_font]
-			_shared_variations[key] = native_tuple
-			return native_tuple
-	var synth := _get_shared_variations(base)
-	var synth_tuple: Array[Font] = [synth[0], synth[1], synth[2]]
-	_shared_variations[key] = synth_tuple
-	return synth_tuple
-
-
-static func _try_load_font(path: String) -> Font:
-	if ResourceLoader.exists(path):
-		return ResourceLoader.load(path) as Font
-	return null
-
-
-static func _get_shared_variations(base: Font) -> Array[FontVariation]:
-	var key := base.get_instance_id() + 1
-	var existing: Variant = _shared_variations.get(key)
-	if existing != null:
-		return existing
-	var bold_v := FontVariation.new()
-	bold_v.base_font = base
-	bold_v.variation_embolden = BOLD_EMBOLDEN
-	var italic_v := FontVariation.new()
-	italic_v.base_font = base
-	italic_v.variation_transform = Transform2D(
-			Vector2(1.0, 0.0),
-			Vector2(ITALIC_SKEW, 1.0),
-			Vector2.ZERO
-	)
-	var bold_italic_v := FontVariation.new()
-	bold_italic_v.base_font = base
-	bold_italic_v.variation_embolden = BOLD_EMBOLDEN
-	bold_italic_v.variation_transform = Transform2D(
-			Vector2(1.0, 0.0),
-			Vector2(ITALIC_SKEW, 1.0),
-			Vector2.ZERO
-	)
-	var tuple: Array[FontVariation] = [bold_v, italic_v, bold_italic_v]
-	_shared_variations[key] = tuple
-	return tuple
-
-
 func _sync_grid_to_size() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
@@ -1085,3 +1074,14 @@ func _queue_overlay_redraw() -> void:
 func _queue_full_redraw() -> void:
 	queue_redraw()
 	_queue_overlay_redraw()
+
+
+class Overlay:
+	extends Control
+
+	var owner_view: TerminalView
+
+
+	func _draw() -> void:
+		if owner_view != null:
+			owner_view._draw_overlay(self)

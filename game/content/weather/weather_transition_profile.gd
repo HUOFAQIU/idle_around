@@ -1,6 +1,8 @@
 class_name WeatherTransitionProfile
 extends Resource
 
+static var _default_instance: WeatherTransitionProfile
+
 @export_group("Priority")
 ## 气象主导权重（高权重在切换时主导环境通道节奏；同权重取双方窗口均值）
 @export_range(0, 10, 1) var dominance: int = 0
@@ -29,13 +31,34 @@ extends Resource
 ## 天气粒子退场淡出时间窗（归一化 0..1）
 @export var particles_exit: Vector2 = Vector2(0.0, 0.42)
 
-static var _default_instance: WeatherTransitionProfile
-
 
 static func default_profile() -> WeatherTransitionProfile:
 	if _default_instance == null:
 		_default_instance = WeatherTransitionProfile.new()
 	return _default_instance
+
+
+static func resolve_env_window(
+		from_p: WeatherTransitionProfile,
+		to_p: WeatherTransitionProfile,
+		channel: StringName
+) -> Vector2:
+	var fp := from_p if from_p != null else default_profile()
+	var tp := to_p if to_p != null else default_profile()
+	if tp.dominance > fp.dominance:
+		return tp.enter_window(channel)
+	if fp.dominance > tp.dominance:
+		return fp.exit_window(channel)
+	return fp.exit_window(channel).lerp(tp.enter_window(channel), 0.5)
+
+
+static func eval_window(raw_t: float, window: Vector2) -> float:
+	var start_t := clampf(window.x, 0.0, 1.0)
+	var end_t := clampf(window.y, start_t, 1.0)
+	if end_t <= start_t + 0.0001:
+		return 1.0 if raw_t >= end_t else 0.0
+	var x := clampf((raw_t - start_t) / (end_t - start_t), 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
 
 
 func enter_window(channel: StringName) -> Vector2:
@@ -68,26 +91,3 @@ func exit_window(channel: StringName) -> Vector2:
 			return particles_exit
 		_:
 			return Vector2(0.0, 1.0)
-
-
-static func resolve_env_window(
-		from_p: WeatherTransitionProfile,
-		to_p: WeatherTransitionProfile,
-		channel: StringName
-) -> Vector2:
-	var fp := from_p if from_p != null else default_profile()
-	var tp := to_p if to_p != null else default_profile()
-	if tp.dominance > fp.dominance:
-		return tp.enter_window(channel)
-	if fp.dominance > tp.dominance:
-		return fp.exit_window(channel)
-	return fp.exit_window(channel).lerp(tp.enter_window(channel), 0.5)
-
-
-static func eval_window(raw_t: float, window: Vector2) -> float:
-	var start_t := clampf(window.x, 0.0, 1.0)
-	var end_t := clampf(window.y, start_t, 1.0)
-	if end_t <= start_t + 0.0001:
-		return 1.0 if raw_t >= end_t else 0.0
-	var x := clampf((raw_t - start_t) / (end_t - start_t), 0.0, 1.0)
-	return x * x * (3.0 - 2.0 * x)

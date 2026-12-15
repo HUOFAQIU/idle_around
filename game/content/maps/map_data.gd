@@ -1,5 +1,5 @@
-extends Resource
 class_name MapData
+extends Resource
 
 ## 运行期稳定 ID，存档和 MapCatalog 用
 @export var content_id: StringName = &""

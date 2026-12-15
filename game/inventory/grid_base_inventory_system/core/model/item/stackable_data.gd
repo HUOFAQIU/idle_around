@@ -1,5 +1,5 @@
-extends ItemData
 class_name StackableData
+extends ItemData
 
 @export var stack_size: int = 2
 @export var current_amount: int = 1

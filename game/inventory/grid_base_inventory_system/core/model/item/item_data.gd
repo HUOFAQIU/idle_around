@@ -1,5 +1,5 @@
-extends Resource
 class_name ItemData
+extends Resource
 
 signal sig_refresh
 

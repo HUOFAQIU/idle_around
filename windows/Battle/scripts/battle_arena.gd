@@ -3,12 +3,12 @@ extends Control
 
 signal battle_logged(line: String, color: Color)
 
+var paused: bool = false
+var _preview_weather_id: StringName = WeatherCatalog.CLEAR_WEATHER_ID
+
 @onready var view_3d: BattleView3D = %BattleView3D
 @onready var game: BattleSim = %BattleSim
 @onready var ui: BattleHud = %BattleHud
-
-var paused: bool = false
-var _preview_weather_id: StringName = WeatherCatalog.CLEAR_WEATHER_ID
 
 
 func _ready() -> void:

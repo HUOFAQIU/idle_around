@@ -1,135 +1,6 @@
 extends ScenarioCase
 
 
-class SandstormTestWeather:
-	extends WeatherDef
-
-	const IMMUNE_TAG: StringName = &"Weather.Immune.Sandstorm"
-	const SPEED_TAG: StringName = &"Weather.Buff.SandstormSpeed"
-
-	var _speed_effect: CombatEffectDef
-
-	func _configure() -> void:
-		content_id = &"sandstorm_test_weather"
-		display_name = "测试沙暴"
-		short_label = "SAND"
-		description = "每 1 秒对未免疫单位造成 10 点伤害，并使治疗减半。"
-		var t: Array[StringName] = [&"Weather.Sandstorm"]
-		tags = t
-		tier = 1
-		tick_interval = 1.0
-		visual_preset = WeatherVisualPreset.new()
-
-		_speed_effect = CombatEffectDef.new()
-		_speed_effect.policy = CombatEffectDef.Policy.INFINITE
-		var gtags: Array[StringName] = [SPEED_TAG]
-		_speed_effect.granted_tags = gtags
-		var mod := CombatStatModifier.new()
-		mod.attribute_name = "move_speed"
-		mod.operation = CombatStatModifier.Operation.PERCENT_ADD
-		mod.magnitude = -0.2
-		var mods: Array[CombatStatModifier] = [mod]
-		_speed_effect.modifiers = mods
-
-	func on_unit_added(raw_ctx: Variant, raw_unit: Variant) -> void:
-		var ctx := raw_ctx as WeatherRuntimeCtx
-		var unit := raw_unit as BattleUnit
-		if ctx == null or unit == null:
-			return
-		ctx.apply_weather_effect(unit, _speed_effect)
-
-	func on_tick(raw_ctx: Variant) -> void:
-		var ctx := raw_ctx as WeatherRuntimeCtx
-		if ctx == null:
-			return
-		for unit in ctx.units_not_immune(IMMUNE_TAG):
-			ctx.deal_weather_damage(unit, 10.0)
-
-	func apply_aura(raw_ctx: Variant) -> void:
-		var ctx := raw_ctx as SoulAuraCtx
-		if ctx == null:
-			return
-		for entry in ctx.all_entries():
-			if ctx.has_tag(entry, &"WeatherBuffed"):
-				ctx.mul_to(entry, SoulAttrKeys.COOLDOWN_MAX, -0.5)
-
-	func modify_effect_magnitude(
-			_spec: Variant,
-			_target: Variant,
-			_source: Variant,
-			effect_kind: int,
-			amount: float
-	) -> float:
-		if effect_kind == CombatEffectDef.Kind.HEAL:
-			return amount * 0.5
-		return amount
-
-
-class PrimalSunTestWeather:
-	extends WeatherDef
-
-	func _configure() -> void:
-		content_id = &"primal_sun_test_weather"
-		display_name = "终末烈日"
-		short_label = "PSUN"
-		var t: Array[StringName] = [&"Weather.Sun"]
-		tags = t
-		tier = 2
-		visual_preset = WeatherVisualPreset.new()
-
-
-class WeatherStarterSoul:
-	extends SoulData
-
-	var changed_count: int = 0
-	var ticked_count: int = 0
-
-	func _configure() -> void:
-		item_name = "唤雨测试魂灵"
-		content_id = &"weather_starter_test_soul"
-		set_size(Size.SMALL)
-		set_tags([&"WeatherBuffed"])
-		base_attributes = {
-			SoulAttrKeys.COOLDOWN_MAX: 4.0,
-			SoulAttrKeys.HEAL: 20.0,
-		}
-
-	func compute_auras(ctx: SoulAuraCtx) -> void:
-		if ctx.is_weather(WeatherCatalog.RAIN_WEATHER_ID):
-			ctx.mul_self(SoulAttrKeys.COOLDOWN_MAX, -0.25)
-
-	func on_use(ctx: SoulCombatCtx) -> void:
-		ctx.heal(ctx.self_unit(), ctx.attr(SoulAttrKeys.HEAL))
-
-	func event_hooks() -> Array[Dictionary]:
-		return [
-			{
-				"name": "开局降雨",
-				"events": [SoulEvents.BATTLE_STARTED],
-				"handler": _on_battle_started,
-			},
-			{
-				"name": "天气变化响应",
-				"events": [SoulEvents.WEATHER_CHANGED],
-				"handler": _on_weather_changed,
-			},
-			{
-				"name": "天气脉动响应",
-				"events": [SoulEvents.WEATHER_TICKED],
-				"handler": _on_weather_ticked,
-			},
-		]
-
-	func _on_battle_started(ctx: SoulCombatCtx) -> void:
-		ctx.set_weather(WeatherCatalog.RAIN_WEATHER_ID, 3.0)
-
-	func _on_weather_changed(_ctx: SoulCombatCtx) -> void:
-		changed_count += 1
-
-	func _on_weather_ticked(_ctx: SoulCombatCtx) -> void:
-		ticked_count += 1
-
-
 func case_name() -> StringName:
 	return &"battle_weather_system"
 
@@ -392,3 +263,132 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	tree.root.remove_child(arena)
 	arena.free()
 	await tree.process_frame
+
+
+class SandstormTestWeather:
+	extends WeatherDef
+
+	const IMMUNE_TAG: StringName = &"Weather.Immune.Sandstorm"
+	const SPEED_TAG: StringName = &"Weather.Buff.SandstormSpeed"
+
+	var _speed_effect: CombatEffectDef
+
+	func _configure() -> void:
+		content_id = &"sandstorm_test_weather"
+		display_name = "测试沙暴"
+		short_label = "SAND"
+		description = "每 1 秒对未免疫单位造成 10 点伤害，并使治疗减半。"
+		var t: Array[StringName] = [&"Weather.Sandstorm"]
+		tags = t
+		tier = 1
+		tick_interval = 1.0
+		visual_preset = WeatherVisualPreset.new()
+
+		_speed_effect = CombatEffectDef.new()
+		_speed_effect.policy = CombatEffectDef.Policy.INFINITE
+		var gtags: Array[StringName] = [SPEED_TAG]
+		_speed_effect.granted_tags = gtags
+		var mod := CombatStatModifier.new()
+		mod.attribute_name = "move_speed"
+		mod.operation = CombatStatModifier.Operation.PERCENT_ADD
+		mod.magnitude = -0.2
+		var mods: Array[CombatStatModifier] = [mod]
+		_speed_effect.modifiers = mods
+
+	func on_unit_added(raw_ctx: Variant, raw_unit: Variant) -> void:
+		var ctx := raw_ctx as WeatherRuntimeCtx
+		var unit := raw_unit as BattleUnit
+		if ctx == null or unit == null:
+			return
+		ctx.apply_weather_effect(unit, _speed_effect)
+
+	func on_tick(raw_ctx: Variant) -> void:
+		var ctx := raw_ctx as WeatherRuntimeCtx
+		if ctx == null:
+			return
+		for unit in ctx.units_not_immune(IMMUNE_TAG):
+			ctx.deal_weather_damage(unit, 10.0)
+
+	func apply_aura(raw_ctx: Variant) -> void:
+		var ctx := raw_ctx as SoulAuraCtx
+		if ctx == null:
+			return
+		for entry in ctx.all_entries():
+			if ctx.has_tag(entry, &"WeatherBuffed"):
+				ctx.mul_to(entry, SoulAttrKeys.COOLDOWN_MAX, -0.5)
+
+	func modify_effect_magnitude(
+			_spec: Variant,
+			_target: Variant,
+			_source: Variant,
+			effect_kind: int,
+			amount: float
+	) -> float:
+		if effect_kind == CombatEffectDef.Kind.HEAL:
+			return amount * 0.5
+		return amount
+
+
+class PrimalSunTestWeather:
+	extends WeatherDef
+
+	func _configure() -> void:
+		content_id = &"primal_sun_test_weather"
+		display_name = "终末烈日"
+		short_label = "PSUN"
+		var t: Array[StringName] = [&"Weather.Sun"]
+		tags = t
+		tier = 2
+		visual_preset = WeatherVisualPreset.new()
+
+
+class WeatherStarterSoul:
+	extends SoulData
+
+	var changed_count: int = 0
+	var ticked_count: int = 0
+
+	func _configure() -> void:
+		item_name = "唤雨测试魂灵"
+		content_id = &"weather_starter_test_soul"
+		set_size(Size.SMALL)
+		set_tags([&"WeatherBuffed"])
+		base_attributes = {
+			SoulAttrKeys.COOLDOWN_MAX: 4.0,
+			SoulAttrKeys.HEAL: 20.0,
+		}
+
+	func compute_auras(ctx: SoulAuraCtx) -> void:
+		if ctx.is_weather(WeatherCatalog.RAIN_WEATHER_ID):
+			ctx.mul_self(SoulAttrKeys.COOLDOWN_MAX, -0.25)
+
+	func on_use(ctx: SoulCombatCtx) -> void:
+		ctx.heal(ctx.self_unit(), ctx.attr(SoulAttrKeys.HEAL))
+
+	func event_hooks() -> Array[Dictionary]:
+		return [
+			{
+				"name": "开局降雨",
+				"events": [SoulEvents.BATTLE_STARTED],
+				"handler": _on_battle_started,
+			},
+			{
+				"name": "天气变化响应",
+				"events": [SoulEvents.WEATHER_CHANGED],
+				"handler": _on_weather_changed,
+			},
+			{
+				"name": "天气脉动响应",
+				"events": [SoulEvents.WEATHER_TICKED],
+				"handler": _on_weather_ticked,
+			},
+		]
+
+	func _on_battle_started(ctx: SoulCombatCtx) -> void:
+		ctx.set_weather(WeatherCatalog.RAIN_WEATHER_ID, 3.0)
+
+	func _on_weather_changed(_ctx: SoulCombatCtx) -> void:
+		changed_count += 1
+
+	func _on_weather_ticked(_ctx: SoulCombatCtx) -> void:
+		ticked_count += 1

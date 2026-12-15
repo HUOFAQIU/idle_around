@@ -3,13 +3,13 @@ extends BaseWindow
 
 const LOCKED_NAME: String = "？？？"
 
+var _kind: int = ContentKind.Kind.MONSTER
+
 @onready var monster_button: Button = $Root/VBox/KindRow/MonsterButton
 @onready var soul_button: Button = $Root/VBox/KindRow/SoulButton
 @onready var vessel_button: Button = $Root/VBox/KindRow/VesselButton
 @onready var entry_grid: GridContainer = $Root/VBox/Body/Scroll/EntryGrid
 @onready var hint_label: Label = $Root/VBox/HintLabel
-
-var _kind: int = ContentKind.Kind.MONSTER
 
 
 func _ready() -> void:

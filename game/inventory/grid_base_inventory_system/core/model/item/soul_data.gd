@@ -1,5 +1,5 @@
-extends ItemData
 class_name SoulData
+extends ItemData
 
 enum Size {
 	SMALL,
@@ -64,6 +64,92 @@ const PLACEHOLDER_ALIASES: Array[String] = [
 @export_group("使用范围")
 ## 九环使用范围位掩码（0 = 无限；勾选近一~远三任意组合）
 @export_flags("近一", "近二", "近三", "中一", "中二", "中三", "远一", "远二", "远三") var use_rings: int = 0
+
+
+static func collect_effect_problems(
+		problems: Array[String],
+		effect: CombatEffectDef,
+		owner_id: StringName,
+		checked_effects: Dictionary
+) -> void:
+	if effect == null:
+		return
+	var effect_id := effect.get_instance_id()
+	if checked_effects.has(effect_id):
+		return
+	checked_effects[effect_id] = true
+	for tag in effect.granted_tags:
+		_check_tag(problems, tag, "", "效果 %s 的 granted_tags" % owner_id)
+	for tag in effect.application_cue_tags:
+		_check_tag(problems, tag, "Cue.", "效果 %s 的 application_cue_tags" % owner_id)
+	for tag in effect.persistent_cue_tags:
+		_check_tag(problems, tag, "Cue.", "效果 %s 的 persistent_cue_tags" % owner_id)
+	for tag in effect.periodic_cue_tags:
+		_check_tag(problems, tag, "Cue.", "效果 %s 的 periodic_cue_tags" % owner_id)
+	for tag in effect.removal_cue_tags:
+		_check_tag(problems, tag, "Cue.", "效果 %s 的 removal_cue_tags" % owner_id)
+	if effect.kind == CombatEffectDef.Kind.APPLY_STATUS:
+		if not StatusText.NAMES.has(effect.attribute_name):
+			problems.append("效果 %s 的 attribute_name 不合法：%s（应为 burn / poison / regen）" % [owner_id, effect.attribute_name])
+		if effect.base_amount < 0.0:
+			problems.append("效果 %s 的 base_amount 不能为负：%s" % [owner_id, effect.base_amount])
+	elif effect.kind == CombatEffectDef.Kind.DEAL_DAMAGE or effect.kind == CombatEffectDef.Kind.HEAL:
+		if effect.base_amount < 0.0:
+			problems.append("效果 %s 的 base_amount 不能为负：%s" % [owner_id, effect.base_amount])
+		if (
+				effect.kind == CombatEffectDef.Kind.HEAL
+				and (effect.cleanse_ratio < 0.0 or effect.cleanse_ratio > 1.0)
+		):
+			problems.append("效果 %s 的 cleanse_ratio 必须在 0～1：%s" % [owner_id, effect.cleanse_ratio])
+
+
+static func _check_tag(
+		problems: Array[String],
+		tag: StringName,
+		required_prefix: String,
+		context: String
+) -> void:
+	if tag.is_empty():
+		return
+	var text := String(tag)
+	if not _is_valid_tag(text):
+		problems.append("%s 不是合法 GAS 标签：%s" % [context, text])
+		return
+	if not required_prefix.is_empty() and not text.begins_with(required_prefix):
+		problems.append("%s 应以 %s 开头：%s" % [context, required_prefix, text])
+
+
+static func _is_prefixed_tag(value: StringName, prefix: String) -> bool:
+	var text := String(value)
+	return text.begins_with(prefix) and _is_valid_tag(text.trim_prefix(prefix))
+
+
+static func _is_valid_tag(text: String) -> bool:
+	if text.is_empty():
+		return false
+	for seg in text.split("."):
+		if seg.is_empty():
+			return false
+		var first := seg.unicode_at(0)
+		var is_upper := first >= 65 and first <= 90
+		var is_lower := first >= 97 and first <= 122
+		if not is_upper and not is_lower:
+			return false
+	return true
+
+
+static func _build_default_scanline_material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	if ResourceLoader.exists(SCANLINE_SHADER_PATH):
+		mat.shader = ResourceLoader.load(SCANLINE_SHADER_PATH) as Shader
+	mat.set_shader_parameter("line_color", DEFAULT_LINE_COLOR)
+	mat.set_shader_parameter("band_width", DEFAULT_BAND_WIDTH)
+	mat.set_shader_parameter("intensity", DEFAULT_INTENSITY)
+	mat.set_shader_parameter("enable", 0.0)
+	mat.set_shader_parameter("progress", 0.0)
+	mat.set_shader_parameter("freeze", 0.0)
+	mat.set_shader_parameter("freeze_color", DEFAULT_FREEZE_COLOR)
+	return mat
 
 
 func _init() -> void:
@@ -305,92 +391,6 @@ func _known_placeholders() -> Dictionary:
 	for raw_k in dummy.tooltip_vars:
 		known[String(raw_k)] = true
 	return known
-
-
-static func collect_effect_problems(
-		problems: Array[String],
-		effect: CombatEffectDef,
-		owner_id: StringName,
-		checked_effects: Dictionary
-) -> void:
-	if effect == null:
-		return
-	var effect_id := effect.get_instance_id()
-	if checked_effects.has(effect_id):
-		return
-	checked_effects[effect_id] = true
-	for tag in effect.granted_tags:
-		_check_tag(problems, tag, "", "效果 %s 的 granted_tags" % owner_id)
-	for tag in effect.application_cue_tags:
-		_check_tag(problems, tag, "Cue.", "效果 %s 的 application_cue_tags" % owner_id)
-	for tag in effect.persistent_cue_tags:
-		_check_tag(problems, tag, "Cue.", "效果 %s 的 persistent_cue_tags" % owner_id)
-	for tag in effect.periodic_cue_tags:
-		_check_tag(problems, tag, "Cue.", "效果 %s 的 periodic_cue_tags" % owner_id)
-	for tag in effect.removal_cue_tags:
-		_check_tag(problems, tag, "Cue.", "效果 %s 的 removal_cue_tags" % owner_id)
-	if effect.kind == CombatEffectDef.Kind.APPLY_STATUS:
-		if not StatusText.NAMES.has(effect.attribute_name):
-			problems.append("效果 %s 的 attribute_name 不合法：%s（应为 burn / poison / regen）" % [owner_id, effect.attribute_name])
-		if effect.base_amount < 0.0:
-			problems.append("效果 %s 的 base_amount 不能为负：%s" % [owner_id, effect.base_amount])
-	elif effect.kind == CombatEffectDef.Kind.DEAL_DAMAGE or effect.kind == CombatEffectDef.Kind.HEAL:
-		if effect.base_amount < 0.0:
-			problems.append("效果 %s 的 base_amount 不能为负：%s" % [owner_id, effect.base_amount])
-		if (
-				effect.kind == CombatEffectDef.Kind.HEAL
-				and (effect.cleanse_ratio < 0.0 or effect.cleanse_ratio > 1.0)
-		):
-			problems.append("效果 %s 的 cleanse_ratio 必须在 0～1：%s" % [owner_id, effect.cleanse_ratio])
-
-
-static func _check_tag(
-		problems: Array[String],
-		tag: StringName,
-		required_prefix: String,
-		context: String
-) -> void:
-	if tag.is_empty():
-		return
-	var text := String(tag)
-	if not _is_valid_tag(text):
-		problems.append("%s 不是合法 GAS 标签：%s" % [context, text])
-		return
-	if not required_prefix.is_empty() and not text.begins_with(required_prefix):
-		problems.append("%s 应以 %s 开头：%s" % [context, required_prefix, text])
-
-
-static func _is_prefixed_tag(value: StringName, prefix: String) -> bool:
-	var text := String(value)
-	return text.begins_with(prefix) and _is_valid_tag(text.trim_prefix(prefix))
-
-
-static func _is_valid_tag(text: String) -> bool:
-	if text.is_empty():
-		return false
-	for seg in text.split("."):
-		if seg.is_empty():
-			return false
-		var first := seg.unicode_at(0)
-		var is_upper := first >= 65 and first <= 90
-		var is_lower := first >= 97 and first <= 122
-		if not is_upper and not is_lower:
-			return false
-	return true
-
-
-static func _build_default_scanline_material() -> ShaderMaterial:
-	var mat := ShaderMaterial.new()
-	if ResourceLoader.exists(SCANLINE_SHADER_PATH):
-		mat.shader = ResourceLoader.load(SCANLINE_SHADER_PATH) as Shader
-	mat.set_shader_parameter("line_color", DEFAULT_LINE_COLOR)
-	mat.set_shader_parameter("band_width", DEFAULT_BAND_WIDTH)
-	mat.set_shader_parameter("intensity", DEFAULT_INTENSITY)
-	mat.set_shader_parameter("enable", 0.0)
-	mat.set_shader_parameter("progress", 0.0)
-	mat.set_shader_parameter("freeze", 0.0)
-	mat.set_shader_parameter("freeze_color", DEFAULT_FREEZE_COLOR)
-	return mat
 
 
 class DummyPreviewEntry:

@@ -1,26 +1,6 @@
 class_name BattleWeatherController
 extends RefCounted
 
-
-class ParticleSlot:
-	extends RefCounted
-
-	var mmi: MultiMeshInstance3D
-	var mat: ShaderMaterial
-	var preset: WeatherVisualPreset
-	var fade: float = 0.0
-	var last_fade: float = -1.0
-
-	func sync_fade() -> void:
-		if mat == null or mmi == null:
-			return
-		var visible_now := fade > 0.002 and preset != null
-		mmi.visible = visible_now
-		if not is_equal_approx(fade, last_fade):
-			last_fade = fade
-			mat.set_shader_parameter("u_fade", fade)
-
-
 const MAX_PARTICLES := 650
 
 var lightning_enabled: bool = true
@@ -417,3 +397,22 @@ func _create_particle_slot(
 	slot.mmi = mmi
 	slot.mat = mat
 	return slot
+
+
+class ParticleSlot:
+	extends RefCounted
+
+	var mmi: MultiMeshInstance3D
+	var mat: ShaderMaterial
+	var preset: WeatherVisualPreset
+	var fade: float = 0.0
+	var last_fade: float = -1.0
+
+	func sync_fade() -> void:
+		if mat == null or mmi == null:
+			return
+		var visible_now := fade > 0.002 and preset != null
+		mmi.visible = visible_now
+		if not is_equal_approx(fade, last_fade):
+			last_fade = fade
+			mat.set_shader_parameter("u_fade", fade)

@@ -3,9 +3,9 @@ extends BaseWindow
 
 const WINDOW_PADDING: int = 16
 
-@onready var inventory_view: InventoryView = $VBox/Contents
-
 var _vessel: SoulVesselData
+
+@onready var inventory_view: InventoryView = $VBox/Contents
 
 
 func _init() -> void:

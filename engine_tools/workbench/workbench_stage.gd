@@ -36,6 +36,7 @@ var _manual_u: float = 0.52
 var _prev_u: float = 0.0
 var _dragging: bool = false
 var _last_impact_triggered: bool = false
+var _suppress_impact_cue: bool = false
 
 
 func setup(host: Control) -> void:
@@ -98,6 +99,10 @@ func set_player_profile(profile: PlayerProfile) -> void:
 func set_attached_vessel(vessel: SoulVesselData) -> void:
 	_renderer.attached_vessel = vessel
 	_renderer.sync_attached_vessel_mesh()
+
+
+func set_dummy_monster(monster: MonsterData) -> void:
+	_renderer.set_dummy_monster(monster)
 
 
 func _reset_subject_motion() -> void:
@@ -196,6 +201,7 @@ func set_view_height(height: float) -> void:
 func set_anim_mode(mode: AnimMode) -> void:
 	_anim_mode = mode
 	if mode == AnimMode.SINGLE_ATTACK or mode == AnimMode.ATTACK_LOOP:
+		_suppress_impact_cue = false
 		_renderer.swing = 1.0
 		_prev_u = 0.0
 		_atk_wait = 0.45
@@ -203,6 +209,7 @@ func set_anim_mode(mode: AnimMode) -> void:
 
 func trigger_single_attack() -> void:
 	_anim_mode = AnimMode.SINGLE_ATTACK
+	_suppress_impact_cue = false
 	_renderer.swing = 1.0
 	_prev_u = 0.0
 
@@ -239,12 +246,30 @@ func refresh_nine_rings_overlay() -> void:
 
 func set_dummy_visible(enabled: bool) -> void:
 	_renderer.show_dummy = enabled
-	if _renderer.dummy_mmi != null:
-		_renderer.dummy_mmi.visible = enabled and _renderer.preview_visible
+	_renderer.refresh_dummy_visibility()
 
 
 func trigger_hit_flash() -> void:
 	_renderer.flash = 1.0
+
+
+func trigger_dummy_shatter() -> void:
+	if _view == null:
+		return
+	var sc := _renderer.dummy_visual_scale()
+	var col := _renderer.dummy_debris_color()
+	var hh := _renderer.dummy_hit_height()
+	_renderer.dummy_dead_timer = DEATH_RESPAWN_DELAY
+	_renderer.dummy_respawn_pop = 0.0
+	_renderer.dummy_flash = 0.0
+	if _renderer.dummy_mmi != null:
+		_renderer.dummy_mmi.visible = false
+	var pos := _renderer.dummy_pos + Vector3(0.0, hh * 0.45, 0.0)
+	var away := Vector3(_renderer.dummy_pos.x, 0.0, _renderer.dummy_pos.z)
+	var dir := away.normalized() if away.length_squared() > 0.001 else Vector3(1.0, 0.0, 0.0)
+	var default_knock := (dir + Vector3(0.0, 0.35, 0.0)).normalized() * 2.4
+	_fx.spawn_shatter(pos, sc, col, default_knock)
+	_sfx.play("kill", 0.42)
 
 
 func trigger_shatter() -> void:
@@ -278,22 +303,35 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 	var origin3 := Vector3(0.0, _view.height_at(0.0, 0.0), 0.0)
 	var subject_hh := _renderer.current_hit_height()
 	var target_pos := origin3 if on_subject else _renderer.dummy_pos
-	var hit_hh := subject_hh if on_subject else 0.65
+	var hit_hh := subject_hh if on_subject else _renderer.dummy_hit_height()
 	var hit_pos := target_pos + Vector3(0.0, hit_hh, 0.0)
 	if on_subject:
 		_renderer.flash = 0.9
 	else:
-		_effects.start_dummy_hit(restart_swing)
-		_effects.spawn_cast_preview(cue_def, tag, origin3, hit_pos)
+		_trigger_dummy_cue_cast(cue_def, tag, origin3, hit_pos, restart_swing)
 	if cue_def.kind == BattleCueDef.Kind.RING_PARTICLES:
 		var use_origin := on_subject or _effects.is_self_status(tag)
-		_effects.spawn_ring_preview(cue_def, origin3, target_pos, subject_hh, use_origin)
+		_effects.spawn_ring_preview(cue_def, origin3, target_pos, use_origin)
 	else:
 		_effects.spawn_impact_preview(cue_def, origin3, hit_pos, subject_hh, on_subject)
 
 	if not cue_def.sfx_name.is_empty():
 		_sfx.play(cue_def.sfx_name, cue_def.sfx_volume)
 	return cue_def.display_name if not cue_def.display_name.is_empty() else tag
+
+
+func _trigger_dummy_cue_cast(
+		cue_def: BattleCueDef,
+		tag: String,
+		origin3: Vector3,
+		hit_pos: Vector3,
+		restart_swing: bool
+) -> void:
+	if restart_swing:
+		_suppress_impact_cue = true
+		_prev_u = 0.0
+	_effects.start_dummy_hit(restart_swing)
+	_effects.spawn_cast_preview(cue_def, tag, origin3, hit_pos)
 
 
 func trigger_loot_demo() -> void:
@@ -424,6 +462,7 @@ func _advance_attack_loop(dt: float, cfg: UnitAnimConfig) -> void:
 	else:
 		_atk_wait -= dt
 		if _atk_wait <= 0.0:
+			_suppress_impact_cue = false
 			_renderer.swing = 1.0
 			_prev_u = 0.0
 			_atk_wait = 0.50
@@ -446,6 +485,17 @@ func _advance_respawn(dt: float) -> void:
 				)
 	elif _renderer.respawn_pop < 1.0:
 		_renderer.respawn_pop = minf(1.0, _renderer.respawn_pop + dt / 0.16)
+	_advance_dummy_respawn(dt)
+
+
+func _advance_dummy_respawn(dt: float) -> void:
+	if _renderer.dummy_dead_timer > 0.0:
+		_renderer.dummy_dead_timer = maxf(0.0, _renderer.dummy_dead_timer - dt)
+		if _renderer.dummy_dead_timer <= 0.0:
+			_renderer.dummy_respawn_pop = 0.15
+			_renderer.refresh_dummy_visibility()
+	elif _renderer.dummy_respawn_pop < 1.0:
+		_renderer.dummy_respawn_pop = minf(1.0, _renderer.dummy_respawn_pop + dt / 0.16)
 
 
 func _first_monster_soul_cue_tag() -> String:
@@ -478,7 +528,7 @@ func _check_impact_crossing(cfg: UnitAnimConfig) -> void:
 	if _prev_u < cfg.attack_impact_u and u >= cfg.attack_impact_u:
 		_last_impact_triggered = true
 		_renderer.dummy_flash = 1.0
-		if _renderer.show_dummy:
+		if _renderer.show_dummy and not _suppress_impact_cue:
 			var soul_cue := _first_monster_soul_cue_tag()
 			if not soul_cue.is_empty() and BattleCuePresets.get_def(soul_cue) != null:
 				trigger_cue_demo(soul_cue, false, false)
@@ -528,8 +578,9 @@ func set_preview_visible(visible_on: bool) -> void:
 	if not visible_on:
 		_renderer.dead_timer = 0.0
 		_renderer.respawn_pop = 1.0
+		_renderer.dummy_dead_timer = 0.0
+		_renderer.dummy_respawn_pop = 1.0
 	_renderer.refresh_subject_visibility(visible_on)
-	if _renderer.dummy_mmi != null:
-		_renderer.dummy_mmi.visible = visible_on and _renderer.show_dummy
+	_renderer.refresh_dummy_visibility()
 	if _guides.guide_mi != null:
 		_guides.guide_mi.visible = visible_on and _guides.show_guides

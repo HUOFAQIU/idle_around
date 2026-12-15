@@ -18,8 +18,12 @@ var _vessel_buf := PackedFloat32Array()
 var vessel_spin_phase: float = 0.0
 var dummy_mmi: MultiMeshInstance3D
 var _dummy_mm: MultiMesh
+var _dummy_mat: ShaderMaterial
 var _dummy_buf := PackedFloat32Array()
+var dummy_monster: MonsterData = FALLBACK_DUMMY_MONSTER
 var dummy_flash: float = 0.0
+var dummy_dead_timer: float = 0.0
+var dummy_respawn_pop: float = 1.0
 var dummy_pos := Vector3(2.8, 0.0, 0.0)
 var player_profile: PlayerProfile
 var attached_vessel: SoulVesselData
@@ -38,14 +42,11 @@ var monster: MonsterData
 func setup_unit_meshes() -> void:
 	var world := view.get_world_root()
 	var default_lut := UnitAnimConfig.get_default_lut_texture()
-	unit_mat = ShaderMaterial.new()
-	unit_mat.shader = UNIT_SHADER
 	var tex_arr := Texture2DArray.new()
 	var img := TEX_ALBEDO_DIRT.get_image()
 	if img != null:
 		tex_arr.create_from_images([img])
-		unit_mat.set_shader_parameter("u_tex_a", tex_arr)
-	unit_mat.set_shader_parameter("u_anim_lut", default_lut)
+	unit_mat = _make_unit_material(tex_arr, default_lut)
 
 	unit_mm = MultiMesh.new()
 	unit_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -62,11 +63,7 @@ func setup_unit_meshes() -> void:
 	unit_mmi.extra_cull_margin = 16384.0
 	world.add_child(unit_mmi)
 
-	_vessel_mat = ShaderMaterial.new()
-	_vessel_mat.shader = UNIT_SHADER
-	if img != null:
-		_vessel_mat.set_shader_parameter("u_tex_a", tex_arr)
-	_vessel_mat.set_shader_parameter("u_anim_lut", default_lut)
+	_vessel_mat = _make_unit_material(tex_arr, default_lut)
 
 	vessel_mm = MultiMesh.new()
 	vessel_mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -84,30 +81,86 @@ func setup_unit_meshes() -> void:
 	vessel_mmi.extra_cull_margin = 16384.0
 	world.add_child(vessel_mmi)
 
-	_setup_dummy_mesh(world)
+	_setup_dummy_mesh(world, tex_arr, default_lut)
 
 
-func _setup_dummy_mesh(world: Node3D) -> void:
+func _make_unit_material(tex_arr: Texture2DArray, default_lut: Texture2D) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = UNIT_SHADER
+	if tex_arr.get_layers() > 0:
+		mat.set_shader_parameter("u_tex_a", tex_arr)
+	mat.set_shader_parameter("u_anim_lut", default_lut)
+	return mat
+
+
+func _setup_dummy_mesh(
+		world: Node3D,
+		tex_arr: Texture2DArray,
+		default_lut: Texture2D
+) -> void:
+	_dummy_mat = _make_unit_material(tex_arr, default_lut)
 	_dummy_mm = MultiMesh.new()
 	_dummy_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_dummy_mm.use_colors = true
 	_dummy_mm.use_custom_data = true
-	var dummy_mesh := (
-			FALLBACK_DUMMY_MONSTER.resolve_mesh_3d()
-			if FALLBACK_DUMMY_MONSTER != null
-			else null
-	)
-	if dummy_mesh != null:
-		_dummy_mm.mesh = dummy_mesh
 	_dummy_mm.instance_count = 1
 	_dummy_mm.visible_instance_count = 1
-	_dummy_buf.resize(16)
+	_dummy_buf.resize(20)
 
 	dummy_mmi = MultiMeshInstance3D.new()
 	dummy_mmi.name = "WorkbenchTargetDummy"
 	dummy_mmi.multimesh = _dummy_mm
-	dummy_mmi.material_override = view.get_unit_material()
+	dummy_mmi.material_override = _dummy_mat
 	dummy_mmi.extra_cull_margin = 16384.0
 	world.add_child(dummy_mmi)
+	set_dummy_monster(FALLBACK_DUMMY_MONSTER)
+
+
+func set_dummy_monster(m: MonsterData) -> void:
+	dummy_monster = m if m != null else FALLBACK_DUMMY_MONSTER
+	dummy_flash = 0.0
+	dummy_dead_timer = 0.0
+	dummy_respawn_pop = 1.0
+	if _dummy_mm == null or dummy_mmi == null:
+		return
+	var mesh := dummy_monster.resolve_mesh_3d() if dummy_monster != null else null
+	_dummy_mm.mesh = mesh
+	if mesh != null:
+		_apply_mesh_material(_dummy_mat, mesh)
+	_apply_dummy_anim_config()
+	dummy_mmi.visible = preview_visible and show_dummy and mesh != null
+
+
+func _apply_dummy_anim_config() -> void:
+	if _dummy_mat == null:
+		return
+	var cfg := dummy_monster.anim_config if dummy_monster != null else null
+	if cfg == null:
+		cfg = UnitAnimConfig.new()
+	cfg.apply_to_material(_dummy_mat)
+
+
+func dummy_visual_scale() -> float:
+	if dummy_monster != null:
+		return dummy_monster.visual_scale
+	return 0.95
+
+
+func dummy_hit_height() -> float:
+	if dummy_monster != null:
+		return dummy_monster.hit_height
+	return 0.65
+
+
+func dummy_body_radius_3d() -> float:
+	var raw_r := dummy_monster.body_radius if dummy_monster != null else 6.0
+	return raw_r * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+
+
+func dummy_debris_color() -> Color:
+	if dummy_monster != null:
+		return dummy_monster.debris_color
+	return Color(0.55, 0.85, 1.0, 1.0)
 
 
 func sync_attached_vessel_mesh() -> void:
@@ -264,11 +317,7 @@ func push_dummy_buffer() -> void:
 	if _dummy_mm == null or _dummy_mm.mesh == null or not show_dummy:
 		return
 	var body_r := current_body_radius_3d()
-	var dummy_r := (
-			FALLBACK_DUMMY_MONSTER.body_radius * BattleWorldPresenter.LOGIC_TO_3D_SCALE
-			if FALLBACK_DUMMY_MONSTER != null
-			else 0.42
-	)
+	var dummy_r := dummy_body_radius_3d()
 	var near1_r := NineRings.ring_visual_outer_radius(1) * BattleWorldPresenter.LOGIC_TO_3D_SCALE
 	var dist := maxf(near1_r - dummy_r, body_r + dummy_r + 0.2)
 	var dummy_ang := -PixelViewportRig.CAM_YAW
@@ -276,7 +325,8 @@ func push_dummy_buffer() -> void:
 	var dz := cos(dummy_ang) * dist
 	var dy := view.height_at(dx, dz)
 	dummy_pos = Vector3(dx, dy, dz)
-	var sc: float = 0.95
+	var pop_ease := 1.0 - pow(1.0 - clampf(dummy_respawn_pop, 0.0, 1.0), 3.0)
+	var sc := dummy_visual_scale() * pop_ease
 	var f_yaw := dummy_ang + PI
 	var cy := cos(f_yaw) * sc
 	var sy := sin(f_yaw) * sc
@@ -292,11 +342,26 @@ func push_dummy_buffer() -> void:
 	_dummy_buf[9] = 0.0
 	_dummy_buf[10] = cy
 	_dummy_buf[11] = dz
-	_dummy_buf[12] = phase * 0.6
-	_dummy_buf[13] = 0.0
-	_dummy_buf[14] = dummy_flash
-	_dummy_buf[15] = 0.0
+	_dummy_buf[12] = Color.WHITE.r
+	_dummy_buf[13] = Color.WHITE.g
+	_dummy_buf[14] = Color.WHITE.b
+	_dummy_buf[15] = Color.WHITE.a
+	_dummy_buf[16] = phase * 0.6
+	_dummy_buf[17] = 0.0
+	_dummy_buf[18] = dummy_flash
+	_dummy_buf[19] = 0.0
 	_dummy_mm.buffer = _dummy_buf
+
+
+func refresh_dummy_visibility() -> void:
+	if dummy_mmi == null:
+		return
+	dummy_mmi.visible = (
+			preview_visible
+			and show_dummy
+			and dummy_dead_timer <= 0.0
+			and (_dummy_mm != null and _dummy_mm.mesh != null)
+	)
 
 
 func refresh_subject_visibility(visible_on: bool) -> void:

@@ -105,7 +105,6 @@ func _process(delta: float) -> void:
 		_monster_panel.step_ui()
 	elif _active_tab == WorkbenchCommands.TabMode.FX:
 		_stage.step(delta)
-		_fx_panel.step(delta)
 	elif _active_tab == WorkbenchCommands.TabMode.SCANLINE:
 		_scanline_panel.step(delta)
 
@@ -147,10 +146,6 @@ func _setup_monster_panel() -> void:
 	)
 	_monster_panel.open_soul_requested.connect(_jump_to_soul)
 	_monster_panel.open_vessel_requested.connect(_jump_to_vessel)
-	_monster_panel.subject_changed.connect(func(lbl: String) -> void:
-		if _fx_panel != null:
-			_fx_panel.set_target_subject_label(lbl)
-	)
 	_monster_panel.trial_stop_requested.connect(func() -> void:
 		if _sandbox.is_active():
 			_stop_trial()
@@ -160,20 +155,15 @@ func _setup_monster_panel() -> void:
 func _setup_fx_panel() -> void:
 	_fx_panel = FxPanelScript.new()
 	add_child(_fx_panel)
-	_fx_panel.setup(_stage)
+	_fx_panel.setup(_data, _stage)
 	_fx_panel.status_changed.connect(_set_status)
 	_fx_panel.action_toast_requested.connect(_push_action_toast)
 	_fx_panel.dirty_changed.connect(func(is_dirty: bool) -> void:
 		_set_tab_dirty(WorkbenchCommands.TabMode.FX, is_dirty)
 	)
-	_fx_panel.set_target_subject_label(_monster_panel.current_subject_label())
-	_fx_panel.cycle_target_requested.connect(func() -> void:
-		var next_lbl := _monster_panel.cycle_monster_subject()
-		_fx_panel.set_target_subject_label(next_lbl)
-		_set_status("已切换受击靶子：%s" % next_lbl, false)
-	)
-	_fx_panel.open_monster_tab_requested.connect(func() -> void:
+	_fx_panel.open_monster_requested.connect(func(monster_idx: int) -> void:
 		_switch_tab(WorkbenchCommands.TabMode.MONSTER)
+		_monster_panel.select_monster_by_index(monster_idx)
 		_set_stage_panels_hidden(false, false)
 	)
 
@@ -210,7 +200,7 @@ func _handle_stage_shortcut(ke: InputEventKey) -> bool:
 		return true
 	if _active_tab == WorkbenchCommands.TabMode.FX and _fx_panel.handle_shortcut(ke):
 		return true
-	if ke.keycode == KEY_SPACE and _is_3d_tab(_active_tab):
+	if ke.keycode == KEY_SPACE and _active_tab == WorkbenchCommands.TabMode.MONSTER:
 		_stage.trigger_single_attack()
 		return true
 	return false
@@ -365,14 +355,21 @@ func _switch_tab(mode: WorkbenchCommands.TabMode) -> void:
 		if mode == WorkbenchCommands.TabMode.MONSTER:
 			_data.reload_all()
 			_monster_panel.reload_subjects()
+			_stage.set_dummy_monster(null)
 	elif mode == WorkbenchCommands.TabMode.MONSTER:
 		_monster_panel.refresh_soul_dropdown()
+		_stage.set_dummy_monster(null)
+		_monster_panel.sync_stage_to_current()
 
 	_refresh_selected_tab(mode)
 
 
 func _refresh_selected_tab(mode: WorkbenchCommands.TabMode) -> void:
-	if mode == WorkbenchCommands.TabMode.SOUL and _soul_view.has_method("on_tab_shown"):
+	if mode == WorkbenchCommands.TabMode.FX:
+		_fx_panel.on_tab_shown()
+		if _toolbar.dummy_btn != null:
+			_toolbar.dummy_btn.set_pressed_no_signal(true)
+	elif mode == WorkbenchCommands.TabMode.SOUL and _soul_view.has_method("on_tab_shown"):
 		_soul_view.call("on_tab_shown")
 	elif mode == WorkbenchCommands.TabMode.VESSEL and _vessel_view.has_method("on_tab_shown"):
 		_vessel_view.call("on_tab_shown")

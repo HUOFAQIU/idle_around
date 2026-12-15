@@ -44,7 +44,12 @@ func spawn_impact_preview(
 		BattleCueDef.Kind.TRIDENT_THRUST:
 			_spawn_thrust_preview(cue_def, origin3, target_pos, hit_pos, on_subject)
 		BattleCueDef.Kind.POISON_BUBBLES:
-			pool.spawn_poison(hit_pos, renderer.current_visual_scale() if on_subject else 1.0, cue_def)
+			var p_scale := (
+					renderer.current_visual_scale()
+					if on_subject
+					else renderer.dummy_visual_scale()
+			)
+			pool.spawn_poison(hit_pos, p_scale, cue_def)
 
 
 func is_self_status(tag: String) -> bool:
@@ -108,10 +113,14 @@ func spawn_ring_preview(
 		cue_def: BattleCueDef,
 		origin3: Vector3,
 		target_pos: Vector3,
-		subject_hh: float,
 		use_origin: bool
 ) -> void:
 	var ring_pos := origin3 if use_origin else target_pos
-	var ring_hit := ring_pos + Vector3(0.0, subject_hh if ring_pos == origin3 else 0.65, 0.0)
+	var ring_hh := (
+			renderer.current_hit_height()
+			if ring_pos == origin3
+			else renderer.dummy_hit_height()
+	)
+	var ring_hit := ring_pos + Vector3(0.0, ring_hh, 0.0)
 	pool.spawn_ring(ring_pos, cue_def.radius, cue_def)
 	pool.spawn_status_particles(ring_hit, cue_def.spark_count, cue_def.color, 1.9)

@@ -13,7 +13,6 @@ signal dirty_changed(is_dirty: bool)
 signal trial_stop_requested
 signal open_soul_requested(soul_id: String)
 signal open_vessel_requested(vessel_id: String)
-signal subject_changed(label: String)
 
 var _data: WorkbenchMonsterData
 var _stage: WorkbenchStage
@@ -115,7 +114,6 @@ func select_subject(idx: int) -> void:
 	_undo_stack.clear()
 	_current_idx = idx
 	_subject_opt.select(idx)
-	subject_changed.emit(current_subject_label())
 	var s := _subject_entries[idx]
 	if String(s.get("kind", "")) == "player":
 		var ch := s.get("char_def") as CharacterDefinition
@@ -182,27 +180,18 @@ func redo_last() -> void:
 	status_changed.emit("已重做：%s" % String(step.get("label", "")), false)
 
 
-func current_subject_label() -> String:
-	var m := current_monster()
-	if m != null:
-		return m.display_name if not m.display_name.is_empty() else "当前怪物"
-	var ch := _current_player_def()
-	if ch != null:
-		return "主角 · %s" % String(ch.display_name)
-	return "未选中"
-
-
-func cycle_monster_subject() -> String:
-	var monster_indices: Array[int] = []
-	for i in range(_subject_entries.size()):
-		if String(_subject_entries[i].get("kind", "monster")) == "monster":
-			monster_indices.append(i)
-	if monster_indices.is_empty():
-		return current_subject_label()
-	var pos := monster_indices.find(_current_idx)
-	var next_idx := monster_indices[(pos + 1) % monster_indices.size()]
-	select_subject(next_idx)
-	return current_subject_label()
+func sync_stage_to_current() -> void:
+	var s := _current_subject()
+	if s.is_empty():
+		return
+	if String(s.get("kind", "")) == "player":
+		var ch := s.get("char_def") as CharacterDefinition
+		_stage.set_player_profile(ch.profile)
+		_sync_ui_from_player(ch)
+	else:
+		var m := current_monster()
+		_stage.set_monster(m)
+		_sync_ui_from_monster()
 
 
 func _current_subject() -> Dictionary:

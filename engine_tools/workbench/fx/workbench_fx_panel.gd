@@ -10,22 +10,21 @@ signal action_toast_requested(
 		duration: float
 )
 signal dirty_changed(is_dirty: bool)
-signal cycle_target_requested
-signal open_monster_tab_requested
+signal open_monster_requested(monster_idx: int)
 
 const ThemeLib := preload("res://engine_tools/workbench/ui/workbench_theme.gd")
 const UndoStackScript := preload("res://engine_tools/workbench/ui/workbench_undo_stack.gd")
 
+const StudioData := preload("res://engine_tools/workbench/monster/workbench_monster_data.gd")
 const StudioStage := preload("res://engine_tools/workbench/workbench_stage.gd")
 
 const TITLE_COLOR := Color(0.95, 0.88, 0.62, 1.0)
 const SUB_COLOR := Color(0.72, 0.78, 0.86, 1.0)
 
 var _tuner := WorkbenchFxTuner.new()
+var _data: StudioData
 var _stage: StudioStage
-var _target_on_subject: bool = false
-var _auto_loop: bool = false
-var _loop_timer: float = 0.0
+var _target_monster_idx: int = 0
 var _last_action: Callable
 var _active_cue_tag: String = ""
 
@@ -36,29 +35,41 @@ var _dirty: bool = false
 var _dirty_cues: Dictionary = {}
 var _left_panel: PanelContainer
 var _right_panel: PanelContainer
-var _target_chip_lbl: Label
+var _target_opt: OptionButton
 
 
-func setup(stage: StudioStage) -> void:
+func setup(data: StudioData, stage: StudioStage) -> void:
 	_tuner.field_changed.connect(_set_cue_field)
 	_tuner.shader_reset.connect(_on_shader_reset)
+	_data = data
 	_stage = stage
+	_target_monster_idx = _default_target_monster_idx()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_left_panel()
 	_build_right_panel()
+	_populate_target_dropdown()
 	if not _cue_tags.is_empty():
 		_load_cue_into_tuner(_cue_tags[0])
 
 
-func step(delta: float) -> void:
-	if not visible or not _auto_loop or not _last_action.is_valid():
+func on_tab_shown() -> void:
+	if _stage == null:
 		return
-	var dt := minf(delta, 0.05) * (_stage.get_time_scale() if _stage != null else 1.0)
-	_loop_timer += dt
-	if _loop_timer >= 1.15:
-		_loop_timer = 0.0
-		_last_action.call()
+	var profile: PlayerProfile = null
+	for ch in CharacterCatalog.all():
+		if ch != null and ch.profile != null:
+			profile = ch.profile
+			break
+	_stage.set_player_profile(profile)
+	var vessel: SoulVesselData = null
+	if _data != null and not _data.vessels.is_empty():
+		vessel = _data.vessels[0].get("resource") as SoulVesselData
+	_stage.set_attached_vessel(vessel)
+	_stage.set_anim_mode(StudioStage.AnimMode.IDLE)
+	_stage.set_dummy_visible(true)
+	_populate_target_dropdown()
+	_apply_target_monster()
 
 
 func handle_shortcut(ke: InputEventKey) -> bool:
@@ -139,51 +150,35 @@ func _build_left_panel() -> void:
 
 
 func _add_target_controls(vbox: VBoxContainer) -> void:
-	var target_chk := CheckButton.new()
-	target_chk.text = "打在当前怪物身上（验证受击高度）"
-	target_chk.button_pressed = _target_on_subject
-	target_chk.toggled.connect(func(on: bool) -> void: _target_on_subject = on)
-	vbox.add_child(target_chk)
-
 	var target_row := HBoxContainer.new()
-	target_row.add_theme_constant_override("separation", 4)
+	target_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(target_row)
 
-	_target_chip_lbl = Label.new()
-	_target_chip_lbl.text = "靶子: —"
-	_target_chip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_target_chip_lbl.clip_text = true
-	_target_chip_lbl.add_theme_font_size_override("font_size", 12)
-	_target_chip_lbl.add_theme_color_override("font_color", ThemeLib.ACTIVE_TAB_COLOR)
-	target_row.add_child(_target_chip_lbl)
+	var target_lbl := Label.new()
+	target_lbl.text = "靶子"
+	target_lbl.add_theme_color_override("font_color", SUB_COLOR)
+	target_row.add_child(target_lbl)
 
-	var next_target_btn := Button.new()
-	next_target_btn.text = "换靶子"
-	next_target_btn.focus_mode = Control.FOCUS_NONE
-	next_target_btn.tooltip_text = "快速切换下一个怪物作为受击目标"
-	ThemeLib.apply_chip_button_style(next_target_btn)
-	next_target_btn.pressed.connect(func() -> void: cycle_target_requested.emit())
-	target_row.add_child(next_target_btn)
+	_target_opt = OptionButton.new()
+	_target_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_target_opt.clip_text = true
+	_target_opt.focus_mode = Control.FOCUS_NONE
+	_target_opt.tooltip_text = "选择右侧受击怪物靶子（验证不同体型与受击高度）"
+	_target_opt.item_selected.connect(_on_target_selected)
+	target_row.add_child(_target_opt)
 
 	var jump_monster_btn := Button.new()
 	jump_monster_btn.text = "↗"
 	jump_monster_btn.focus_mode = Control.FOCUS_NONE
-	jump_monster_btn.tooltip_text = "跳回「怪物/主角」调整该怪物的受击高度"
+	jump_monster_btn.tooltip_text = "跳到「怪物/主角」编辑当前靶子的受击高度"
 	ThemeLib.apply_chip_button_style(jump_monster_btn)
-	jump_monster_btn.pressed.connect(func() -> void: open_monster_tab_requested.emit())
+	jump_monster_btn.pressed.connect(func() -> void:
+		open_monster_requested.emit(_target_monster_idx)
+	)
 	target_row.add_child(jump_monster_btn)
 
 
 func _add_playback_controls(vbox: VBoxContainer) -> void:
-	var loop_chk := CheckButton.new()
-	loop_chk.text = "自动循环播放 (1.15s)"
-	loop_chk.button_pressed = false
-	loop_chk.toggled.connect(func(on: bool) -> void:
-		_auto_loop = on
-		_loop_timer = 0.0
-	)
-	vbox.add_child(loop_chk)
-
 	var spd_row := HBoxContainer.new()
 	spd_row.add_theme_constant_override("separation", 4)
 	vbox.add_child(spd_row)
@@ -352,23 +347,20 @@ func _on_shader_reset() -> void:
 
 func _trigger_cue(tag: String, announce: bool = true) -> void:
 	_last_action = _trigger_cue.bind(tag)
-	_loop_timer = 0.0
 	_load_cue_into_tuner(tag)
-	var disp := _stage.trigger_cue_demo(tag, _target_on_subject)
+	var disp := _stage.trigger_cue_demo(tag, false)
 	if announce:
 		status_changed.emit("已触发 Cue：%s" % disp, false)
 
 
 func _trigger_shatter() -> void:
 	_last_action = _trigger_shatter
-	_loop_timer = 0.0
-	_stage.trigger_shatter()
-	status_changed.emit("已触发：模拟死亡爆散", false)
+	_stage.trigger_dummy_shatter()
+	status_changed.emit("已触发：靶子模拟死亡爆散", false)
 
 
 func _trigger_loot() -> void:
 	_last_action = _trigger_loot
-	_loop_timer = 0.0
 	_stage.trigger_loot_demo()
 	status_changed.emit("已触发：掉落光柱（普通 + Boss）", false)
 
@@ -491,6 +483,57 @@ func redo_last() -> void:
 	status_changed.emit("已重做：%s" % String(rec.get("label", "")), false)
 
 
-func set_target_subject_label(label: String) -> void:
-	if _target_chip_lbl != null:
-		_target_chip_lbl.text = "靶子: %s" % label
+func _default_target_monster_idx() -> int:
+	if _data == null:
+		return 0
+	for i in range(_data.monsters.size()):
+		if String(_data.monsters[i].get("id", "")) == "green_slime_monster":
+			return i
+	return 0
+
+
+func _populate_target_dropdown() -> void:
+	if _target_opt == null:
+		return
+	_target_opt.clear()
+	if _data == null or _data.monsters.is_empty():
+		return
+	for entry in _data.monsters:
+		_target_opt.add_item(_format_monster_label(entry))
+	_target_monster_idx = clampi(_target_monster_idx, 0, _data.monsters.size() - 1)
+	_target_opt.select(_target_monster_idx)
+
+
+func _on_target_selected(idx: int) -> void:
+	if _data == null or idx < 0 or idx >= _data.monsters.size():
+		return
+	_target_monster_idx = idx
+	_apply_target_monster()
+	status_changed.emit("已切换受击靶子：%s" % _current_target_label(), false)
+
+
+func _apply_target_monster() -> void:
+	if _stage != null:
+		var m: MonsterData = null
+		if _data != null and _target_monster_idx >= 0 and _target_monster_idx < _data.monsters.size():
+			m = _data.monsters[_target_monster_idx].get("resource") as MonsterData
+		_stage.set_dummy_monster(m)
+	if (
+			_target_opt != null
+			and _target_monster_idx >= 0
+			and _target_monster_idx < _target_opt.item_count
+	):
+		_target_opt.select(_target_monster_idx)
+
+
+func _format_monster_label(entry: Dictionary) -> String:
+	var m := entry.get("resource") as MonsterData
+	if m != null and not m.display_name.is_empty():
+		return m.display_name
+	return String(entry.get("id", "—"))
+
+
+func _current_target_label() -> String:
+	if _data == null or _target_monster_idx < 0 or _target_monster_idx >= _data.monsters.size():
+		return "—"
+	return _format_monster_label(_data.monsters[_target_monster_idx])

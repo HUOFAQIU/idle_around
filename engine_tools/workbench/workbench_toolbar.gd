@@ -18,7 +18,7 @@ var _grass_btn: Button
 var post_pixel_btn: Button
 var _guides_btn: Button
 var nine_rings_btn: Button
-var _dummy_btn: Button
+var dummy_btn: Button
 var trial_btn: Button
 var panels_toggle_btn: Button
 
@@ -123,10 +123,10 @@ func _add_stage_toggles(hbox: HBoxContainer) -> void:
 	nine_rings_btn.toggled.connect(func(on: bool) -> void: _stage.set_nine_rings_visible(on))
 	hbox.add_child(nine_rings_btn)
 
-	_dummy_btn = _make_stage_btn("木桩", true, "显示/隐藏攻击目标木桩")
-	_dummy_btn.button_pressed = true
-	_dummy_btn.toggled.connect(func(on: bool) -> void: _stage.set_dummy_visible(on))
-	hbox.add_child(_dummy_btn)
+	dummy_btn = _make_stage_btn("木桩", true, "显示/隐藏攻击目标木桩")
+	dummy_btn.button_pressed = true
+	dummy_btn.toggled.connect(func(on: bool) -> void: _stage.set_dummy_visible(on))
+	hbox.add_child(dummy_btn)
 
 
 func _make_stage_btn(label: String, toggle: bool, tip: String) -> Button:

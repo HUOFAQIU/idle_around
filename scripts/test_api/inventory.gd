@@ -6,7 +6,7 @@ const ContainerSpecsScript = preload("res://scripts/state/container_specs.gd")
 
 
 static func add_soul(id: StringName, container: String = "") -> bool:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % id)
 		return false
@@ -36,7 +36,7 @@ static func show_shop() -> bool:
 
 
 static func shop_add_soul(id: StringName) -> bool:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % id)
 		return false
@@ -103,7 +103,7 @@ static func show_warehouse_stones() -> bool:
 
 
 static func add_item(id: StringName, container: String = "") -> bool:
-	var item := ModLoader.get_item(id)
+	var item := ContentDB.get_item(id)
 	if item == null:
 		push_warning("TestAPI：物品不存在 %s" % id)
 		return false
@@ -116,7 +116,7 @@ static func add_item(id: StringName, container: String = "") -> bool:
 
 
 static func add_vessel(id: StringName, container: String = "") -> bool:
-	var vessel := ModLoader.get_vessel(id)
+	var vessel := ContentDB.get_vessel(id)
 	if vessel == null:
 		push_warning("TestAPI：魂器不存在 %s" % id)
 		return false
@@ -126,7 +126,7 @@ static func add_vessel(id: StringName, container: String = "") -> bool:
 
 
 static func equip_vessel(id: StringName) -> bool:
-	var vessel := ModLoader.get_vessel(id)
+	var vessel := ContentDB.get_vessel(id)
 	if vessel == null:
 		push_warning("TestAPI：魂器不存在 %s" % id)
 		return false
@@ -134,7 +134,7 @@ static func equip_vessel(id: StringName) -> bool:
 
 
 static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return false
@@ -163,7 +163,7 @@ static func get_vessel_contents(vessel_slot: int = 0) -> Array[String]:
 
 
 static func get_vessel_ids() -> Array[StringName]:
-	return ModLoader.get_vessel_ids()
+	return ContentDB.get_vessel_ids()
 
 
 static func clear_container(container: String) -> void:

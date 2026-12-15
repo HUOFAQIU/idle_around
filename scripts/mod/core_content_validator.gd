@@ -1,8 +1,8 @@
 class_name CoreContentValidator
 extends RefCounted
 
-const ContentNamingScript: GDScript = preload("res://scripts/mod/content_naming.gd")
-const ContentKindSpecScript: GDScript = preload("res://scripts/mod/content_kind_spec.gd")
+const ContentNamingScript: GDScript = preload("res://scripts/content/content_naming.gd")
+const ContentKindSpecScript: GDScript = preload("res://scripts/content/content_kind_spec.gd")
 const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
 const CORE_ID: String = "core"

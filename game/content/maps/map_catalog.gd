@@ -5,11 +5,11 @@ const FOREST_MAP_ID: StringName = &"forest_map"
 
 
 static func get_map(id: StringName) -> MapData:
-	return ModLoader.get_map(id)
+	return ContentDB.get_map(id)
 
 
 static func get_map_ids() -> Array[StringName]:
-	return ModLoader.get_map_ids()
+	return ContentDB.get_map_ids()
 
 
 static func make_map_item(id: StringName, p_rarity: int = 0) -> MapItemData:
@@ -39,17 +39,17 @@ static func collect_problems() -> Array[String]:
 		_check_pool_monsters(problems, id, map_data.mob_pool, "小怪池")
 		_check_pool_monsters(problems, id, map_data.elite_pool, "精英池")
 		if map_data.boss_entry != null and not map_data.boss_entry.monster_id.is_empty():
-			if ModLoader.get_monster(map_data.boss_entry.monster_id) == null:
+			if ContentDB.get_monster(map_data.boss_entry.monster_id) == null:
 				problems.append("%s：首领怪物不存在 %s" % [id, map_data.boss_entry.monster_id])
 		_check_map_weather(problems, id, map_data)
 	return problems
 
 
 static func _check_map_weather(problems: Array[String], id: StringName, map_data: MapData) -> void:
-	if map_data.weather_id != &"" and ModLoader.get_weather(map_data.weather_id) == null:
+	if map_data.weather_id != &"" and ContentDB.get_weather(map_data.weather_id) == null:
 		problems.append("%s：地图天气不存在 %s" % [id, map_data.weather_id])
 	if map_data.stage_preset != null and map_data.stage_preset.default_weather_id != &"":
-		if ModLoader.get_weather(map_data.stage_preset.default_weather_id) == null:
+		if ContentDB.get_weather(map_data.stage_preset.default_weather_id) == null:
 			problems.append("%s：舞台默认天气不存在 %s" % [id, map_data.stage_preset.default_weather_id])
 
 
@@ -62,5 +62,5 @@ static func _check_pool_monsters(
 	for entry in pool:
 		if entry == null or entry.monster_id.is_empty():
 			continue
-		if ModLoader.get_monster(entry.monster_id) == null:
+		if ContentDB.get_monster(entry.monster_id) == null:
 			problems.append("%s：%s怪物不存在 %s" % [map_id, label, entry.monster_id])

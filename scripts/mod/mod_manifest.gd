@@ -5,7 +5,7 @@ const SUPPORTED_SCHEMA: int = 1
 const ID_PATTERN: String = "^[a-z][a-z0-9_]{2,63}$"
 const KNOWN_KEYS: Array[String] = [
 	"schema", "id", "name", "version", "author", "description",
-	"game_version", "load_after", "dependencies", "content_namespace",
+	"game_version", "content_namespace",
 	"content_root", "content", "overrides", "injections",
 ]
 
@@ -16,8 +16,6 @@ var author: String = ""
 var description: String = ""
 var game_version_min: String = ""
 var game_version_max: String = ""
-var load_after: Array[StringName] = []
-var dependencies: Array[StringName] = []
 var content_namespace: String = "mod"
 var content_root: String = ""
 var content: Dictionary = {}
@@ -56,16 +54,6 @@ static func version_in_range(
 	if not max_version.is_empty() and compare_versions(target_version, max_version) > 0:
 		return false
 	return true
-
-
-static func _to_string_name_array(value: Variant) -> Array[StringName]:
-	var result: Array[StringName] = []
-	if value is Array:
-		for item in value:
-			var text := String(item)
-			if not text.is_empty():
-				result.append(StringName(text))
-	return result
 
 
 static func _to_string_array(value: Variant) -> Array[String]:
@@ -120,8 +108,6 @@ func _apply(data: Dictionary) -> bool:
 	version = String(data.get("version", "0.0.0"))
 	author = String(data.get("author", ""))
 	description = String(data.get("description", ""))
-	load_after = _to_string_name_array(data.get("load_after", []))
-	dependencies = _to_string_name_array(data.get("dependencies", []))
 	overrides = _to_string_array(data.get("overrides", []))
 
 	if not _read_namespace(data):

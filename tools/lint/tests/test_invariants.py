@@ -96,6 +96,14 @@ class InvariantTest(unittest.TestCase):
             self.assertEqual(self.check("game/inventory/grid_base_inventory_system/a.gd", src), [])
         self.assertEqual(self.check("game/battle/runtime/battle_session.gd", "battle.begin()"), [])
 
+    def test_content_db_before_mod_loader(self):
+        db = 'ContentDB="*res://db.gd"\n'
+        loader = 'ModLoader="*res://loader.gd"\n'
+        for order, count in ((db + loader, 0), (loader + db, 1)):
+            self.write("project.godot", "[autoload]\n" + order)
+            ids = [d.rule_id for d in self.rule.check_global()]
+            self.assertEqual(ids.count("mod-loader-order"), count)
+
     def test_global_ids_and_severities(self):
         self.write("project.godot", (
             '[autoload]\nCollectionDB="*res://scripts/a.gd"\nModLoader="*res://mod.gd"\n'

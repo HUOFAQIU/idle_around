@@ -187,7 +187,7 @@ func _build_order_tab() -> void:
 	_tabs.add_child(tab)
 
 	var hint := Label.new()
-	hint.text = "调整基础加载顺序；dependencies 和 load_after 仍会强制调整，冲突时以依赖为准。修改后重启游戏生效。"
+	hint.text = "内置内容优先加载，其余 Mod 按列表顺序加载。修改后重启游戏生效。"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_color_override("font_color", GameTheme.DEBUG_HINT)
 	tab.add_child(hint)

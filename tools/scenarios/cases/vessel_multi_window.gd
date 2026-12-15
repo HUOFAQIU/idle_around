@@ -28,7 +28,7 @@ func run(ctx: ScenarioContext) -> void:
 	tree.root.add_child(host)
 	await tree.process_frame
 
-	var template := ModLoader.get_vessel(&"mei_you_deng_vessel")
+	var template := ContentDB.get_vessel(&"mei_you_deng_vessel")
 	if template == null:
 		ctx.check(false, "找不到魂器模板 mei_you_deng_vessel")
 		host.get_parent().remove_child(host)

@@ -5,7 +5,7 @@
 
 ## 从定义追到战斗实例
 
-1. 用 `ModLoader.get_soul()` 核对内容 ID。魂灵资源类型见 `game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd`。
+1. 用 `ContentDB.get_soul()` 核对内容 ID。魂灵资源类型见 `game/inventory/grid_base_inventory_system/core/model/item/soul_data.gd`。
 2. 在 SoulRuntime 上检查绑定的 `soul`、`slot` 和 `owner_unit`。比较 `counters` 中的激活、释放和空放次数，判断问题发生在哪一步。
 3. 充能速度看 ChargedAbility 的 `effective_cooldown()` 和 `advance_charge()`。已充满却无法激活时看 `can_activate_now()`、激活锁和冻结状态。事件触发看 `game/battle/abilities/soul_event_runner.gd`。
 4. 标签定义见 `godot_gas/gameplay_tags.gd`。命中表现看战斗事件中的 `hit_cue`、`cue_tag` 和 `direction`。

@@ -8,7 +8,7 @@ static func get_emotion_ids() -> Array[StringName]:
 
 
 static func get_emotion_ranges(soul_id: StringName) -> Dictionary:
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return {}
@@ -21,7 +21,7 @@ static func get_emotion_ranges(soul_id: StringName) -> Dictionary:
 
 
 static func get_effective_emotion_ids(soul_id: StringName) -> Array[StringName]:
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return []
@@ -33,7 +33,7 @@ static func roll_soul_emotions(
 		rarity: int = SoulEmotion.DEFAULT_RARITY,
 		rng_seed: int = 0
 ) -> Dictionary:
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return {}
@@ -49,7 +49,7 @@ static func roll_loot_soul_emotions(
 		rarity: int = SoulEmotion.DEFAULT_RARITY,
 		rng_seed: int = 0
 ) -> Dictionary:
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return {}
@@ -77,7 +77,7 @@ static func roll_soul_to_warehouse(
 		rarity: int = SoulEmotion.DEFAULT_RARITY,
 		rng_seed: int = -1
 ) -> Dictionary:
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return {}
@@ -94,7 +94,7 @@ static func roll_soul_to_warehouse(
 
 
 static func apply_soul_emotions(soul_id: StringName, emotions: Dictionary) -> Dictionary:
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return {}
@@ -106,7 +106,7 @@ static func apply_soul_emotions(soul_id: StringName, emotions: Dictionary) -> Di
 static func get_soul_tooltip_text_with_emotions(
 		soul_id: StringName, emotions: Dictionary
 ) -> String:
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return ""
@@ -121,7 +121,7 @@ static func check_soul_emotion_roundtrip(
 		rng_seed: int = 0
 ) -> Dictionary:
 	var rolled := roll_soul_emotions(soul_id, rarity, rng_seed)
-	var soul := ModLoader.get_soul(soul_id)
+	var soul := ContentDB.get_soul(soul_id)
 	if soul == null or rolled.is_empty():
 		return {"ok": false, "checks": []}
 	var instance := soul.make_instance() as SoulData
@@ -184,32 +184,32 @@ static func _check(
 
 
 static func get_soul_ids() -> Array[StringName]:
-	return ModLoader.get_soul_ids()
+	return ContentDB.get_soul_ids()
 
 
 static func get_soul_types(id: StringName) -> Array[StringName]:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		return []
 	return soul.types.duplicate()
 
 
 static func get_soul_tags(id: StringName) -> Array[StringName]:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		return []
 	return soul.tags.duplicate()
 
 
 static func get_soul_size_tag(id: StringName) -> StringName:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	return soul.size_tag() if soul != null else &""
 
 
 static func get_skill_tags() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for id in ModLoader.get_soul_ids():
-		var soul := ModLoader.get_soul(id)
+	for id in ContentDB.get_soul_ids():
+		var soul := ContentDB.get_soul(id)
 		if soul == null or (not soul.is_active_soul() and soul.event_hooks().is_empty()):
 			continue
 		result.append({
@@ -220,7 +220,7 @@ static func get_skill_tags() -> Array[Dictionary]:
 
 
 static func get_soul_card_info(id: StringName) -> Dictionary:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % id)
 		return {}
@@ -233,7 +233,7 @@ static func get_soul_card_info(id: StringName) -> Dictionary:
 
 
 static func get_soul_damage_scaling(id: StringName) -> Dictionary:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		return {}
 	var preview := SoulPreview.base_for(soul)
@@ -258,7 +258,7 @@ static func get_equipped_soul_damage_preview(id: StringName) -> Dictionary:
 
 
 static func get_soul_steps(id: StringName) -> Array[Dictionary]:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		return []
 	var result: Array[Dictionary] = []
@@ -283,7 +283,7 @@ static func get_soul_steps(id: StringName) -> Array[Dictionary]:
 
 
 static func get_soul_cast_times(id: StringName) -> int:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		return 0
 	return maxi(SoulPreview.base_for(soul).attributes.get_int(SoulAttrKeys.MULTICAST, 1), 1)

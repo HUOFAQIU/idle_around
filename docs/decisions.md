@@ -25,7 +25,7 @@
 | 日期 | 决策 | 依据 |
 |---|---|---|
 | 2026-12-15 | 文档与代码冲突时必须先询问用户 | 用户明确要求 |
-| 2026-12-15 | `scripts/mod/mod_loader.gd::get_load_order` 严格返回实际成功加载的有序列表，`ModInfo` 显式化为 `LoadState` 并在挂载阶段做依赖级联阻止 | 解决 `docs/mod.md` 与 `ModLoader` 语义冲突（用户确认按推荐改代码对齐文档），并验证 `scenario:core_invariants` |
+| 2026-12-15 | Core 优先，第三方 Mod 独立加载，用户排序决定包顺序。ModLoader 的 `get_load_order()` 仅返回实际成功项，ContentDB 提供内容查询 | 当前无跨包依赖需求。通过 `core_invariants` 检验排序、故障隔离和内容查询 |
 
 后续记录已确认的结论、原因、影响范围及验证方式。无法从现有资料确认的历史动机留空。
 

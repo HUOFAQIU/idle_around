@@ -5,7 +5,7 @@
 
 ## 从启动入口追踪
 
-在 `project.godot` 查 `[autoload]` 的实际顺序和 `run/main_scene`。ModLoader 先发现、挂载并登记内容。GBIS 提供背包服务，ModCueRegistrar 与 CollectionDB 在 ModLoader 之后初始化。排查进入主场景前的错误，先看报错单例和它前面的依赖。
+在 `project.godot` 查 `[autoload]` 的实际顺序和 `run/main_scene`。ContentDB 先建立空索引，随后 ModLoader 发现并挂载内容包，将有效条目登记到 ContentDB。业务系统通过 ContentDB 查询内容。GBIS 提供背包服务，ModCueRegistrar 与 CollectionDB 在 ModLoader 之后初始化。排查进入主场景前的错误，先看报错单例和它前面的依赖。
 
 进入主场景后，窗口交互从 `main/panel_manager.gd` 查起。新游戏和切换存档由 GameFlow 协调。地图槽位状态在 MapBoard，单场战斗推进在 BattleSession。
 

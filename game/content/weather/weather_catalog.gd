@@ -8,11 +8,11 @@ const RAIN_WEATHER_ID: StringName = &"rain_weather"
 static func get_weather(id: StringName) -> WeatherDef:
 	if id == &"":
 		return null
-	return ModLoader.get_weather(id)
+	return ContentDB.get_weather(id)
 
 
 static func get_weather_ids() -> Array[StringName]:
-	return ModLoader.get_weather_ids()
+	return ContentDB.get_weather_ids()
 
 
 static func default_weather() -> WeatherDef:

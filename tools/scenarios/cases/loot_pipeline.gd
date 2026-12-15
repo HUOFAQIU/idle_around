@@ -11,7 +11,7 @@ func needs_main_scene() -> bool:
 
 func run(ctx: ScenarioContext) -> void:
 	var vessel := load("res://base_mods/core/vessels/mei_you_deng/mei_you_deng_vessel.tres") as ItemData
-	var kong_lang := ModLoader.get_soul(&"kong_lang_soul")
+	var kong_lang := ContentDB.get_soul(&"kong_lang_soul")
 	var forest := load("res://base_mods/core/maps/forest/forest_map.tres") as MapData
 	ctx.check(vessel != null and kong_lang != null and forest != null, "基础掉落测试资源应加载成功")
 	if vessel == null or kong_lang == null or forest == null:

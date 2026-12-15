@@ -1,6 +1,6 @@
 class_name ContentKindSpec extends RefCounted
 
-const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
+const ContentKindScript: GDScript = preload("res://scripts/content/content_kind.gd")
 
 
 static func all() -> Array[Dictionary]:

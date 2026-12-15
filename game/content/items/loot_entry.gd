@@ -2,7 +2,7 @@ class_name LootEntry extends Resource
 
 ## 掉落物品模板（MapItemData、SoulVesselData 等静态资源）
 @export var item: ItemData
-## 掉落物品 content_id（用于脚本化魂灵或跨 Mod 按 ID 引用）
+## 掉落物品 content_id（用于按 ID 引用 Core 或本包中的物品和魂灵）
 @export var item_id: StringName = &""
 ## 独立掷骰模式下的基础掉落概率（0~1）
 @export_range(0.0, 1.0, 0.005) var chance: float = 0.2
@@ -20,7 +20,7 @@ func resolve_item() -> ItemData:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null or tree.root == null:
 		return null
-	var ml: Node = tree.root.get_node_or_null(^"ModLoader")
-	if ml == null or not ml.has_method("get_any_item"):
+	var db: Node = tree.root.get_node_or_null(^"ContentDB")
+	if db == null or not db.has_method("get_any_item"):
 		return null
-	return ml.call("get_any_item", item_id) as ItemData
+	return db.call("get_any_item", item_id) as ItemData

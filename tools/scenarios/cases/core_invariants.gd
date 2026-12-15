@@ -46,7 +46,7 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 	)
 	_check_soul_content(ctx)
 	_check_vessels_and_monsters(ctx)
-	var weather_ids := ModLoader.get_weather_ids()
+	var weather_ids := ContentDB.get_weather_ids()
 	ctx.check(weather_ids.has(WeatherCatalog.CLEAR_WEATHER_ID), "核心天气应包含 clear_weather")
 	ctx.check(weather_ids.has(WeatherCatalog.RAIN_WEATHER_ID), "核心天气应包含 rain_weather")
 	var weather_problems := WeatherCatalog.collect_problems()
@@ -62,12 +62,12 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 
 
 func _check_soul_content(ctx: ScenarioContext) -> void:
-	var soul_ids := ModLoader.get_soul_ids()
+	var soul_ids := ContentDB.get_soul_ids()
 	ctx.check(soul_ids.size() >= 14, "核心魂灵数量应至少为 14，实际=%d" % soul_ids.size())
 	var placeholder_rx := RegEx.new()
 	placeholder_rx.compile("\\{[a-zA-Z0-9_]+\\}")
 	for soul_id in soul_ids:
-		var soul := ModLoader.get_soul(soul_id)
+		var soul := ContentDB.get_soul(soul_id)
 		var problems := soul.collect_problems() if soul != null else ["空魂灵"]
 		ctx.check(
 				problems.is_empty(),
@@ -97,8 +97,8 @@ func _check_soul_content(ctx: ScenarioContext) -> void:
 
 
 func _check_vessels_and_monsters(ctx: ScenarioContext) -> void:
-	for vessel_id in ModLoader.get_vessel_ids():
-		var vessel := ModLoader.get_vessel(vessel_id)
+	for vessel_id in ContentDB.get_vessel_ids():
+		var vessel := ContentDB.get_vessel(vessel_id)
 		var problems := vessel.collect_problems() if vessel != null else ["空魂器"]
 		ctx.check(
 				problems.is_empty(),
@@ -109,8 +109,8 @@ func _check_vessels_and_monsters(ctx: ScenarioContext) -> void:
 			ctx.check(not vessel.item_name.strip_edges().is_empty(), "魂器 %s 名称不能为空" % vessel_id)
 			var tip_plain := VesselTooltip.build(vessel, TooltipText.Format.PLAIN)
 			ctx.check(not tip_plain.is_empty(), "魂器 %s Tooltip 不能为空" % vessel_id)
-	for monster_id in ModLoader.get_monster_ids():
-		var monster := ModLoader.get_monster(monster_id)
+	for monster_id in ContentDB.get_monster_ids():
+		var monster := ContentDB.get_monster(monster_id)
 		var problems := monster.collect_problems() if monster != null else ["空怪物"]
 		ctx.check(
 				problems.is_empty(),
@@ -267,8 +267,9 @@ func _make_soul(s_name: String) -> SoulData:
 
 func _test_mod_load_order_and_states(ctx: ScenarioContext) -> void:
 	_test_live_mod_load_order(ctx)
-	_test_mod_discovery_cycles_and_states(ctx)
-	_test_mod_mount_cascade_and_pending_toggle(ctx)
+	_test_mod_order(ctx)
+	_test_independent_mounts(ctx)
+	_test_mod_reference_scope(ctx)
 
 
 func _test_live_mod_load_order(ctx: ScenarioContext) -> void:
@@ -294,86 +295,89 @@ func _test_live_mod_load_order(ctx: ScenarioContext) -> void:
 			ctx.equal(load_index, -1, "未加载 mod 的 load_index 应为 -1")
 
 
-func _test_mod_discovery_cycles_and_states(ctx: ScenarioContext) -> void:
-	var discovery := ModDiscovery.new(
-			"1.0.0",
-			func(mod_id: StringName) -> bool: return mod_id != &"off",
-			func(_msg: String) -> void: pass,
-			func(_mod: ModInfo, _msg: String) -> void: pass,
-			func(_msg: String) -> void: pass
-	)
-	var m_off := _make_test_mod(&"off", false)
-	var m_cyc_a := _make_test_mod(&"cyc_a", true, [], [&"cyc_b"])
-	var m_cyc_b := _make_test_mod(&"cyc_b", true, [], [&"cyc_a"])
-	var m_dep_cyc := _make_test_mod(&"dep_cyc", true, [&"cyc_a"])
-	var m_soft := _make_test_mod(&"soft", true, [], [&"cyc_a"])
-	var mods: Array[ModInfo] = [m_off, m_cyc_a, m_cyc_b, m_dep_cyc, m_soft]
-	var by_id: Dictionary[StringName, ModInfo] = {}
-	for mod in mods:
-		by_id[mod.id] = mod
-	discovery.resolve_dependencies(mods, by_id)
-	var candidates := discovery.sort_enabled(mods, by_id)
-	ctx.equal(m_off.load_state, ModInfo.LoadState.DISABLED, "禁用 mod 应为 DISABLED")
-	ctx.equal(m_cyc_a.load_state, ModInfo.LoadState.BLOCKED, "load_after 环入口应被阻止")
-	ctx.equal(m_cyc_b.load_state, ModInfo.LoadState.BLOCKED, "load_after 环成员应全部被阻止")
-	ctx.equal(m_dep_cyc.load_state, ModInfo.LoadState.BLOCKED, "硬依赖环成员的 mod 应级联阻止")
-	ctx.equal(m_soft.load_state, ModInfo.LoadState.PENDING, "仅 load_after 被阻止项不应被阻止")
-	ctx.equal(candidates.size(), 1, "sort_enabled 应仅保留未被阻止的候选 mod")
-	ctx.equal(candidates[0].id, &"soft", "仅 soft 应留在候选中")
-
-
-func _test_mod_mount_cascade_and_pending_toggle(ctx: ScenarioContext) -> void:
-	var m_bad_ovr := _make_test_mod(&"bad_ovr")
-	var m_dep_ovr := _make_test_mod(&"dep_ovr", true, [&"bad_ovr"])
-	var m_bad_pck := _make_test_mod(&"bad_pck", true, [], [], "res://missing.pck")
-	var m_dep_pck := _make_test_mod(&"dep_pck", true, [&"bad_pck"])
-	var m_ok_loose := _make_test_mod(&"ok_loose")
-	var m_ok_pck := _make_test_mod(&"ok_pck", true, [&"ok_loose"], [], "res://ok.pck")
-	var candidates: Array[ModInfo] = [
-		m_bad_ovr, m_dep_ovr, m_bad_pck, m_dep_pck, m_ok_loose, m_ok_pck,
+func _test_mod_order(ctx: ScenarioContext) -> void:
+	var core := _make_test_mod(&"core")
+	core.source = ModInfo.Source.BUILTIN
+	var mods: Array[ModInfo] = [
+		_make_test_mod(&"zzz"), _make_test_mod(&"bbb"), core, _make_test_mod(&"aaa"),
 	]
-	var by_id: Dictionary[StringName, ModInfo] = {}
-	for mod in candidates:
-		by_id[mod.id] = mod
-	var mounted_calls: Array[StringName] = []
+	var order := ModConfig.ordered_ids(mods, [&"bbb", &"core", &"unknown", &"bbb"])
+	ctx.equal(order, [&"core", &"bbb", &"aaa", &"zzz"], "Core 优先，未排序项按 ID 追加")
+	ctx.equal(ModLoader.get_load_order()[0], &"core", "Core 应先于第三方 Mod 加载")
+	var entries := ContentDB.get_soul_entries()
+	ctx.check(not entries.is_empty(), "ContentDB 应收到魂灵登记")
+	for entry in entries:
+		ctx.equal(ContentDB.get_soul(entry.content_id), entry.resource, "查询应返回同一份资源")
+		ctx.check(ModLoader.get_load_order().has(entry.mod_id), "登记来源应为已加载 Mod")
+
+
+func _test_independent_mounts(ctx: ScenarioContext) -> void:
+	var off := _make_test_mod(&"off")
+	off.load_state = ModInfo.LoadState.DISABLED
+	off.configured_enabled = false
+	var bad_override := _make_test_mod(&"bad_override")
+	var loose := _make_test_mod(&"loose")
+	var bad_pack := _make_test_mod(&"bad_pack", "res://missing.pck")
+	var pack := _make_test_mod(&"pack", "res://ok.pck")
+	var candidates: Array[ModInfo] = [off, bad_override, loose, bad_pack, pack]
+	var mounted: Array[StringName] = []
 	var loaded: Array[ModInfo] = ModLoaderScript.mount_candidates(
 			candidates,
-			by_id,
-			func(mod: ModInfo) -> bool: return mod.id != &"bad_ovr",
+			func(mod: ModInfo) -> bool: return mod.id != &"bad_override",
 			func(mod: ModInfo) -> bool:
-				mounted_calls.append(mod.id)
-				return mod.id == &"ok_pck",
-			func(_mod: ModInfo, _msg: String) -> void: pass
+				mounted.append(mod.id)
+				return mod.id == &"pack"
 	)
-	ctx.equal(m_bad_ovr.load_state, ModInfo.LoadState.BLOCKED, "override 失败应为 BLOCKED")
-	ctx.equal(m_dep_ovr.load_state, ModInfo.LoadState.BLOCKED, "override 失败下游应级联 BLOCKED")
-	ctx.equal(m_bad_pck.load_state, ModInfo.LoadState.MOUNT_FAILED, "PCK 失败应为 MOUNT_FAILED")
-	ctx.equal(m_dep_pck.load_state, ModInfo.LoadState.BLOCKED, "PCK 失败下游应级联 BLOCKED")
-	ctx.equal(m_ok_loose.load_state, ModInfo.LoadState.LOADED_LOOSE, "松散目录应为 LOADED_LOOSE")
-	ctx.equal(m_ok_pck.load_state, ModInfo.LoadState.LOADED_PACK, "PCK 成功应为 LOADED_PACK")
-	ctx.equal(mounted_calls, [&"bad_pck", &"ok_pck"], "级联阻止的 mod 不应进入挂载步骤")
-	var expected_loaded: Array[ModInfo] = [m_ok_loose, m_ok_pck]
-	ctx.equal(loaded, expected_loaded, "挂载返回值应仅含实际成功加载的有序列表")
-	m_ok_pck.configured_enabled = false
-	ctx.check(m_ok_pck.is_loaded(), "修改配置启用状态不应改变当次 load_state")
-	ctx.check(m_ok_pck.has_pending_enabled_change(), "禁用已加载 mod 应标记重启生效")
+	ctx.equal(off.load_state, ModInfo.LoadState.DISABLED, "禁用项不参与挂载")
+	ctx.equal(bad_override.load_state, ModInfo.LoadState.BLOCKED, "非法覆盖只阻止本包")
+	ctx.equal(bad_pack.load_state, ModInfo.LoadState.MOUNT_FAILED, "错误包应标记为挂载失败")
+	ctx.equal(loose.load_state, ModInfo.LoadState.LOADED_LOOSE, "目录应正常加载")
+	ctx.equal(pack.load_state, ModInfo.LoadState.LOADED_PACK, "后续 PCK 应继续挂载")
+	ctx.equal(mounted, [&"bad_pack", &"pack"], "只挂载启用的合法 PCK")
+	ctx.equal(loaded, [loose, pack], "只返回成功项，保持用户顺序")
+	pack.configured_enabled = false
+	ctx.check(pack.is_loaded() and pack.has_pending_enabled_change(), "修改配置重启生效")
 
 
-func _make_test_mod(
-		mod_id: StringName,
-		enabled: bool = true,
-		deps: Array[StringName] = [],
-		after: Array[StringName] = [],
-		pack_path: String = ""
-) -> ModInfo:
-	var manifest := ModManifest.new()
-	manifest.id = mod_id
-	manifest.dependencies = deps
-	manifest.load_after = after
+func _test_mod_reference_scope(ctx: ScenarioContext) -> void:
+	var mod := _make_test_mod(&"local")
+	mod.load_state = ModInfo.LoadState.LOADED_LOOSE
+	var errors: Array[String] = []
+	var report := func(_mod: ModInfo, message: String) -> void: errors.append(message)
+	var validator := ModContentValidator.new(report)
+	var data := MapData.new()
+	var spawn := MapSpawnPoolEntry.new()
+	data.boss_entry = spawn
+	spawn.monster_id = &"local:boss_monster"
+	ctx.check(validator.validate_references(mod, data), "可以使用本包怪物")
+	spawn.monster_id = &"boss_monster"
+	ctx.check(validator.validate_references(mod, data), "可以使用 Core 怪物")
+	spawn.monster_id = &"other:boss_monster"
+	ctx.check(not validator.validate_references(mod, data), "禁止使用其他包的怪物")
+	mod.manifest.overrides.append("res://mods/other/asset.tres")
+	ctx.check(not validator.validate_override_paths(mod), "禁止覆盖其他包")
+	var monster := MonsterData.new()
+	var lookup := func(kind: int, _id: StringName) -> Resource:
+		if kind == ContentKind.Kind.MAP:
+			return data
+		return monster
+	var applier := ModInjectionApplier.new(lookup, report)
+	mod.manifest.injections = [
+		{"target_kind": "map", "target_id": "other:a_map", "pool": "mob_pool", "monster_id": "boss_monster"},
+		{"target_kind": "map", "target_id": "a_map", "pool": "mob_pool", "monster_id": "other:boss_monster"},
+		{"target_kind": "map", "target_id": "a_map", "pool": "mob_pool", "monster_id": "local:boss_monster"},
+	]
+	applier.apply_all([mod])
+	ctx.equal(errors.size(), 4, "非法引用、覆盖和两条非法注入应各报告一次")
+	ctx.equal(data.mob_pool.size(), 1, "只有向 Core 注入本包怪物可以成功")
+	if not data.mob_pool.is_empty():
+		ctx.equal(data.mob_pool[0].monster_id, &"local:boss_monster", "保留合法注入")
+
+
+func _make_test_mod(id: StringName, pack_path: String = "") -> ModInfo:
 	var mod := ModInfo.new()
-	mod.id = mod_id
-	mod.manifest = manifest
+	mod.id = id
+	mod.manifest = ModManifest.new()
+	mod.manifest.id = id
 	mod.pack_path = pack_path
-	mod.configured_enabled = enabled
-	mod.load_state = ModInfo.LoadState.PENDING if enabled else ModInfo.LoadState.DISABLED
 	return mod

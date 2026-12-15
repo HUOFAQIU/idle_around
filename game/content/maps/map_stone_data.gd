@@ -58,7 +58,7 @@ func summary_lines() -> PackedStringArray:
 		lines.append("怪物移速 %+d%%" % roundi((enemy_speed_mult - 1.0) * 100.0))
 	_append_loot_summary(lines)
 	if override_weather_id != &"":
-		var weather := ModLoader.get_weather(override_weather_id)
+		var weather := ContentDB.get_weather(override_weather_id)
 		var wname := weather.display_name if weather != null else String(override_weather_id)
 		lines.append("基础天气：%s" % wname)
 	return lines
@@ -81,6 +81,6 @@ func collect_problems() -> Array[String]:
 		problems.append("%s：修饰石 unlock_target 必须大于 0" % content_id)
 	if unlock_metric != "total_kills" and unlock_metric != "boss_kills":
 		problems.append("%s：修饰石 unlock_metric 无效：%s" % [content_id, unlock_metric])
-	if override_weather_id != &"" and ModLoader.get_weather(override_weather_id) == null:
+	if override_weather_id != &"" and ContentDB.get_weather(override_weather_id) == null:
 		problems.append("%s：修饰石覆写天气不存在 %s" % [content_id, override_weather_id])
 	return problems

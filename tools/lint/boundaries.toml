@@ -46,7 +46,7 @@ reads = [
 	"game/inventory/",
 	"godot_gas/",
 	"scripts/config/game_colors.gd",
-	"scripts/mod/",
+	"scripts/content/",
 ]
 
 [[layer]]
@@ -80,7 +80,7 @@ reads = [
 	"scripts/config/game_theme.gd",
 	"scripts/debug/",
 	"scripts/save/",
-	"scripts/mod/mod_loader.gd",
+	"scripts/content/content_db.gd",
 ]
 
 [[layer]]

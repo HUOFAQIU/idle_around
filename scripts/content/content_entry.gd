@@ -1,4 +1,4 @@
-class_name ModContentEntry
+class_name ContentEntry
 extends RefCounted
 
 var kind: ContentKind.Kind = ContentKind.Kind.SOUL

@@ -128,7 +128,7 @@ func stop() -> void:
 func spawn_monster_for_test(monster_id: StringName) -> bool:
 	if battle == null or not battle.is_running:
 		return false
-	if ModLoader.get_monster(monster_id) == null:
+	if ContentDB.get_monster(monster_id) == null:
 		return false
 	return _spawn_enemy({"monster_id": monster_id, "level": 1, "is_test": true})
 
@@ -289,7 +289,7 @@ func _count_alive_non_boss_enemies() -> int:
 
 func _announce_boss_spawn(req: Dictionary) -> void:
 	var boss_id := StringName(req.get("monster_id", &""))
-	var boss_data := ModLoader.get_monster(boss_id)
+	var boss_data := ContentDB.get_monster(boss_id)
 	var boss_name := (
 			boss_data.display_name
 			if boss_data != null
@@ -349,7 +349,7 @@ func _drain_pending_spawns() -> void:
 
 func _spawn_enemy(req: Dictionary) -> bool:
 	var monster_id: StringName = req.get("monster_id", &"")
-	var monster := ModLoader.get_monster(monster_id)
+	var monster := ContentDB.get_monster(monster_id)
 	if monster == null:
 		return false
 	var is_test := bool(req.get("is_test", false))

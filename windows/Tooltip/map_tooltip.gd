@@ -35,7 +35,7 @@ static func _pool_names(pool: Array[MapSpawnPoolEntry]) -> String:
 
 
 static func _monster_name(monster_id: StringName) -> String:
-	var monster := ModLoader.get_monster(monster_id)
+	var monster := ContentDB.get_monster(monster_id)
 	if monster == null or monster.display_name.is_empty():
 		return String(monster_id)
 	return monster.display_name

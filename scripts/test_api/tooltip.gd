@@ -8,7 +8,7 @@ static func get_soul_tooltip(
 		id: StringName,
 		format: TooltipText.Format = TooltipText.Format.PLAIN
 ) -> String:
-	var soul := ModLoader.get_soul(id)
+	var soul := ContentDB.get_soul(id)
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % id)
 		return ""
@@ -31,7 +31,7 @@ static func get_vessel_tooltip(
 		id: StringName,
 		format: TooltipText.Format = TooltipText.Format.PLAIN
 ) -> String:
-	var vessel := ModLoader.get_vessel(id)
+	var vessel := ContentDB.get_vessel(id)
 	if vessel == null:
 		push_warning("TestAPI：魂器不存在 %s" % id)
 		return ""

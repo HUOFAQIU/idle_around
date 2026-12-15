@@ -62,7 +62,7 @@ class ProjectInvariantsRule(Rule):
         "gbis-service-creation": Subrule("禁止外部直接 new() GBIS Service，统一走 GBIS 单例"),
         "editor-interface": Subrule('禁止裸写 EditorInterface，请用 Engine.get_singleton("EditorInterface")'),
         "addon-path-extends": Subrule("按路径继承 addons 脚本可能影响导出，请核对导出资源", "warning"),
-        "mod-loader-order": Subrule("ModLoader 应先于依赖它的单例加载"),
+        "mod-loader-order": Subrule("ContentDB 应先于 ModLoader，ModLoader 应先于依赖它的单例加载"),
         "autoload-base-mods": Subrule("ModLoader 之前的单例禁止静态加载 base_mods"),
         "window-defaults": Subrule("窗口模式与无边框设置偏离桌面默认值", "warning"),
         "window-transparency": Subrule("桌面窗口必须支持透明显示"),
@@ -190,6 +190,9 @@ class ProjectInvariantsRule(Rule):
         names = [name for name, _, _ in autoload_order]
         if "ModLoader" in names:
             ml_idx = names.index("ModLoader")
+            if "ContentDB" in names and names.index("ContentDB") > ml_idx:
+                line = autoload_order[names.index("ContentDB")][2]
+                findings.append(self._diag("mod-loader-order", proj, line, "ContentDB"))
             for dependent in ("ModCueRegistrar", "CollectionDB"):
                 if dependent in names and names.index(dependent) < ml_idx:
                     line = autoload_order[names.index(dependent)][2]

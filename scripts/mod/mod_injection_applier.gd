@@ -1,6 +1,6 @@
 class_name ModInjectionApplier extends RefCounted
 
-const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
+const ContentKindScript: GDScript = preload("res://scripts/content/content_kind.gd")
 
 var _get_by_id_fn: Callable
 var _mod_error_fn: Callable
@@ -26,6 +26,11 @@ func _apply_one(mod: ModInfo, spec: Dictionary) -> void:
 	if target_kind.is_empty() or target_id.is_empty() or pool_name.is_empty():
 		_mod_error_fn.call(mod, "injection 缺少 target_kind / target_id / pool")
 		return
+	for key in ["target_id", "monster_id", "soul_id", "item_id"]:
+		var id := StringName(String(spec.get(key, "")))
+		if not ModContentValidator.can_reference(mod, id):
+			_mod_error_fn.call(mod, "injection 只能引用 Core 或本包：%s" % id)
+			return
 	match target_kind:
 		"map":
 			_inject_map(mod, target_id, pool_name, spec)

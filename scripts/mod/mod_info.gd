@@ -16,7 +16,7 @@ enum LoadState {
 	LOADED_PACK,
 }
 
-const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
+const ContentKindScript: GDScript = preload("res://scripts/content/content_kind.gd")
 
 var id: StringName = &""
 var name: String = ""

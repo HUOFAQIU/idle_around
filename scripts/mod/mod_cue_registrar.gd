@@ -21,7 +21,7 @@ func register_cue(tag: StringName, scene: PackedScene) -> bool:
 
 func get_mod_cues() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
-	for entry in ModLoader.get_cue_entries():
+	for entry in ContentDB.get_cue_entries():
 		result.append({
 			"tag": String(entry.content_id),
 			"mod": String(entry.mod_id),
@@ -36,19 +36,19 @@ func is_mod_cue_registered(tag: StringName) -> bool:
 
 
 func _validate_cue_references() -> void:
-	for entry in ModLoader.get_soul_entries():
+	for entry in ContentDB.get_soul_entries():
 		var soul := entry.resource as SoulData
 		if soul != null:
 			_validate_soul_cue_references(entry, soul)
 
 
-func _validate_soul_cue_references(entry: ModContentEntry, soul: SoulData) -> void:
+func _validate_soul_cue_references(entry: ContentEntry, soul: SoulData) -> void:
 	for tag in soul.declared_cues():
 		_check_cue_tag(entry, tag)
 	_check_effect_cues(entry, soul.passive_effects())
 
 
-func _check_effect_cues(entry: ModContentEntry, effects: Array[CombatEffectDef]) -> void:
+func _check_effect_cues(entry: ContentEntry, effects: Array[CombatEffectDef]) -> void:
 	for effect in effects:
 		if effect == null:
 			continue
@@ -66,22 +66,22 @@ func _check_effect_cues(entry: ModContentEntry, effects: Array[CombatEffectDef])
 			_check_cue_tag(entry, tag)
 
 
-func _check_cue_tag(entry: ModContentEntry, tag: StringName) -> void:
+func _check_cue_tag(entry: ContentEntry, tag: StringName) -> void:
 	if tag.is_empty() or _checked_cue_tags.has(tag):
 		return
 	_checked_cue_tags[tag] = true
-	if _cue_scenes.has(tag) or _battle_cues.has(tag) or ModLoader.has_cue(tag):
+	if _cue_scenes.has(tag) or _battle_cues.has(tag) or ContentDB.has_cue(tag):
 		return
 	ModLoader.report_warning("%s: Cue 标签未注册：%s（%s）" % [entry.mod_id, tag, entry.content_id])
 
 
 func _register_mod_cues() -> void:
-	for entry in ModLoader.get_cue_entries():
+	for entry in ContentDB.get_cue_entries():
 		if _register_entry(entry):
 			_mod_registered_tags.append(entry.content_id)
 
 
-func _register_entry(entry: ModContentEntry) -> bool:
+func _register_entry(entry: ContentEntry) -> bool:
 	var cue_def := entry.resource as BattleCueDef
 	if cue_def != null:
 		if _battle_cues.has(entry.content_id):

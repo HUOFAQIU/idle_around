@@ -1,7 +1,7 @@
 class_name WeatherDef
 extends Resource
 
-const ContentNamingScript: GDScript = preload("res://scripts/mod/content_naming.gd")
+const ContentNamingScript: GDScript = preload("res://scripts/content/content_naming.gd")
 
 @export_group("Identity")
 ## 运行期稳定天气 ID（如 clear_weather / rain_weather）

@@ -26,7 +26,7 @@ static func get_mod_content_ids(mod_id : StringName) -> Dictionary:
 		var key := String(spec.get("key", ""))
 		var kind := int(spec.get("kind", 0))
 		var ids: Array[String] = []
-		for entry in ModLoader.get_entries(kind):
+		for entry in ContentDB.get_entries(kind):
 			if entry.mod_id == mod_id:
 				ids.append(String(entry.content_id))
 		result[key] = ids

@@ -1,17 +1,63 @@
 class_name ModContentValidator
 extends RefCounted
 
-const ContentNamingScript: GDScript = preload("res://scripts/mod/content_naming.gd")
+const ContentNamingScript: GDScript = preload("res://scripts/content/content_naming.gd")
 const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
 var _report_error: Callable
-var _content_root_of: Callable
 var _overrides: Dictionary = {}
 
 
-func _init(report_error: Callable, content_root_of: Callable) -> void:
+static func can_reference(mod: ModInfo, id: StringName) -> bool:
+	var text := String(id)
+	return not text.contains(":") or text.begins_with(String(mod.id) + ":")
+
+
+func _init(report_error: Callable) -> void:
 	_report_error = report_error
-	_content_root_of = content_root_of
+
+
+func validate_references(mod: ModInfo, resource: Resource) -> bool:
+	var refs: Array[StringName] = []
+	if resource is MapData:
+		_collect_map_ids(resource as MapData, refs)
+	elif resource is MonsterData:
+		var monster := resource as MonsterData
+		for entry in monster.soul_entries:
+			if entry != null:
+				refs.append(entry.soul_id)
+		_collect_loot_ids(monster.extra_loot, refs)
+	elif resource is MapStoneData:
+		refs.append((resource as MapStoneData).override_weather_id)
+	for id in refs:
+		if not can_reference(mod, id):
+			_report_error.call(mod, "内容只能引用 Core 或本包：%s" % id)
+			return false
+	return true
+
+
+func _collect_map_ids(data: MapData, refs: Array[StringName]) -> void:
+	refs.append(data.weather_id)
+	if data.stage_preset != null:
+		refs.append(data.stage_preset.default_weather_id)
+	for entry in data.mob_pool + data.elite_pool + [data.boss_entry]:
+		if entry != null:
+			refs.append(entry.monster_id)
+	for table in [data.mob_loot, data.elite_loot, data.boss_loot]:
+		_collect_loot_ids(table, refs)
+
+
+func _collect_loot_ids(table: LootTable, refs: Array[StringName]) -> void:
+	if table == null:
+		return
+	for pool in table.pools:
+		if pool == null:
+			continue
+		for entry in pool.entries:
+			if entry != null:
+				refs.append(entry.item_id)
+				if entry.item != null:
+					refs.append(entry.item.content_id)
 
 
 func validate_content_id(mod: ModInfo, spec: Dictionary, raw_id: String) -> bool:
@@ -57,7 +103,7 @@ func validate_override_paths(mod: ModInfo) -> bool:
 			_report_error.call(mod, "override 必须是 res:// 路径：%s" % raw_path)
 			valid = false
 			continue
-		if _is_protected_override(path):
+		if _is_protected_override(mod, path):
 			_report_error.call(mod, "不允许覆盖受保护路径：%s" % path)
 			valid = false
 	return valid
@@ -66,7 +112,7 @@ func validate_override_paths(mod: ModInfo) -> bool:
 func validate_overrides(mod: ModInfo) -> void:
 	for raw_path in mod.manifest.overrides:
 		var path := raw_path.simplify_path()
-		if not path.begins_with("res://") or _is_protected_override(path):
+		if not path.begins_with("res://") or _is_protected_override(mod, path):
 			continue
 		if not ResourceLoader.exists(path):
 			_report_error.call(mod, "override 目标不存在：%s" % path)
@@ -76,7 +122,11 @@ func validate_overrides(mod: ModInfo) -> void:
 		_overrides[path] = mod.id
 
 
-func _is_protected_override(path: String) -> bool:
+func _is_protected_override(mod: ModInfo, path: String) -> bool:
+	if path.begins_with(ModPathsScript.RES_MODS_DIR + "/"):
+		return not path.begins_with(ModPathsScript.res_mod_dir(mod.id))
+	if path.begins_with("res://scripts/content/"):
+		return true
 	if path == "res://project.godot":
 		return true
 	if path.begins_with("res://.godot/"):

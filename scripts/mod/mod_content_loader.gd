@@ -1,36 +1,26 @@
-class_name ModContentRegistry extends RefCounted
+class_name ModContentLoader extends RefCounted
 
-const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
-const ContentKindSpecScript: GDScript = preload("res://scripts/mod/content_kind_spec.gd")
+const ContentKindScript: GDScript = preload("res://scripts/content/content_kind.gd")
+const ContentKindSpecScript: GDScript = preload("res://scripts/content/content_kind_spec.gd")
 const ModInjectionApplierScript = preload("res://scripts/mod/mod_injection_applier.gd")
 const ModPathsScript: GDScript = preload("res://scripts/mod/mod_paths.gd")
 
-var _entries_by_kind: Dictionary[int, Array] = {}
-var _items_by_kind: Dictionary[int, Dictionary] = {}
 var _content_paths: Dictionary[String, StringName] = {}
 var _validator: ModContentValidator
 var _injection_applier: ModInjectionApplierScript
 var _mod_error_fn: Callable
-var _error_count_fn: Callable
 var _report_warning_fn: Callable
 
 
 func _init(
 		validator: ModContentValidator,
 		mod_error_fn: Callable,
-		error_count_fn: Callable,
 		report_warning_fn: Callable
 ) -> void:
 	_validator = validator
 	_mod_error_fn = mod_error_fn
-	_error_count_fn = error_count_fn
 	_report_warning_fn = report_warning_fn
-	_injection_applier = ModInjectionApplierScript.new(get_by_id, _mod_error_fn)
-	for spec in ContentKindSpecScript.all():
-		var kind := int(spec.get("kind", ContentKindScript.Kind.SOUL))
-		var entries: Array[ModContentEntry] = []
-		_entries_by_kind[kind] = entries
-		_items_by_kind[kind] = {}
+	_injection_applier = ModInjectionApplierScript.new(ContentDB.get_by_id, _mod_error_fn)
 
 
 func load_all(loaded_mods: Array[ModInfo]) -> void:
@@ -39,36 +29,10 @@ func load_all(loaded_mods: Array[ModInfo]) -> void:
 			_load_mod_content(mod)
 	_injection_applier.apply_all(loaded_mods)
 	if (
-			by_id_map(ContentKindScript.Kind.SOUL).is_empty()
-			or by_id_map(ContentKindScript.Kind.MONSTER).is_empty()
+			ContentDB.ids_of(ContentKindScript.Kind.SOUL).is_empty()
+			or ContentDB.ids_of(ContentKindScript.Kind.MONSTER).is_empty()
 	):
 		_report_warning_fn.call("内容目录为空，检查内置 core mod 是否加载成功")
-
-
-func entries_of(kind: int) -> Array[ModContentEntry]:
-	var result: Array[ModContentEntry] = []
-	var stored: Variant = _entries_by_kind.get(kind, [])
-	if stored is Array:
-		result.assign(stored)
-	return result
-
-
-func by_id_map(kind: int) -> Dictionary:
-	return _items_by_kind.get(kind, {})
-
-
-func get_by_id(kind: int, id: StringName) -> Resource:
-	return by_id_map(kind).get(id, null) as Resource
-
-
-func ids_of(kind: int) -> Array[StringName]:
-	var ids: Array[StringName] = []
-	ids.assign(by_id_map(kind).keys())
-	return ids
-
-
-func has_id(kind: int, id: StringName) -> bool:
-	return by_id_map(kind).has(id)
 
 
 func content_root(mod: ModInfo) -> String:
@@ -176,23 +140,22 @@ func _register_typed_entry(
 	if not _matches_kind_type(kind, resource):
 		_mod_error_fn.call(mod, "%s资源类型不对：%s" % [label, path])
 		return
-	var id_map: Dictionary = _items_by_kind[kind]
-	if id_map.has(content_id):
-		_mod_error_fn.call(mod, "%s ID 重复：%s" % [label, content_id])
+	if not _validator.validate_references(mod, resource):
 		return
-
 	if "content_id" in resource:
 		resource.set("content_id", content_id)
 	if resource.has_method("collect_problems"):
-		var problems: Array = resource.call("collect_problems")
+		var problems: Array[String] = []
+		problems.assign(resource.call("collect_problems"))
 		for problem in problems:
 			_mod_error_fn.call(mod, String(problem))
 		if not problems.is_empty():
 			return
 
-	id_map[content_id] = resource
+	if not ContentDB.register(_make_entry(kind, mod, content_id, path, resource)):
+		_mod_error_fn.call(mod, "%s ID 重复：%s" % [label, content_id])
+		return
 	_content_paths[path] = content_id
-	(_entries_by_kind[kind] as Array).append(_make_entry(kind, mod, content_id, path, resource))
 	mod.increment_count(kind)
 
 
@@ -224,8 +187,8 @@ func _make_entry(
 		content_id: StringName,
 		path: String,
 		resource: Resource
-) -> ModContentEntry:
-	var entry := ModContentEntry.new()
+) -> ContentEntry:
+	var entry := ContentEntry.new()
 	entry.kind = kind as ContentKind.Kind
 	entry.mod_id = mod.id
 	entry.content_id = content_id

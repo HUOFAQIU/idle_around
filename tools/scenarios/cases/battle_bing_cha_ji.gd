@@ -8,7 +8,7 @@ func case_name() -> StringName:
 
 
 func run(ctx: ScenarioContext) -> void:
-	var template := ModLoader.get_soul(&"bing_cha_ji_soul")
+	var template := ContentDB.get_soul(&"bing_cha_ji_soul")
 	ctx.check(template != null, "已加载 bing_cha_ji_soul")
 	if template == null:
 		return

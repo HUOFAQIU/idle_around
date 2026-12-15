@@ -58,8 +58,8 @@ static func _ensure_loaded() -> void:
 	if _cache_ready:
 		return
 	_cache_ready = true
-	if not Engine.is_editor_hint() and ModLoader != null and ModLoader.has_method("get_cue_entries"):
-		for entry in ModLoader.get_cue_entries():
+	if not Engine.is_editor_hint() and ContentDB != null:
+		for entry in ContentDB.get_cue_entries():
 			var cue_def := entry.resource as BattleCueDef
 			if cue_def != null:
 				_cache[String(entry.content_id)] = cue_def

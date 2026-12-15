@@ -185,7 +185,7 @@ func _test_preview_for_vessels_preserves_containers(ctx: ScenarioContext) -> voi
 
 
 func _test_scripted_soul_clone_and_tooltip(ctx: ScenarioContext) -> void:
-	var kong_lang := ModLoader.get_soul(&"kong_lang_soul")
+	var kong_lang := ContentDB.get_soul(&"kong_lang_soul")
 	ctx.check(kong_lang != null, "ModLoader 应加载脚本化恐狼魂灵")
 	if kong_lang == null:
 		return

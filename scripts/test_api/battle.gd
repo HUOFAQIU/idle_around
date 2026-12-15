@@ -306,7 +306,7 @@ static func _battle_window() -> BattleWindow:
 
 
 static func get_monster_ids() -> Array[StringName]:
-	return ModLoader.get_monster_ids()
+	return ContentDB.get_monster_ids()
 
 
 static func get_weather_ids() -> Array[StringName]:

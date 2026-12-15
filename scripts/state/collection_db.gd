@@ -68,9 +68,9 @@ func mark_monster_seen(monster: MonsterData) -> void:
 
 
 func unlock_all() -> bool:
-	var changed := _unlock_kind(ContentKind.Kind.MONSTER, ModLoader.get_monster_ids())
-	changed = _unlock_kind(ContentKind.Kind.SOUL, ModLoader.get_soul_ids()) or changed
-	return _unlock_kind(ContentKind.Kind.VESSEL, ModLoader.get_vessel_ids()) or changed
+	var changed := _unlock_kind(ContentKind.Kind.MONSTER, ContentDB.get_monster_ids())
+	changed = _unlock_kind(ContentKind.Kind.SOUL, ContentDB.get_soul_ids()) or changed
+	return _unlock_kind(ContentKind.Kind.VESSEL, ContentDB.get_vessel_ids()) or changed
 
 
 func to_save_data() -> Dictionary:

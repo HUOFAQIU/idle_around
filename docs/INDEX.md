@@ -11,7 +11,7 @@
 | [背包、容器与拖拽](inventory.md) | `inventory.md` | `windows/Inventory/inventory_window.gd`、`game/inventory/grid_base_inventory_system/core/service/moving_item_service.gd` |
 | [地图、战斗与掉落](battle.md) | `battle.md` | `game/battle/runtime/battle_session.gd`、`game/battle/runtime/battle_manager.gd` |
 | [魂灵、技能与 GAS](gas.md) | `gas.md` | `game/battle/souls/soul_runtime.gd`、`game/battle/abilities/charged_ability.gd` |
-| [官方内容与 Mod 加载](mod.md) | `mod.md` | `base_mods/core/mod.json`、`scripts/mod/mod_loader.gd` |
+| [官方内容与 Mod 加载](mod.md) | `mod.md` | `base_mods/core/mod.json`、`scripts/mod/mod_loader.gd`、`scripts/content/content_db.gd` |
 | [窗口、焦点与鼠标穿透](ui.md) | `ui.md` | `main/panel_manager.gd`、`main/Cube/Scripts/core/window_passthrough.gd` |
 | [开发约定与决策记录](decisions.md) | `decisions.md` | `tools/lint/boundaries.toml`、`tools/scenarios/run.gd` |
 | [地图放置与排队](battle.md) | `battle.md` | `scripts/state/map_board.gd` |

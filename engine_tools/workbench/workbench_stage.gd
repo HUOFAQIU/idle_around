@@ -154,6 +154,10 @@ func _setup_unit_meshes() -> void:
 	_vessel_mmi.extra_cull_margin = 16384.0
 	world.add_child(_vessel_mmi)
 
+	_setup_dummy_mesh(world)
+
+
+func _setup_dummy_mesh(world: Node3D) -> void:
 	_dummy_mm = MultiMesh.new()
 	_dummy_mm.transform_format = MultiMesh.TRANSFORM_3D
 	_dummy_mm.use_custom_data = true
@@ -442,28 +446,36 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 	if on_subject:
 		_flash = 0.9
 	else:
-		if restart_swing:
-			if is_player_mode():
-				_player_cast_pulse = 0.48
-			else:
-				_swing = 1.0
-		_dummy_flash = 0.9
-		var cast_tint := (
-				cue_def.spark_color
-				if cue_def.color.is_equal_approx(Color.WHITE)
-				else cue_def.color
-		)
-		var cast_origin := _current_cast_origin(origin3)
-		var is_self_status := (tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield")
-		if (
-				is_self_status
-				or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM
-				or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT
-				or cue_def.kind == BattleCueDef.Kind.TRIDENT_THRUST
-		):
-			_fx.spawn_cast_motes(cast_origin, cast_tint * 1.35, 4)
+		_start_dummy_hit(restart_swing)
+		_spawn_cast_preview(cue_def, tag, origin3, hit_pos)
+	if cue_def.kind == BattleCueDef.Kind.RING_PARTICLES:
+		var use_origin := on_subject or _is_self_status(tag)
+		_spawn_ring_preview(cue_def, origin3, target_pos, subject_hh, use_origin)
+	else:
+		_spawn_impact_preview(cue_def, origin3, hit_pos, subject_hh, on_subject)
+
+	if not cue_def.sfx_name.is_empty():
+		_sfx.play(cue_def.sfx_name, cue_def.sfx_volume)
+	return cue_def.display_name if not cue_def.display_name.is_empty() else tag
+
+
+func _start_dummy_hit(restart_swing: bool) -> void:
+	if restart_swing:
+		if is_player_mode():
+			_player_cast_pulse = 0.48
 		else:
-			_fx.spawn_wisp_streak(cast_origin, hit_pos, cast_tint * 1.45, 0.12, 1.05)
+			_swing = 1.0
+	_dummy_flash = 0.9
+
+
+func _spawn_impact_preview(
+		cue_def: BattleCueDef,
+		origin3: Vector3,
+		hit_pos: Vector3,
+		subject_hh: float,
+		on_subject: bool
+) -> void:
+	var target_pos := origin3 if on_subject else _dummy_pos
 	match cue_def.kind:
 		BattleCueDef.Kind.CLAW_SLASH:
 			_slash_dir = -_slash_dir
@@ -479,34 +491,81 @@ func trigger_cue_demo(tag: String, on_subject: bool = false, restart_swing: bool
 			_fx.spawn_ground_slam(target_pos, cue_def.radius, cue_def)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 		BattleCueDef.Kind.LIGHTNING_BOLT:
-			var cast_pos := (
-					(origin3 + Vector3(0.0, maxf(subject_hh, 1.15), 0.0))
-					if not on_subject
-					else (_dummy_pos + Vector3(0.0, 1.15, 0.0))
-			)
-			_fx.spawn_bolt(cast_pos, hit_pos, cue_def.color, cue_def.duration)
-			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+			_spawn_bolt_preview(cue_def, origin3, hit_pos, subject_hh, on_subject)
 		BattleCueDef.Kind.TRIDENT_THRUST:
-			var thrust_from := origin3 if not on_subject else _dummy_pos
-			var thrust_to := target_pos if not on_subject else origin3
-			_fx.spawn_trident_thrust(
-					thrust_from,
-					thrust_to,
-					cue_def.radius,
-					cue_def.color,
-					cue_def.duration
-			)
-			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+			_spawn_thrust_preview(cue_def, origin3, target_pos, hit_pos, on_subject)
 		BattleCueDef.Kind.POISON_BUBBLES:
 			_fx.spawn_poison(hit_pos, _current_visual_scale() if on_subject else 1.0, cue_def)
-		BattleCueDef.Kind.RING_PARTICLES:
-			var ring_pos := origin3 if (on_subject or tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield") else target_pos
-			var ring_hit := ring_pos + Vector3(0.0, subject_hh if ring_pos == origin3 else 0.65, 0.0)
-			_fx.spawn_ring(ring_pos, cue_def.color, cue_def.radius, cue_def.duration, 0.16, cue_def.rise)
-			_fx.spawn_status_particles(ring_hit, cue_def.spark_count, cue_def.color, 1.9)
-	if not cue_def.sfx_name.is_empty():
-		_sfx.play(cue_def.sfx_name, cue_def.sfx_volume)
-	return cue_def.display_name if not cue_def.display_name.is_empty() else tag
+
+
+func _is_self_status(tag: String) -> bool:
+	return tag == "Cue.Status.Heal" or tag == "Cue.Status.Shield"
+
+
+func _spawn_cast_preview(
+		cue_def: BattleCueDef,
+		tag: String,
+		origin3: Vector3,
+		hit_pos: Vector3
+) -> void:
+	var cast_tint := (
+			cue_def.spark_color
+			if cue_def.color.is_equal_approx(Color.WHITE)
+			else cue_def.color
+	)
+	var cast_origin := _current_cast_origin(origin3)
+	var is_self_status := _is_self_status(tag)
+	if (
+			is_self_status
+			or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM
+			or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT
+			or cue_def.kind == BattleCueDef.Kind.TRIDENT_THRUST
+	):
+		_fx.spawn_cast_motes(cast_origin, cast_tint * 1.35, 4)
+	else:
+		_fx.spawn_wisp_streak(cast_origin, hit_pos, cast_tint * 1.45, 0.12, 1.05)
+
+
+func _spawn_bolt_preview(
+		cue_def: BattleCueDef,
+		origin3: Vector3,
+		hit_pos: Vector3,
+		subject_hh: float,
+		on_subject: bool
+) -> void:
+	var cast_pos := (
+			(origin3 + Vector3(0.0, maxf(subject_hh, 1.15), 0.0))
+			if not on_subject
+			else (_dummy_pos + Vector3(0.0, 1.15, 0.0))
+	)
+	_fx.spawn_bolt(cast_pos, hit_pos, cue_def.color, cue_def.duration)
+	_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+
+
+func _spawn_thrust_preview(
+		cue_def: BattleCueDef,
+		origin3: Vector3,
+		target_pos: Vector3,
+		hit_pos: Vector3,
+		on_subject: bool
+) -> void:
+	var thrust_from := origin3 if not on_subject else _dummy_pos
+	var thrust_to := target_pos if not on_subject else origin3
+	_fx.spawn_trident_thrust(thrust_from, thrust_to, cue_def)
+	_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+
+
+func _spawn_ring_preview(
+		cue_def: BattleCueDef,
+		origin3: Vector3,
+		target_pos: Vector3,
+		subject_hh: float,
+		use_origin: bool
+) -> void:
+	var ring_pos := origin3 if use_origin else target_pos
+	var ring_hit := ring_pos + Vector3(0.0, subject_hh if ring_pos == origin3 else 0.65, 0.0)
+	_fx.spawn_ring(ring_pos, cue_def.radius, cue_def)
+	_fx.spawn_status_particles(ring_hit, cue_def.spark_count, cue_def.color, 1.9)
 
 
 func trigger_loot_demo() -> void:
@@ -576,59 +635,12 @@ func step(delta: float) -> void:
 	if _unit_mat != null:
 		cfg.apply_to_material(_unit_mat)
 
-	var mv: float = 0.0
-	_last_impact_triggered = false
-	match _anim_mode:
-		AnimMode.IDLE:
-			_phase += dt * 2.0
-			_swing = 0.0
-		AnimMode.MOVE:
-			var spd := (
-					_monster.move_speed * BattleWorldPresenter.LOGIC_TO_3D_SCALE
-					if _monster != null
-					else 2.4
-			)
-			_phase += dt * maxf(spd, 0.8) * cfg.move_phase_scale
-			_swing = 0.0
-			mv = 1.0
-		AnimMode.ATTACK_LOOP:
-			_phase += dt * 2.2
-			if _swing > 0.0:
-				_swing = maxf(0.0, _swing - dt * cfg.attack_speed)
-				_check_impact_crossing(cfg)
-			else:
-				_atk_wait -= dt
-				if _atk_wait <= 0.0:
-					_swing = 1.0
-					_prev_u = 0.0
-					_atk_wait = 0.50
-		AnimMode.SINGLE_ATTACK:
-			_phase += dt * 2.0
-			if _swing > 0.0:
-				_swing = maxf(0.0, _swing - dt * cfg.attack_speed)
-				_check_impact_crossing(cfg)
-		AnimMode.MANUAL_ATTACK:
-			_swing = clampf(1.0 - _manual_u, 0.0, 1.0)
-			if absf(_manual_u - cfg.attack_impact_u) <= 0.025 and _dummy_flash < 0.2:
-				_dummy_flash = 0.65
-
+	var mv := _advance_animation(dt, cfg)
 	_flash = maxf(0.0, _flash - dt * cfg.flash_decay)
 	_dummy_flash = maxf(0.0, _dummy_flash - dt * 4.5)
 	if _player_cast_pulse > 0.0:
 		_player_cast_pulse = maxf(0.0, _player_cast_pulse - dt * 2.6)
-	if _dead_timer > 0.0:
-		_dead_timer = maxf(0.0, _dead_timer - dt)
-		if _dead_timer <= 0.0:
-			_respawn_pop = 0.15
-			if _unit_mmi != null:
-				_unit_mmi.visible = _preview_visible and (_unit_mm != null and _unit_mm.mesh != null)
-			if _vessel_mmi != null:
-				_vessel_mmi.visible = (
-						_preview_visible
-						and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
-				)
-	elif _respawn_pop < 1.0:
-		_respawn_pop = minf(1.0, _respawn_pop + dt / 0.16)
+	_advance_respawn(dt)
 
 	_vessel_spin_phase = fposmod(
 			_vessel_spin_phase + dt * BattleWorldPresenter.VESSEL_SPIN_SPEED,
@@ -645,6 +657,66 @@ func step(delta: float) -> void:
 	refresh_nine_rings_overlay()
 
 
+func _advance_animation(dt: float, cfg: UnitAnimConfig) -> float:
+	var mv: float = 0.0
+	_last_impact_triggered = false
+	match _anim_mode:
+		AnimMode.IDLE:
+			_phase += dt * 2.0
+			_swing = 0.0
+		AnimMode.MOVE:
+			var spd := (
+					_monster.move_speed * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+					if _monster != null
+					else 2.4
+			)
+			_phase += dt * maxf(spd, 0.8) * cfg.move_phase_scale
+			_swing = 0.0
+			mv = 1.0
+		AnimMode.ATTACK_LOOP:
+			_advance_attack_loop(dt, cfg)
+		AnimMode.SINGLE_ATTACK:
+			_phase += dt * 2.0
+			if _swing > 0.0:
+				_swing = maxf(0.0, _swing - dt * cfg.attack_speed)
+				_check_impact_crossing(cfg)
+		AnimMode.MANUAL_ATTACK:
+			_swing = clampf(1.0 - _manual_u, 0.0, 1.0)
+			if absf(_manual_u - cfg.attack_impact_u) <= 0.025 and _dummy_flash < 0.2:
+				_dummy_flash = 0.65
+
+	return mv
+
+
+func _advance_attack_loop(dt: float, cfg: UnitAnimConfig) -> void:
+	_phase += dt * 2.2
+	if _swing > 0.0:
+		_swing = maxf(0.0, _swing - dt * cfg.attack_speed)
+		_check_impact_crossing(cfg)
+	else:
+		_atk_wait -= dt
+		if _atk_wait <= 0.0:
+			_swing = 1.0
+			_prev_u = 0.0
+			_atk_wait = 0.50
+
+
+func _advance_respawn(dt: float) -> void:
+	if _dead_timer > 0.0:
+		_dead_timer = maxf(0.0, _dead_timer - dt)
+		if _dead_timer <= 0.0:
+			_respawn_pop = 0.15
+			if _unit_mmi != null:
+				_unit_mmi.visible = _preview_visible and (_unit_mm != null and _unit_mm.mesh != null)
+			if _vessel_mmi != null:
+				_vessel_mmi.visible = (
+						_preview_visible
+						and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
+				)
+	elif _respawn_pop < 1.0:
+		_respawn_pop = minf(1.0, _respawn_pop + dt / 0.16)
+
+
 func _first_monster_soul_cue_tag() -> String:
 	if _monster == null:
 		return ""
@@ -653,13 +725,20 @@ func _first_monster_soul_cue_tag() -> String:
 			var tag := String(cue_tag)
 			if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
 				return tag
-		for effect in soul.passive_effects():
-			if effect == null:
-				continue
-			for cue_tag in effect.application_cue_tags:
-				var tag := String(cue_tag)
-				if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
-					return tag
+		var passive_tag := _passive_cue_tag(soul)
+		if not passive_tag.is_empty():
+			return passive_tag
+	return ""
+
+
+func _passive_cue_tag(soul: SoulData) -> String:
+	for effect in soul.passive_effects():
+		if effect == null:
+			continue
+		for cue_tag in effect.application_cue_tags:
+			var tag := String(cue_tag)
+			if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
+				return tag
 	return ""
 
 
@@ -859,6 +938,23 @@ func _rebuild_guides() -> void:
 	)
 	_draw_ground_circle(body_r, 36, body_col)
 
+	_draw_engage_guide()
+
+	var hit_col := Color(1.0, 0.92, 0.35, 0.95)
+	_guide_mesh.surface_set_color(hit_col)
+	_guide_mesh.surface_add_vertex(Vector3(0.0, ground_y + 0.03, 0.0))
+	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, 0.0))
+	_guide_mesh.surface_add_vertex(Vector3(-0.35, hit_y, 0.0))
+	_guide_mesh.surface_add_vertex(Vector3(0.35, hit_y, 0.0))
+	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, -0.35))
+	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, 0.35))
+
+	_draw_height_guide(ground_y, hit_y, body_r)
+
+	_guide_mesh.surface_end()
+
+
+func _draw_engage_guide() -> void:
 	if _monster != null:
 		var engage_r := _monster.effective_engage_ring()
 		var outer_r := (
@@ -870,15 +966,8 @@ func _rebuild_guides() -> void:
 		if inner_r > 0.05:
 			_draw_ground_circle(inner_r, 40, Color(0.40, 0.82, 1.0, 0.35))
 
-	var hit_col := Color(1.0, 0.92, 0.35, 0.95)
-	_guide_mesh.surface_set_color(hit_col)
-	_guide_mesh.surface_add_vertex(Vector3(0.0, ground_y + 0.03, 0.0))
-	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, 0.0))
-	_guide_mesh.surface_add_vertex(Vector3(-0.35, hit_y, 0.0))
-	_guide_mesh.surface_add_vertex(Vector3(0.35, hit_y, 0.0))
-	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, -0.35))
-	_guide_mesh.surface_add_vertex(Vector3(0.0, hit_y, 0.35))
 
+func _draw_height_guide(ground_y: float, hit_y: float, body_r: float) -> void:
 	var top_h := get_mesh_top_height()
 	if top_h > 0.001:
 		var top_y := ground_y + top_h
@@ -904,8 +993,6 @@ func _rebuild_guides() -> void:
 		_guide_mesh.surface_add_vertex(p_e)
 		_guide_mesh.surface_add_vertex(p_n)
 		_guide_mesh.surface_add_vertex(p_s)
-
-	_guide_mesh.surface_end()
 
 
 func _draw_ground_circle(radius: float, segs: int, col: Color) -> void:
@@ -960,6 +1047,11 @@ func _on_nine_rings_draw() -> void:
 		_nine_rings_overlay.draw_string(
 				fnt, cl_pos, "模型圈", HORIZONTAL_ALIGNMENT_CENTER, 48.0, 10, Color(0.86, 0.92, 0.96, 0.78)
 		)
+	_draw_ring_boundaries(scale_3d, segs)
+	_draw_ring_labels(fnt, scale_3d, label_ang)
+
+
+func _draw_ring_boundaries(scale_3d: float, segs: int) -> void:
 	for r in range(1, NineRings.RING_COUNT):
 		var rad_m := NineRings.ring_outer_radius(r) * scale_3d
 		var base_col := _nine_ring_color(r)
@@ -974,6 +1066,9 @@ func _on_nine_rings_draw() -> void:
 			var wz := sin(ang) * rad_m
 			pts[i] = _view.world_to_screen(Vector3(wx, _view.height_at(wx, wz) + 0.05, wz))
 		_nine_rings_overlay.draw_polyline(pts, line_col, line_w, true)
+
+
+func _draw_ring_labels(fnt: Font, scale_3d: float, label_ang: float) -> void:
 	if fnt != null:
 		var ring_w_m := NineRings.ring_width() * scale_3d
 		for r in range(1, NineRings.RING_COUNT + 1):
@@ -1033,6 +1128,14 @@ func set_preview_visible(visible_on: bool) -> void:
 	if not visible_on:
 		_dead_timer = 0.0
 		_respawn_pop = 1.0
+	_refresh_subject_visibility(visible_on)
+	if _dummy_mmi != null:
+		_dummy_mmi.visible = visible_on and _show_dummy
+	if _guide_mi != null:
+		_guide_mi.visible = visible_on and _show_guides
+
+
+func _refresh_subject_visibility(visible_on: bool) -> void:
 	if _unit_mmi != null:
 		_unit_mmi.visible = (
 				visible_on
@@ -1045,7 +1148,3 @@ func set_preview_visible(visible_on: bool) -> void:
 				and _dead_timer <= 0.0
 				and (_vessel_mm != null and _vessel_mm.visible_instance_count > 0)
 		)
-	if _dummy_mmi != null:
-		_dummy_mmi.visible = visible_on and _show_dummy
-	if _guide_mi != null:
-		_guide_mi.visible = visible_on and _show_guides

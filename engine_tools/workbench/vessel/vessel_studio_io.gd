@@ -39,10 +39,8 @@ static func create_new_vessel(
 		folder_name: String,
 		display_name: String,
 		vessel_kind: String,
-		outer_cols: int,
-		outer_rows: int,
-		inner_cols: int,
-		inner_rows: int
+		outer_size: Vector2i,
+		inner_size: Vector2i
 ) -> Dictionary:
 	var clean_id := folder_name.strip_edges().to_lower()
 	if clean_id.is_empty():
@@ -70,10 +68,10 @@ static func create_new_vessel(
 	)
 	vessel.category = "VESSEL"
 	vessel.vessel_kind = vessel_kind if vessel_kind == "TOOL" else "COMBAT"
-	vessel.columns = maxi(outer_cols, 1)
-	vessel.rows = maxi(outer_rows, 1)
-	vessel.container_columns = maxi(inner_cols, 1)
-	vessel.container_rows = maxi(inner_rows, 1)
+	vessel.columns = maxi(outer_size.x, 1)
+	vessel.rows = maxi(outer_size.y, 1)
+	vessel.container_columns = maxi(inner_size.x, 1)
+	vessel.container_rows = maxi(inner_size.y, 1)
 
 	vessel.stat_bonuses = {
 		SoulAttrKeys.DAMAGE: 10.0,
@@ -168,6 +166,15 @@ static func validate_vessel(entry: Dictionary) -> Array[String]:
 		errors.append("中文名 item_name 不能为空")
 	if vessel.category != "VESSEL":
 		errors.append("category 必须为 VESSEL")
+	_validate_vessel_grid(vessel, errors)
+	if vessel.tooltip_blocks.is_empty():
+		errors.append("tooltip_blocks 不能为空")
+	if not bool(entry.get("registered", false)):
+		errors.append("尚未登记到 base_mods/core/mod.json（点「同步 mod.json」即可）")
+	return errors
+
+
+static func _validate_vessel_grid(vessel: SoulVesselData, errors: Array[String]) -> void:
 	if vessel.vessel_kind != "COMBAT" and vessel.vessel_kind != "TOOL":
 		errors.append("vessel_kind 必须为 COMBAT 或 TOOL")
 	if vessel.columns <= 0 or vessel.rows <= 0:
@@ -176,11 +183,6 @@ static func validate_vessel(entry: Dictionary) -> Array[String]:
 		errors.append("战斗魂器外形占格超过角色魂器网格上限 (9×3)")
 	if vessel.container_columns <= 0 or vessel.container_rows <= 0:
 		errors.append("内部容器尺寸必须 >= 1×1")
-	if vessel.tooltip_blocks.is_empty():
-		errors.append("tooltip_blocks 不能为空")
-	if not bool(entry.get("registered", false)):
-		errors.append("尚未登记到 base_mods/core/mod.json（点「同步 mod.json」即可）")
-	return errors
 
 
 static func build_tooltip_bbcode(vessel: SoulVesselData) -> String:

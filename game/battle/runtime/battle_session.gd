@@ -218,6 +218,26 @@ func get_state() -> Dictionary:
 			enemies.append(_unit_state(unit))
 	state["enemies"] = enemies
 
+	_collect_player_souls(state)
+	return state
+
+
+func _ability_state(runtime: SoulRuntime, ability: ChargedAbility) -> Dictionary:
+	return {
+		"name": runtime.display_name(),
+		"cooldown": ability.cooldown if ability != null else 0.0,
+		"charge_ratio": ability.charge_ratio() if ability != null else 0.0,
+		"charge_seconds": ability.charge_seconds() if ability != null else 0.0,
+		"haste": ability.haste_seconds() if ability != null else 0.0,
+		"slow": ability.slow_seconds() if ability != null else 0.0,
+		"freeze": ability.freeze_seconds() if ability != null else 0.0,
+		"frozen": ability.is_frozen() if ability != null else false,
+		"active": ability.is_active if ability != null else false,
+		"activation_lock": ability.activation_lock_seconds() if ability != null else 0.0,
+	}
+
+
+func _collect_player_souls(state: Dictionary) -> void:
 	var player_souls: Array[Dictionary] = []
 	var player := battle.player
 	if player != null and player.soul_loadout != null:
@@ -225,20 +245,10 @@ func get_state() -> Dictionary:
 			if runtime == null:
 				continue
 			var ability: ChargedAbility = runtime.ability
-			player_souls.append({
-				"name": runtime.display_name(),
-				"cooldown": ability.cooldown if ability != null else 0.0,
-				"charge_ratio": ability.charge_ratio() if ability != null else 0.0,
-				"charge_seconds": ability.charge_seconds() if ability != null else 0.0,
-				"haste": ability.haste_seconds() if ability != null else 0.0,
-				"slow": ability.slow_seconds() if ability != null else 0.0,
-				"freeze": ability.freeze_seconds() if ability != null else 0.0,
-				"frozen": ability.is_frozen() if ability != null else false,
-				"active": ability.is_active if ability != null else false,
-				"activation_lock": ability.activation_lock_seconds() if ability != null else 0.0,
-			})
+			player_souls.append(_ability_state(runtime, ability))
+
+
 	state["player_souls"] = player_souls
-	return state
 
 
 func advance(delta: float) -> void:
@@ -363,37 +373,7 @@ func _spawn_enemy(req: Dictionary) -> bool:
 	unit.absorbed_elite_count = 0
 	unit.absorbed_rarity_bonus = 0
 	if bool(req.get("is_boss", false)):
-		var absorb := _absorb_remaining_enemies_for_boss()
-		unit.absorbed_mob_count = int(absorb["mobs"])
-		unit.absorbed_elite_count = int(absorb["elites"])
-		unit.absorbed_rarity_bonus = unit.absorbed_mob_count + unit.absorbed_elite_count * 10
-		var hp_bonus := (
-				float(unit.absorbed_mob_count) * NineRings.absorb_mob_hp_pct
-				+ float(unit.absorbed_elite_count) * NineRings.absorb_elite_hp_pct
-		)
-		if hp_bonus > 0.0:
-			unit.max_health = maxf(1.0, unit.max_health * (1.0 + hp_bonus))
-		_last_boss_absorb = {
-			"mobs": unit.absorbed_mob_count,
-			"elites": unit.absorbed_elite_count,
-			"hp_bonus_pct": int(roundf(hp_bonus * 100.0)),
-			"rarity_hook": unit.absorbed_rarity_bonus,
-		}
-		if unit.absorbed_mob_count > 0 or unit.absorbed_elite_count > 0:
-			battle.log_line(
-					"首领吞噬残余敌人：小怪×%d 精英×%d（生命 +%d%%）" % [
-						unit.absorbed_mob_count,
-						unit.absorbed_elite_count,
-						int(roundf(hp_bonus * 100.0)),
-				],
-					Color.YELLOW
-			)
-			battle.events.emit_event(
-					BattleEvent.CATEGORY_BATTLE,
-					"boss_absorbed",
-					_last_boss_absorb.duplicate(),
-					BattleEvent.IMPORTANCE_IMPORTANT
-			)
+		_apply_boss_absorption(unit)
 	unit.anim_phase = battle.rng.randf() * TAU
 	unit.is_test_spawn = is_test
 	if is_pooled:
@@ -407,6 +387,40 @@ func _spawn_enemy(req: Dictionary) -> bool:
 	if on_monster_seen.is_valid():
 		on_monster_seen.call(monster)
 	return true
+
+
+func _apply_boss_absorption(unit: BattleUnit) -> void:
+	var absorb := _absorb_remaining_enemies_for_boss()
+	unit.absorbed_mob_count = int(absorb["mobs"])
+	unit.absorbed_elite_count = int(absorb["elites"])
+	unit.absorbed_rarity_bonus = unit.absorbed_mob_count + unit.absorbed_elite_count * 10
+	var hp_bonus := (
+			float(unit.absorbed_mob_count) * NineRings.absorb_mob_hp_pct
+			+ float(unit.absorbed_elite_count) * NineRings.absorb_elite_hp_pct
+	)
+	if hp_bonus > 0.0:
+		unit.max_health = maxf(1.0, unit.max_health * (1.0 + hp_bonus))
+	_last_boss_absorb = {
+		"mobs": unit.absorbed_mob_count,
+		"elites": unit.absorbed_elite_count,
+		"hp_bonus_pct": int(roundf(hp_bonus * 100.0)),
+		"rarity_hook": unit.absorbed_rarity_bonus,
+	}
+	if unit.absorbed_mob_count > 0 or unit.absorbed_elite_count > 0:
+		battle.log_line(
+				"首领吞噬残余敌人：小怪×%d 精英×%d（生命 +%d%%）" % [
+					unit.absorbed_mob_count,
+					unit.absorbed_elite_count,
+					int(roundf(hp_bonus * 100.0)),
+			],
+				Color.YELLOW
+		)
+		battle.events.emit_event(
+				BattleEvent.CATEGORY_BATTLE,
+				"boss_absorbed",
+				_last_boss_absorb.duplicate(),
+				BattleEvent.IMPORTANCE_IMPORTANT
+		)
 
 
 func _acquire_enemy_unit() -> BattleUnit:
@@ -441,8 +455,7 @@ func _place_spawned_enemy(unit: BattleUnit) -> void:
 	var origin: Vector2 = battle.player.position if battle.player != null else Vector2.ZERO
 	unit.position = battle.spatial.find_clear_spawn_pos(
 			origin,
-			min_r,
-			max_r,
+			Vector2(min_r, max_r),
 			unit.body_radius,
 			battle.rng,
 			4
@@ -495,21 +508,7 @@ func _on_enemy_died(unit: BattleUnit) -> void:
 	var next_spawns := _map_run.on_monster_killed(monster_id, monster.tier, battle.rng)
 	for req in next_spawns:
 		if bool(req.get("is_boss", false)):
-			var boss_id := StringName(req.get("monster_id", &""))
-			var boss_data := ModLoader.get_monster(boss_id)
-			var boss_name := (
-					boss_data.display_name
-					if boss_data != null
-					and not boss_data.display_name.is_empty()
-					else String(boss_id)
-			)
-			var boss_level := maxi(int(req.get("level", 1)), 1)
-			battle.log_line("首领降临：%s（Lv.%d）" % [boss_name, boss_level], Color.YELLOW)
-			battle.events.emit_event(BattleEvent.CATEGORY_BATTLE, "boss_spawned", {
-				"monster_id": String(boss_id),
-				"display_name": boss_name,
-				"level": boss_level,
-			}, BattleEvent.IMPORTANCE_IMPORTANT)
+			_announce_boss_spawn(req)
 	_enqueue_spawns(next_spawns)
 
 
@@ -555,13 +554,14 @@ func _on_player_died(_unit: BattleUnit) -> void:
 	start(next_slots, map_item)
 
 
+func _attr_value(attr: CombatAttr) -> float:
+	return attr.current_value if attr != null else 0.0
+
+
 func _unit_state(unit: BattleUnit) -> Dictionary:
 	if unit == null:
 		return {}
-	var soul_names : Array[String] = []
-	for soul in unit.souls:
-		if soul != null:
-			soul_names.append(soul.item_name)
+	var soul_names := _soul_names(unit)
 	var regen_attr := unit.asc.get_attribute("regen") if unit.asc != null else null
 	var poison_attr := unit.asc.get_attribute("poison") if unit.asc != null else null
 	var distance_to_player: float = -1.0
@@ -573,11 +573,11 @@ func _unit_state(unit: BattleUnit) -> Dictionary:
 		"name": unit.unit_name,
 		"level": unit.level,
 		"tier": unit.tier,
-		"hp": unit.health_attr.current_value if unit.health_attr != null else 0.0,
-		"max_hp": unit.max_health_attr.current_value if unit.max_health_attr != null else 0.0,
-		"shield": unit.shield_attr.current_value if unit.shield_attr != null else 0.0,
-		"regen": regen_attr.current_value if regen_attr != null else 0.0,
-		"poison": poison_attr.current_value if poison_attr != null else 0.0,
+		"hp": _attr_value(unit.health_attr),
+		"max_hp": _attr_value(unit.max_health_attr),
+		"shield": _attr_value(unit.shield_attr),
+		"regen": _attr_value(regen_attr),
+		"poison": _attr_value(poison_attr),
 		"move_speed": unit.get_move_speed(),
 		"dead": unit.is_dead,
 		"frozen": unit.asc.has_tag(GameplayTags.State_Frozen) if unit.asc != null else false,
@@ -588,3 +588,11 @@ func _unit_state(unit: BattleUnit) -> Dictionary:
 		"in_attack_range": in_attack_range,
 		"souls": soul_names,
 	}
+
+
+func _soul_names(unit: BattleUnit) -> Array[String]:
+	var soul_names : Array[String] = []
+	for soul in unit.souls:
+		if soul != null:
+			soul_names.append(soul.item_name)
+	return soul_names

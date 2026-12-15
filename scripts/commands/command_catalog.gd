@@ -46,6 +46,14 @@ static func get_entry(command: String) -> Dictionary:
 
 
 static func _build_entries() -> Dictionary:
+	var commands := _battle_commands()
+	commands.merge(_inventory_commands())
+	commands.merge(_world_commands())
+	commands.merge(_system_commands())
+	return commands
+
+
+static func _battle_commands() -> Dictionary:
 	return {
 		"battle.start": {
 			"usage": "battle.start [map_id]",
@@ -91,6 +99,11 @@ static func _build_entries() -> Dictionary:
 			"handler": Callable(Battle, "weather"),
 			"complete": [Callable(Completers, "weather_ids")],
 		},
+	}
+
+
+static func _inventory_commands() -> Dictionary:
+	return {
 		"soul.list": {
 			"usage": "soul.list",
 			"summary": "列出所有魂灵 content_id",
@@ -131,6 +144,11 @@ static func _build_entries() -> Dictionary:
 			"handler": Callable(Inventory, "vessel_equip"),
 			"complete": [Callable(Completers, "vessel_ids")],
 		},
+	}
+
+
+static func _world_commands() -> Dictionary:
+	return {
 		"map.list": {
 			"usage": "map.list",
 			"summary": "列出地图 id",
@@ -166,6 +184,11 @@ static func _build_entries() -> Dictionary:
 			"summary": "解锁全部地图修饰石",
 			"handler": Callable(Map, "unlock_stones"),
 		},
+	}
+
+
+static func _system_commands() -> Dictionary:
+	return {
 		"save.new": {
 			"usage": "save.new [character_id]",
 			"summary": "新游戏并占第一个空槽；默认小修女",

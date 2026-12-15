@@ -11,6 +11,19 @@ static func evaluate(
 		return {}
 	var def := spec.effect_def
 	var weather := _active_weather(target, source)
+	var deltas := _evaluate_kind(spec, def, target, source, weather)
+	if weather != null and not deltas.is_empty():
+		weather.modify_combat_deltas(spec, target, source, deltas)
+	return deltas
+
+
+static func _evaluate_kind(
+		spec: CombatEffectSpec,
+		def: CombatEffectDef,
+		target: CombatComponent,
+		source: CombatComponent,
+		weather: WeatherDef
+) -> Dictionary:
 	var deltas: Dictionary = {}
 	match def.kind:
 		CombatEffectDef.Kind.DEAL_DAMAGE:
@@ -29,8 +42,6 @@ static func evaluate(
 			deltas = _eval_regen_tick(spec, def, target, source, weather)
 		_:
 			return {}
-	if weather != null and not deltas.is_empty():
-		weather.modify_combat_deltas(spec, target, source, deltas)
 	return deltas
 
 

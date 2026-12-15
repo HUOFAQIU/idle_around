@@ -2,65 +2,11 @@ class_name AbilityEffectApplier
 extends RefCounted
 
 
-static func apply_list(
-		owner_asc: CombatComponent,
-		ability_name: String,
-		ability_level: float,
-		soul_runtime: SoulRuntime,
-		effects: Array[CombatEffectDef],
-		target: BattleUnit,
-		crit_multiplier: float,
-		trace: CombatTrace,
-		status_magnitude: float = -1.0,
-		effect_duration: float = 0.0
-) -> void:
-	for effect in effects:
-		if effect != null:
-			apply_one(
-					owner_asc,
-					ability_name,
-					ability_level,
-					soul_runtime,
-					effect,
-					target,
-					crit_multiplier,
-					trace,
-					status_magnitude,
-					effect_duration
-			)
-
-
-static func apply_one(
-		owner_asc: CombatComponent,
-		ability_name: String,
-		ability_level: float,
-		soul_runtime: SoulRuntime,
-		effect: CombatEffectDef,
-		target: BattleUnit,
-		crit_multiplier: float,
-		trace: CombatTrace,
-		status_magnitude: float = -1.0,
-		effect_duration: float = 0.0
-) -> void:
-	if owner_asc == null or target == null or target.asc == null:
-		return
-	var caster := owner_asc.get_parent() as BattleUnit
-	if caster == null:
-		return
-	var spec := CombatEffectSpec.new(effect, caster, ability_level, trace, soul_runtime)
-	spec.display_name = ability_name
-	spec.crit_multiplier = crit_multiplier
-	if status_magnitude >= 0.0:
-		spec.skill_magnitude = status_magnitude
-	if effect_duration > 0.0:
-		spec.duration = effect_duration
-	owner_asc.apply_effect_spec_to_target(spec, target.asc)
-	if effect.granted_tags.has(GameplayTags.State_Frozen):
-		caster.notify_freeze_applied(target, trace)
-		if soul_runtime != null:
-			soul_runtime.add_counter("freezes_applied")
-	if effect.granted_tags.has(GameplayTags.State_Sluggish):
-		caster.notify_sluggish_applied(target, trace)
+var owner: BattleUnit
+var ability_name: String
+var ability_level: float = 1.0
+var soul_runtime: SoulRuntime
+var trace: CombatTrace
 
 
 static func targets_summary(groups: Array) -> String:
@@ -87,3 +33,44 @@ static func target_count(groups: Array) -> int:
 	for group in groups:
 		count += group.size()
 	return count
+
+
+func apply_list(
+		effects: Array[CombatEffectDef],
+		target: BattleUnit,
+		crit_multiplier: float,
+		status_magnitude: float = -1.0,
+		effect_duration: float = 0.0
+) -> void:
+	for effect in effects:
+		if effect != null:
+			apply_one(effect, target, crit_multiplier, status_magnitude, effect_duration)
+
+
+func apply_one(
+		effect: CombatEffectDef,
+		target: BattleUnit,
+		crit_multiplier: float,
+		status_magnitude: float = -1.0,
+		effect_duration: float = 0.0
+) -> void:
+	var owner_asc := owner.asc
+	if owner_asc == null or target == null or target.asc == null:
+		return
+	var caster := owner_asc.get_parent() as BattleUnit
+	if caster == null:
+		return
+	var spec := CombatEffectSpec.new(effect, caster, ability_level, trace, soul_runtime)
+	spec.display_name = ability_name
+	spec.crit_multiplier = crit_multiplier
+	if status_magnitude >= 0.0:
+		spec.skill_magnitude = status_magnitude
+	if effect_duration > 0.0:
+		spec.duration = effect_duration
+	owner_asc.apply_effect_spec_to_target(spec, target.asc)
+	if effect.granted_tags.has(GameplayTags.State_Frozen):
+		caster.notify_freeze_applied(target, trace)
+		if soul_runtime != null:
+			soul_runtime.add_counter("freezes_applied")
+	if effect.granted_tags.has(GameplayTags.State_Sluggish):
+		caster.notify_sluggish_applied(target, trace)

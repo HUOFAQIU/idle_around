@@ -67,6 +67,44 @@ func _build_ui() -> void:
 	root_box.add_theme_constant_override("separation", 10)
 	margin.add_child(root_box)
 
+	_build_preview_header(root_box)
+
+	var frame := PanelContainer.new()
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_theme_stylebox_override("panel", _make_frame_style())
+	root_box.add_child(frame)
+
+	_terminal = TerminalView.new()
+	_terminal.font_size = 16
+	_terminal.mouse_filter = Control.MOUSE_FILTER_STOP
+	_terminal.focus_mode = Control.FOCUS_CLICK
+	frame.add_child(_terminal)
+
+	_overlay = DebugOverlay.new()
+	_overlay.terminal = _terminal
+	_overlay.show_grid = _grid_toggle.button_pressed
+	_terminal.add_child(_overlay)
+	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	_status_bar = TerminalStatusBarScript.new()
+	root_box.add_child(_status_bar)
+	_status_bar.setup(["特性总览", "表格/树形", "滚动历史"], "预览模式")
+	_status_bar.tab_selected.connect(_on_status_tab_selected)
+
+	_build_preview_footer(root_box)
+
+	_typing_timer = Timer.new()
+	_typing_timer.wait_time = TYPE_INTERVAL
+	_typing_timer.timeout.connect(_on_typing_tick)
+	add_child(_typing_timer)
+
+	_grid_toggle.toggled.connect(_on_grid_toggled)
+	_overlay.hover_changed.connect(_on_hover_changed)
+	_terminal.resized.connect(_update_grid_info)
+	_terminal.selection_copied.connect(_on_selection_copied)
+
+
+func _build_preview_header(root_box: VBoxContainer) -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 12)
 	root_box.add_child(header)
@@ -91,28 +129,8 @@ func _build_ui() -> void:
 	_grid_toggle.button_pressed = false
 	header.add_child(_grid_toggle)
 
-	var frame := PanelContainer.new()
-	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel", _make_frame_style())
-	root_box.add_child(frame)
 
-	_terminal = TerminalView.new()
-	_terminal.font_size = 16
-	_terminal.mouse_filter = Control.MOUSE_FILTER_STOP
-	_terminal.focus_mode = Control.FOCUS_CLICK
-	frame.add_child(_terminal)
-
-	_overlay = DebugOverlay.new()
-	_overlay.terminal = _terminal
-	_overlay.show_grid = _grid_toggle.button_pressed
-	_terminal.add_child(_overlay)
-	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-
-	_status_bar = TerminalStatusBarScript.new()
-	root_box.add_child(_status_bar)
-	_status_bar.setup(["特性总览", "表格/树形", "滚动历史"], "预览模式")
-	_status_bar.tab_selected.connect(_on_status_tab_selected)
-
+func _build_preview_footer(root_box: VBoxContainer) -> void:
 	var footer := HBoxContainer.new()
 	footer.add_theme_constant_override("separation", 8)
 	root_box.add_child(footer)
@@ -131,16 +149,6 @@ func _build_ui() -> void:
 	_add_button(footer, "清空", _clear_terminal)
 	_add_button(footer, "回到底部", _scroll_to_bottom)
 	_add_button(footer, "退出预览", _quit_preview)
-
-	_typing_timer = Timer.new()
-	_typing_timer.wait_time = TYPE_INTERVAL
-	_typing_timer.timeout.connect(_on_typing_tick)
-	add_child(_typing_timer)
-
-	_grid_toggle.toggled.connect(_on_grid_toggled)
-	_overlay.hover_changed.connect(_on_hover_changed)
-	_terminal.resized.connect(_update_grid_info)
-	_terminal.selection_copied.connect(_on_selection_copied)
 
 
 func _on_status_tab_selected(tab_index: int) -> void:
@@ -187,6 +195,34 @@ func _write_sample() -> void:
 	_terminal.write_ansi_line("                 " + TerminalTuiScript.dim("支持鼠标左键拖选，Ctrl+C 或右键一键复制文本", true))
 	_terminal.write_line("")
 
+	_write_ansi_examples(esc)
+
+	_write_palette_and_icons(use_nerd)
+
+	_terminal.write_ansi_line(
+			TerminalTuiScript.fg(4, "进度条  : ", true)
+			+ "HP " + TerminalTuiScript.progress_bar(0.82, 12, 2) + "   "
+			+ "CD " + TerminalTuiScript.progress_bar(0.45, 12, 4) + "   "
+			+ "BOSS " + TerminalTuiScript.progress_bar(0.18, 12, 1)
+	)
+	_terminal.write_line("")
+
+	_terminal.write_ansi_line(
+			TerminalTuiScript.fg(2, TerminalIconsScript.get_icon("ok", use_nerd) + " OK ", true)
+			+ "战斗系统就绪  "
+			+ TerminalTuiScript.fg(3, TerminalIconsScript.get_icon("warn", use_nerd) + " WARN ", true)
+			+ "未检测到 Nerd Font 时自动回退  "
+			+ TerminalTuiScript.fg(1, TerminalIconsScript.get_icon("err", use_nerd) + " ERR ", true)
+			+ "示例错误提示"
+	)
+	_terminal.write_line("")
+	_terminal.write_ansi(
+			TerminalTuiScript.fg(2, TerminalIconsScript.get_icon("prompt", true) + " ", true)
+			+ "cursor blink ready · 点击底栏「1 表格/树形」查看结构化 TUI"
+	)
+
+
+func _write_ansi_examples(esc: String) -> void:
 	_terminal.write_ansi_line(
 			TerminalTuiScript.fg(4, "SGR 样式: ", true)
 			+ "regular  "
@@ -207,6 +243,8 @@ func _write_sample() -> void:
 	)
 	_terminal.write_line("")
 
+
+func _write_palette_and_icons(use_nerd: bool) -> void:
 	_terminal.write_ansi_line(TerminalTuiScript.fg(4, "16 色现代柔和调色板:", true))
 	var swatch := TerminalStyle.new()
 	for index in 16:
@@ -231,28 +269,6 @@ func _write_sample() -> void:
 		]
 	_terminal.write_ansi_line(icon_line)
 	_terminal.write_line("")
-
-	_terminal.write_ansi_line(
-			TerminalTuiScript.fg(4, "进度条  : ", true)
-			+ "HP " + TerminalTuiScript.progress_bar(0.82, 12, 2) + "   "
-			+ "CD " + TerminalTuiScript.progress_bar(0.45, 12, 4) + "   "
-			+ "BOSS " + TerminalTuiScript.progress_bar(0.18, 12, 1)
-	)
-	_terminal.write_line("")
-
-	_terminal.write_ansi_line(
-			TerminalTuiScript.fg(2, TerminalIconsScript.get_icon("ok", use_nerd) + " OK ", true)
-			+ "战斗系统就绪  "
-			+ TerminalTuiScript.fg(3, TerminalIconsScript.get_icon("warn", use_nerd) + " WARN ", true)
-			+ "未检测到 Nerd Font 时自动回退  "
-			+ TerminalTuiScript.fg(1, TerminalIconsScript.get_icon("err", use_nerd) + " ERR ", true)
-			+ "示例错误提示"
-	)
-	_terminal.write_line("")
-	_terminal.write_ansi(
-			TerminalTuiScript.fg(2, TerminalIconsScript.get_icon("prompt", true) + " ", true)
-			+ "cursor blink ready · 点击底栏「1 表格/树形」查看结构化 TUI"
-	)
 
 
 func _write_tui_demo() -> void:

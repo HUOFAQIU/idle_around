@@ -4,71 +4,43 @@ extends RefCounted
 static func token_at(line: String, caret: int = -1) -> Dictionary:
 	var length := line.length()
 	var pos := clampi(length if caret < 0 else caret, 0, length)
-	var quote := ""
-	var escaped := false
-	var token_start: int = -1
-	var token_end: int = -1
-	var token_index: int = 0
-	var quoted := false
 	var index: int = 0
 	var i: int = 0
 	while i < length:
-		var ch := line[i]
-		if escaped:
-			if token_start < 0:
-				token_start = i
-				token_index = index
-			token_end = i + 1
-			escaped = false
-			i += 1
-			continue
-		if quote != "":
-			quoted = true
-			if ch == "\\":
-				escaped = true
-			elif ch == quote:
-				quote = ""
-			token_end = i + 1
-			i += 1
-			continue
-		if ch == "\\":
-			if token_start < 0:
-				token_start = i
-				token_index = index
-			escaped = true
-			token_end = i + 1
-			i += 1
-			continue
-		if ch == "\"" or ch == "'":
-			if token_start < 0:
-				token_start = i
-				token_index = index
-			quoted = true
-			quote = ch
-			token_end = i + 1
-			i += 1
-			continue
-		if ch == " " or ch == "\t":
-			if token_start >= 0:
-				if pos <= token_end:
-					return _token_span(line, token_start, token_end, token_index, quoted)
-				token_start = -1
-				token_end = -1
-				quoted = false
-				index += 1
-			elif pos == i:
+		if line[i] in [" ", "\t"]:
+			if pos == i:
 				return _token_span(line, i, i, index, false)
 			i += 1
 			continue
-		if token_start < 0:
-			token_start = i
-			token_index = index
-			quoted = false
-		token_end = i + 1
-		i += 1
-	if token_start >= 0:
-		return _token_span(line, token_start, token_end, token_index, quoted)
+		var span := _scan_token(line, i, index)
+		i = span["end"]
+		if pos <= i:
+			return span
+		index += 1
 	return _token_span(line, pos, pos, index, false)
+
+
+static func _scan_token(line: String, start: int, index: int) -> Dictionary:
+	var quote := ""
+	var quoted := false
+	var escaped := false
+	var i := start
+	while i < line.length():
+		var ch := line[i]
+		if escaped:
+			escaped = false
+		elif ch == "\\":
+			escaped = true
+		elif quote != "":
+			if ch == quote:
+				quote = ""
+		elif ch in ["\"", "'"]:
+			quote = ch
+			quoted = true
+		elif ch in [" ", "\t"]:
+			break
+		i += 1
+	return _token_span(line, start, i, index, quoted)
 
 
 static func parse(line: String) -> Dictionary:
@@ -91,11 +63,11 @@ static func parse(line: String) -> Dictionary:
 			else:
 				current += ch
 			continue
-		if ch == "\"" or ch == "'":
+		if ch in ["\"", "'"]:
 			quote = ch
 			started = true
 			continue
-		if ch == " " or ch == "\t":
+		if ch in [" ", "\t"]:
 			if started:
 				args.append(current)
 				current = ""
@@ -103,6 +75,16 @@ static func parse(line: String) -> Dictionary:
 			continue
 		current += ch
 		started = true
+	return _finish_parse(args, current, quote, escaped, started)
+
+
+static func _finish_parse(
+		args: PackedStringArray,
+		current: String,
+		quote: String,
+		escaped: bool,
+		started: bool
+) -> Dictionary:
 	if quote != "":
 		return {"ok": false, "command": "", "args": PackedStringArray(), "error": "引号没有闭合"}
 	if escaped:

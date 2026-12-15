@@ -31,28 +31,21 @@ func init(owner: Node3D) -> void:
 	var dmat := StandardMaterial3D.new()
 	dmat.vertex_color_use_as_albedo = true
 	dmat.roughness = 0.85
-	_debris_mm = FxPoolUtil.create_mm_pool(owner, box, INITIAL_DEBRIS, dmat, true, false)
+	_debris_mm = FxPoolUtil.create_mm_pool(owner, box, INITIAL_DEBRIS, dmat, false)
 	_debris_buf.resize(INITIAL_DEBRIS * 16)
 
 	var spark_quad := QuadMesh.new()
 	spark_quad.size = Vector2(0.42, 0.42)
 	_sparks_mat = ShaderMaterial.new()
 	_sparks_mat.shader = SPARK_SHADER
-	_sparks_mm = FxPoolUtil.create_mm_pool(
-			owner,
-			spark_quad,
-			INITIAL_SPARKS,
-			_sparks_mat,
-			true,
-			false
-	)
+	_sparks_mm = FxPoolUtil.create_mm_pool(owner, spark_quad, INITIAL_SPARKS, _sparks_mat, false)
 	_sparks_buf.resize(INITIAL_SPARKS * 16)
 
 	var puff_quad := QuadMesh.new()
 	puff_quad.size = Vector2(1.4, 1.4)
 	_puffs_mat = ShaderMaterial.new()
 	_puffs_mat.shader = PUFF_SHADER
-	_puffs_mm = FxPoolUtil.create_mm_pool(owner, puff_quad, INITIAL_PUFFS, _puffs_mat, true, true)
+	_puffs_mm = FxPoolUtil.create_mm_pool(owner, puff_quad, INITIAL_PUFFS, _puffs_mat, true)
 	_puffs_buf.resize(INITIAL_PUFFS * 20)
 
 

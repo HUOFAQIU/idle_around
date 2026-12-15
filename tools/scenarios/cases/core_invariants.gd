@@ -41,6 +41,24 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 			core_errors.is_empty(),
 			"CoreContentValidator 不应报错：%s" % "; ".join(PackedStringArray(core_errors))
 	)
+	_check_soul_content(ctx)
+	_check_vessels_and_monsters(ctx)
+	var weather_ids := ModLoader.get_weather_ids()
+	ctx.check(weather_ids.has(WeatherCatalog.CLEAR_WEATHER_ID), "核心天气应包含 clear_weather")
+	ctx.check(weather_ids.has(WeatherCatalog.RAIN_WEATHER_ID), "核心天气应包含 rain_weather")
+	var weather_problems := WeatherCatalog.collect_problems()
+	ctx.check(
+			weather_problems.is_empty(),
+			"WeatherCatalog 校验失败：%s" % "; ".join(PackedStringArray(weather_problems))
+	)
+	var map_problems := MapCatalog.collect_problems()
+	ctx.check(
+			map_problems.is_empty(),
+			"MapCatalog 校验失败：%s" % "; ".join(PackedStringArray(map_problems))
+	)
+
+
+func _check_soul_content(ctx: ScenarioContext) -> void:
 	var soul_ids := ModLoader.get_soul_ids()
 	ctx.check(soul_ids.size() >= 14, "核心魂灵数量应至少为 14，实际=%d" % soul_ids.size())
 	var placeholder_rx := RegEx.new()
@@ -73,6 +91,9 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 							is_zero_approx(float(enable_val)),
 							"魂灵 %s 扫描线材质默认 enable 应为 0.0，实际=%s" % [soul_id, str(enable_val)]
 					)
+
+
+func _check_vessels_and_monsters(ctx: ScenarioContext) -> void:
 	for vessel_id in ModLoader.get_vessel_ids():
 		var vessel := ModLoader.get_vessel(vessel_id)
 		var problems := vessel.collect_problems() if vessel != null else ["空魂器"]
@@ -98,19 +119,6 @@ func _test_mod_and_content_validators(ctx: ScenarioContext) -> void:
 					monster.soul_entries.size(),
 					"怪物 %s 携带的 soul_id 必须全部有效解析" % monster_id
 			)
-	var weather_ids := ModLoader.get_weather_ids()
-	ctx.check(weather_ids.has(WeatherCatalog.CLEAR_WEATHER_ID), "核心天气应包含 clear_weather")
-	ctx.check(weather_ids.has(WeatherCatalog.RAIN_WEATHER_ID), "核心天气应包含 rain_weather")
-	var weather_problems := WeatherCatalog.collect_problems()
-	ctx.check(
-			weather_problems.is_empty(),
-			"WeatherCatalog 校验失败：%s" % "; ".join(PackedStringArray(weather_problems))
-	)
-	var map_problems := MapCatalog.collect_problems()
-	ctx.check(
-			map_problems.is_empty(),
-			"MapCatalog 校验失败：%s" % "; ".join(PackedStringArray(map_problems))
-	)
 
 
 func _test_color_catalog_validator(ctx: ScenarioContext) -> void:

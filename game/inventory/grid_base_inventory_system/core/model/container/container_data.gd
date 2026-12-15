@@ -121,12 +121,18 @@ func is_item_avilable(item_data: ItemData, replacing: ItemData = null) -> bool:
 		return false
 	if not avilable_types.is_empty() and not avilable_types.has(item_data.category):
 		return false
-	var effective_count := items.size() - (1 if replacing != null and items.has(replacing) else 0)
-	if max_items > 0 and effective_count >= max_items and not items.has(item_data):
+	if not _has_capacity_for(item_data, replacing):
 		return false
 	if vessel_kind != "" and item_data.container_kind_tag() != vessel_kind:
 		return false
 	if accept_rule.is_valid() and not bool(accept_rule.call(self, item_data)):
+		return false
+	return true
+
+
+func _has_capacity_for(item_data: ItemData, replacing: ItemData) -> bool:
+	var effective_count := items.size() - (1 if replacing != null and items.has(replacing) else 0)
+	if max_items > 0 and effective_count >= max_items and not items.has(item_data):
 		return false
 	return true
 
@@ -146,6 +152,10 @@ func drop_state_at(
 		return DropState.PLACE if is_item_avilable(item_data) else DropState.BLOCKED
 	if not is_item_avilable(item_data, occupant):
 		return DropState.BLOCKED
+	return _occupied_drop_state(item_data, occupant, scan)
+
+
+func _occupied_drop_state(item_data: ItemData, occupant: ItemData, scan: Dictionary) -> DropState:
 	var covered := int(scan["covered"])
 	var occupied := int(scan["occupied"])
 	if (

@@ -153,13 +153,7 @@ func _create_event_runners() -> void:
 			if not (raw_hook is Dictionary):
 				continue
 			var hook := raw_hook as Dictionary
-			var events: Array[StringName] = []
-			var raw_events: Variant = hook.get("events", [])
-			if raw_events is Array:
-				for raw_tag in raw_events as Array:
-					var tag := StringName(String(raw_tag))
-					if tag != &"" and tag != SoulEvents.SELF_USED and not events.has(tag):
-						events.append(tag)
+			var events := _hook_events(hook)
 			if events.is_empty():
 				continue
 			pending.append({
@@ -188,14 +182,26 @@ func _create_event_runners() -> void:
 					hook,
 					tag as StringName,
 					runtime,
-					source_index,
 					unit,
 					shared_state
 			)
+			runner.source_index = source_index
 			runner.owner_asc = unit.asc
 			unit.asc.grant_ability(runner)
 			event_runners.append(runner)
 			runtime.event_runners.append(runner)
+
+
+func _hook_events(hook: Dictionary) -> Array[StringName]:
+	var events: Array[StringName] = []
+	var raw_events: Variant = hook.get("events", [])
+	if not (raw_events is Array):
+		return events
+	for raw_tag in raw_events as Array:
+		var tag := StringName(String(raw_tag))
+		if tag != &"" and tag != SoulEvents.SELF_USED and not events.has(tag):
+			events.append(tag)
+	return events
 
 
 func _collect_vessels() -> Array[Dictionary]:

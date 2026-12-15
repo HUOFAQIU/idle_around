@@ -104,7 +104,7 @@ func _consume_osc(data: String, esc: int) -> int:
 
 func _apply_sgr(param_text: String) -> void:
 	var params := param_text.split(";")
-	if params.is_empty() or (params.size() == 1 and params[0].is_empty()):
+	if param_text.is_empty():
 		style.reset()
 		return
 	var index: int = 0
@@ -112,44 +112,57 @@ func _apply_sgr(param_text: String) -> void:
 		var code := int(params[index]) if not params[index].is_empty() else 0
 		if code == 0:
 			style.reset()
-		elif code == 1:
-			style.bold = true
-		elif code == 2:
-			style.dim = true
-		elif code == 3:
-			style.italic = true
-		elif code == 9:
-			style.strikethrough = true
-		elif code == 22:
-			style.bold = false
-			style.dim = false
-		elif code == 23:
-			style.italic = false
-		elif code == 4:
-			style.underline = true
-		elif code == 24:
-			style.underline = false
-		elif code == 29:
-			style.strikethrough = false
-		elif code == 7:
-			style.reverse = true
-		elif code == 27:
-			style.reverse = false
-		elif code >= 30 and code <= 37:
-			style.fg = TerminalPalette.color(code - 30)
-		elif code == 39:
-			style.fg = TerminalPalette.DEFAULT_FG_COLOR
-		elif code >= 40 and code <= 47:
-			style.bg = TerminalPalette.color(code - 40)
-		elif code == 49:
-			style.bg = TerminalPalette.DEFAULT_BG_COLOR
-		elif code >= 90 and code <= 97:
-			style.fg = TerminalPalette.color(code - 90 + 8)
-		elif code >= 100 and code <= 107:
-			style.bg = TerminalPalette.color(code - 100 + 8)
+		elif code in [1, 2, 22]:
+			_apply_intensity(code)
+		elif code < 30:
+			_apply_decoration(code)
 		elif code == 38 or code == 48:
 			index = _apply_extended_color(params, index, code == 38)
+		else:
+			_apply_palette_color(code)
 		index += 1
+
+
+func _apply_intensity(code: int) -> void:
+	if code == 22:
+		style.bold = false
+		style.dim = false
+	elif code == 1:
+		style.bold = true
+	else:
+		style.dim = true
+
+
+func _apply_decoration(code: int) -> void:
+	match code:
+		3, 23:
+			style.italic = code == 3
+		4, 24:
+			style.underline = code == 4
+		7, 27:
+			style.reverse = code == 7
+		9, 29:
+			style.strikethrough = code == 9
+
+
+func _apply_palette_color(code: int) -> void:
+	if code == 39:
+		style.fg = TerminalPalette.DEFAULT_FG_COLOR
+	elif code == 49:
+		style.bg = TerminalPalette.DEFAULT_BG_COLOR
+	elif code >= 90:
+		_apply_bright_color(code)
+	elif code >= 30 and code <= 37:
+		style.fg = TerminalPalette.color(code - 30)
+	elif code >= 40 and code <= 47:
+		style.bg = TerminalPalette.color(code - 40)
+
+
+func _apply_bright_color(code: int) -> void:
+	if code <= 97:
+		style.fg = TerminalPalette.color(code - 90 + 8)
+	elif code >= 100 and code <= 107:
+		style.bg = TerminalPalette.color(code - 100 + 8)
 
 
 func _apply_extended_color(params: PackedStringArray, index: int, foreground: bool) -> int:

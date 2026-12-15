@@ -67,6 +67,16 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.near(p_fx_end.b, 1.0, 0.001, "默认闪白曲线终点为 1")
 	ctx.near(p_fx_mid.a, u_mid * u_mid * (3.0 - 2.0 * u_mid), 0.002, "默认移动混合平滑匹配 smoothstep")
 
+	var cfg := _check_custom_curves(ctx, x_mid, u_mid)
+
+	_check_generated_curves(ctx, def_img, x_mid)
+
+	_check_material_binding(ctx, cfg)
+
+	_check_monster_curves(ctx, denom)
+
+
+func _check_custom_curves(ctx: ScenarioContext, x_mid: int, u_mid: float) -> UnitAnimConfig:
 	var cfg := UnitAnimConfig.new()
 	var arm_curve := Curve.new()
 	arm_curve.min_value = -4.0
@@ -106,7 +116,10 @@ func run(ctx: ScenarioContext) -> void:
 	var tex_b := cfg.get_lut_texture()
 	ctx.equal(tex_b.get_instance_id(), tex_id, "修改已绑定 Curve 后原位更新同一 ImageTexture 实例")
 	ctx.near(cfg.get_lut_image().get_pixel(x_mid, 0).r, arm_curve.sample_baked(u_mid), 0.01, "修改 Curve 控制点后 LUT 同步更新")
+	return cfg
 
+
+func _check_generated_curves(ctx: ScenarioContext, def_img: Image, x_mid: int) -> void:
 	var timing_cfg := UnitAnimConfig.new()
 	var before_r := timing_cfg.get_lut_image().get_pixel(25, 0).r
 	timing_cfg.attack_windup = 0.18
@@ -122,13 +135,15 @@ func run(ctx: ScenarioContext) -> void:
 	pop_cfg.clear_custom_curves()
 	ctx.equal(pop_cfg.custom_curve_count(), 0, "clear_custom_curves 清空全部 12 条自定义曲线")
 
+
+func _check_material_binding(ctx: ScenarioContext, cfg: UnitAnimConfig) -> void:
 	var unit_shader := load("res://windows/Battle/shaders/lit_unit.gdshader") as Shader
 	ctx.check(unit_shader != null, "lit_unit.gdshader 加载成功")
 	if unit_shader != null:
 		var mat := ShaderMaterial.new()
 		mat.shader = unit_shader
 		cfg.apply_to_material(mat)
-		ctx.equal(mat.get_shader_parameter("u_anim_lut"), tex_b, "apply_to_material 将 u_anim_lut 绑定到 ShaderMaterial")
+		ctx.equal(mat.get_shader_parameter("u_anim_lut"), cfg.get_lut_texture(), "apply_to_material 将 u_anim_lut 绑定到 ShaderMaterial")
 
 	var m := MonsterData.new()
 	m.anim_config = cfg
@@ -137,6 +152,8 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.equal(unit.anim_config, cfg, "BattleUnit.cache_monster_visuals 缓存 anim_config 引用")
 	ctx.near(unit.anim_config.sample_hop(PI), 1.6, 0.02, "BattleUnit 可通过 anim_config.sample_hop 同步曲线速度")
 
+
+func _check_monster_curves(ctx: ScenarioContext, denom: float) -> void:
 	var core_anim_paths: Array[String] = [
 		"res://base_mods/core/monsters/green_slime/green_slime_anim.tres",
 		"res://base_mods/core/monsters/blue_slime/blue_slime_anim.tres",

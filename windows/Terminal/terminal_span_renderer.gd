@@ -4,22 +4,22 @@ extends RefCounted
 var spans: Array[TerminalSpan] = []
 var span_rects: Array[Rect2i] = []
 
+var _font: Font
+var _cjk_font: Font
+var _font_size: int
+var _cell_size: Vector2
+var _pick_font: Callable
 var _cached_layouts: Array[Dictionary] = []
 
 
 func set_spans(
-		new_spans: Array[TerminalSpan],
-		font: Font,
-		cjk_font: Font,
-		font_size: int,
-		cell_size: Vector2,
-		pick_font: Callable
+		new_spans: Array[TerminalSpan]
 ) -> void:
 	spans.clear()
 	for span in new_spans:
 		if span != null and not span.text.is_empty():
 			spans.append(span)
-	rebuild_rects(font, cjk_font, font_size, cell_size, pick_font)
+	_rebuild_rects()
 
 
 func clear() -> void:
@@ -62,34 +62,36 @@ func intersects_rect(target: Rect2i) -> bool:
 func measure_span(
 		text: String,
 		rows: int,
-		style: TerminalStyle,
-		font: Font,
-		cjk_font: Font,
-		font_size: int,
-		cell_size: Vector2,
-		pick_font: Callable
+		style: TerminalStyle
 ) -> Vector2i:
 	var span_rows := maxi(rows, 1)
-	var scaled_size := _span_font_size(span_rows, font, cjk_font, font_size, cell_size)
-	var columns := _measure_columns(
-			_normalize_text(text), scaled_size, style, cell_size, pick_font
-	)
+	var scaled_size := _span_font_size(span_rows)
+	var columns := _measure_columns(_normalize_text(text), scaled_size, style)
 	return Vector2i(maxi(columns, 1), span_rows)
 
 
-func rebuild_rects(
+func configure(
 		font: Font,
 		cjk_font: Font,
 		font_size: int,
 		cell_size: Vector2,
 		pick_font: Callable
 ) -> void:
+	_font = font
+	_cjk_font = cjk_font
+	_font_size = font_size
+	_cell_size = cell_size
+	_pick_font = pick_font
+	_rebuild_rects()
+
+
+func _rebuild_rects() -> void:
 	span_rects.clear()
 	_cached_layouts.clear()
-	if font == null or cell_size.x <= 0.0 or cell_size.y <= 0.0:
+	if _font == null or _cell_size.x <= 0.0 or _cell_size.y <= 0.0:
 		return
 	for span in spans:
-		var layout := _build_span_layout(span, font, cjk_font, font_size, cell_size, pick_font)
+		var layout := _build_span_layout(span)
 		var cols: int = layout["cols"]
 		var span_rows: int = layout["rows"]
 		span_rects.append(Rect2i(span.col, span.row, maxi(cols, 1), span_rows))
@@ -127,39 +129,35 @@ func draw_spans(canvas: Control) -> void:
 				)
 
 
+func _span_background(style: TerminalStyle) -> Color:
+	if style == null:
+		return TerminalPalette.DEFAULT_BG_COLOR
+	return style.fg if style.reverse else style.bg
+
+
+func _span_foreground(style: TerminalStyle) -> Color:
+	if style == null:
+		return TerminalPalette.DEFAULT_FG_COLOR
+	var color := style.bg if style.reverse else style.fg
+	return color.lerp(_span_background(style), 0.42) if style.dim else color
+
+
 func _build_span_layout(
-		span: TerminalSpan,
-		font: Font,
-		cjk_font: Font,
-		font_size: int,
-		cell_size: Vector2,
-		pick_font: Callable
+		span: TerminalSpan
 ) -> Dictionary:
 	var text := _normalize_text(span.text)
 	var span_rows := maxi(span.rows, 1)
-	var scaled_size := _span_font_size(span_rows, font, cjk_font, font_size, cell_size)
-	var block_x := span.col * cell_size.x
-	var block_y := span.row * cell_size.y
-	var block_height := span_rows * cell_size.y
-	var color := TerminalPalette.DEFAULT_FG_COLOR
-	var background := TerminalPalette.DEFAULT_BG_COLOR
-	var bold := false
-	var italic := false
-	var underline := false
-	var strikethrough := false
-	if span.style != null:
-		color = span.style.fg
-		background = span.style.bg
-		bold = span.style.bold
-		italic = span.style.italic
-		underline = span.style.underline
-		strikethrough = span.style.strikethrough
-		if span.style.reverse:
-			var swap := color
-			color = background
-			background = swap
-		if span.style.dim:
-			color = color.lerp(background, 0.42)
+	var scaled_size := _span_font_size(span_rows)
+	var block_x := span.col * _cell_size.x
+	var block_y := span.row * _cell_size.y
+	var block_height := span_rows * _cell_size.y
+	var style := span.style
+	var color := _span_foreground(style)
+	var background := _span_background(style)
+	var bold := style != null and style.bold
+	var italic := style != null and style.italic
+	var underline := style != null and style.underline
+	var strikethrough := style != null and style.strikethrough
 	var glyphs: Array[Dictionary] = []
 	var cursor_col: int = 0
 	for i in text.length():
@@ -167,14 +165,14 @@ func _build_span_layout(
 		if code < 32:
 			continue
 		var wide := TerminalWidth.columns(code) == 2
-		var draw_font := pick_font.call(code, wide, bold, italic) as Font
+		var draw_font := _pick_font.call(code, wide, bold, italic) as Font
 		var advance := draw_font.get_char_size(code, scaled_size).x
 		if advance <= 0.0:
-			advance = cell_size.x * (2.0 if wide else 1.0)
-		var glyph_cols := maxi(ceili(advance / cell_size.x), 1)
+			advance = _cell_size.x * (2.0 if wide else 1.0)
+		var glyph_cols := maxi(ceili(advance / _cell_size.x), 1)
 		if code != TerminalBuffer.SPACE:
-			var cell_x := block_x + cursor_col * cell_size.x
-			var glyph_width := glyph_cols * cell_size.x
+			var cell_x := block_x + cursor_col * _cell_size.x
+			var glyph_width := glyph_cols * _cell_size.x
 			var gx := cell_x + (glyph_width - advance) * 0.5
 			var line_height := draw_font.get_height(scaled_size)
 			var top := block_y + maxf((block_height - line_height) * 0.5, 0.0)
@@ -191,7 +189,7 @@ func _build_span_layout(
 	return {
 		"cols": total_cols,
 		"rows": span_rows,
-		"block_rect": Rect2(Vector2(block_x, block_y), Vector2(total_cols * cell_size.x, block_height)),
+		"block_rect": Rect2(Vector2(block_x, block_y), Vector2(total_cols * _cell_size.x, block_height)),
 		"block_y": block_y,
 		"block_height": block_height,
 		"bg": background,
@@ -208,19 +206,15 @@ func _normalize_text(text: String) -> String:
 
 
 func _span_font_size(
-		rows: int,
-		font: Font,
-		cjk_font: Font,
-		font_size: int,
-		cell_size: Vector2
+		rows: int
 ) -> int:
 	var span_rows := maxi(rows, 1)
-	var scaled_size := font_size * span_rows
-	var max_height := span_rows * cell_size.y
+	var scaled_size := _font_size * span_rows
+	var max_height := span_rows * _cell_size.y
 	while scaled_size > 1:
-		var line_height := font.get_height(scaled_size) if font != null else 0.0
-		if cjk_font != null:
-			line_height = maxf(line_height, cjk_font.get_height(scaled_size))
+		var line_height := _font.get_height(scaled_size) if _font != null else 0.0
+		if _cjk_font != null:
+			line_height = maxf(line_height, _cjk_font.get_height(scaled_size))
 		if line_height <= max_height:
 			break
 		scaled_size -= 1
@@ -230,9 +224,7 @@ func _span_font_size(
 func _measure_columns(
 		text: String,
 		scaled_size: int,
-		style: TerminalStyle,
-		cell_size: Vector2,
-		pick_font: Callable
+		style: TerminalStyle
 ) -> int:
 	var columns: int = 0
 	var bold := style != null and style.bold
@@ -242,9 +234,9 @@ func _measure_columns(
 		if code < 32:
 			continue
 		var wide := TerminalWidth.columns(code) == 2
-		var draw_font := pick_font.call(code, wide, bold, italic) as Font
+		var draw_font := _pick_font.call(code, wide, bold, italic) as Font
 		var advance := draw_font.get_char_size(code, scaled_size).x
 		if advance <= 0.0:
-			advance = cell_size.x * (2.0 if wide else 1.0)
-		columns += maxi(ceili(advance / cell_size.x), 1)
+			advance = _cell_size.x * (2.0 if wide else 1.0)
+		columns += maxi(ceili(advance / _cell_size.x), 1)
 	return columns

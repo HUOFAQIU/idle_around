@@ -104,16 +104,31 @@ static func raw_detail_matches_watch(fields: Dictionary, watch_unit_id: int) -> 
 static func matches_filter(event: Dictionary, filter: Dictionary) -> bool:
 	if filter.is_empty():
 		return true
-	if filter.has("category") and String(event.get("category", "")) != String(filter["category"]):
+	if not _matches_metadata(event, filter):
 		return false
-	if filter.has("type") and String(event.get("type", "")) != String(filter["type"]):
+	if not _matches_units(event, filter):
 		return false
-	if filter.has("importance") and String(event.get("importance", "")) != String(filter["importance"]):
+	if filter.has("soul") and String(event.get("soul", "")) != String(filter["soul"]):
 		return false
+	if filter.has("text"):
+		var needle := String(filter["text"]).to_lower()
+		if not needle.is_empty() and not _event_text(event).to_lower().contains(needle):
+			return false
+	return true
+
+
+static func _matches_metadata(event: Dictionary, filter: Dictionary) -> bool:
+	for key in ["category", "type", "importance"]:
+		if filter.has(key) and String(event.get(key, "")) != String(filter[key]):
+			return false
 	if filter.has("run_id") and int(event.get("run_id", 0)) != int(filter["run_id"]):
 		return false
 	if filter.has("since_seq") and int(event.get("seq", 0)) < int(filter["since_seq"]):
 		return false
+	return true
+
+
+static func _matches_units(event: Dictionary, filter: Dictionary) -> bool:
 	if filter.has("actor_id"):
 		var actor: Dictionary = event.get("actor", {})
 		if int(actor.get("id", 0)) != int(filter["actor_id"]):
@@ -121,12 +136,6 @@ static func matches_filter(event: Dictionary, filter: Dictionary) -> bool:
 	if filter.has("target_id"):
 		var target: Dictionary = event.get("target", {})
 		if int(target.get("id", 0)) != int(filter["target_id"]):
-			return false
-	if filter.has("soul") and String(event.get("soul", "")) != String(filter["soul"]):
-		return false
-	if filter.has("text"):
-		var needle := String(filter["text"]).to_lower()
-		if not needle.is_empty() and not _event_text(event).to_lower().contains(needle):
 			return false
 	return true
 

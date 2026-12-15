@@ -21,39 +21,34 @@ static func dim(text: String, italic_on: bool = false) -> String:
 	return sgr("2;3" if italic_on else "2", text)
 
 
+static func _pill_text(seg: Dictionary, bg_idx: int) -> String:
+	var fg_idx := int(seg.get("fg", 0))
+	var bold_on := bool(seg.get("bold", true))
+	var spec := "%s%d;%d" % ["1;" if bold_on else "", _fg_code(fg_idx), _bg_code(bg_idx)]
+	return sgr(spec, String(seg.get("text", "")))
+
+
 static func pills(
 		segments: Array[Dictionary],
 		use_nerd: bool = false,
 		rounded: bool = false
 ) -> String:
-	if segments.is_empty():
-		return ""
 	var arrow := TerminalIconsScript.get_icon("powerline", use_nerd)
 	var left_cap := TerminalIconsScript.get_icon("pill_left", use_nerd) if rounded else ""
-	var right_cap := TerminalIconsScript.get_icon("pill_right", use_nerd) if rounded else ""
+	var right_cap := TerminalIconsScript.get_icon("pill_right", use_nerd) if rounded else arrow
 	var out := ""
 	for index in segments.size():
 		var seg := segments[index]
-		var text := String(seg.get("text", ""))
 		var bg_idx := int(seg.get("bg", 4))
-		var fg_idx := int(seg.get("fg", 0))
-		var bold_on := bool(seg.get("bold", true))
-		var spec := "%s%d;%d" % ["1;" if bold_on else "", _fg_code(fg_idx), _bg_code(bg_idx)]
 		if index == 0 and not left_cap.is_empty():
 			out += sgr(str(_fg_code(bg_idx)), left_cap)
-		out += sgr(spec, text)
-		if rounded:
-			if index + 1 < segments.size():
+		out += _pill_text(seg, bg_idx)
+		if index + 1 < segments.size():
+			if rounded or not arrow.is_empty():
 				var next_bg := int(segments[index + 1].get("bg", 0))
 				out += sgr("%d;%d" % [_fg_code(bg_idx), _bg_code(next_bg)], arrow)
-			elif not right_cap.is_empty():
-				out += sgr(str(_fg_code(bg_idx)), right_cap)
-		elif not arrow.is_empty():
-			if index + 1 < segments.size():
-				var next_bg := int(segments[index + 1].get("bg", 0))
-				out += sgr("%d;%d" % [_fg_code(bg_idx), _bg_code(next_bg)], arrow)
-			else:
-				out += sgr(str(_fg_code(bg_idx)), arrow)
+		elif not right_cap.is_empty():
+			out += sgr(str(_fg_code(bg_idx)), right_cap)
 	return out
 
 
@@ -157,6 +152,22 @@ static func table(
 			cells.append(cell_text)
 		formatted_rows.append(cells)
 
+	_append_table_header(out, cols, widths, cap)
+	for cells_var in formatted_rows:
+		var cells := cells_var as Array[String]
+		var parts: PackedStringArray = PackedStringArray()
+		for idx in cols.size():
+			parts.append(_pad_ansi(cells[idx], widths[idx]))
+		out.append("  ".join(parts))
+	return out
+
+
+static func _append_table_header(
+		out: PackedStringArray,
+		cols: Array[String],
+		widths: Array[int],
+		cap: int
+) -> void:
 	var header_parts: PackedStringArray = PackedStringArray()
 	var divider_parts: PackedStringArray = PackedStringArray()
 	for idx in cols.size():
@@ -165,13 +176,6 @@ static func table(
 		divider_parts.append("─".repeat(widths[idx]))
 	out.append("  ".join(header_parts))
 	out.append(dim("──".join(divider_parts)))
-	for cells_var in formatted_rows:
-		var cells := cells_var as Array[String]
-		var parts: PackedStringArray = PackedStringArray()
-		for idx in cols.size():
-			parts.append(_pad_ansi(cells[idx], widths[idx]))
-		out.append("  ".join(parts))
-	return out
 
 
 static func tree(
@@ -193,24 +197,7 @@ static func _append_tree_children(
 		use_nerd: bool
 ) -> void:
 	if value is Dictionary:
-		var dict := value as Dictionary
-		var keys := dict.keys()
-		for index in keys.size():
-			var key := String(keys[index])
-			var child: Variant = dict[keys[index]]
-			var is_last := index == keys.size() - 1
-			var branch := dim(TerminalIconsScript.TREE_LAST if is_last else TerminalIconsScript.TREE_BRANCH)
-			var next_prefix := prefix + (
-					TerminalIconsScript.TREE_SPACE
-					if is_last
-					else dim(TerminalIconsScript.TREE_PIPE)
-			)
-			if _is_container(child) and not _is_empty_container(child):
-				var folder := fg(4, TerminalIconsScript.get_icon("folder", use_nerd))
-				out.append("%s%s%s %s" % [prefix, branch, folder, fg(6, key, true)])
-				_append_tree_children(out, child, next_prefix, use_nerd)
-			else:
-				out.append("%s%s%s %s" % [prefix, branch, fg(6, key + ":"), _format_cell(child)])
+		_append_tree_dictionary(out, value, prefix, use_nerd)
 	elif value is Array:
 		var arr := value as Array
 		for index in arr.size():
@@ -231,6 +218,32 @@ static func _append_tree_children(
 		out.append(prefix + _format_cell(value))
 
 
+static func _append_tree_dictionary(
+		out: PackedStringArray,
+		value: Dictionary,
+		prefix: String,
+		use_nerd: bool
+) -> void:
+	var dict := value as Dictionary
+	var keys := dict.keys()
+	for index in keys.size():
+		var key := String(keys[index])
+		var child: Variant = dict[keys[index]]
+		var is_last := index == keys.size() - 1
+		var branch := dim(TerminalIconsScript.TREE_LAST if is_last else TerminalIconsScript.TREE_BRANCH)
+		var next_prefix := prefix + (
+				TerminalIconsScript.TREE_SPACE
+				if is_last
+				else dim(TerminalIconsScript.TREE_PIPE)
+		)
+		if _is_container(child) and not _is_empty_container(child):
+			var folder := fg(4, TerminalIconsScript.get_icon("folder", use_nerd))
+			out.append("%s%s%s %s" % [prefix, branch, folder, fg(6, key, true)])
+			_append_tree_children(out, child, next_prefix, use_nerd)
+		else:
+			out.append("%s%s%s %s" % [prefix, branch, fg(6, key + ":"), _format_cell(child)])
+
+
 static func _format_cell(value: Variant) -> String:
 	if value == null:
 		return dim("null", true)
@@ -242,6 +255,10 @@ static func _format_cell(value: Variant) -> String:
 		return fg(5, (value as Color).to_html())
 	if value is Vector2 or value is Vector2i:
 		return fg(3, "(%s, %s)" % [value.x, value.y])
+	return _format_text_cell(value)
+
+
+static func _format_text_cell(value: Variant) -> String:
 	if value is Array:
 		var arr := value as Array
 		if arr.is_empty():
@@ -306,12 +323,7 @@ static func _truncate_ansi(text: String, max_width: int) -> String:
 		if code == 27 and index + 1 < length and text.unicode_at(index + 1) == 0x5B:
 			has_esc = true
 			var seq_start := index
-			index += 2
-			while index < length:
-				var c := text.unicode_at(index)
-				index += 1
-				if c >= 0x40 and c <= 0x7E:
-					break
+			index = _escape_end(index, length, text)
 			out += text.substr(seq_start, index - seq_start)
 			continue
 		var w := TerminalWidth.columns(code)
@@ -324,6 +336,16 @@ static func _truncate_ansi(text: String, max_width: int) -> String:
 	if has_esc:
 		out += RESET
 	return out
+
+
+static func _escape_end(index: int, length: int, text: String) -> int:
+	index += 2
+	while index < length:
+		var c := text.unicode_at(index)
+		index += 1
+		if c >= 0x40 and c <= 0x7E:
+			break
+	return index
 
 
 static func _visible_columns(text: String) -> int:

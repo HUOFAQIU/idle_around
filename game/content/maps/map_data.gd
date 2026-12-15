@@ -67,6 +67,17 @@ func collect_problems() -> Array[String]:
 		problems.append("%s：稀有度必须在 1~5" % content_id)
 	if level_range.x < 1 or level_range.y < level_range.x:
 		problems.append("%s：level_range 非法 %s" % [content_id, level_range])
+	_check_spawn_settings(problems)
+	_check_monster_pools(problems)
+	if stage_preset != null:
+		stage_preset.collect_problems(problems, "%s 舞台" % content_id)
+	if boss_entry != null:
+		boss_entry.collect_problems(problems, level_range, "%s 首领" % content_id)
+	_check_loot(problems)
+	return problems
+
+
+func _check_spawn_settings(problems: Array[String]) -> void:
 	if mob_total <= 0:
 		problems.append("%s：mob_total 必须大于 0" % content_id)
 	if mob_pool.is_empty():
@@ -75,6 +86,9 @@ func collect_problems() -> Array[String]:
 		problems.append("%s：mob_interval_seconds 必须大于 0" % content_id)
 	if elite_every_mob_kills < 0:
 		problems.append("%s：elite_every_mob_kills 不能为负" % content_id)
+
+
+func _check_monster_pools(problems: Array[String]) -> void:
 	for entry in mob_pool:
 		if entry == null:
 			problems.append("%s：小怪池存在空项" % content_id)
@@ -85,14 +99,12 @@ func collect_problems() -> Array[String]:
 			problems.append("%s：精英池存在空项" % content_id)
 			continue
 		entry.collect_problems(problems, level_range, "%s 精英池" % content_id)
-	if stage_preset != null:
-		stage_preset.collect_problems(problems, "%s 舞台" % content_id)
-	if boss_entry != null:
-		boss_entry.collect_problems(problems, level_range, "%s 首领" % content_id)
+
+
+func _check_loot(problems: Array[String]) -> void:
 	if mob_loot != null:
 		mob_loot.collect_problems(problems, "%s 小怪掉落" % content_id)
 	if elite_loot != null:
 		elite_loot.collect_problems(problems, "%s 精英掉落" % content_id)
 	if boss_loot != null:
 		boss_loot.collect_problems(problems, "%s 首领掉落" % content_id)
-	return problems

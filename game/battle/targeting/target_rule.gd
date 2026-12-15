@@ -82,35 +82,95 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array[Array]
 	var team_units := battle.units_of_team(wanted_team)
 	var use_rings := ring_mask > 0 and camp == Camp.ENEMY
 	if not use_rings:
-		for unit in team_units:
-			if unit.is_dead:
-				continue
-			if unit == caster and not include_self:
-				continue
-			candidates.append(unit)
+		_append_team_targets(team_units, caster, candidates)
 	else:
-		var outer_r := NineRings.mask_outer_radius(ring_mask)
-		var source: Array[BattleUnit] = team_units
-		if is_finite(outer_r) and team_units.size() > 32:
-			var query_r := outer_r + caster.body_radius + battle.spatial.max_radius()
-			source = battle.units_near(caster.position, query_r)
-		for unit in source:
-			if unit.is_dead or unit.team != wanted_team:
-				continue
-			if unit == caster and not include_self:
-				continue
-			var ring := (
-					NineRings.unit_ring_from_origin(unit.position, caster.position, caster.body_radius)
-					if caster.team == BattleUnit.Team.ENEMY and unit.team == BattleUnit.Team.PLAYER
-					else NineRings.unit_ring_from_origin(caster.position, unit.position, unit.body_radius)
-			)
-			if not NineRings.mask_contains_ring(ring_mask, ring):
-				continue
-			candidates.append(unit)
+		_append_ring_targets(battle, team_units, wanted_team, caster, candidates)
 
 	if candidates.is_empty():
 		return groups
 
+	_group_targets(groups, candidates, caster, battle)
+
+	return groups
+
+
+func _append_team_targets(
+		team_units: Array[BattleUnit],
+		caster: BattleUnit,
+		candidates: Array[BattleUnit]
+) -> void:
+	for unit in team_units:
+		if unit.is_dead:
+			continue
+		if unit == caster and not include_self:
+			continue
+		candidates.append(unit)
+
+
+func _target_ring(unit: BattleUnit, caster: BattleUnit) -> int:
+	return (
+			NineRings.unit_ring_from_origin(unit.position, caster.position, caster.body_radius)
+			if caster.team == BattleUnit.Team.ENEMY and unit.team == BattleUnit.Team.PLAYER
+			else NineRings.unit_ring_from_origin(caster.position, unit.position, unit.body_radius)
+	)
+
+
+func _append_ring_targets(
+		battle: BattleManager,
+		team_units: Array[BattleUnit],
+		wanted_team: BattleUnit.Team,
+		caster: BattleUnit,
+		candidates: Array[BattleUnit]
+) -> void:
+	var outer_r := NineRings.mask_outer_radius(ring_mask)
+	var source: Array[BattleUnit] = team_units
+	if is_finite(outer_r) and team_units.size() > 32:
+		var query_r := outer_r + caster.body_radius + battle.spatial.max_radius()
+		source = battle.units_near(caster.position, query_r)
+	for unit in source:
+		if unit.is_dead or unit.team != wanted_team:
+			continue
+		if unit == caster and not include_self:
+			continue
+		var ring := _target_ring(unit, caster)
+
+
+		if not NineRings.mask_contains_ring(ring_mask, ring):
+			continue
+		candidates.append(unit)
+
+
+func _append_nearest(
+		groups: Array[Array],
+		candidates: Array[BattleUnit],
+		caster: BattleUnit
+) -> void:
+	if count <= 1:
+		var nearest: BattleUnit = null
+		var nearest_distance := INF
+		for unit in candidates:
+			var distance := caster.position.distance_squared_to(unit.position)
+			if distance < nearest_distance:
+				nearest_distance = distance
+				nearest = unit
+		if nearest != null:
+			groups.append([nearest])
+	else:
+		var sorted := candidates.duplicate()
+		sorted.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
+			return (
+					caster.position.distance_squared_to(a.position)
+					< caster.position.distance_squared_to(b.position)
+			))
+		groups.append(sorted.slice(0, mini(count, sorted.size())))
+
+
+func _group_targets(
+		groups: Array[Array],
+		candidates: Array[BattleUnit],
+		caster: BattleUnit,
+		battle: BattleManager
+) -> void:
 	match mode:
 		Mode.ALL:
 			groups.append(candidates)
@@ -127,23 +187,4 @@ func resolve(caster_asc: CombatComponent, battle: BattleManager) -> Array[Array]
 				return a.health_percent() < b.health_percent())
 			groups.append(sorted.slice(0, mini(count, sorted.size())))
 		Mode.NEAREST:
-			if count <= 1:
-				var nearest: BattleUnit = null
-				var nearest_distance := INF
-				for unit in candidates:
-					var distance := caster.position.distance_squared_to(unit.position)
-					if distance < nearest_distance:
-						nearest_distance = distance
-						nearest = unit
-				if nearest != null:
-					groups.append([nearest])
-			else:
-				var sorted := candidates.duplicate()
-				sorted.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
-					return (
-							caster.position.distance_squared_to(a.position)
-							< caster.position.distance_squared_to(b.position)
-					))
-				groups.append(sorted.slice(0, mini(count, sorted.size())))
-
-	return groups
+			_append_nearest(groups, candidates, caster)

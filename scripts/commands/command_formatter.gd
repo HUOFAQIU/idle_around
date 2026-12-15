@@ -57,6 +57,10 @@ static func _json_safe(value: Variant) -> Variant:
 		for item in value:
 			result.append(_json_safe(item))
 		return result
+	return _json_scalar(value)
+
+
+static func _json_scalar(value: Variant) -> Variant:
 	if value is StringName:
 		return String(value)
 	if value is Vector2:

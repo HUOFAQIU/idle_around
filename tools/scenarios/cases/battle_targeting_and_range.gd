@@ -44,17 +44,7 @@ func run(ctx: ScenarioContext) -> void:
 	var e1 := battle.enemies[1]
 	var e2 := battle.enemies[2]
 	var player := battle.player
-	player.body_radius = 6.0
-	e0.body_radius = 6.0
-	e1.body_radius = 6.0
-	e2.body_radius = 6.0
-
-	e0.position = Vector2(30.0, 0.0)
-	e1.position = Vector2(95.0, 0.0)
-	e2.position = Vector2(-56.0, 0.0)
-	battle.spatial.update(e0)
-	battle.spatial.update(e1)
-	battle.spatial.update(e2)
+	_place_targets(battle, player, e0, e1, e2)
 
 	var range_rule := TargetRule.new()
 	range_rule.mode = TargetRule.Mode.ALL
@@ -73,6 +63,41 @@ func run(ctx: ScenarioContext) -> void:
 	var combo_units: Array = combo_batches[0] if not combo_batches.is_empty() else []
 	ctx.check(combo_units.has(e0) and combo_units.has(e1) and not combo_units.has(e2), "九环组合掩码支持非连续环带筛选")
 
+	_check_lowest_hp(ctx, battle, player, e1)
+
+	_check_range_tooltip(ctx)
+
+	session.stop()
+	host.queue_free()
+	await tree.process_frame
+
+
+func _place_targets(
+		battle: BattleManager,
+		player: BattleUnit,
+		e0: BattleUnit,
+		e1: BattleUnit,
+		e2: BattleUnit
+) -> void:
+	player.body_radius = 6.0
+	e0.body_radius = 6.0
+	e1.body_radius = 6.0
+	e2.body_radius = 6.0
+
+	e0.position = Vector2(30.0, 0.0)
+	e1.position = Vector2(95.0, 0.0)
+	e2.position = Vector2(-56.0, 0.0)
+	battle.spatial.update(e0)
+	battle.spatial.update(e1)
+	battle.spatial.update(e2)
+
+
+func _check_lowest_hp(
+		ctx: ScenarioContext,
+		battle: BattleManager,
+		player: BattleUnit,
+		e1: BattleUnit
+) -> void:
 	var low_rule := TargetRule.new()
 	low_rule.mode = TargetRule.Mode.LOWEST_HP_PERCENT
 	low_rule.count = 1
@@ -99,6 +124,8 @@ func run(ctx: ScenarioContext) -> void:
 			seen_ids[picked.get_instance_id()] = true
 	ctx.check(seen_ids.size() >= 2, "同血量百分比候选目标通过随机打散而非固定锁定首只")
 
+
+func _check_range_tooltip(ctx: ScenarioContext) -> void:
 	var tip_soul := SoulData.new()
 	tip_soul.item_name = "范围提示测试"
 	tip_soul.tags = [&"Soul.tags.Small"]
@@ -112,7 +139,3 @@ func run(ctx: ScenarioContext) -> void:
 	var tip_crit := SoulTooltip.build(tip_soul, TooltipText.Format.PLAIN)
 	ctx.check(tip_crit.contains("使用范围：(近一，近三)"), "配置近环时 Tooltip 显示使用范围：(近一，近三)")
 	ctx.check(tip_crit.contains("暴击率：25 %"), "暴击率大于 0 时 Tooltip 显示暴击率：25 %")
-
-	session.stop()
-	host.queue_free()
-	await tree.process_frame

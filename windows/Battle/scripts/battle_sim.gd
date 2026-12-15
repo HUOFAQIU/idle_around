@@ -146,7 +146,7 @@ func cycle_battle_weather() -> bool:
 	var cur := battle.weather.active_id()
 	var idx := ids.find(cur)
 	var next_id := ids[(idx + 1) % ids.size()]
-	return battle.weather.request_weather(next_id, 0.0, null, null, null, true)
+	return battle.weather.request_weather(next_id, 0.0, null, true)
 
 
 func get_progress_label() -> String:

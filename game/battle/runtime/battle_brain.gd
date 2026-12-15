@@ -52,20 +52,38 @@ func begin_charge() -> void:
 func request_activation(ability: ChargedAbility, trace: CombatTrace = null) -> void:
 	if ability == null or not abilities.has(ability):
 		return
-	if unit == null or not is_instance_valid(unit) or unit.is_dead:
+	if not _has_running_battle():
 		return
-	if unit.battle == null or not is_instance_valid(unit.battle) or not unit.battle.is_running:
-		return
-	if not ability.is_ready() or ability.is_frozen() or ability.is_active:
-		return
-	if not ability.can_activate_now():
-		return
-	if _pending_activations.has(ability):
+	if not _can_queue(ability):
 		return
 	_pending_activations.append(ability)
 	_work_dirty = true
 	if unit != null and unit.battle != null:
 		unit.battle.mark_brain_dirty(self)
+	_record_pending(ability, trace)
+	if trace != null:
+		_pending_traces[ability.get_instance_id()] = trace
+
+
+func _has_running_battle() -> bool:
+	if unit == null or not is_instance_valid(unit) or unit.is_dead:
+		return false
+	if unit.battle == null or not is_instance_valid(unit.battle) or not unit.battle.is_running:
+		return false
+	return true
+
+
+func _can_queue(ability: ChargedAbility) -> bool:
+	if not ability.is_ready() or ability.is_frozen() or ability.is_active:
+		return false
+	if not ability.can_activate_now():
+		return false
+	if _pending_activations.has(ability):
+		return false
+	return true
+
+
+func _record_pending(ability: ChargedAbility, trace: CombatTrace) -> void:
 	if CombatTelemetry.is_unit_detailed(unit):
 		for runtime in unit.loadout:
 			if runtime != null and runtime.ability == ability:
@@ -76,40 +94,31 @@ func request_activation(ability: ChargedAbility, trace: CombatTrace = null) -> v
 					"trace": trace,
 				}, BattleEvent.IMPORTANCE_DETAIL)
 				break
-	if trace != null:
-		_pending_traces[ability.get_instance_id()] = trace
+
+
+func _clear_pending() -> void:
+	_pending_activations.clear()
+	_pending_traces.clear()
+
+
+func _in_activation_range() -> bool:
+	if unit.team == BattleUnit.Team.ENEMY and unit.battle.player != null:
+		if not unit.is_in_attack_range(unit.battle.player):
+			return false
+	if unit.is_friend and unit.attack_ai != MonsterData.AttackAI.SUPPORT_PLAYER:
+		var target := unit.ai_target
+		return is_instance_valid(target) and not target.is_dead and unit.is_in_attack_range(target)
+	return true
 
 
 func flush_pending_activations() -> void:
 	if _pending_activations.is_empty() or _flushing:
 		return
-	if unit == null or not is_instance_valid(unit) or unit.is_dead:
-		_pending_activations.clear()
-		_pending_traces.clear()
+	if not _has_running_battle() or not _in_activation_range():
+		_clear_pending()
 		return
-	if unit.battle == null or not is_instance_valid(unit.battle) or not unit.battle.is_running:
-		_pending_activations.clear()
-		_pending_traces.clear()
-		return
-	if unit.team == BattleUnit.Team.ENEMY and unit.battle.player != null:
-		if not unit.is_in_attack_range(unit.battle.player):
-			_pending_activations.clear()
-			_pending_traces.clear()
-			return
-	if unit.is_friend and unit.attack_ai != MonsterData.AttackAI.SUPPORT_PLAYER:
-		var target := unit.ai_target
-		if (
-				target == null
-				or not is_instance_valid(target)
-				or target.is_dead
-				or not unit.is_in_attack_range(target)
-		):
-			_pending_activations.clear()
-			_pending_traces.clear()
-			return
 	if unit.asc == null or unit.asc.has_tag(FROZEN_TAG):
-		_pending_activations.clear()
-		_pending_traces.clear()
+		_clear_pending()
 		return
 
 	_flushing = true
@@ -118,35 +127,43 @@ func flush_pending_activations() -> void:
 		guard += 1
 		if guard > MAX_PENDING_ACTIVATIONS_PER_FRAME:
 			push_warning("BattleBrain：单帧待释放队列超过上限，丢弃剩余请求")
-			_pending_activations.clear()
-			_pending_traces.clear()
+			_clear_pending()
 			break
 		var ability: ChargedAbility = _pending_activations.pop_front()
-		var trace: CombatTrace = (
-				_pending_traces.get(ability.get_instance_id())
-				if ability != null
-				else null
-		)
-		if ability != null:
-			_pending_traces.erase(ability.get_instance_id())
-		if ability == null or not is_instance_valid(ability):
-			continue
-		if ability.is_frozen() or ability.is_active or not ability.is_ready():
-			continue
-		if not ability.can_activate_now():
-			continue
-		if not unit.asc.can_activate_ability(ability):
-			if CombatTelemetry.is_unit_detailed(unit):
-				unit.battle.events.emit_event(BattleEvent.CATEGORY_SOUL, "flush_skip", {
-					"actor_unit": unit,
-					"ability": ability.ability_name,
-					"detail": "ASC 门卫拒绝",
-					"trace": trace,
-				}, BattleEvent.IMPORTANCE_DETAIL)
-			continue
-		@warning_ignore("missing_await")
-		ability.try_activate(trace)
+		var trace := _take_pending_trace(ability)
+		_activate_pending(ability, trace)
 	_flushing = false
+
+
+func _take_pending_trace(ability: ChargedAbility) -> CombatTrace:
+	var trace: CombatTrace = (
+			_pending_traces.get(ability.get_instance_id())
+			if ability != null
+			else null
+	)
+	if ability != null:
+		_pending_traces.erase(ability.get_instance_id())
+	return trace
+
+
+func _activate_pending(ability: ChargedAbility, trace: CombatTrace) -> void:
+	if ability == null or not is_instance_valid(ability):
+		return
+	if ability.is_frozen() or ability.is_active or not ability.is_ready():
+		return
+	if not ability.can_activate_now():
+		return
+	if not unit.asc.can_activate_ability(ability):
+		if CombatTelemetry.is_unit_detailed(unit):
+			unit.battle.events.emit_event(BattleEvent.CATEGORY_SOUL, "flush_skip", {
+				"actor_unit": unit,
+				"ability": ability.ability_name,
+				"detail": "ASC 门卫拒绝",
+				"trace": trace,
+			}, BattleEvent.IMPORTANCE_DETAIL)
+		return
+	@warning_ignore("missing_await")
+	ability.try_activate(trace)
 
 
 func is_physics_processing() -> bool:
@@ -162,14 +179,13 @@ func set_process(_enabled: bool) -> void:
 
 
 func advance() -> void:
-	if unit == null or unit.is_dead or unit.battle == null or not unit.battle.is_running:
+	if not _has_running_battle():
 		return
 	var is_enemy := unit.team == BattleUnit.Team.ENEMY
-	if is_enemy and unit.battle.player != null:
-		if not unit.is_in_attack_range(unit.battle.player):
-			_flush_deferred_units()
-			_work_dirty = true
-			return
+	if is_enemy and unit.battle.player != null and not unit.is_in_attack_range(unit.battle.player):
+		_flush_deferred_units()
+		_work_dirty = true
+		return
 
 	var frozen := unit.asc.has_tag(FROZEN_TAG)
 	if frozen:
@@ -180,15 +196,36 @@ func advance() -> void:
 			float(ChargedAbility.UNITS_PER_SECOND) * unit.battle.tick_seconds()
 	))
 
+	base_units = _take_charge_units(base_units, is_enemy, frozen)
+	if base_units < 0:
+		return
+
+	_advance_charges(base_units, frozen)
+
+	if frozen:
+		return
+
+	if not _activate_ready_abilities():
+		return
+
+	flush_pending_activations()
+	_work_dirty = false
+	_units_until_work = _compute_units_until_work()
+
+
+func _take_charge_units(base_units: int, is_enemy: bool, frozen: bool) -> int:
 	# why: 无可推进内容时按刻攒账，到点或状态变化时用补投一次追平，语义与逐帧推进一致
 	if is_enemy and not frozen and not _work_dirty and _units_until_work > base_units:
 		_units_until_work -= base_units
 		_deferred_units += base_units
-		return
+		return -1
 
 	base_units += _deferred_units
 	_deferred_units = 0
+	return base_units
 
+
+func _advance_charges(base_units: int, frozen: bool) -> void:
 	for ability in abilities:
 		var charged := ability as ChargedAbility
 		if charged == null:
@@ -198,31 +235,31 @@ func advance() -> void:
 			charged.advance_charge(base_units)
 		charged.advance_status(base_units)
 
-	if frozen:
-		return
 
+func _activate_ready_abilities() -> bool:
 	for ability in abilities:
 		if unit.is_dead or unit.battle == null or not unit.battle.is_running:
 			_work_dirty = true
-			return
-		var charged := ability as ChargedAbility
-		if charged != null and (
-				charged.is_frozen()
-				or not charged.is_ready()
-				or not charged.can_activate_now()
-		):
-			continue
-		var auto_cast := ability as AutoCastAbility
-		if auto_cast != null and not auto_cast.has_valid_ring_target():
-			auto_cast.spin_empty()
-			continue
-		if unit.asc.can_activate_ability(ability):
-			@warning_ignore("missing_await")
-			ability.try_activate()
+			return false
+		_try_ready_ability(ability)
+	return true
 
-	flush_pending_activations()
-	_work_dirty = false
-	_units_until_work = _compute_units_until_work()
+
+func _try_ready_ability(ability: CombatAbility) -> void:
+	var charged := ability as ChargedAbility
+	if charged != null and (
+			charged.is_frozen()
+			or not charged.is_ready()
+			or not charged.can_activate_now()
+	):
+		return
+	var auto_cast := ability as AutoCastAbility
+	if auto_cast != null and not auto_cast.has_valid_ring_target():
+		auto_cast.spin_empty()
+		return
+	if unit.asc.can_activate_ability(ability):
+		@warning_ignore("missing_await")
+		ability.try_activate()
 
 
 func _compute_units_until_work() -> int:

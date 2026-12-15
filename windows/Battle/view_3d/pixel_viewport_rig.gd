@@ -169,17 +169,7 @@ func update_ortho_camera(view_h: float, base_target: Vector3) -> void:
 
 
 func sync_frame_uniforms() -> void:
-	if post_mat != null:
-		if not sub_texel.is_equal_approx(_last_sub_texel):
-			_last_sub_texel = sub_texel
-			post_mat.set_shader_parameter("u_sub", sub_texel)
-		if not dither_ofs.is_equal_approx(_last_dither_ofs):
-			_last_dither_ofs = dither_ofs
-			post_mat.set_shader_parameter("u_dither_ofs", dither_ofs)
-			if ao_mat != null:
-				ao_mat.set_shader_parameter("u_dither", dither_ofs)
-			if dof_mat != null:
-				dof_mat.set_shader_parameter("u_dither", dither_ofs)
+	_sync_dither_uniforms()
 
 	if not _static_post_dirty or sub_vp == null or cam == null:
 		return
@@ -202,6 +192,20 @@ func sync_frame_uniforms() -> void:
 		)
 		dof_mat.set_shader_parameter("u_dof", Vector4(cam_dist, dof_far_start, dof_far_range, max_r))
 		dof_mat.set_shader_parameter("u_near", Vector4(9.0, 16.0, 0.6, 0.25))
+
+
+func _sync_dither_uniforms() -> void:
+	if post_mat != null:
+		if not sub_texel.is_equal_approx(_last_sub_texel):
+			_last_sub_texel = sub_texel
+			post_mat.set_shader_parameter("u_sub", sub_texel)
+		if not dither_ofs.is_equal_approx(_last_dither_ofs):
+			_last_dither_ofs = dither_ofs
+			post_mat.set_shader_parameter("u_dither_ofs", dither_ofs)
+			if ao_mat != null:
+				ao_mat.set_shader_parameter("u_dither", dither_ofs)
+			if dof_mat != null:
+				dof_mat.set_shader_parameter("u_dither", dither_ofs)
 
 
 func _attach_atmosphere_passes() -> void:

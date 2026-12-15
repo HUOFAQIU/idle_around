@@ -56,17 +56,21 @@ func summary_lines() -> PackedStringArray:
 		lines.append("怪物生命 %+d%%" % roundi((enemy_hp_mult - 1.0) * 100.0))
 	if not is_equal_approx(enemy_speed_mult, 1.0):
 		lines.append("怪物移速 %+d%%" % roundi((enemy_speed_mult - 1.0) * 100.0))
+	_append_loot_summary(lines)
+	if override_weather_id != &"":
+		var weather := ModLoader.get_weather(override_weather_id)
+		var wname := weather.display_name if weather != null else String(override_weather_id)
+		lines.append("基础天气：%s" % wname)
+	return lines
+
+
+func _append_loot_summary(lines: PackedStringArray) -> void:
 	if not is_equal_approx(loot_drop_rate_mult, 1.0):
 		lines.append("物品掉率 %+d%%" % roundi((loot_drop_rate_mult - 1.0) * 100.0))
 	if loot_rarity_bonus > 0:
 		lines.append("掉落稀有度 +%d" % loot_rarity_bonus)
 	if loot_extra_rolls > 0:
 		lines.append("额外掉落掷骰 +%d" % loot_extra_rolls)
-	if override_weather_id != &"":
-		var weather := ModLoader.get_weather(override_weather_id)
-		var wname := weather.display_name if weather != null else String(override_weather_id)
-		lines.append("基础天气：%s" % wname)
-	return lines
 
 
 func collect_problems() -> Array[String]:

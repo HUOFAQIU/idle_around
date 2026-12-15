@@ -257,12 +257,8 @@ func _write_result(result: Dictionary, elapsed_ms: float) -> void:
 
 
 func _on_input_gui_input(event: InputEvent) -> void:
-	var key_ev := event as InputEventKey
-	if key_ev != null and key_ev.pressed and key_ev.ctrl_pressed:
-		if key_ev.keycode == KEY_C and not input.has_selection() and terminal.has_selection():
-			terminal.copy_selection()
-			get_viewport().set_input_as_handled()
-			return
+	if _copy_terminal_selection(event):
+		return
 	var mouse := event as InputEventMouseButton
 	if mouse != null and mouse.pressed:
 		_hide_completion()
@@ -272,28 +268,39 @@ func _on_input_gui_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key == null or not key.pressed:
 		return
-	if key.keycode == KEY_LEFT or key.keycode == KEY_RIGHT \
-			or key.keycode == KEY_HOME or key.keycode == KEY_END:
+	if key.keycode in [KEY_LEFT, KEY_RIGHT, KEY_HOME, KEY_END]:
 		_hide_completion()
 		return
-	if key.keycode == KEY_TAB:
-		_handle_tab()
-		input.accept_event()
-	elif key.keycode == KEY_UP:
-		if completion.is_open():
-			completion.move_selection(-1)
-		else:
-			_navigate_history(-1)
-		input.accept_event()
-	elif key.keycode == KEY_DOWN:
-		if completion.is_open():
-			completion.move_selection(1)
-		else:
-			_navigate_history(1)
-		input.accept_event()
-	elif key.keycode == KEY_ESCAPE and completion.is_open():
-		_hide_completion()
-		input.accept_event()
+	_handle_completion_key(key)
+
+
+func _handle_completion_key(key: InputEventKey) -> void:
+	match key.keycode:
+		KEY_TAB:
+			_handle_tab()
+		KEY_UP, KEY_DOWN:
+			var direction := -1 if key.keycode == KEY_UP else 1
+			if completion.is_open():
+				completion.move_selection(direction)
+			else:
+				_navigate_history(direction)
+		KEY_ESCAPE:
+			if not completion.is_open():
+				return
+			_hide_completion()
+		_:
+			return
+	input.accept_event()
+
+
+func _copy_terminal_selection(event: InputEvent) -> bool:
+	var key_ev := event as InputEventKey
+	if key_ev != null and key_ev.pressed and key_ev.ctrl_pressed:
+		if key_ev.keycode == KEY_C and not input.has_selection() and terminal.has_selection():
+			terminal.copy_selection()
+			get_viewport().set_input_as_handled()
+			return true
+	return false
 
 
 func _handle_tab() -> void:

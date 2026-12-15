@@ -84,6 +84,20 @@ func _process(_delta: float) -> void:
 
 	_flush_held_region()
 
+	_track_viewport_sizes()
+
+	if _keep_region_locked():
+		return
+
+	_track_ui_geometry()
+
+	if not _dirty:
+		return
+	_dirty = false
+	_refresh_region()
+
+
+func _track_viewport_sizes() -> void:
 	var viewport_size := Vector2i(get_viewport().get_visible_rect().size)
 	var window_size := _window.size
 	if viewport_size != _last_viewport_size or window_size != _last_window_size:
@@ -96,36 +110,32 @@ func _process(_delta: float) -> void:
 		_last_cube_viewport_size = cube_viewport_size
 		_dirty = true
 
+
+func _keep_region_locked() -> bool:
 	var host_locks := _window_host != null and _window_host.should_lock_passthrough()
 	if _locked:
 		if _mouse_buttons_down():
-			return
+			return true
 		if _cube_orientation != null and _cube_orientation.is_rotating():
-			return
+			return true
 		if host_locks:
-			return
+			return true
 		_locked = false
 		_dirty = true
 
-	if host_locks:
+	if host_locks or (_cube_orientation != null and _cube_orientation.is_rotating()):
 		_lock_full_region()
-		return
+		return true
+	return false
 
-	if _cube_orientation != null and _cube_orientation.is_rotating():
-		_lock_full_region()
-		return
 
+func _track_ui_geometry() -> void:
 	var ui_rects := _collect_ui_rects()
 	var poly_rev := _collect_ui_polygons_revision()
 	if ui_rects != _last_ui_rects or poly_rev != _last_ui_polygons_revision:
 		_last_ui_rects = ui_rects
 		_last_ui_polygons_revision = poly_rev
 		_dirty = true
-
-	if not _dirty:
-		return
-	_dirty = false
-	_refresh_region()
 
 
 func _input(event: InputEvent) -> void:
@@ -227,28 +237,16 @@ func _refresh_region() -> void:
 	if window_size.x < 2.0 or window_size.y < 2.0:
 		return
 
-	var base_polygon := PackedVector2Array()
-	if _camera != null and _cube_orientation != null \
-			and _cube_viewport_size().y >= 2:
-		base_polygon = _project_cube_hull(_camera)
+	var base_polygon := _cube_polygon()
 
-	_last_ui_rects = _collect_ui_rects()
-	_last_ui_polygons = _collect_ui_polygons()
-	_last_ui_polygons_revision = _collect_ui_polygons_revision()
-	_last_rects.clear()
-	_last_rects.append_array(_last_ui_rects)
-	if _hud != null:
-		_last_rects.append_array(_hud.get_overlay_rects())
-	if _drag_handle != null:
-		_last_rects.append_array(_drag_handle.get_overlay_rects())
+	_collect_region_overlays()
 
 	var region := UiRegion.build(
 			base_polygon,
 			_last_rects,
-			REGION_PADDING,
+			Vector2(REGION_PADDING, UI_REGION_PADDING),
 			Rect2(Vector2.ZERO, viewport_size),
-			UI_REGION_PADDING,
-			_last_ui_polygons,
+			_last_ui_polygons
 	)
 	if region.size() < 3:
 		region = UiRegion.minimal_region()
@@ -263,6 +261,26 @@ func _refresh_region() -> void:
 		return
 	_cancel_held_region()
 	_apply_polygon(region)
+
+
+func _cube_polygon() -> PackedVector2Array:
+	var base_polygon := PackedVector2Array()
+	if _camera != null and _cube_orientation != null \
+			and _cube_viewport_size().y >= 2:
+		base_polygon = _project_cube_hull(_camera)
+	return base_polygon
+
+
+func _collect_region_overlays() -> void:
+	_last_ui_rects = _collect_ui_rects()
+	_last_ui_polygons = _collect_ui_polygons()
+	_last_ui_polygons_revision = _collect_ui_polygons_revision()
+	_last_rects.clear()
+	_last_rects.append_array(_last_ui_rects)
+	if _hud != null:
+		_last_rects.append_array(_hud.get_overlay_rects())
+	if _drag_handle != null:
+		_last_rects.append_array(_drag_handle.get_overlay_rects())
 
 
 func _should_hold_shrink(region: PackedVector2Array) -> bool:

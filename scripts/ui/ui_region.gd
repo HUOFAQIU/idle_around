@@ -9,10 +9,9 @@ const MIN_VERTEX_DISTANCE: float = 1.5
 static func build(
 		base_polygon: PackedVector2Array,
 		rects: Array[Rect2],
-		padding: float,
+		margins: Vector2,
 		area: Rect2,
-		rect_padding: float = -1.0,
-		extra_polygons: Array[PackedVector2Array] = [],
+		extra_polygons: Array[PackedVector2Array] = []
 ) -> PackedVector2Array:
 	var shapes: Array[PackedVector2Array] = []
 	var anchor := Vector2.ZERO
@@ -20,20 +19,14 @@ static func build(
 
 	var base := _clockwise(base_polygon)
 	if base.size() >= 3:
-		var expanded := Geometry2D.offset_polygon(base, padding)
+		var expanded := Geometry2D.offset_polygon(base, margins.x)
 		var clipped := _clip_to_area(_largest(expanded), area)
 		if clipped.size() >= 3:
 			shapes.append(_clockwise(clipped))
 			anchor = _bounds_center(clipped)
 			has_base = true
 
-	var rect_margin := rect_padding if rect_padding >= 0.0 else padding
-	for rect in rects:
-		var clipped_rect := rect.grow(rect_margin).intersection(area)
-		var rounded := Rect2(clipped_rect.position.round(), clipped_rect.size.round())
-		if rounded.size.x < MIN_RECT_SIZE or rounded.size.y < MIN_RECT_SIZE:
-			continue
-		shapes.append(_rect_polygon(rounded))
+	_append_rect_shapes(shapes, rects, margins.y, area)
 
 	for poly in extra_polygons:
 		var clipped_extra := _clip_to_area(_clockwise(poly), area)
@@ -48,6 +41,24 @@ static func build(
 	if not has_base:
 		anchor = _bounds_center(shapes[0])
 
+	return _join_shapes(shapes, anchor)
+
+
+static func _append_rect_shapes(
+		shapes: Array[PackedVector2Array],
+		rects: Array[Rect2],
+		rect_margin: float,
+		area: Rect2
+) -> void:
+	for rect in rects:
+		var clipped_rect := rect.grow(rect_margin).intersection(area)
+		var rounded := Rect2(clipped_rect.position.round(), clipped_rect.size.round())
+		if rounded.size.x < MIN_RECT_SIZE or rounded.size.y < MIN_RECT_SIZE:
+			continue
+		shapes.append(_rect_polygon(rounded))
+
+
+static func _join_shapes(shapes: Array[PackedVector2Array], anchor: Vector2) -> PackedVector2Array:
 	var current := shapes[0]
 	var remaining: Array[PackedVector2Array] = []
 	for index in range(1, shapes.size()):

@@ -78,6 +78,15 @@ static func collect_effect_problems(
 	if checked_effects.has(effect_id):
 		return
 	checked_effects[effect_id] = true
+	_check_effect_tags(problems, effect, owner_id)
+	_check_effect_amounts(problems, effect, owner_id)
+
+
+static func _check_effect_tags(
+		problems: Array[String],
+		effect: CombatEffectDef,
+		owner_id: StringName
+) -> void:
 	for tag in effect.granted_tags:
 		_check_tag(problems, tag, "", "效果 %s 的 granted_tags" % owner_id)
 	for tag in effect.application_cue_tags:
@@ -88,6 +97,13 @@ static func collect_effect_problems(
 		_check_tag(problems, tag, "Cue.", "效果 %s 的 periodic_cue_tags" % owner_id)
 	for tag in effect.removal_cue_tags:
 		_check_tag(problems, tag, "Cue.", "效果 %s 的 removal_cue_tags" % owner_id)
+
+
+static func _check_effect_amounts(
+		problems: Array[String],
+		effect: CombatEffectDef,
+		owner_id: StringName
+) -> void:
 	if effect.kind == CombatEffectDef.Kind.APPLY_STATUS:
 		if not StatusText.NAMES.has(effect.attribute_name):
 			problems.append("效果 %s 的 attribute_name 不合法：%s（应为 burn / poison / regen）" % [owner_id, effect.attribute_name])
@@ -300,9 +316,27 @@ func size_tag() -> StringName:
 
 func collect_problems() -> Array[String]:
 	var problems: Array[String] = []
+	_check_type_tags(problems)
+	_check_size_tags(problems)
+	_check_soul_fields(problems)
+	for cue in declared_cues():
+		_check_tag(problems, cue, "Cue.", "魂灵 %s 的 declared_cues" % content_id)
+	_collect_hook_problems(problems)
+	var checked_effects: Dictionary = {}
+	for effect in passive_effects():
+		if effect != null:
+			collect_effect_problems(problems, effect, content_id, checked_effects)
+	_collect_placeholder_problems(problems)
+	return problems
+
+
+func _check_type_tags(problems: Array[String]) -> void:
 	for type in types:
 		if not _is_prefixed_tag(type, "Soul.types."):
 			problems.append("魂灵 %s 的类型应为 Soul.types.<PascalName>：%s" % [content_id, type])
+
+
+func _check_size_tags(problems: Array[String]) -> void:
 	var size_count: int = 0
 	for tag in tags:
 		if not _is_prefixed_tag(tag, "Soul.tags."):
@@ -316,6 +350,9 @@ func collect_problems() -> Array[String]:
 		var expected_cols := 1 if st == &"Soul.tags.Small" else (2 if st == &"Soul.tags.Medium" else 3)
 		if columns != expected_cols or rows != 2:
 			problems.append("魂灵 %s 的占格 %dx%d 与尺寸标签 %s 不匹配（应为 %dx2）" % [content_id, columns, rows, st, expected_cols])
+
+
+func _check_soul_fields(problems: Array[String]) -> void:
 	for raw_emo in emotion_ranges:
 		var emo_id := StringName(String(raw_emo))
 		if not SoulEmotion.is_valid(emo_id):
@@ -327,15 +364,6 @@ func collect_problems() -> Array[String]:
 		var attr_key := StringName(String(raw_key))
 		if not SoulAttrKeys.is_known(attr_key):
 			problems.append("魂灵 %s 的 base_attributes 包含未知属性键：%s" % [content_id, attr_key])
-	for cue in declared_cues():
-		_check_tag(problems, cue, "Cue.", "魂灵 %s 的 declared_cues" % content_id)
-	_collect_hook_problems(problems)
-	var checked_effects: Dictionary = {}
-	for effect in passive_effects():
-		if effect != null:
-			collect_effect_problems(problems, effect, content_id, checked_effects)
-	_collect_placeholder_problems(problems)
-	return problems
 
 
 func _collect_hook_problems(problems: Array[String]) -> void:

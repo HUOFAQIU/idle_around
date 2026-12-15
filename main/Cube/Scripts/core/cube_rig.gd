@@ -52,19 +52,17 @@ func _process(_delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_button := event as InputEventMouseButton
-		if mouse_button.button_index == MOUSE_BUTTON_LEFT:
-			if mouse_button.pressed:
-				_handle_primary_pressed(mouse_button)
-			else:
-				_handle_primary_released(mouse_button)
-		else:
-			_handle_auxiliary_button(mouse_button)
+		_handle_mouse_button(mouse_button)
 		return
 
 	if not event is InputEventMouseMotion:
 		return
 	var mouse_motion := event as InputEventMouseMotion
 
+	_handle_mouse_motion(mouse_motion)
+
+
+func _handle_mouse_motion(mouse_motion: InputEventMouseMotion) -> void:
 	match _state:
 		InteractionState.UI_CAPTURING:
 			if (mouse_motion.button_mask & MOUSE_BUTTON_MASK_LEFT) == 0:
@@ -93,6 +91,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		InteractionState.IDLE:
 			_update_hover(mouse_motion.position)
+
+
+func _handle_mouse_button(mouse_button: InputEventMouseButton) -> void:
+	if mouse_button.button_index == MOUSE_BUTTON_LEFT:
+		if mouse_button.pressed:
+			_handle_primary_pressed(mouse_button)
+		else:
+			_handle_primary_released(mouse_button)
+	else:
+		_handle_auxiliary_button(mouse_button)
 
 
 func _notification(what: int) -> void:
@@ -162,19 +170,16 @@ func _handle_primary_pressed(event: InputEventMouseButton) -> void:
 	var face: Face3D = hit["face"]
 	_orientation.stop_rotation()
 
-	if face.ui_capture and face.ui_hit_at(hit["position"]):
-		if _hover_face != null and _hover_face != face:
-			_hover_face.leave()
-		_hover_face = face
+	var capture := face.ui_capture and face.ui_hit_at(hit["position"])
+	if _hover_face != null and _hover_face != face:
+		_hover_face.leave()
+	_hover_face = face
+	if capture:
 		_ui_face = face
 		_state = InteractionState.UI_CAPTURING
 		face.forward_mouse_button(event, hit["position"])
 		get_viewport().set_input_as_handled()
 		return
-
-	if _hover_face != null and _hover_face != face:
-		_hover_face.leave()
-	_hover_face = face
 	_pressed_face = face
 	_press_position = event.position
 	_state = InteractionState.PRESSED

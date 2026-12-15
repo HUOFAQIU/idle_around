@@ -198,16 +198,13 @@ func copy_from(other: WeatherVisualPreset) -> void:
 
 func lerp_from(a: WeatherVisualPreset, b: WeatherVisualPreset, t: float) -> void:
 	var w := clampf(t, 0.0, 1.0)
-	blend_channels(a, b, w, w, w, w)
+	blend_channels(a, b, Vector4(w, w, w, w))
 
 
 func blend_channels(
 		a: WeatherVisualPreset,
 		b: WeatherVisualPreset,
-		lighting_t: float,
-		mist_t: float,
-		wind_t: float,
-		surface_t: float
+		weights: Vector4
 ) -> void:
 	if a == null and b == null:
 		return
@@ -217,10 +214,10 @@ func blend_channels(
 	if b == null:
 		copy_from(a)
 		return
-	var lw := clampf(lighting_t, 0.0, 1.0)
-	var mw := clampf(mist_t, 0.0, 1.0)
-	var ww := clampf(wind_t, 0.0, 1.0)
-	var sw := clampf(surface_t, 0.0, 1.0)
+	var lw := clampf(weights.x, 0.0, 1.0)
+	var mw := clampf(weights.y, 0.0, 1.0)
+	var ww := clampf(weights.z, 0.0, 1.0)
+	var sw := clampf(weights.w, 0.0, 1.0)
 
 	transition_seconds = lerpf(a.transition_seconds, b.transition_seconds, lw)
 	transition_profile = b.transition_profile if lw >= 0.5 else a.transition_profile

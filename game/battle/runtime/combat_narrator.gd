@@ -149,24 +149,14 @@ func _on_effect_received(
 		spec: CombatEffectSpec,
 		unit: BattleUnit
 ) -> void:
-	if spec == null or spec.effect_def is PassiveEffect:
-		return
-	if spec.period > 0.0:
+	if not _should_narrate(spec):
 		return
 	var health_delta := float(spec.calculated_deltas.get("health", 0.0))
 	var shield_delta := float(spec.calculated_deltas.get("shield", 0.0))
 	if is_zero_approx(health_delta) and shield_delta >= 0.0:
 		return
-	if (
-			unit.team == BattleUnit.Team.PLAYER
-			and health_delta < 0.0
-			and not CombatTelemetry.record_detail_globally
-			and unit.health_attr.current_value > 0.0
-	):
-		var now_msec := Time.get_ticks_msec()
-		if now_msec - _last_player_hit_log_msec < PLAYER_HIT_LOG_INTERVAL_MSEC:
-			return
-		_last_player_hit_log_msec = now_msec
+	if _throttle_player_hit(unit, health_delta):
+		return
 
 	var current := unit.health_attr.current_value
 	var old_value := current - health_delta
@@ -191,6 +181,28 @@ func _on_effect_received(
 	elif health_delta > 0.0:
 		_log("%s 回复 %.0f 点生命%s，HP %.0f → %.0f"
 				% [unit.unit_name, health_delta, crit_suffix, old_value, current], GameColors.HEAL)
+
+
+func _should_narrate(spec: CombatEffectSpec) -> bool:
+	if spec == null or spec.effect_def is PassiveEffect:
+		return false
+	if spec.period > 0.0:
+		return false
+	return true
+
+
+func _throttle_player_hit(unit: BattleUnit, health_delta: float) -> bool:
+	if (
+			unit.team == BattleUnit.Team.PLAYER
+			and health_delta < 0.0
+			and not CombatTelemetry.record_detail_globally
+			and unit.health_attr.current_value > 0.0
+	):
+		var now_msec := Time.get_ticks_msec()
+		if now_msec - _last_player_hit_log_msec < PLAYER_HIT_LOG_INTERVAL_MSEC:
+			return true
+		_last_player_hit_log_msec = now_msec
+	return false
 
 
 func _on_periodic_effect_ticked(

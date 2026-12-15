@@ -12,26 +12,30 @@ static func scan_souls() -> Array[Dictionary]:
 	if dir == null:
 		return results
 	dir.list_dir_begin()
-	var folder := dir.get_next()
-	while not folder.is_empty():
-		if not folder.begins_with(".") and dir.current_is_dir():
-			var soul_path := "%s/%s/%s_soul.gd" % [SOULS_DIR, folder, folder]
-			if ResourceLoader.exists(soul_path):
-				var script := ResourceLoader.load(soul_path) as GDScript
-				if script != null:
-					var res: Variant = script.new()
-					if res is SoulData:
-						var soul := res as SoulData
-						var soul_id := "%s_soul" % folder
-						soul.content_id = StringName(soul_id)
-						results.append({
-							"id": soul_id,
-							"folder": folder,
-							"path": soul_path,
-							"soul": soul,
-							"registered": registered.has(soul_id),
-						})
-		folder = dir.get_next()
+	while true:
+		var folder := dir.get_next()
+		if folder.is_empty():
+			break
+		if folder.begins_with(".") or not dir.current_is_dir():
+			continue
+		var soul_path := "%s/%s/%s_soul.gd" % [SOULS_DIR, folder, folder]
+		if not ResourceLoader.exists(soul_path):
+			continue
+		var script := ResourceLoader.load(soul_path) as GDScript
+		if script == null:
+			continue
+		var soul := script.new() as SoulData
+		if soul == null:
+			continue
+		var soul_id := "%s_soul" % folder
+		soul.content_id = StringName(soul_id)
+		results.append({
+			"id": soul_id,
+			"folder": folder,
+			"path": soul_path,
+			"soul": soul,
+			"registered": registered.has(soul_id),
+		})
 	dir.list_dir_end()
 	results.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return String(a["folder"]) < String(b["folder"]))

@@ -133,39 +133,38 @@ func _build_procedural_multimesh(
 			var z := gz + rng.randf_range(-jitter, jitter)
 			var u := absf((x - z) * inv_s2)
 			var v := absf((x + z) * inv_s2)
-			if u <= 25.0 and v <= 23.5:
-				var r := sqrt(x * x + z * z)
-				var ang := atan2(z, x)
-				var dr := (
-						dirt_radius
-						+ 0.45 * sin(ang * 2.0
-								+ 0.7)
-						+ 0.30 * cos(ang * 3.0 - 0.9)
-						+ 0.18 * sin(ang * 5.0
-								+ 1.4)
-				)
-				var edge_f := clampf((r - (dr - 0.25)) / 1.15, 0.0, 1.0)
-				if edge_f > 0.0 and (edge_f >= 1.0 or rng.randf() < edge_f * edge_f):
-					var y: float = height_fn.call(x, z)
-					var sc_x := rng.randf_range(0.85, 1.15) * lerpf(0.72, 1.0, edge_f)
-					var sc_y := rng.randf_range(0.80, 1.15) * lerpf(0.65, 1.0, edge_f)
-					var off := cnt * 12
-					if buf.size() < off + 12:
-						buf.resize(maxi(buf.size() * 2, 120000))
-					buf[off] = sc_x
-					buf[off + 1] = 0.0
-					buf[off + 2] = 0.0
-					buf[off + 3] = x
-					buf[off + 4] = 0.0
-					buf[off + 5] = sc_y
-					buf[off + 6] = 0.0
-					buf[off + 7] = y
-					buf[off + 8] = 0.0
-					buf[off + 9] = 0.0
-					buf[off + 10] = 1.0
-					buf[off + 11] = z
-					cnt += 1
 			gz += spacing
+			if not (u <= 25.0 and v <= 23.5):
+				continue
+			var r := sqrt(x * x + z * z)
+			var ang := atan2(z, x)
+			var dr := (
+					dirt_radius
+					+ 0.45 * sin(ang * 2.0 + 0.7)
+					+ 0.30 * cos(ang * 3.0 - 0.9)
+					+ 0.18 * sin(ang * 5.0 + 1.4)
+			)
+			var edge_f := clampf((r - (dr - 0.25)) / 1.15, 0.0, 1.0)
+			if edge_f > 0.0 and (edge_f >= 1.0 or rng.randf() < edge_f * edge_f):
+				var y: float = height_fn.call(x, z)
+				var sc_x := rng.randf_range(0.85, 1.15) * lerpf(0.72, 1.0, edge_f)
+				var sc_y := rng.randf_range(0.80, 1.15) * lerpf(0.65, 1.0, edge_f)
+				var off := cnt * 12
+				if buf.size() < off + 12:
+					buf.resize(maxi(buf.size() * 2, 120000))
+				buf[off] = sc_x
+				buf[off + 1] = 0.0
+				buf[off + 2] = 0.0
+				buf[off + 3] = x
+				buf[off + 4] = 0.0
+				buf[off + 5] = sc_y
+				buf[off + 6] = 0.0
+				buf[off + 7] = y
+				buf[off + 8] = 0.0
+				buf[off + 9] = 0.0
+				buf[off + 10] = 1.0
+				buf[off + 11] = z
+				cnt += 1
 		gx += spacing
 
 	buf.resize(cnt * 12)

@@ -62,16 +62,7 @@ func _test_headless_weather_lifecycle(ctx: ScenarioContext) -> void:
 	host.add_child(session)
 	await tree.process_frame
 
-	var map_data := MapData.new()
-	map_data.content_id = &"test_weather_map"
-	map_data.display_name = "雪雨测试图"
-	map_data.mob_total = 1
-	map_data.weather_id = WeatherCatalog.RAIN_WEATHER_ID
-	var mob := MapSpawnPoolEntry.new()
-	mob.monster_id = &"green_slime_monster"
-	map_data.mob_pool = [mob]
-	var map_item := MapItemData.new()
-	map_item.map_data = map_data
+	var map_item := _rain_map()
 
 	var starter := WeatherStarterSoul.new()
 	var slots := SoulSlot.virtual_slots([starter])
@@ -97,6 +88,78 @@ func _test_headless_weather_lifecycle(ctx: ScenarioContext) -> void:
 	var rt := player.loadout[0]
 	ctx.check(absf(rt.attributes.get_value(SoulAttrKeys.COOLDOWN_MAX) - 3.0) < 0.01, "雨天条件光环应将冷却降至 3.0s")
 
+	var enemy2 := await _check_sandstorm_ticks(ctx, battle, session, starter, tree)
+	var ticks_per_sec := battle.clock.ticks_per_second
+
+	player.asc.set_base_value("health", 200.0)
+	var heal_ctx := SoulCombatCtx.new()
+	heal_ctx.owner_unit = player
+	heal_ctx.source_runtime = rt
+	heal_ctx.battle = battle
+	heal_ctx.heal(player, 20.0)
+	ctx.equal(player.health_attr.current_value, 210.0, "沙暴 CombatResolver 钩子应使治疗量减半")
+
+	_check_sandstorm_priority(ctx, battle, session)
+
+	session.step_ticks(ticks_per_sec * 2)
+	await tree.process_frame
+
+	ctx.equal(battle.weather.active_id(), WeatherCatalog.RAIN_WEATHER_ID, "沙暴到期后应回退到地图基础天气 rain_weather")
+	ctx.check(not battle.weather.is_override(), "回退后不应再是临时覆写")
+	ctx.check(not player.asc.has_tag(SandstormTestWeather.SPEED_TAG), "退出沙暴后天气附加效果应被自动清除")
+	ctx.check(not enemy2.asc.has_tag(SandstormTestWeather.SPEED_TAG), "退出沙暴后敌人天气附加效果应被自动清除")
+	ctx.check(absf(rt.attributes.get_value(SoulAttrKeys.COOLDOWN_MAX) - 3.0) < 0.01, "回退雨天后光环应重新按雨天计算为 3.0s")
+
+	player.asc.set_base_value("health", 200.0)
+	heal_ctx.heal(player, 20.0)
+	ctx.equal(player.health_attr.current_value, 220.0, "退出沙暴后治疗量应恢复为 20")
+
+	ctx.check(battle.weather.request_weather(&"primal_sun_test_weather", 5.0), "更高 tier=2 应成功覆盖")
+	ctx.equal(battle.weather.active_id(), &"primal_sun_test_weather", "当前天气应切换为 tier=2 天气")
+
+	session.stop()
+	host.queue_free()
+	await tree.process_frame
+
+
+func _check_sandstorm_priority(
+		ctx: ScenarioContext,
+		battle: BattleManager,
+		session: BattleSession
+) -> void:
+	ctx.check(
+			not battle.weather.request_weather(WeatherCatalog.CLEAR_WEATHER_ID, 5.0),
+			"tier=0 天气不能覆盖 tier=1 沙暴"
+	)
+	ctx.equal(battle.weather.active_id(), &"sandstorm_test_weather", "被阻止后仍应维持沙暴")
+
+	var state_dict := session.get_state()
+	ctx.equal(state_dict["weather"]["id"], "sandstorm_test_weather", "session.get_state 应包含当前天气")
+
+
+func _rain_map() -> MapItemData:
+	var map_data := MapData.new()
+	map_data.content_id = &"test_weather_map"
+	map_data.display_name = "雪雨测试图"
+	map_data.mob_total = 1
+	map_data.weather_id = WeatherCatalog.RAIN_WEATHER_ID
+	var mob := MapSpawnPoolEntry.new()
+	mob.monster_id = &"green_slime_monster"
+	map_data.mob_pool = [mob]
+	var map_item := MapItemData.new()
+	map_item.map_data = map_data
+	return map_item
+
+
+func _check_sandstorm_ticks(
+		ctx: ScenarioContext,
+		battle: BattleManager,
+		session: BattleSession,
+		starter: WeatherStarterSoul,
+		tree: SceneTree
+) -> BattleUnit:
+	var player := battle.player
+	var rt := player.loadout[0]
 	var player_hp_before := player.health_attr.current_value
 	session.spawn_monster_for_test(&"green_slime_monster")
 	var enemy1 := battle.enemies[0]
@@ -122,43 +185,7 @@ func _test_headless_weather_lifecycle(ctx: ScenarioContext) -> void:
 	ctx.check(player.health_attr.current_value < player_hp_before, "未免疫玩家应受到沙暴周期伤害")
 	ctx.check(enemy2.health_attr.current_value < enemy2_hp_before, "未免疫敌人应受到沙暴周期伤害")
 	ctx.equal(enemy1.health_attr.current_value, enemy1_hp_before, "带免疫标签单位不应受到沙暴伤害")
-
-	player.asc.set_base_value("health", 200.0)
-	var heal_ctx := SoulCombatCtx.new()
-	heal_ctx.owner_unit = player
-	heal_ctx.source_runtime = rt
-	heal_ctx.battle = battle
-	heal_ctx.heal(player, 20.0)
-	ctx.equal(player.health_attr.current_value, 210.0, "沙暴 CombatResolver 钩子应使治疗量减半")
-
-	ctx.check(
-			not battle.weather.request_weather(WeatherCatalog.CLEAR_WEATHER_ID, 5.0),
-			"tier=0 天气不能覆盖 tier=1 沙暴"
-	)
-	ctx.equal(battle.weather.active_id(), &"sandstorm_test_weather", "被阻止后仍应维持沙暴")
-
-	var state_dict := session.get_state()
-	ctx.equal(state_dict["weather"]["id"], "sandstorm_test_weather", "session.get_state 应包含当前天气")
-
-	session.step_ticks(ticks_per_sec * 2)
-	await tree.process_frame
-
-	ctx.equal(battle.weather.active_id(), WeatherCatalog.RAIN_WEATHER_ID, "沙暴到期后应回退到地图基础天气 rain_weather")
-	ctx.check(not battle.weather.is_override(), "回退后不应再是临时覆写")
-	ctx.check(not player.asc.has_tag(SandstormTestWeather.SPEED_TAG), "退出沙暴后天气附加效果应被自动清除")
-	ctx.check(not enemy2.asc.has_tag(SandstormTestWeather.SPEED_TAG), "退出沙暴后敌人天气附加效果应被自动清除")
-	ctx.check(absf(rt.attributes.get_value(SoulAttrKeys.COOLDOWN_MAX) - 3.0) < 0.01, "回退雨天后光环应重新按雨天计算为 3.0s")
-
-	player.asc.set_base_value("health", 200.0)
-	heal_ctx.heal(player, 20.0)
-	ctx.equal(player.health_attr.current_value, 220.0, "退出沙暴后治疗量应恢复为 20")
-
-	ctx.check(battle.weather.request_weather(&"primal_sun_test_weather", 5.0), "更高 tier=2 应成功覆盖")
-	ctx.equal(battle.weather.active_id(), &"primal_sun_test_weather", "当前天气应切换为 tier=2 天气")
-
-	session.stop()
-	host.queue_free()
-	await tree.process_frame
+	return enemy2
 
 
 func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
@@ -199,12 +226,28 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 
 	var clear_vis := WeatherCatalog.get_weather(WeatherCatalog.CLEAR_WEATHER_ID).visual_preset
 	var rain_vis := WeatherCatalog.get_weather(WeatherCatalog.RAIN_WEATHER_ID).visual_preset
+
+	_check_rain_transition(ctx, arena, clear_vis, rain_vis)
+
+	_check_clear_transition(ctx, arena, battle, clear_vis, rain_vis)
+
+	arena.stop_run()
+	tree.root.remove_child(arena)
+	arena.free()
+	await tree.process_frame
+
+
+func _check_rain_transition(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		clear_vis: WeatherVisualPreset,
+		rain_vis: WeatherVisualPreset
+) -> void:
 	var clear_vel_a := clear_vis.particle_a_vel
 	var rain_vel_a := rain_vis.particle_a_vel
 	var ctrl := arena.view_3d._weather_ctrl
 	var sun_light := arena.view_3d.sun_light
 	var world_mat := arena.view_3d._mat_world
-
 	ctx.check(arena.view_3d.is_weather_transitioning(), "战斗中变天应进入平滑视觉过渡")
 	ctx.check(arena.get_weather_label().begins_with("RAIN "), "战斗中限时雨天 HUD 应显示倒计时：%s" % arena.get_weather_label())
 
@@ -230,6 +273,18 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 			"晴转雨完成后 u_levels 应过渡为雨天默认色阶"
 	)
 
+
+func _check_clear_transition(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		battle: BattleManager,
+		clear_vis: WeatherVisualPreset,
+		rain_vis: WeatherVisualPreset
+) -> void:
+	var rain_vel_a := rain_vis.particle_a_vel
+	var ctrl := arena.view_3d._weather_ctrl
+	var sun_light := arena.view_3d.sun_light
+	var world_mat := arena.view_3d._mat_world
 	ctx.check(battle.weather.clear_override(), "清除临时雨天切回晴朗应成功")
 	ctrl.update(0.3, false, 1.0)
 	var sub_out_mat := ctrl.get_outgoing_particle_material()
@@ -258,11 +313,6 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 			),
 			"雨转晴结束后 u_levels 应恢复为 18/255"
 	)
-
-	arena.stop_run()
-	tree.root.remove_child(arena)
-	arena.free()
-	await tree.process_frame
 
 
 class SandstormTestWeather:

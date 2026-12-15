@@ -17,7 +17,7 @@ func init(owner: Node3D) -> void:
 	quad.size = Vector2(2.0, 2.0)
 	_slashes_mat = ShaderMaterial.new()
 	_slashes_mat.shader = SLASH_SHADER
-	_slashes_mm = FxPoolUtil.create_mm_pool(owner, quad, INITIAL_SLASHES, _slashes_mat, true, true)
+	_slashes_mm = FxPoolUtil.create_mm_pool(owner, quad, INITIAL_SLASHES, _slashes_mat, true)
 	_slashes_buf.resize(INITIAL_SLASHES * 20)
 
 

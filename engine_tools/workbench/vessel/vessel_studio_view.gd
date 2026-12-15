@@ -395,6 +395,60 @@ func _rebuild_form() -> void:
 		return
 	var vessel := entry["vessel"] as SoulVesselData
 
+	_build_vessel_properties(entry, vessel)
+
+	_add_section(_form_box, "内部魂灵容器网格")
+	var inner_h := HBoxContainer.new()
+	inner_h.add_theme_constant_override("separation", 8)
+	_form_box.add_child(inner_h)
+	var i_cols := _make_spin(vessel.container_columns, 1, 16)
+	i_cols.prefix = "内部列:"
+	i_cols.value_changed.connect(func(v: float) -> void:
+		vessel.container_columns = int(v)
+		_set_dirty(true)
+		_rebuild_grid_visual(vessel)
+		_refresh_preview()
+	)
+	var i_rows := _make_spin(vessel.container_rows, 1, 8)
+	i_rows.prefix = "内部行:"
+	i_rows.value_changed.connect(func(v: float) -> void:
+		vessel.container_rows = int(v)
+		_set_dirty(true)
+		_rebuild_grid_visual(vessel)
+		_refresh_preview()
+	)
+	inner_h.add_child(i_cols)
+	inner_h.add_child(i_rows)
+
+	var grid_panel := PanelContainer.new()
+	_form_box.add_child(grid_panel)
+	_grid_preview_box = GridContainer.new()
+	_grid_preview_box.add_theme_constant_override("h_separation", 4)
+	_grid_preview_box.add_theme_constant_override("v_separation", 4)
+	grid_panel.add_child(_grid_preview_box)
+	_rebuild_grid_visual(vessel)
+
+	_build_stat_bonuses_editor(vessel)
+
+	_add_section(_form_box, "Tooltip 文案块（多段用单独一行 --- 分隔）")
+	var edit := TextEdit.new()
+	edit.custom_minimum_size = Vector2(0, 120)
+	edit.text = "\n---\n".join(vessel.tooltip_blocks)
+	edit.text_changed.connect(func() -> void:
+		var parts := edit.text.split("\n---\n")
+		var next: Array[String] = []
+		for part in parts:
+			next.append(part)
+		vessel.tooltip_blocks = next
+		_set_dirty(true)
+		_refresh_preview()
+	)
+	_form_box.add_child(edit)
+
+	_refresh_preview()
+
+
+func _build_vessel_properties(entry: Dictionary, vessel: SoulVesselData) -> void:
 	_add_section(_form_box, "基础信息与外形占格")
 	var base_grid := GridContainer.new()
 	base_grid.columns = 2
@@ -451,56 +505,6 @@ func _rebuild_form() -> void:
 	outer_h.add_child(o_cols)
 	outer_h.add_child(o_rows)
 	base_grid.add_child(outer_h)
-
-	_add_section(_form_box, "内部魂灵容器网格")
-	var inner_h := HBoxContainer.new()
-	inner_h.add_theme_constant_override("separation", 8)
-	_form_box.add_child(inner_h)
-	var i_cols := _make_spin(vessel.container_columns, 1, 16)
-	i_cols.prefix = "内部列:"
-	i_cols.value_changed.connect(func(v: float) -> void:
-		vessel.container_columns = int(v)
-		_set_dirty(true)
-		_rebuild_grid_visual(vessel)
-		_refresh_preview()
-	)
-	var i_rows := _make_spin(vessel.container_rows, 1, 8)
-	i_rows.prefix = "内部行:"
-	i_rows.value_changed.connect(func(v: float) -> void:
-		vessel.container_rows = int(v)
-		_set_dirty(true)
-		_rebuild_grid_visual(vessel)
-		_refresh_preview()
-	)
-	inner_h.add_child(i_cols)
-	inner_h.add_child(i_rows)
-
-	var grid_panel := PanelContainer.new()
-	_form_box.add_child(grid_panel)
-	_grid_preview_box = GridContainer.new()
-	_grid_preview_box.add_theme_constant_override("h_separation", 4)
-	_grid_preview_box.add_theme_constant_override("v_separation", 4)
-	grid_panel.add_child(_grid_preview_box)
-	_rebuild_grid_visual(vessel)
-
-	_build_stat_bonuses_editor(vessel)
-
-	_add_section(_form_box, "Tooltip 文案块（多段用单独一行 --- 分隔）")
-	var edit := TextEdit.new()
-	edit.custom_minimum_size = Vector2(0, 120)
-	edit.text = "\n---\n".join(vessel.tooltip_blocks)
-	edit.text_changed.connect(func() -> void:
-		var parts := edit.text.split("\n---\n")
-		var next: Array[String] = []
-		for part in parts:
-			next.append(part)
-		vessel.tooltip_blocks = next
-		_set_dirty(true)
-		_refresh_preview()
-	)
-	_form_box.add_child(edit)
-
-	_refresh_preview()
 
 
 func _rebuild_grid_visual(vessel: SoulVesselData) -> void:
@@ -578,10 +582,8 @@ func _on_create_confirmed() -> void:
 			_new_id_edit.text,
 			_new_name_edit.text,
 			kind,
-			int(_new_outer_cols.value),
-			int(_new_outer_rows.value),
-			int(_new_inner_cols.value),
-			int(_new_inner_rows.value),
+			Vector2i(int(_new_outer_cols.value), int(_new_outer_rows.value)),
+			Vector2i(int(_new_inner_cols.value), int(_new_inner_rows.value))
 	)
 	if not bool(res.get("ok", false)):
 		_status_label.text = "创建失败：%s" % String(res.get("error", ""))
@@ -769,14 +771,7 @@ func get_palette_entries() -> Array[Dictionary]:
 func select_vessel_by_folder(folder_or_id: String) -> void:
 	if folder_or_id.is_empty():
 		return
-	var trimmed := folder_or_id.trim_suffix("_vessel")
-	var matched: Dictionary = {}
-	for entry in _entries:
-		var folder := String(entry.get("folder", ""))
-		var id_str := String(entry.get("id", ""))
-		if folder == folder_or_id or id_str == folder_or_id or folder == trimmed:
-			matched = entry
-			break
+	var matched := _find_entry_by_folder(folder_or_id)
 	if matched.is_empty():
 		return
 	_selected_folder = String(matched.get("folder", ""))
@@ -796,6 +791,18 @@ func select_vessel_by_folder(folder_or_id: String) -> void:
 			_search_edit.text = ""
 	_rebuild_list()
 	_rebuild_form()
+
+
+func _find_entry_by_folder(folder_or_id: String) -> Dictionary:
+	var trimmed := folder_or_id.trim_suffix("_vessel")
+	var matched: Dictionary = {}
+	for entry in _entries:
+		var folder := String(entry.get("folder", ""))
+		var id_str := String(entry.get("id", ""))
+		if folder == folder_or_id or id_str == folder_or_id or folder == trimmed:
+			matched = entry
+			break
+	return matched
 
 
 func _set_dirty(is_dirty: bool) -> void:

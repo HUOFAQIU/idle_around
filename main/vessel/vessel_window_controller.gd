@@ -104,19 +104,14 @@ func _resolve_open_position(
 ) -> Vector2i:
 	var origin := _host.global_position
 	var anchor := _anchors.resolve(vessel) if _anchors != null else null
-	var item_rect := Rect2()
-	var bounds_rect := Rect2()
+	var local_anchor: VesselAnchorRegistry.Anchor
 	if anchor != null:
-		item_rect = Rect2(anchor.item_rect.position - origin, anchor.item_rect.size)
-		bounds_rect = Rect2(anchor.bounds_rect.position - origin, anchor.bounds_rect.size)
+		local_anchor = VesselAnchorRegistry.Anchor.new(
+				Rect2(anchor.item_rect.position - origin, anchor.item_rect.size),
+				Rect2(anchor.bounds_rect.position - origin, anchor.bounds_rect.size)
+		)
 
-	var occupied: Array[Rect2] = []
-	for other in _windows.values():
-		if other == null or not is_instance_valid(other) or other.is_queued_for_deletion():
-			continue
-		if not other.visible:
-			continue
-		occupied.append(Rect2(other.position, other.size))
+	var occupied := _occupied_window_rects()
 
 	var viewport_size := Vector2(1600.0, 960.0)
 	var viewport := _host.get_viewport()
@@ -128,12 +123,21 @@ func _resolve_open_position(
 	return VesselWindowPlacement.pick_position(
 			window.expected_size(),
 			viewport_size,
-			item_rect,
-			bounds_rect,
-			anchor != null,
+			local_anchor,
 			occupied,
 			fallback_base
 	)
+
+
+func _occupied_window_rects() -> Array[Rect2]:
+	var occupied: Array[Rect2] = []
+	for other in _windows.values():
+		if other == null or not is_instance_valid(other) or other.is_queued_for_deletion():
+			continue
+		if not other.visible:
+			continue
+		occupied.append(Rect2(other.position, other.size))
+	return occupied
 
 
 func _attach_window(vessel: SoulVesselData, window: SoulVesselWindow) -> void:

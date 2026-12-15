@@ -90,26 +90,9 @@ func advance(
 
 	_elapsed_seconds += maxf(delta, 0.0)
 	var mob_total := effective_mob_total()
-	var interval := effective_mob_interval()
-	var mob_window := NineRings.mob_spawn_window_seconds
+	_spawn_timed_mobs(due, mob_total, rng, delta)
 
-	if interval > 0.0 and _mob_spawned < mob_total and _elapsed_seconds <= mob_window:
-		_mob_timer += delta
-		while _mob_timer >= interval and _mob_spawned < mob_total:
-			_mob_timer -= interval
-			var req := _pick_from_pool(map_data.mob_pool, rng)
-			if req.is_empty():
-				break
-			_mob_spawned += 1
-			due.append(req)
-
-	if _elapsed_seconds >= mob_window and _mob_spawned < mob_total:
-		while _mob_spawned < mob_total:
-			var req := _pick_from_pool(map_data.mob_pool, rng)
-			if req.is_empty():
-				break
-			_mob_spawned += 1
-			due.append(req)
+	_spawn_remaining_mobs(due, mob_total, rng)
 
 	var time_reached := _elapsed_seconds >= NineRings.boss_spawn_seconds
 	var cleared_early := (
@@ -124,6 +107,40 @@ func advance(
 	return due
 
 
+func _spawn_timed_mobs(
+		due: Array[Dictionary],
+		mob_total: int,
+		rng: RandomNumberGenerator,
+		delta: float
+) -> void:
+	var interval := effective_mob_interval()
+	var mob_window := NineRings.mob_spawn_window_seconds
+
+	if interval > 0.0 and _mob_spawned < mob_total and _elapsed_seconds <= mob_window:
+		_mob_timer += delta
+		while _mob_timer >= interval and _mob_spawned < mob_total:
+			_mob_timer -= interval
+			var req := _pick_from_pool(map_data.mob_pool, rng)
+			if req.is_empty():
+				break
+			_mob_spawned += 1
+			due.append(req)
+
+
+func _spawn_remaining_mobs(
+		due: Array[Dictionary],
+		mob_total: int,
+		rng: RandomNumberGenerator
+) -> void:
+	if _elapsed_seconds >= NineRings.mob_spawn_window_seconds and _mob_spawned < mob_total:
+		while _mob_spawned < mob_total:
+			var req := _pick_from_pool(map_data.mob_pool, rng)
+			if req.is_empty():
+				break
+			_mob_spawned += 1
+			due.append(req)
+
+
 func on_monster_killed(
 		_monster_id: StringName,
 		tier: int = MonsterData.Tier.MOB,
@@ -136,20 +153,28 @@ func on_monster_killed(
 	var elite_threshold := effective_elite_threshold()
 	if tier == MonsterData.Tier.MOB:
 		_mob_killed += 1
-		if _phase == Phase.MOB_PHASE and elite_threshold > 0 and not map_data.elite_pool.is_empty():
-			_elite_kill_progress += 1
-			while _elite_kill_progress >= elite_threshold:
-				_elite_kill_progress -= elite_threshold
-				var elite_req := _pick_from_pool(map_data.elite_pool, rng)
-				if not elite_req.is_empty():
-					_elite_spawned += 1
-					due.append(elite_req)
+		_spawn_elites(due, elite_threshold, rng)
 		if _phase == Phase.MOB_PHASE and _mob_killed >= mob_total:
 			due.append_array(_trigger_boss_phase(rng, true))
 	elif tier == MonsterData.Tier.BOSS:
 		_boss_killed = true
 		_phase = Phase.CLEARED
 	return due
+
+
+func _spawn_elites(
+		due: Array[Dictionary],
+		elite_threshold: int,
+		rng: RandomNumberGenerator
+) -> void:
+	if _phase == Phase.MOB_PHASE and elite_threshold > 0 and not map_data.elite_pool.is_empty():
+		_elite_kill_progress += 1
+		while _elite_kill_progress >= elite_threshold:
+			_elite_kill_progress -= elite_threshold
+			var elite_req := _pick_from_pool(map_data.elite_pool, rng)
+			if not elite_req.is_empty():
+				_elite_spawned += 1
+				due.append(elite_req)
 
 
 func _trigger_boss_phase(rng: RandomNumberGenerator, absorb_remaining: bool) -> Array[Dictionary]:
@@ -209,10 +234,7 @@ func _pick_from_pool(
 		pool: Array[MapSpawnPoolEntry],
 		rng: RandomNumberGenerator
 ) -> Dictionary:
-	var total_weight: float = 0.0
-	for entry in pool:
-		if entry != null and not entry.monster_id.is_empty() and entry.weight > 0.0:
-			total_weight += entry.weight
+	var total_weight := _pool_weight(pool)
 	if total_weight <= 0.0:
 		return {}
 	var roll := rng.randf() * total_weight if rng != null else 0.0
@@ -231,3 +253,11 @@ func _pick_from_pool(
 		"monster_id": chosen.monster_id,
 		"level": chosen.roll_level(rng),
 	}
+
+
+func _pool_weight(pool: Array[MapSpawnPoolEntry]) -> float:
+	var total_weight: float = 0.0
+	for entry in pool:
+		if entry != null and not entry.monster_id.is_empty() and entry.weight > 0.0:
+			total_weight += entry.weight
+	return total_weight

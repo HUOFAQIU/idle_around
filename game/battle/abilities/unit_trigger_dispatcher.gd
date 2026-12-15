@@ -58,16 +58,9 @@ static func dispatch_from_effect_received(
 		source_asc: CombatComponent,
 		spec: CombatEffectSpec
 ) -> void:
-	if (
-			target_unit == null
-			or spec == null
-			or target_unit.battle == null
-			or not target_unit.battle.is_running
-	):
+	if not _can_dispatch_effect(target_unit, spec):
 		return
-	var source_unit: BattleUnit = null
-	if source_asc != null and source_asc.get_parent() is BattleUnit:
-		source_unit = source_asc.get_parent() as BattleUnit
+	var source_unit := _source_unit(source_asc)
 	var parent_trace: CombatTrace = spec.trace
 
 	var health_delta := float(spec.calculated_deltas.get("health", 0.0))
@@ -78,7 +71,7 @@ static func dispatch_from_effect_received(
 	var is_crit := spec.has_tag(GameplayTags.Event_Combat_Critical)
 
 	var damage_dealt := maxf(-health_delta, 0.0) + maxf(-shield_delta, 0.0)
-	if damage_dealt > 0.0 and source_unit != null and source_unit != target_unit:
+	if _dealt_damage_to_other(source_unit, target_unit, damage_dealt):
 		dispatch_self_event(
 				source_unit,
 				GameplayTags.Event_Combat_DamageDealt,
@@ -105,7 +98,7 @@ static func dispatch_from_effect_received(
 				{"amount": health_delta, "is_crit": is_crit}
 		)
 
-	if poison_delta > 0.0 and source_unit != null:
+	if _has_status_gain(poison_delta, source_unit):
 		dispatch_self_event(
 				source_unit,
 				GameplayTags.Event_Combat_PoisonApplied,
@@ -114,7 +107,7 @@ static func dispatch_from_effect_received(
 				{"amount": poison_delta, "is_crit": is_crit}
 		)
 
-	if burn_delta > 0.0 and source_unit != null:
+	if _has_status_gain(burn_delta, source_unit):
 		dispatch_self_event(
 				source_unit,
 				GameplayTags.Event_Combat_BurnApplied,
@@ -122,6 +115,32 @@ static func dispatch_from_effect_received(
 				parent_trace,
 				{"amount": burn_delta, "is_crit": is_crit}
 		)
+
+
+static func _can_dispatch_effect(target_unit: BattleUnit, spec: CombatEffectSpec) -> bool:
+	if (
+			target_unit == null
+			or spec == null
+			or target_unit.battle == null
+			or not target_unit.battle.is_running
+	):
+		return false
+	return true
+
+
+static func _has_status_gain(delta: float, source: BattleUnit) -> bool:
+	return delta > 0.0 and source != null
+
+
+static func _dealt_damage_to_other(source: BattleUnit, target: BattleUnit, damage: float) -> bool:
+	return damage > 0.0 and source != null and source != target
+
+
+static func _source_unit(source_asc: CombatComponent) -> BattleUnit:
+	var source_unit: BattleUnit = null
+	if source_asc != null and source_asc.get_parent() is BattleUnit:
+		source_unit = source_asc.get_parent() as BattleUnit
+	return source_unit
 
 
 static func on_enemy_moved(
@@ -293,6 +312,15 @@ static func dispatch_weather_changed(
 	if listeners.is_empty():
 		return
 	var trace := parent_trace if parent_trace != null else CombatTrace.new("event:WeatherChanged", null)
+	_notify_weather_listeners(listeners, weather, previous, trace)
+
+
+static func _notify_weather_listeners(
+		listeners: Array[BattleUnit],
+		weather: WeatherDef,
+		previous: WeatherDef,
+		trace: CombatTrace
+) -> void:
 	for unit in listeners:
 		if unit.asc == null or unit.soul_loadout == null:
 			continue

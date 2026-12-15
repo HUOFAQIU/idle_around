@@ -12,13 +12,11 @@ func _init(
 		p_hook: Dictionary = {},
 		p_event_tag: StringName = &"",
 		p_source_runtime: SoulRuntime = null,
-		p_source_index: int = -1,
 		p_owner: BattleUnit = null,
 		p_state: SharedState = null
 ) -> void:
 	hook = p_hook
 	source_runtime = p_source_runtime
-	source_index = p_source_index
 	owner_unit = p_owner
 	state = p_state if p_state != null else SharedState.new()
 	trigger_event_tag = p_event_tag
@@ -43,16 +41,7 @@ func threshold_ratio() -> float:
 
 
 func _activate_ability() -> bool:
-	if state.is_executing:
-		return false
-	if (
-			hook.is_empty()
-			or owner_unit == null
-			or not is_instance_valid(owner_unit)
-			or owner_unit.is_dead
-	):
-		return false
-	if once_per_battle() and state.fired:
+	if not _can_fire():
 		return false
 
 	var handler: Variant = hook.get("handler", Callable())
@@ -79,18 +68,7 @@ func _activate_ability() -> bool:
 	var trace := parent_trace.child("ability:" + source_label + ":" + label)
 	var event_target := _event_target(payload)
 
-	if battle != null:
-		battle.events.emit_event(BattleEvent.CATEGORY_TRIGGER, "fired", {
-			"actor_unit": owner_unit,
-			"soul": source_label,
-			"trigger": label,
-			"trigger_name": String(hook.get("name", "")),
-			"event": String(trigger_event_tag),
-			"trace": trace,
-		}, BattleEvent.IMPORTANCE_IMPORTANT)
-		if source_runtime != null:
-			source_runtime.add_counter("triggers_fired")
-			source_runtime.set_counter_timestamp("last_trigger_t", battle.elapsed_seconds())
+	_record_trigger(battle, source_label, label, trace)
 
 	var auto_ability := source_runtime.ability as AutoCastAbility if source_runtime != null else null
 	var ctx := SoulCombatCtx.new()
@@ -110,7 +88,62 @@ func _activate_ability() -> bool:
 	return true
 
 
+func _can_fire() -> bool:
+	if state.is_executing:
+		return false
+	if (
+			hook.is_empty()
+			or owner_unit == null
+			or not is_instance_valid(owner_unit)
+			or owner_unit.is_dead
+	):
+		return false
+	if once_per_battle() and state.fired:
+		return false
+	return true
+
+
+func _record_trigger(
+		battle: BattleManager,
+		source_label: String,
+		label: String,
+		trace: CombatTrace
+) -> void:
+	if battle != null:
+		battle.events.emit_event(BattleEvent.CATEGORY_TRIGGER, "fired", {
+			"actor_unit": owner_unit,
+			"soul": source_label,
+			"trigger": label,
+			"trigger_name": String(hook.get("name", "")),
+			"event": String(trigger_event_tag),
+			"trace": trace,
+		}, BattleEvent.IMPORTANCE_IMPORTANT)
+		if source_runtime != null:
+			source_runtime.add_counter("triggers_fired")
+			source_runtime.set_counter_timestamp("last_trigger_t", battle.elapsed_seconds())
+
+
 func _conditions_match(payload: Dictionary) -> bool:
+	if not _matches_ring(payload):
+		return false
+
+	match trigger_event_tag:
+		GameplayTags.Event_Health_BelowPercent:
+			return _matches_health_threshold(payload)
+		GameplayTags.Event_Combat_SoulUsed:
+			return _matches_soul_use(payload)
+		GameplayTags.Event_Combat_DamageDealt:
+			return _matches_damage(payload)
+		GameplayTags.Event_Combat_FreezeApplied, \
+				GameplayTags.Event_Combat_SlowApplied, \
+				GameplayTags.Event_Combat_SluggishApplied, \
+				GameplayTags.Event_Movement_UnitMoved:
+			if not (payload.get("target") is BattleUnit):
+				return false
+	return true
+
+
+func _matches_ring(payload: Dictionary) -> bool:
 	var event_target := _event_target(payload)
 	var respect_ring := bool(hook.get("respect_ring", true))
 	var ring_mask := (
@@ -130,31 +163,32 @@ func _conditions_match(payload: Dictionary) -> bool:
 		)
 		if not NineRings.mask_contains_ring(ring_mask, ring):
 			return false
+	return true
 
-	match trigger_event_tag:
-		GameplayTags.Event_Health_BelowPercent:
-			var ratio := float(payload.get("ratio", -1.0))
-			if ratio < 0.0:
-				ratio = owner_unit.health_percent()
-			if ratio >= threshold_ratio():
-				return false
-		GameplayTags.Event_Combat_SoulUsed:
-			var used_runtime: Variant = payload.get("used_runtime", null)
-			if used_runtime == null:
-				return false
-			if not bool(hook.get("allow_self", false)) and used_runtime == source_runtime:
-				return false
-		GameplayTags.Event_Combat_DamageDealt:
-			if bool(hook.get("ignore_dot", true)) and bool(payload.get("is_dot", false)):
-				return false
-			if bool(hook.get("require_crit", false)) and not bool(payload.get("is_crit", false)):
-				return false
-		GameplayTags.Event_Combat_FreezeApplied, \
-				GameplayTags.Event_Combat_SlowApplied, \
-				GameplayTags.Event_Combat_SluggishApplied, \
-				GameplayTags.Event_Movement_UnitMoved:
-			if not (payload.get("target") is BattleUnit):
-				return false
+
+func _matches_health_threshold(payload: Dictionary) -> bool:
+	var ratio := float(payload.get("ratio", -1.0))
+	if ratio < 0.0:
+		ratio = owner_unit.health_percent()
+	if ratio >= threshold_ratio():
+		return false
+	return true
+
+
+func _matches_soul_use(payload: Dictionary) -> bool:
+	var used_runtime: Variant = payload.get("used_runtime", null)
+	if used_runtime == null:
+		return false
+	if not bool(hook.get("allow_self", false)) and used_runtime == source_runtime:
+		return false
+	return true
+
+
+func _matches_damage(payload: Dictionary) -> bool:
+	if bool(hook.get("ignore_dot", true)) and bool(payload.get("is_dot", false)):
+		return false
+	if bool(hook.get("require_crit", false)) and not bool(payload.get("is_crit", false)):
+		return false
 	return true
 
 

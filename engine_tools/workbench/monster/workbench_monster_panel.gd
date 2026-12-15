@@ -257,6 +257,17 @@ func _build_left_panel() -> void:
 	_player_info_lbl.add_theme_color_override("font_color", FRIEND_COLOR)
 	vbox.add_child(_player_info_lbl)
 
+	_build_player_vessel_section(vbox)
+
+	_build_monster_header(vbox)
+
+	_add_monster_stats()
+	_add_monster_behavior()
+
+	_build_soul_section()
+
+
+func _build_player_vessel_section(vbox: VBoxContainer) -> void:
 	_player_vessel_section = VBoxContainer.new()
 	_player_vessel_section.visible = false
 	_player_vessel_section.add_theme_constant_override("separation", 6)
@@ -316,6 +327,8 @@ func _build_left_panel() -> void:
 	vs_save_btn.pressed.connect(_on_save_attached_vessel_pressed)
 	_attached_vessel_scale_row.add_child(vs_save_btn)
 
+
+func _build_monster_header(vbox: VBoxContainer) -> void:
 	_monster_only_box = VBoxContainer.new()
 	_monster_only_box.add_theme_constant_override("separation", 8)
 	vbox.add_child(_monster_only_box)
@@ -346,6 +359,8 @@ func _build_left_panel() -> void:
 	)
 	header.add_child(_name_edit)
 
+
+func _add_monster_stats() -> void:
 	_kind_opt = _add_option_row(_monster_only_box, "阵营类型", UNIT_KIND_LABELS, func(idx: int) -> void:
 		if _syncing_ui or current_monster() == null:
 			return
@@ -360,27 +375,46 @@ func _build_left_panel() -> void:
 		current_monster().tier = idx as MonsterData.Tier
 		_mark_dirty()
 	)
-	_hp_spin = _add_spin_row(_monster_only_box, "每级血量", 1.0, 50000.0, 10.0, func(v: float) -> void:
-		if _syncing_ui or current_monster() == null:
-			return
-		current_monster().health_per_level = v
-		_mark_dirty()
+	_hp_spin = _add_spin_row(
+			_monster_only_box,
+			"每级血量",
+			WorkbenchTheme.NumericRange.new(1.0, 50000.0, 10.0),
+		func(v: float) -> void:
+			if _syncing_ui or current_monster() == null:
+				return
+			current_monster().health_per_level = v
+			_mark_dirty()
 	)
-	_speed_spin = _add_spin_row(_monster_only_box, "移速 (px/s)", 0.0, 500.0, 0.5, func(v: float) -> void:
-		if _syncing_ui or current_monster() == null:
-			return
-		current_monster().move_speed = v
-		_mark_dirty()
+	_speed_spin = _add_spin_row(
+			_monster_only_box,
+			"移速 (px/s)",
+			WorkbenchTheme.NumericRange.new(0.0, 500.0, 0.5),
+		func(v: float) -> void:
+			if _syncing_ui or current_monster() == null:
+				return
+			current_monster().move_speed = v
+			_mark_dirty()
 	)
-	_radius_spin = _add_spin_row(_monster_only_box, "碰撞半径 (px)", 2.0, 128.0, 0.5, func(v: float) -> void:
-		if _syncing_ui or current_monster() == null:
-			return
-		var before := _capture_visual_snapshot()
-		current_monster().body_radius = v
-		_undo_stack.push("调整碰撞半径", before, _capture_visual_snapshot(), "body_radius")
-		_stage.refresh_visuals()
-		_mark_dirty()
+	_add_radius_control()
+
+
+func _add_radius_control() -> void:
+	_radius_spin = _add_spin_row(
+			_monster_only_box,
+			"碰撞半径 (px)",
+			WorkbenchTheme.NumericRange.new(2.0, 128.0, 0.5),
+		func(v: float) -> void:
+			if _syncing_ui or current_monster() == null:
+				return
+			var before := _capture_visual_snapshot()
+			current_monster().body_radius = v
+			_undo_stack.push("调整碰撞半径", before, _capture_visual_snapshot(), "body_radius")
+			_stage.refresh_visuals()
+			_mark_dirty()
 	)
+
+
+func _add_monster_behavior() -> void:
 	_move_opt = _add_option_row(_monster_only_box, "走位风格", MOVE_STYLE_LABELS, func(idx: int) -> void:
 		if _syncing_ui or current_monster() == null:
 			return
@@ -403,6 +437,8 @@ func _build_left_panel() -> void:
 		_mark_dirty()
 	)
 
+
+func _build_soul_section() -> void:
 	_monster_only_box.add_child(HSeparator.new())
 	_soul_section = SectionScript.new("魂灵配置 (soul_entries)", false, "0 项")
 	_monster_only_box.add_child(_soul_section)
@@ -445,6 +481,24 @@ func _build_right_panel() -> void:
 	vbox.add_theme_constant_override("separation", 8)
 	scroll.add_child(vbox)
 
+	_add_visual_controls(vbox)
+	_add_debris_controls(vbox)
+
+	_add_preview_controls(vbox)
+
+	vbox.add_child(HSeparator.new())
+	_anim_section = SectionScript.new("动画参数 (UnitAnimConfig)", false, "默认")
+	vbox.add_child(_anim_section)
+	var anim_box := _anim_section.content
+
+	_add_animation_sliders(anim_box)
+
+	_add_flash_controls(anim_box)
+
+	_add_curve_controls(anim_box)
+
+
+func _add_visual_controls(vbox: VBoxContainer) -> void:
 	var vis_header := HBoxContainer.new()
 	vbox.add_child(vis_header)
 	var vis_title := Label.new()
@@ -459,34 +513,42 @@ func _build_right_panel() -> void:
 	reset_vis_btn.pressed.connect(_on_reset_visual_pressed)
 	vis_header.add_child(reset_vis_btn)
 
-	var scale_pair := _add_slider_row(vbox, "视觉缩放", 0.2, 6.0, 0.05, func(v: float) -> void:
-		if _syncing_ui:
-			return
-		var before := _capture_visual_snapshot()
-		var m := current_monster()
-		if m != null:
-			m.visual_scale = v
-		else:
-			var ch := _current_player_def()
-			if ch != null and ch.profile != null:
-				ch.profile.visual_scale = v
-		_undo_stack.push("调整视觉缩放", before, _capture_visual_snapshot(), "visual_scale")
-		_stage.refresh_visuals()
-		_refresh_top_height_label()
-		_mark_dirty()
+	var scale_pair := _add_slider_row(
+			vbox,
+			"视觉缩放",
+			WorkbenchTheme.NumericRange.new(0.2, 6.0, 0.05),
+		func(v: float) -> void:
+			if _syncing_ui:
+				return
+			var before := _capture_visual_snapshot()
+			var m := current_monster()
+			if m != null:
+				m.visual_scale = v
+			else:
+				var ch := _current_player_def()
+				if ch != null and ch.profile != null:
+					ch.profile.visual_scale = v
+			_undo_stack.push("调整视觉缩放", before, _capture_visual_snapshot(), "visual_scale")
+			_stage.refresh_visuals()
+			_refresh_top_height_label()
+			_mark_dirty()
 	)
 	_scale_slider = scale_pair[0]
 	_scale_val = scale_pair[1]
 
-	var hit_pair := _add_slider_row(vbox, "受击高度 (m)", 0.1, 4.0, 0.05, func(v: float) -> void:
-		if _syncing_ui or current_monster() == null:
-			return
-		var before := _capture_visual_snapshot()
-		current_monster().hit_height = v
-		_undo_stack.push("调整受击高度", before, _capture_visual_snapshot(), "hit_height")
-		_stage.refresh_visuals()
-		_refresh_top_height_label()
-		_mark_dirty()
+	var hit_pair := _add_slider_row(
+			vbox,
+			"受击高度 (m)",
+			WorkbenchTheme.NumericRange.new(0.1, 4.0, 0.05),
+		func(v: float) -> void:
+			if _syncing_ui or current_monster() == null:
+				return
+			var before := _capture_visual_snapshot()
+			current_monster().hit_height = v
+			_undo_stack.push("调整受击高度", before, _capture_visual_snapshot(), "hit_height")
+			_stage.refresh_visuals()
+			_refresh_top_height_label()
+			_mark_dirty()
 	)
 	_hit_slider = hit_pair[0]
 	_hit_val = hit_pair[1]
@@ -497,6 +559,8 @@ func _build_right_panel() -> void:
 	_top_height_lbl.text = "模型顶高: -"
 	vbox.add_child(_top_height_lbl)
 
+
+func _add_debris_controls(vbox: VBoxContainer) -> void:
 	var debris_row := HBoxContainer.new()
 	debris_row.add_theme_constant_override("separation", 6)
 	vbox.add_child(debris_row)
@@ -527,6 +591,8 @@ func _build_right_panel() -> void:
 	flash_btn.pressed.connect(func() -> void: _stage.trigger_hit_flash())
 	debris_row.add_child(flash_btn)
 
+
+func _add_preview_controls(vbox: VBoxContainer) -> void:
 	vbox.add_child(HSeparator.new())
 	var preview_sec := SectionScript.new("攻击动作预览", false, "Space 挥砍")
 	vbox.add_child(preview_sec)
@@ -563,10 +629,14 @@ func _build_right_panel() -> void:
 		sb.pressed.connect(func() -> void: _stage.set_time_scale(rate))
 		spd_row.add_child(sb)
 
-	var u_pair := _add_slider_row(preview_box, "手动攻击 u", 0.0, 1.0, 0.01, func(v: float) -> void:
-		if _syncing_ui:
-			return
-		_stage.set_manual_u(v)
+	var u_pair := _add_slider_row(
+			preview_box,
+			"手动攻击 u",
+			WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.01),
+		func(v: float) -> void:
+			if _syncing_ui:
+				return
+			_stage.set_manual_u(v)
 	)
 	_manual_u_slider = u_pair[0]
 	_manual_u_val = u_pair[1]
@@ -576,11 +646,8 @@ func _build_right_panel() -> void:
 	_phase_label.add_theme_color_override("font_color", FRIEND_COLOR)
 	preview_box.add_child(_phase_label)
 
-	vbox.add_child(HSeparator.new())
-	_anim_section = SectionScript.new("动画参数 (UnitAnimConfig)", false, "默认")
-	vbox.add_child(_anim_section)
-	var anim_box := _anim_section.content
 
+func _add_animation_sliders(anim_box: VBoxContainer) -> void:
 	_hop_check = CheckBox.new()
 	_hop_check.text = "跳跃同步位移 (hop_move_sync)"
 	_hop_check.toggled.connect(func(on: bool) -> void:
@@ -611,9 +678,7 @@ func _build_right_panel() -> void:
 		var pair := _add_slider_row(
 				anim_box,
 				String(spec[1]),
-				float(spec[2]),
-				float(spec[3]),
-				float(spec[4]),
+				WorkbenchTheme.NumericRange.new(float(spec[2]), float(spec[3]), float(spec[4])),
 			func(v: float) -> void:
 				if _syncing_ui:
 					return
@@ -626,6 +691,8 @@ func _build_right_panel() -> void:
 		_anim_sliders[prop_name] = pair[0]
 		_anim_val_labels[prop_name] = pair[1]
 
+
+func _add_flash_controls(anim_box: VBoxContainer) -> void:
 	var f_row := HBoxContainer.new()
 	f_row.add_theme_constant_override("separation", 6)
 	anim_box.add_child(f_row)
@@ -652,6 +719,8 @@ func _build_right_panel() -> void:
 	reset_btn.pressed.connect(_on_reset_anim_pressed)
 	f_row.add_child(reset_btn)
 
+
+func _add_curve_controls(anim_box: VBoxContainer) -> void:
 	_curve_status_lbl = Label.new()
 	_curve_status_lbl.text = "自定义曲线: 0/12（可在 Inspector 编辑 *_anim.tres）"
 	_curve_status_lbl.add_theme_font_size_override("font_size", 12)
@@ -773,9 +842,7 @@ func _add_option_row(
 func _add_spin_row(
 		parent: Control,
 		label_text: String,
-		min_v: float,
-		max_v: float,
-		step_v: float,
+		limits: WorkbenchTheme.NumericRange,
 		cb: Callable
 ) -> SpinBox:
 	var row := HBoxContainer.new()
@@ -787,9 +854,9 @@ func _add_spin_row(
 	lbl.add_theme_color_override("font_color", SUB_COLOR)
 	row.add_child(lbl)
 	var spin := SpinBox.new()
-	spin.min_value = min_v
-	spin.max_value = max_v
-	spin.step = step_v
+	spin.min_value = limits.minimum
+	spin.max_value = limits.maximum
+	spin.step = limits.step
 	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spin.value_changed.connect(cb)
 	row.add_child(spin)
@@ -799,9 +866,7 @@ func _add_spin_row(
 func _add_slider_row(
 		parent: Control,
 		label_text: String,
-		min_v: float,
-		max_v: float,
-		step_v: float,
+		limits: WorkbenchTheme.NumericRange,
 		cb: Callable
 ) -> Array[Control]:
 	var row := HBoxContainer.new()
@@ -813,9 +878,9 @@ func _add_slider_row(
 	lbl.add_theme_color_override("font_color", SUB_COLOR)
 	row.add_child(lbl)
 	var slider := HSlider.new()
-	slider.min_value = min_v
-	slider.max_value = max_v
-	slider.step = step_v
+	slider.min_value = limits.minimum
+	slider.max_value = limits.maximum
+	slider.step = limits.step
 	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(slider)
 	var val_lbl := Label.new()
@@ -1111,74 +1176,92 @@ func _rebuild_soul_list_ui() -> void:
 		box.add_child(top)
 
 		var soul_res := _data.find_soul(entry.soul_id)
-		var s_name: String = (
-				soul_res.item_name
-				if (soul_res != null and not soul_res.item_name.is_empty())
-				else String(entry.soul_id)
-		)
-		if s_name.is_empty():
-			s_name = "未命名魂灵"
-		var name_lbl := Label.new()
-		name_lbl.text = "%d. %s" % [i + 1, s_name]
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top.add_child(name_lbl)
+		_add_soul_header(top, m, i, entry, soul_res)
 
-		var row_idx := i
-		var sid := String(entry.soul_id)
-		var jump_soul_btn := Button.new()
-		jump_soul_btn.text = "↗"
-		jump_soul_btn.focus_mode = Control.FOCUS_NONE
-		jump_soul_btn.tooltip_text = "跳到「魂灵 Soul」查看 %s" % s_name
-		jump_soul_btn.pressed.connect(func() -> void:
-			if not sid.is_empty():
-				open_soul_requested.emit(sid)
-		)
-		top.add_child(jump_soul_btn)
+		_add_soul_drop_controls(box, entry, soul_res)
 
-		var up_btn := Button.new()
-		up_btn.text = "↑"
-		up_btn.disabled = (i == 0)
-		up_btn.pressed.connect(func() -> void: _move_soul_entry(row_idx, -1))
-		top.add_child(up_btn)
 
-		var dn_btn := Button.new()
-		dn_btn.text = "↓"
-		dn_btn.disabled = (i == m.soul_entries.size() - 1)
-		dn_btn.pressed.connect(func() -> void: _move_soul_entry(row_idx, 1))
-		top.add_child(dn_btn)
+func _add_soul_header(
+		top: HBoxContainer,
+		m: MonsterData,
+		i: int,
+		entry: MonsterSoulEntry,
+		soul_res: SoulData
+) -> void:
+	var s_name: String = (
+			soul_res.item_name
+			if (soul_res != null and not soul_res.item_name.is_empty())
+			else String(entry.soul_id)
+	)
+	if s_name.is_empty():
+		s_name = "未命名魂灵"
+	var name_lbl := Label.new()
+	name_lbl.text = "%d. %s" % [i + 1, s_name]
+	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(name_lbl)
 
-		var del_btn := Button.new()
-		del_btn.text = "×"
-		del_btn.pressed.connect(func() -> void: _remove_soul_entry(row_idx))
-		top.add_child(del_btn)
+	var row_idx := i
+	var sid := String(entry.soul_id)
+	var jump_soul_btn := Button.new()
+	jump_soul_btn.text = "↗"
+	jump_soul_btn.focus_mode = Control.FOCUS_NONE
+	jump_soul_btn.tooltip_text = "跳到「魂灵 Soul」查看 %s" % s_name
+	jump_soul_btn.pressed.connect(func() -> void:
+		if not sid.is_empty():
+			open_soul_requested.emit(sid)
+	)
+	top.add_child(jump_soul_btn)
 
-		var bot := HBoxContainer.new()
-		bot.add_theme_constant_override("separation", 6)
-		box.add_child(bot)
+	var up_btn := Button.new()
+	up_btn.text = "↑"
+	up_btn.disabled = (i == 0)
+	up_btn.pressed.connect(func() -> void: _move_soul_entry(row_idx, -1))
+	top.add_child(up_btn)
 
-		var sum_lbl := Label.new()
-		sum_lbl.text = _data.format_soul_summary(soul_res)
-		sum_lbl.add_theme_font_size_override("font_size", 12)
-		sum_lbl.add_theme_color_override("font_color", SUB_COLOR)
-		sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bot.add_child(sum_lbl)
+	var dn_btn := Button.new()
+	dn_btn.text = "↓"
+	dn_btn.disabled = (i == m.soul_entries.size() - 1)
+	dn_btn.pressed.connect(func() -> void: _move_soul_entry(row_idx, 1))
+	top.add_child(dn_btn)
 
-		var drop_lbl := Label.new()
-		drop_lbl.text = "掉率"
-		drop_lbl.add_theme_font_size_override("font_size", 12)
-		bot.add_child(drop_lbl)
+	var del_btn := Button.new()
+	del_btn.text = "×"
+	del_btn.pressed.connect(func() -> void: _remove_soul_entry(row_idx))
+	top.add_child(del_btn)
 
-		var drop_spin := SpinBox.new()
-		drop_spin.min_value = 0.0
-		drop_spin.max_value = 1.0
-		drop_spin.step = 0.05
-		drop_spin.value = entry.drop_chance
-		drop_spin.custom_minimum_size = Vector2(74, 0)
-		drop_spin.value_changed.connect(func(v: float) -> void:
-			entry.drop_chance = v
-			_mark_dirty()
-		)
-		bot.add_child(drop_spin)
+
+func _add_soul_drop_controls(
+		box: VBoxContainer,
+		entry: MonsterSoulEntry,
+		soul_res: SoulData
+) -> void:
+	var bot := HBoxContainer.new()
+	bot.add_theme_constant_override("separation", 6)
+	box.add_child(bot)
+
+	var sum_lbl := Label.new()
+	sum_lbl.text = _data.format_soul_summary(soul_res)
+	sum_lbl.add_theme_font_size_override("font_size", 12)
+	sum_lbl.add_theme_color_override("font_color", SUB_COLOR)
+	sum_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bot.add_child(sum_lbl)
+
+	var drop_lbl := Label.new()
+	drop_lbl.text = "掉率"
+	drop_lbl.add_theme_font_size_override("font_size", 12)
+	bot.add_child(drop_lbl)
+
+	var drop_spin := SpinBox.new()
+	drop_spin.min_value = 0.0
+	drop_spin.max_value = 1.0
+	drop_spin.step = 0.05
+	drop_spin.value = entry.drop_chance
+	drop_spin.custom_minimum_size = Vector2(74, 0)
+	drop_spin.value_changed.connect(func(v: float) -> void:
+		entry.drop_chance = v
+		_mark_dirty()
+	)
+	bot.add_child(drop_spin)
 
 
 func _on_add_soul_pressed() -> void:

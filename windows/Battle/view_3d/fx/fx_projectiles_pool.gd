@@ -14,7 +14,7 @@ func init(owner: Node3D) -> void:
 	var pmat := StandardMaterial3D.new()
 	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pmat.vertex_color_use_as_albedo = true
-	_proj_mm = FxPoolUtil.create_mm_pool(owner, proj_box, INITIAL_PROJECTILES, pmat, true, false)
+	_proj_mm = FxPoolUtil.create_mm_pool(owner, proj_box, INITIAL_PROJECTILES, pmat, false)
 	_proj_buf.resize(INITIAL_PROJECTILES * 16)
 
 

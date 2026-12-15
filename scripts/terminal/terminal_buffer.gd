@@ -104,37 +104,47 @@ func write_text(text: String, style: TerminalStyle = null) -> void:
 	for i in length:
 		var code := text.unicode_at(i)
 		if code >= 32:
-			var columns := TerminalWidth.columns(code)
-			if columns <= 0:
-				continue
-			if columns == 2 and cols < 2:
-				columns = 1
-			if (columns == 2 and cursor_col >= cols - 1) or cursor_col >= cols:
-				newline()
-				row_base = get_row_base(cursor_row)
-			var index := row_base + cursor_col
-			_clear_overlapping_wide(index, row_base)
-			_chars[index] = code
-			_fg[index] = fg
-			_bg[index] = bg
-			_attrs[index] = base_attrs | (ATTR_WIDE if columns == 2 else 0)
-			if columns == 2:
-				var next_index := index + 1
-				_clear_overlapping_wide(next_index, row_base)
-				_chars[next_index] = WIDE_CONTINUATION
-				_fg[next_index] = fg
-				_bg[next_index] = bg
-				_attrs[next_index] = base_attrs
-			cursor_col += columns
+			row_base = _write_glyph(code, row_base, fg, bg, base_attrs)
 		elif code == NEWLINE:
 			newline()
 			row_base = get_row_base(cursor_row)
-		elif code == CARRIAGE_RETURN:
-			cursor_col = 0
-		elif code == BACKSPACE:
-			_backspace()
-		elif code == TAB:
-			_tab_forward()
+		else:
+			_handle_control(code)
+
+
+func _write_glyph(code: int, row_base: int, fg: Color, bg: Color, base_attrs: int) -> int:
+	var columns := TerminalWidth.columns(code)
+	if columns <= 0:
+		return row_base
+	if columns == 2 and cols < 2:
+		columns = 1
+	if (columns == 2 and cursor_col >= cols - 1) or cursor_col >= cols:
+		newline()
+		row_base = get_row_base(cursor_row)
+	var index := row_base + cursor_col
+	_clear_overlapping_wide(index, row_base)
+	_chars[index] = code
+	_fg[index] = fg
+	_bg[index] = bg
+	_attrs[index] = base_attrs | (ATTR_WIDE if columns == 2 else 0)
+	if columns == 2:
+		var next_index := index + 1
+		_clear_overlapping_wide(next_index, row_base)
+		_chars[next_index] = WIDE_CONTINUATION
+		_fg[next_index] = fg
+		_bg[next_index] = bg
+		_attrs[next_index] = base_attrs
+	cursor_col += columns
+	return row_base
+
+
+func _handle_control(code: int) -> void:
+	if code == CARRIAGE_RETURN:
+		cursor_col = 0
+	elif code == BACKSPACE:
+		_backspace()
+	elif code == TAB:
+		_tab_forward()
 
 
 func write_line(text: String, style: TerminalStyle = null) -> void:

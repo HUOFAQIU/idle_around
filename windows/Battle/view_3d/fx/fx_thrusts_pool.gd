@@ -2,7 +2,6 @@ class_name FxThrustsPool
 extends RefCounted
 
 const INITIAL_THRUSTS := 24
-const DEFAULT_DURATION := 0.64
 const THRUST_SHADER := preload("res://windows/Battle/shaders/trident_thrust_3d.gdshader")
 const DEFAULT_THRUST_COLOR := Color(0.36, 0.88, 1.0, 1.0)
 
@@ -20,7 +19,6 @@ func init(owner: Node3D) -> void:
 			_make_thrust_mesh(),
 			INITIAL_THRUSTS,
 			_thrusts_mat,
-			true,
 			true
 	)
 	_thrusts_buf.resize(INITIAL_THRUSTS * 20)
@@ -65,18 +63,17 @@ func clear() -> void:
 func spawn(
 		from_pos: Vector3,
 		to_pos: Vector3,
-		width: float = 2.1,
-		col: Color = DEFAULT_THRUST_COLOR,
-		dur: float = DEFAULT_DURATION,
+		cue: BattleCueDef,
 		override_length: float = 0.0
 ) -> void:
+	var col := cue.color
 	var delta := to_pos - from_pos
 	delta.y = 0.0
 	var dist := delta.length()
 	var dir := delta / dist if dist > 0.001 else Vector3(0.0, 0.0, 1.0)
 	var length := override_length if override_length > 0.1 else clampf(dist + 1.05, 2.6, 14.0)
 	var use_col := DEFAULT_THRUST_COLOR if col.is_equal_approx(Color.WHITE) else col
-	var use_w := clampf(width, 0.9, 5.0)
+	var use_w := clampf(cue.radius, 0.9, 5.0)
 	var mid := Vector3(from_pos.x, from_pos.y + 0.72, from_pos.z) + dir * (length * 0.5 + 0.25)
 	var right := Vector3(-dir.z, 0.0, dir.x)
 	_thrusts.append({
@@ -86,7 +83,7 @@ func spawn(
 		"aspect": length / maxf(use_w, 0.1),
 		"col": use_col,
 		"t": 0.0,
-		"dur": maxf(dur, 0.08),
+		"dur": maxf(cue.duration, 0.08),
 	})
 
 

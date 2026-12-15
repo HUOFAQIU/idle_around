@@ -168,6 +168,10 @@ func _apply_containers(data: Dictionary) -> void:
 				push_warning("存档：%s 的数据格式不对" % container_name)
 				continue
 			_apply_container(container, records)
+	_restore_detached_items(data)
+
+
+func _restore_detached_items(data: Dictionary) -> void:
 	var detached: Variant = data.get(SaveDocument.KEY_DETACHED, [])
 	if detached is Array:
 		for record in detached:

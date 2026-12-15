@@ -141,7 +141,7 @@ static func abilities(unit: BattleUnit) -> Array[Dictionary]:
 		if ability == null:
 			continue
 		var charged := ability as ChargedAbility
-		result.append({
+		var entry := {
 			"name": CombatNames.ability_name(ability),
 			"tag": String(ability.ability_tag),
 			"class": (
@@ -150,16 +150,23 @@ static func abilities(unit: BattleUnit) -> Array[Dictionary]:
 			),
 			"active": ability.is_active,
 			"trigger_event": String(ability.trigger_event_tag),
-			"cooldown": charged.cooldown if charged != null else 0.0,
-			"charge_ratio": charged.charge_ratio() if charged != null else 0.0,
-			"charge_seconds": charged.charge_seconds() if charged != null else 0.0,
-			"haste": charged.haste_seconds() if charged != null else 0.0,
-			"slow": charged.slow_seconds() if charged != null else 0.0,
-			"freeze": charged.freeze_seconds() if charged != null else 0.0,
-			"frozen": charged.is_frozen() if charged != null else false,
-			"activation_lock": charged.activation_lock_seconds() if charged != null else 0.0,
-		})
+		}
+		entry.merge(_charge_state(charged))
+		result.append(entry)
 	return result
+
+
+static func _charge_state(charged: ChargedAbility) -> Dictionary:
+	return {
+		"cooldown": charged.cooldown if charged != null else 0.0,
+		"charge_ratio": charged.charge_ratio() if charged != null else 0.0,
+		"charge_seconds": charged.charge_seconds() if charged != null else 0.0,
+		"haste": charged.haste_seconds() if charged != null else 0.0,
+		"slow": charged.slow_seconds() if charged != null else 0.0,
+		"freeze": charged.freeze_seconds() if charged != null else 0.0,
+		"frozen": charged.is_frozen() if charged != null else false,
+		"activation_lock": charged.activation_lock_seconds() if charged != null else 0.0,
+	}
 
 
 static func loadout(unit: BattleUnit) -> Array[Dictionary]:

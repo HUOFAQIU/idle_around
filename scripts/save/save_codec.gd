@@ -12,18 +12,7 @@ static func encode_item(item: ItemData) -> Dictionary:
 		return {}
 	if item is SoulData:
 		var soul := item as SoulData
-		var id: StringName = soul.content_id
-		if id.is_empty():
-			push_warning("存档：魂灵没有 content_id「%s」" % soul.item_name)
-			return {}
-		var record := {
-			"kind": KIND_SOUL,
-			"id": String(id),
-			"name": soul.item_name,
-		}
-		if not soul.emotions.is_empty():
-			record["emotions"] = _encode_emotions(soul.emotions)
-		return record
+		return _encode_soul(soul)
 	if item is SoulVesselData:
 		var vessel := item as SoulVesselData
 		var vessel_id: StringName = vessel.content_id
@@ -38,18 +27,7 @@ static func encode_item(item: ItemData) -> Dictionary:
 		}
 	if item is MapItemData:
 		var map_item := item as MapItemData
-		var map_id: StringName = map_item.map_id()
-		if map_id.is_empty():
-			push_warning("存档：地图没有 content_id「%s」" % map_item.item_name)
-			return {}
-		var record := {
-			"kind": KIND_MAP,
-			"id": String(map_id),
-			"name": map_item.item_name,
-		}
-		if map_item.rarity >= 1:
-			record["rarity"] = map_item.effective_rarity()
-		return record
+		return _encode_map(map_item)
 	if not item.content_id.is_empty():
 		return {
 			"kind": KIND_ITEM,
@@ -58,6 +36,36 @@ static func encode_item(item: ItemData) -> Dictionary:
 		}
 	push_warning("存档：物品没有 content_id「%s」" % item.item_name)
 	return {}
+
+
+static func _encode_soul(soul: SoulData) -> Dictionary:
+	var id: StringName = soul.content_id
+	if id.is_empty():
+		push_warning("存档：魂灵没有 content_id「%s」" % soul.item_name)
+		return {}
+	var record := {
+		"kind": KIND_SOUL,
+		"id": String(id),
+		"name": soul.item_name,
+	}
+	if not soul.emotions.is_empty():
+		record["emotions"] = _encode_emotions(soul.emotions)
+	return record
+
+
+static func _encode_map(map_item: MapItemData) -> Dictionary:
+	var map_id: StringName = map_item.map_id()
+	if map_id.is_empty():
+		push_warning("存档：地图没有 content_id「%s」" % map_item.item_name)
+		return {}
+	var record := {
+		"kind": KIND_MAP,
+		"id": String(map_id),
+		"name": map_item.item_name,
+	}
+	if map_item.rarity >= 1:
+		record["rarity"] = map_item.effective_rarity()
+	return record
 
 
 static func decode_item(record: Dictionary, orphans: Array[Dictionary] = []) -> ItemData:

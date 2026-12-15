@@ -75,10 +75,7 @@ static func missing_mods_of(document: Dictionary) -> Array[String]:
 	var raw: Variant = document.get(KEY_MODS, [])
 	if not raw is Array or ModLoader == null:
 		return missing
-	var loaded_ids: Dictionary[String, bool] = {}
-	for mod in ModLoader.get_mods():
-		if mod != null and mod.loaded and not mod.blocked:
-			loaded_ids[String(mod.id)] = true
+	var loaded_ids := _loaded_mod_ids()
 	for entry in raw as Array:
 		if not entry is Dictionary:
 			continue
@@ -86,3 +83,11 @@ static func missing_mods_of(document: Dictionary) -> Array[String]:
 		if not mod_id.is_empty() and not loaded_ids.has(mod_id) and not missing.has(mod_id):
 			missing.append(mod_id)
 	return missing
+
+
+static func _loaded_mod_ids() -> Dictionary[String, bool]:
+	var loaded_ids: Dictionary[String, bool] = {}
+	for mod in ModLoader.get_mods():
+		if mod != null and mod.loaded and not mod.blocked:
+			loaded_ids[String(mod.id)] = true
+	return loaded_ids

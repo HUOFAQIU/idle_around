@@ -13,7 +13,7 @@ var _bolts: Array[Dictionary] = []
 func init(owner: Node3D) -> void:
 	var material := ShaderMaterial.new()
 	material.shader = BOLT_SHADER
-	_bolts_mm = FxPoolUtil.create_mm_pool(owner, QuadMesh.new(), INITIAL_BOLTS, material, true, true)
+	_bolts_mm = FxPoolUtil.create_mm_pool(owner, QuadMesh.new(), INITIAL_BOLTS, material, true)
 
 
 func clear() -> void:

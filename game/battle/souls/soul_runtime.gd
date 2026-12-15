@@ -117,12 +117,24 @@ func to_dict() -> Dictionary:
 			"fired": runner.fired(),
 			"run_count": runner.run_count(),
 		})
-	return {
+	var row := {
 		"id": id,
 		"name": display_name(),
 		"vessel": vessel_name(),
 		"column": slot.column if slot != null else -1,
 		"width": slot.width if slot != null else 1,
+	}
+	row.merge(_ability_state())
+	row.merge({
+		"attributes": attributes.snapshot(),
+		"counters": counters.duplicate(),
+		"triggers": trigger_rows,
+	})
+	return row
+
+
+func _ability_state() -> Dictionary:
+	return {
 		"cooldown": ability.effective_cooldown() if ability != null else 0.0,
 		"charge_seconds": ability.charge_seconds() if ability != null else 0.0,
 		"charge_ratio": ability.charge_ratio() if ability != null else 0.0,
@@ -132,7 +144,4 @@ func to_dict() -> Dictionary:
 		"frozen": ability.is_frozen() if ability != null else false,
 		"active": ability.is_active if ability != null else false,
 		"activation_lock": ability.activation_lock_seconds() if ability != null else 0.0,
-		"attributes": attributes.snapshot(),
-		"counters": counters.duplicate(),
-		"triggers": trigger_rows,
 	}

@@ -130,14 +130,18 @@ func record(
 	if events.size() > max_events:
 		_trim_events()
 
+	_write_event(event)
+
+	event_recorded.emit(event)
+	return event
+
+
+func _write_event(event: Dictionary) -> void:
 	if _file != null:
 		_file.store_line(JSON.stringify(event))
 		_file_lines += 1
 		if _file_lines % FILE_FLUSH_EVERY == 0:
 			_file.flush()
-
-	event_recorded.emit(event)
-	return event
 
 
 func is_unit_detailed(unit: BattleUnit) -> bool:

@@ -234,33 +234,7 @@ func custom_curve_count() -> int:
 
 
 func populate_default_curves() -> void:
-	var wu := clampf(attack_windup, 0.05, 0.8)
-	var st := clampf(attack_strike, wu + 0.05, 0.98)
-	if attack_arm_curve == null:
-		attack_arm_curve = _build_piecewise_curve(-2.5, 1.2, [
-			Vector2(0.0, 0.0),
-			Vector2(wu, -2.15),
-			Vector2(st, 0.80),
-			Vector2(1.0, 0.0),
-		])
-	if attack_twist_curve == null:
-		attack_twist_curve = _build_piecewise_curve(-0.8, 0.8, [
-			Vector2(0.0, 0.0),
-			Vector2(wu, -0.40),
-			Vector2(st, 0.50),
-			Vector2(1.0, 0.0),
-		])
-	if attack_lunge_curve == null:
-		attack_lunge_curve = _build_piecewise_curve(-0.3, 0.4, [
-			Vector2(0.0, 0.0),
-			Vector2(wu, -0.08),
-			Vector2(st, 0.22),
-			Vector2(1.0, 0.0),
-		])
-	if attack_pounce_curve == null:
-		attack_pounce_curve = _sample_fn_to_curve(0.0, 1.0, 9, func(u: float) -> float:
-			return sin(u * PI)
-		)
+	_populate_attack_curves()
 	if move_hop_curve == null:
 		move_hop_curve = _sample_fn_to_curve(0.0, 1.0, 9, func(u: float) -> float:
 			return absf(sin(u * PI))
@@ -294,6 +268,36 @@ func populate_default_curves() -> void:
 		move_blend_curve = _build_smoothstep_curve()
 	_mark_lut_dirty()
 	emit_changed()
+
+
+func _populate_attack_curves() -> void:
+	var wu := clampf(attack_windup, 0.05, 0.8)
+	var st := clampf(attack_strike, wu + 0.05, 0.98)
+	if attack_arm_curve == null:
+		attack_arm_curve = _build_piecewise_curve(-2.5, 1.2, [
+			Vector2(0.0, 0.0),
+			Vector2(wu, -2.15),
+			Vector2(st, 0.80),
+			Vector2(1.0, 0.0),
+		])
+	if attack_twist_curve == null:
+		attack_twist_curve = _build_piecewise_curve(-0.8, 0.8, [
+			Vector2(0.0, 0.0),
+			Vector2(wu, -0.40),
+			Vector2(st, 0.50),
+			Vector2(1.0, 0.0),
+		])
+	if attack_lunge_curve == null:
+		attack_lunge_curve = _build_piecewise_curve(-0.3, 0.4, [
+			Vector2(0.0, 0.0),
+			Vector2(wu, -0.08),
+			Vector2(st, 0.22),
+			Vector2(1.0, 0.0),
+		])
+	if attack_pounce_curve == null:
+		attack_pounce_curve = _sample_fn_to_curve(0.0, 1.0, 9, func(u: float) -> float:
+			return sin(u * PI)
+		)
 
 
 func clear_custom_curves() -> void:
@@ -354,26 +358,9 @@ func _bake_lut_into(img: Image) -> void:
 	var denom := float(LUT_WIDTH - 1)
 	for x in LUT_WIDTH:
 		var u := float(x) / denom
-		var def_atk := _eval_default_attack(u, wu, st)
-		var atk_arm := attack_arm_curve.sample_baked(u) if attack_arm_curve != null else def_atk.x
-		var atk_twist := attack_twist_curve.sample_baked(u) if attack_twist_curve != null else def_atk.y
-		var atk_lunge := attack_lunge_curve.sample_baked(u) if attack_lunge_curve != null else def_atk.z
-		var atk_pounce := (
-				attack_pounce_curve.sample_baked(u)
-				if attack_pounce_curve != null
-				else sin(u * PI)
-		)
-		img.set_pixel(x, 0, Color(atk_arm, atk_twist, atk_lunge, atk_pounce))
+		_bake_attack_sample(img, x, u, wu, st)
 
-		var hop := move_hop_curve.sample_baked(u) if move_hop_curve != null else absf(sin(u * PI))
-		var squash := (
-				move_squash_curve.sample_baked(u)
-				if move_squash_curve != null
-				else (absf(sin(u * PI)) - 0.35) * 0.34
-		)
-		var stride := move_stride_curve.sample_baked(u) if move_stride_curve != null else sin(u * TAU)
-		var bob := move_bob_curve.sample_baked(u) if move_bob_curve != null else absf(sin(u * TAU))
-		img.set_pixel(x, 1, Color(hop, squash, stride, bob))
+		_bake_move_sample(img, x, u)
 
 		var breath := idle_breath_curve.sample_baked(u) if idle_breath_curve != null else sin(u * TAU)
 		var recoil := hit_recoil_curve.sample_baked(u) if hit_recoil_curve != null else sin(u * PI)
@@ -385,3 +372,28 @@ func _bake_lut_into(img: Image) -> void:
 		)
 		img.set_pixel(x, 2, Color(breath, recoil, fl, blend))
 		img.set_pixel(x, 3, ZERO_PIXEL)
+
+
+func _bake_attack_sample(img: Image, x: int, u: float, wu: float, st: float) -> void:
+	var def_atk := _eval_default_attack(u, wu, st)
+	var atk_arm := attack_arm_curve.sample_baked(u) if attack_arm_curve != null else def_atk.x
+	var atk_twist := attack_twist_curve.sample_baked(u) if attack_twist_curve != null else def_atk.y
+	var atk_lunge := attack_lunge_curve.sample_baked(u) if attack_lunge_curve != null else def_atk.z
+	var atk_pounce := (
+			attack_pounce_curve.sample_baked(u)
+			if attack_pounce_curve != null
+			else sin(u * PI)
+	)
+	img.set_pixel(x, 0, Color(atk_arm, atk_twist, atk_lunge, atk_pounce))
+
+
+func _bake_move_sample(img: Image, x: int, u: float) -> void:
+	var hop := move_hop_curve.sample_baked(u) if move_hop_curve != null else absf(sin(u * PI))
+	var squash := (
+			move_squash_curve.sample_baked(u)
+			if move_squash_curve != null
+			else (absf(sin(u * PI)) - 0.35) * 0.34
+	)
+	var stride := move_stride_curve.sample_baked(u) if move_stride_curve != null else sin(u * TAU)
+	var bob := move_bob_curve.sample_baked(u) if move_bob_curve != null else absf(sin(u * TAU))
+	img.set_pixel(x, 1, Color(hop, squash, stride, bob))

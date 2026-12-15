@@ -115,28 +115,42 @@ func toggle_perf_overlay() -> void:
 
 
 func update_perf_overlay(
-		dt: float,
-		fps: int,
-		mons_n: int,
-		kills_n: int,
-		gpu_units: int,
-		sim_ms: float,
-		batch_ms: float,
-		vp_sz: Vector2i
+		dt: float
 ) -> void:
 	if not show_perf:
 		return
-	_perf_sim_avg = lerpf(_perf_sim_avg, sim_ms, 0.25)
-	_perf_batch_avg = lerpf(_perf_batch_avg, batch_ms, 0.25)
+	_perf_sim_avg = lerpf(_perf_sim_avg, _game.perf_sim_ms, 0.25)
+	_perf_batch_avg = lerpf(_perf_batch_avg, _game.perf_batch_ms, 0.25)
 	_perf_acc_t += dt
 	if _perf_acc_t < 0.22:
 		return
 	_perf_acc_t = 0.0
+	var fps := int(Engine.get_frames_per_second())
+	var mons_n := _game.get_enemy_count()
+	var kills_n := _game.kills
+	var gpu_units := _game.get_gpu_unit_count()
+	var vp_sz := _view_3d.get_viewport_size()
 	perf_line1.text = "FPS %d · Mons %d · Kills %d · Units %d" % [fps, mons_n, kills_n, gpu_units]
 	perf_line2.text = "CPU Sim %.1fms · Batch %.1fms · VP %dx%d" % [_perf_sim_avg, _perf_batch_avg, vp_sz.x, vp_sz.y]
 
 
 func update_ui(dt: float) -> void:
+	_update_stats()
+
+	_update_toggles()
+
+	_update_weather_and_perf()
+
+	_advance_boss_banner(dt)
+
+	_update_banner()
+
+	if not _main.paused or _overlay_dirty:
+		_overlay_dirty = false
+		overlay.queue_redraw()
+
+
+func _update_stats() -> void:
 	var wave_text := _game.get_progress_label()
 	if wave_text != _last_wave_text:
 		_last_wave_text = wave_text
@@ -159,6 +173,8 @@ func update_ui(dt: float) -> void:
 		_last_mobs = mobs
 		mobs_lbl.text = "%d" % mobs
 
+
+func _update_toggles() -> void:
 	var paused_i := 1 if _main.paused else 0
 	if paused_i != _last_paused:
 		_last_paused = paused_i
@@ -175,6 +191,8 @@ func update_ui(dt: float) -> void:
 		_last_dof = dof_i
 		dof_btn.text = "DOF:ON" if _main.is_dof_enabled() else "DOF:OFF"
 
+
+func _update_weather_and_perf() -> void:
 	var weather_text := _main.get_weather_label()
 	if weather_text != _last_weather:
 		_last_weather = weather_text
@@ -190,6 +208,8 @@ func update_ui(dt: float) -> void:
 		_last_show_perf = perf_i
 		perf_btn.text = "PERF*" if show_perf else "PERF"
 
+
+func _advance_boss_banner(dt: float) -> void:
 	var absorb_text := _game.get_boss_absorb_banner()
 	if absorb_text != _last_boss_absorb_text:
 		_last_boss_absorb_text = absorb_text
@@ -197,6 +217,8 @@ func update_ui(dt: float) -> void:
 	if _boss_banner_t > 0.0:
 		_boss_banner_t = maxf(0.0, _boss_banner_t - dt)
 
+
+func _update_banner() -> void:
 	var banner := ""
 	if _game.soldier_dead:
 		banner = "SOLDIER FALLEN · RESPAWNING %.1fs" % maxf(0.0, _game.soldier_respawn_t)
@@ -211,10 +233,6 @@ func update_ui(dt: float) -> void:
 		banner_lbl.visible = not banner.is_empty()
 		if not banner.is_empty():
 			banner_lbl.text = banner
-
-	if not _main.paused or _overlay_dirty:
-		_overlay_dirty = false
-		overlay.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -269,12 +287,13 @@ func _on_item_focus_lost(_item_data: ItemData) -> void:
 
 func _draw_ground_ring_band(
 		center: Vector3,
-		inner_r: float,
-		outer_r: float,
+		radii: Vector2,
 		fill_col: Color,
 		line_col: Color,
 		width: float
 ) -> void:
+	var inner_r := radii.x
+	var outer_r := radii.y
 	var segs: int = 36
 	var outer_pts := PackedVector2Array()
 	outer_pts.resize(segs + 1)
@@ -303,6 +322,17 @@ func _on_overlay_draw() -> void:
 		return
 	var s := float(ui_s)
 
+	_draw_hovered_rings(s)
+
+	_draw_colliders(s)
+
+	_draw_health_bars(s)
+
+	if CombatTelemetry.show_damage_numbers and _game.damage_numbers != null:
+		_game.damage_numbers.draw(overlay, _view_3d.world_to_screen, s)
+
+
+func _draw_hovered_rings(s: float) -> void:
 	if _hovered_ring_mask > 0:
 		var scale_3d := BattleSim.LOGIC_TO_3D_SCALE
 		var center_3d := _game.soldier_pos
@@ -323,9 +353,17 @@ func _on_overlay_draw() -> void:
 					0.14
 			) if r <= 3 else (Color(1.0, 0.84, 0.30, 0.13) if r <= 6 else Color(0.95, 0.48, 0.35, 0.12))
 			var line_c := Color(fill_c.r, fill_c.g, fill_c.b, 0.65)
-			_draw_ground_ring_band(center_3d, inner_m, outer_m, fill_c, line_c, maxf(1.2, s * 0.5))
+			_draw_ground_ring_band(
+					center_3d,
+					Vector2(inner_m, outer_m),
+					fill_c,
+					line_c,
+					maxf(1.2, s * 0.5)
+			)
 			r += 1
 
+
+func _draw_colliders(s: float) -> void:
 	if CombatTelemetry.show_colliders:
 		for entry in _game.get_collider_entries():
 			var pos3: Vector3 = entry["pos"]
@@ -334,6 +372,8 @@ func _on_overlay_draw() -> void:
 			var col := COL_PLAYER_RING if is_player else COL_MONSTER_RING
 			_draw_ground_ring(pos3, r, col, maxf(1.5, s * 0.6))
 
+
+func _draw_health_bars(s: float) -> void:
 	if not _game.soldier_dead:
 		var sp := _view_3d.world_to_screen(
 				_game.soldier_pos + Vector3(0.0, _game.get_player_hp_bar_height(), 0.0)
@@ -362,6 +402,3 @@ func _on_overlay_draw() -> void:
 		var frac := clampf(hp / maxf(mhp, 1.0), 0.0, 1.0)
 		overlay.draw_rect(Rect2(bx - s * 0.5, by - s * 0.5, bw + s, bh + s), MOB_HP_FRAME)
 		overlay.draw_rect(Rect2(bx, by, bw * frac, bh), MOB_HP_FILL)
-
-	if CombatTelemetry.show_damage_numbers and _game.damage_numbers != null:
-		_game.damage_numbers.draw(overlay, _view_3d.world_to_screen, s)

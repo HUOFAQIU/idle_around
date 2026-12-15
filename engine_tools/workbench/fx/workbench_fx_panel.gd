@@ -117,6 +117,33 @@ func _build_left_panel() -> void:
 	title.add_theme_color_override("font_color", TITLE_COLOR)
 	vbox.add_child(title)
 
+	_add_target_controls(vbox)
+
+	_add_playback_controls(vbox)
+
+	vbox.add_child(HSeparator.new())
+
+	_add_cue_buttons(vbox)
+
+	vbox.add_child(HSeparator.new())
+	var extra_row := HBoxContainer.new()
+	extra_row.add_theme_constant_override("separation", 6)
+	vbox.add_child(extra_row)
+
+	var shatter_btn := Button.new()
+	shatter_btn.text = "模拟死亡爆散"
+	shatter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	shatter_btn.pressed.connect(_trigger_shatter)
+	extra_row.add_child(shatter_btn)
+
+	var loot_btn := Button.new()
+	loot_btn.text = "掉落光柱"
+	loot_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	loot_btn.pressed.connect(_trigger_loot)
+	extra_row.add_child(loot_btn)
+
+
+func _add_target_controls(vbox: VBoxContainer) -> void:
 	var target_chk := CheckButton.new()
 	target_chk.text = "打在当前怪物身上（验证受击高度）"
 	target_chk.button_pressed = _target_on_subject
@@ -151,6 +178,8 @@ func _build_left_panel() -> void:
 	jump_monster_btn.pressed.connect(func() -> void: open_monster_tab_requested.emit())
 	target_row.add_child(jump_monster_btn)
 
+
+func _add_playback_controls(vbox: VBoxContainer) -> void:
 	var loop_chk := CheckButton.new()
 	loop_chk.text = "自动循环播放 (1.15s)"
 	loop_chk.button_pressed = false
@@ -175,17 +204,10 @@ func _build_left_panel() -> void:
 		b.pressed.connect(func() -> void: _stage.set_time_scale(r_val))
 		spd_row.add_child(b)
 
-	vbox.add_child(HSeparator.new())
 
+func _add_cue_buttons(vbox: VBoxContainer) -> void:
 	_cue_tags.clear()
-	var keys: Array[String] = []
-	for opt in BattleCuePresets.hit_cue_options():
-		var t := String(opt.get("tag", ""))
-		if not t.is_empty() and not keys.has(t):
-			keys.append(t)
-	for st in ["Cue.Status.Heal", "Cue.Status.Shield", "Cue.Status.Freeze", "Cue.Status.Poison", "Cue.Status.Burn"]:
-		if BattleCuePresets.get_def(st) != null and not keys.has(st):
-			keys.append(st)
+	var keys := _available_cue_tags()
 	for i in range(keys.size()):
 		var tag := keys[i]
 		var cue_def := BattleCuePresets.get_def(tag)
@@ -200,22 +222,17 @@ func _build_left_panel() -> void:
 		btn.pressed.connect(_trigger_cue.bind(tag))
 		vbox.add_child(btn)
 
-	vbox.add_child(HSeparator.new())
-	var extra_row := HBoxContainer.new()
-	extra_row.add_theme_constant_override("separation", 6)
-	vbox.add_child(extra_row)
 
-	var shatter_btn := Button.new()
-	shatter_btn.text = "模拟死亡爆散"
-	shatter_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shatter_btn.pressed.connect(_trigger_shatter)
-	extra_row.add_child(shatter_btn)
-
-	var loot_btn := Button.new()
-	loot_btn.text = "掉落光柱"
-	loot_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	loot_btn.pressed.connect(_trigger_loot)
-	extra_row.add_child(loot_btn)
+func _available_cue_tags() -> Array[String]:
+	var keys: Array[String] = []
+	for opt in BattleCuePresets.hit_cue_options():
+		var t := String(opt.get("tag", ""))
+		if not t.is_empty() and not keys.has(t):
+			keys.append(t)
+	for st in ["Cue.Status.Heal", "Cue.Status.Shield", "Cue.Status.Freeze", "Cue.Status.Poison", "Cue.Status.Burn"]:
+		if BattleCuePresets.get_def(st) != null and not keys.has(st):
+			keys.append(st)
+	return keys
 
 
 func _build_right_panel() -> void:
@@ -263,12 +280,12 @@ func _build_right_panel() -> void:
 	_spark_color_btn.color_changed.connect(func(c: Color) -> void: _set_cue_field("spark_color", c))
 	col_row.add_child(_spark_color_btn)
 
-	_add_cue_slider(vbox, "radius", "半径", 0.3, 12.0, 0.1)
-	_add_cue_slider(vbox, "duration", "时长", 0.08, 2.0, 0.02)
-	_add_cue_slider(vbox, "rise", "抬升", 0.0, 2.0, 0.02)
-	_add_cue_slider(vbox, "spark_count", "火花数", 0.0, 32.0, 1.0)
-	_add_cue_slider(vbox, "spark_speed", "火花速", 0.5, 12.0, 0.1)
-	_add_cue_slider(vbox, "sfx_volume", "音量", 0.0, 1.0, 0.02)
+	_add_cue_slider(vbox, "radius", "半径", WorkbenchTheme.NumericRange.new(0.3, 12.0, 0.1))
+	_add_cue_slider(vbox, "duration", "时长", WorkbenchTheme.NumericRange.new(0.08, 2.0, 0.02))
+	_add_cue_slider(vbox, "rise", "抬升", WorkbenchTheme.NumericRange.new(0.0, 2.0, 0.02))
+	_add_cue_slider(vbox, "spark_count", "火花数", WorkbenchTheme.NumericRange.new(0.0, 32.0, 1.0))
+	_add_cue_slider(vbox, "spark_speed", "火花速", WorkbenchTheme.NumericRange.new(0.5, 12.0, 0.1))
+	_add_cue_slider(vbox, "sfx_volume", "音量", WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.02))
 
 	var cue_btn_row := HBoxContainer.new()
 	cue_btn_row.add_theme_constant_override("separation", 6)
@@ -284,6 +301,10 @@ func _build_right_panel() -> void:
 	reset_btn.pressed.connect(_reset_active_cue)
 	cue_btn_row.add_child(reset_btn)
 
+	_add_shader_controls(vbox)
+
+
+func _add_shader_controls(vbox: VBoxContainer) -> void:
 	vbox.add_child(HSeparator.new())
 	var sh_sec := SectionScript.new("2D 特效 Shader 参数", false, "8 项")
 	vbox.add_child(sh_sec)
@@ -291,14 +312,38 @@ func _build_right_panel() -> void:
 
 	_shader_entries.clear()
 	var fx := _stage.get_fx()
-	_add_shader_slider(sh_box, fx.get_ring_material(), "u_width_scale", "环宽", 0.3, 2.5, 0.05, 1.0)
-	_add_shader_slider(sh_box, fx.get_ring_material(), "u_wobble", "环波纹", 0.0, 2.0, 0.05, 0.6)
-	_add_shader_slider(sh_box, fx.get_ring_material(), "u_softness", "环柔边", 0.25, 2.5, 0.05, 1.0)
-	_add_shader_slider(sh_box, fx.get_spark_material(), "u_star_sharp", "星芒度", 0.0, 1.0, 0.05, 0.45)
-	_add_shader_slider(sh_box, fx.get_spark_material(), "u_softness", "火花柔边", 0.35, 2.5, 0.05, 1.0)
-	_add_shader_slider(sh_box, fx.get_slash_material(), "u_width_scale", "刀光宽", 0.3, 2.2, 0.05, 1.0)
-	_add_shader_slider(sh_box, fx.get_slash_material(), "u_glow", "刀光辉光", 0.0, 2.0, 0.05, 1.0)
-	_add_shader_slider(sh_box, fx.get_puff_material(), "u_softness", "烟尘柔边", 0.35, 2.2, 0.05, 1.0)
+	_add_shader_slider(
+			sh_box, fx.get_ring_material(), "u_width_scale", "环宽",
+			WorkbenchTheme.NumericRange.new(0.3, 2.5, 0.05, 1.0)
+	)
+	_add_shader_slider(
+			sh_box, fx.get_ring_material(), "u_wobble", "环波纹",
+			WorkbenchTheme.NumericRange.new(0.0, 2.0, 0.05, 0.6)
+	)
+	_add_shader_slider(
+			sh_box, fx.get_ring_material(), "u_softness", "环柔边",
+			WorkbenchTheme.NumericRange.new(0.25, 2.5, 0.05, 1.0)
+	)
+	_add_shader_slider(
+			sh_box, fx.get_spark_material(), "u_star_sharp", "星芒度",
+			WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.05, 0.45)
+	)
+	_add_shader_slider(
+			sh_box, fx.get_spark_material(), "u_softness", "火花柔边",
+			WorkbenchTheme.NumericRange.new(0.35, 2.5, 0.05, 1.0)
+	)
+	_add_shader_slider(
+			sh_box, fx.get_slash_material(), "u_width_scale", "刀光宽",
+			WorkbenchTheme.NumericRange.new(0.3, 2.2, 0.05, 1.0)
+	)
+	_add_shader_slider(
+			sh_box, fx.get_slash_material(), "u_glow", "刀光辉光",
+			WorkbenchTheme.NumericRange.new(0.0, 2.0, 0.05, 1.0)
+	)
+	_add_shader_slider(
+			sh_box, fx.get_puff_material(), "u_softness", "烟尘柔边",
+			WorkbenchTheme.NumericRange.new(0.35, 2.2, 0.05, 1.0)
+	)
 
 	var reset_sh_btn := Button.new()
 	reset_sh_btn.text = "还原 Shader 参数"
@@ -323,9 +368,7 @@ func _add_cue_slider(
 		parent: VBoxContainer,
 		field: String,
 		label_text: String,
-		min_v: float,
-		max_v: float,
-		step_v: float
+		limits: WorkbenchTheme.NumericRange
 ) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -335,9 +378,9 @@ func _add_cue_slider(
 	lbl.add_theme_color_override("font_color", SUB_COLOR)
 	row.add_child(lbl)
 	var sl := HSlider.new()
-	sl.min_value = min_v
-	sl.max_value = max_v
-	sl.step = step_v
+	sl.min_value = limits.minimum
+	sl.max_value = limits.maximum
+	sl.step = limits.step
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sl)
 	var val_lbl := Label.new()
@@ -345,7 +388,7 @@ func _add_cue_slider(
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(val_lbl)
 	sl.value_changed.connect(func(v: float) -> void:
-		val_lbl.text = "%d" % int(round(v)) if step_v >= 1.0 else "%.2f" % v
+		val_lbl.text = "%d" % int(round(v)) if limits.step >= 1.0 else "%.2f" % v
 		if not _syncing_tuner:
 			if field == "spark_count":
 				_set_cue_field(field, int(round(v)))
@@ -362,10 +405,7 @@ func _add_shader_slider(
 		mat: ShaderMaterial,
 		uniform_name: String,
 		label_text: String,
-		min_v: float,
-		max_v: float,
-		step_v: float,
-		default_v: float
+		limits: WorkbenchTheme.NumericRange
 ) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -375,16 +415,16 @@ func _add_shader_slider(
 	lbl.add_theme_color_override("font_color", SUB_COLOR)
 	row.add_child(lbl)
 	var sl := HSlider.new()
-	sl.min_value = min_v
-	sl.max_value = max_v
-	sl.step = step_v
-	sl.value = default_v
+	sl.min_value = limits.minimum
+	sl.max_value = limits.maximum
+	sl.step = limits.step
+	sl.value = limits.initial
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sl)
 	var val_lbl := Label.new()
 	val_lbl.custom_minimum_size = Vector2(42, 0)
 	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	val_lbl.text = "%.2f" % default_v
+	val_lbl.text = "%.2f" % limits.initial
 	row.add_child(val_lbl)
 	sl.value_changed.connect(func(v: float) -> void:
 		val_lbl.text = "%.2f" % v
@@ -392,13 +432,13 @@ func _add_shader_slider(
 			mat.set_shader_parameter(uniform_name, v)
 	)
 	if mat != null:
-		mat.set_shader_parameter(uniform_name, default_v)
+		mat.set_shader_parameter(uniform_name, limits.initial)
 	_shader_entries.append({
 		"mat": mat,
 		"uniform": uniform_name,
 		"slider": sl,
 		"label": val_lbl,
-		"default": default_v,
+		"default": limits.initial,
 	})
 	parent.add_child(row)
 

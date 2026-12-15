@@ -43,10 +43,16 @@ static func find_unit(target : String) -> BattleUnit:
 			continue
 		if unit.battle == null or unit.battle.is_queued_for_deletion():
 			continue
-		if target == "player" and unit.team == BattleUnit.Team.PLAYER:
-			return unit
-		if target == "enemy" and unit.team == BattleUnit.Team.ENEMY:
-			return unit
-		if unit.unit_name == target:
+		if _matches_target(target, unit):
 			return unit
 	return null
+
+
+static func _matches_target(target: String, unit: BattleUnit) -> bool:
+	if target == "player" and unit.team == BattleUnit.Team.PLAYER:
+		return true
+	if target == "enemy" and unit.team == BattleUnit.Team.ENEMY:
+		return true
+	if unit.unit_name == target:
+		return true
+	return false

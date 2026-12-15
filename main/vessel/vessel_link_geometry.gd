@@ -11,14 +11,14 @@ const PASSTHROUGH_HALF_WIDTH: float = 6.0
 
 
 static func build_link(
-		source_item_rect: Rect2,
-		source_win_rect: Rect2,
-		source_output_ports: int,
+		source: VesselAnchorRegistry.Anchor,
 		target_rect: Rect2,
 		target_input_ports: int,
 		layer_origin: Vector2 = Vector2.ZERO
 ) -> VesselLink:
-	var out_ports := LinkPorts.sides(source_output_ports)
+	var source_item_rect := source.item_rect
+	var source_win_rect := source.bounds_rect
+	var out_ports := LinkPorts.sides(source.output_ports)
 	var in_ports := LinkPorts.sides(target_input_ports)
 	if out_ports.is_empty() or in_ports.is_empty():
 		return null

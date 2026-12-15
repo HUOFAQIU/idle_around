@@ -67,6 +67,18 @@ func run(ctx: ScenarioContext) -> void:
 	)
 	ctx.equal(int(applied["cast_times"]), 2, "多重触发占比 25 映射到 2 次")
 
+	_check_emotion_tooltip(ctx, emotions, damage_share)
+
+	var roundtrip := Soul.check_soul_emotion_roundtrip(SOUL_ID, RARITY, SEED)
+	for check in roundtrip.get("checks", []):
+		ctx.check(bool(check["passed"]), "%s：%s" % [check["name"], check["detail"]])
+
+	_check_type_cap(ctx)
+	_check_loot_seam(ctx)
+	_check_roll_to_warehouse(ctx)
+
+
+func _check_emotion_tooltip(ctx: ScenarioContext, emotions: Dictionary, damage_share: int) -> void:
 	var tooltip := Soul.get_soul_tooltip_text_with_emotions(SOUL_ID, emotions)
 	ctx.check(tooltip.contains("情绪"), "tooltip 显示情绪段")
 	ctx.check(
@@ -79,14 +91,6 @@ func run(ctx: ScenarioContext) -> void:
 	for width in widths:
 		aligned = aligned and width == widths[0]
 	ctx.check(aligned, "情绪行按显示宽度对齐")
-
-	var roundtrip := Soul.check_soul_emotion_roundtrip(SOUL_ID, RARITY, SEED)
-	for check in roundtrip.get("checks", []):
-		ctx.check(bool(check["passed"]), "%s：%s" % [check["name"], check["detail"]])
-
-	_check_type_cap(ctx)
-	_check_loot_seam(ctx)
-	_check_roll_to_warehouse(ctx)
 
 
 func _check_loot_seam(ctx: ScenarioContext) -> void:

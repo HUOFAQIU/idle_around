@@ -53,20 +53,9 @@ func deal_weather_damage(
 	effect.policy = CombatEffectDef.Policy.INSTANT
 	effect.kind = CombatEffectDef.Kind.DEAL_DAMAGE
 	effect.base_amount = amount
-	var spec := CombatEffectSpec.new(effect, source_unit, 1.0, trace, source_runtime)
-	spec.display_name = (
-			weather.display_name
-			if weather != null
-			and not weather.display_name.is_empty()
-			else "天气"
-	)
+	var spec := _weather_spec(effect)
 	spec.skill_magnitude = amount
-	var src_asc := (
-			source_unit.asc
-			if source_unit != null
-			and is_instance_valid(source_unit)
-			else unit.asc
-	)
+	var src_asc := _weather_source(unit)
 	src_asc.apply_effect_spec_to_target(spec, unit.asc)
 	if hit_cue != &"" and battle != null:
 		battle.events.emit_event(BattleEvent.CATEGORY_CUE, "hit_cue", {
@@ -78,6 +67,26 @@ func deal_weather_damage(
 			"hit_index": 0,
 		}, BattleEvent.IMPORTANCE_DETAIL)
 	return true
+
+
+func _weather_spec(effect: CombatEffectDef) -> CombatEffectSpec:
+	var spec := CombatEffectSpec.new(effect, source_unit, 1.0, trace, source_runtime)
+	spec.display_name = (
+			weather.display_name
+			if weather != null
+			and not weather.display_name.is_empty()
+			else "天气"
+	)
+	return spec
+
+
+func _weather_source(unit: BattleUnit) -> CombatComponent:
+	return (
+			source_unit.asc
+			if source_unit != null
+			and is_instance_valid(source_unit)
+			else unit.asc
+	)
 
 
 func apply_weather_effect(
@@ -93,21 +102,10 @@ func apply_weather_effect(
 			or effect == null
 	):
 		return null
-	var spec := CombatEffectSpec.new(effect, source_unit, 1.0, trace, source_runtime)
-	spec.display_name = (
-			weather.display_name
-			if weather != null
-			and not weather.display_name.is_empty()
-			else "天气"
-	)
+	var spec := _weather_spec(effect)
 	if duration > 0.0:
 		spec.duration = duration
-	var src_asc := (
-			source_unit.asc
-			if source_unit != null
-			and is_instance_valid(source_unit)
-			else unit.asc
-	)
+	var src_asc := _weather_source(unit)
 	var active := unit.asc.apply_effect_spec_returning(spec, src_asc)
 	if active != null and weather_system != null:
 		weather_system.track_active_effect(unit, active)

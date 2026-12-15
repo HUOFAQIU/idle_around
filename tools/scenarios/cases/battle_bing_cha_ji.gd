@@ -104,11 +104,7 @@ func _test_line_attack_and_freeze_stack_trigger(
 		host.queue_free()
 		return
 
-	for enemy in battle.enemies:
-		enemy.body_radius = 6.0
-		enemy.max_health = 500.0
-		enemy.health_attr.base_value = 500.0
-		enemy.health_attr.current_value = 500.0
+	_prepare_enemies(battle)
 
 	var e1 := battle.enemies[0]
 	var e2 := battle.enemies[1]
@@ -124,6 +120,40 @@ func _test_line_attack_and_freeze_stack_trigger(
 
 	session.step_ticks(battle.ticks_for_seconds(1.2))
 
+	_check_line_hits(ctx, e1, e2, e3, e4)
+
+	var rt := player.loadout[0]
+	_check_free_cast(ctx, player, rt, e1)
+
+	e1.position = Vector2(200.0, 0.0)
+	e2.position = Vector2(210.0, 0.0)
+	e3.position = Vector2(220.0, 0.0)
+	e4.position = Vector2(230.0, 0.0)
+	for enemy in battle.enemies:
+		battle.spatial.update(enemy)
+
+	_check_empty_cast(ctx, player, rt, e4)
+
+	session.stop()
+	host.queue_free()
+	await tree.process_frame
+
+
+func _prepare_enemies(battle: BattleManager) -> void:
+	for enemy in battle.enemies:
+		enemy.body_radius = 6.0
+		enemy.max_health = 500.0
+		enemy.health_attr.base_value = 500.0
+		enemy.health_attr.current_value = 500.0
+
+
+func _check_line_hits(
+		ctx: ScenarioContext,
+		e1: BattleUnit,
+		e2: BattleUnit,
+		e3: BattleUnit,
+		e4: BattleUnit
+) -> void:
 	ctx.check(e1.health_attr.current_value < 500.0, "直线上首个敌人受到伤害")
 	ctx.check(e2.health_attr.current_value < 500.0, "直线上第二个敌人同样受到伤害")
 	ctx.near(e3.health_attr.current_value, 500.0, 0.01, "偏离直线的敌人不受伤害")
@@ -137,7 +167,13 @@ func _test_line_attack_and_freeze_stack_trigger(
 			"直线上第二个敌人不被冻结"
 	)
 
-	var rt := player.loadout[0]
+
+func _check_free_cast(
+		ctx: ScenarioContext,
+		player: BattleUnit,
+		rt: SoulRuntime,
+		e1: BattleUnit
+) -> void:
 	var ability := rt.ability as AutoCastAbility
 	ctx.equal(int(rt.counters.get("activations", 0)), 1, "1.2 秒内触发 1 次主动释放")
 	var accum_after_cast := int(rt.counters.get("freeze_accum", 0))
@@ -161,13 +197,13 @@ func _test_line_attack_and_freeze_stack_trigger(
 	ctx.check(e1.health_attr.current_value < e1_hp_before, "免费释放再次命中范围内直线敌人")
 	ctx.check(ability.charge_ratio() >= ratio_before - 0.001, "被动触发免费使用不重置冷却条")
 
-	e1.position = Vector2(200.0, 0.0)
-	e2.position = Vector2(210.0, 0.0)
-	e3.position = Vector2(220.0, 0.0)
-	e4.position = Vector2(230.0, 0.0)
-	for enemy in battle.enemies:
-		battle.spatial.update(enemy)
 
+func _check_empty_cast(
+		ctx: ScenarioContext,
+		player: BattleUnit,
+		rt: SoulRuntime,
+		e4: BattleUnit
+) -> void:
 	var acts_empty_before := int(rt.counters.get("activations", 0))
 	var empty_casts_before := int(rt.counters.get("empty_casts", 0))
 	for i in range(5):
@@ -186,7 +222,3 @@ func _test_line_attack_and_freeze_stack_trigger(
 			"无敌人触发计为空放且不丢弃累计"
 	)
 	ctx.equal(int(rt.counters.get("freeze_accum", 0)), 0, "无敌人触发后同样扣除 5 次累计")
-
-	session.stop()
-	host.queue_free()
-	await tree.process_frame

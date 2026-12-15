@@ -3,13 +3,15 @@ extends RefCounted
 
 const INITIAL_LOOT_BEAMS := 24
 
+var _rings: FxRingsPool
 var _beams_mm: MultiMesh
 var _beams_buf := PackedFloat32Array()
 var _beams: Array[Dictionary] = []
 var _orbs: Array[Dictionary] = []
 
 
-func init(owner: Node3D) -> void:
+func init(owner: Node3D, rings: FxRingsPool) -> void:
+	_rings = rings
 	var beam_box := BoxMesh.new()
 	beam_box.size = Vector3(0.16, 1.0, 0.16)
 	var bmat := StandardMaterial3D.new()
@@ -18,7 +20,7 @@ func init(owner: Node3D) -> void:
 	bmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	bmat.vertex_color_use_as_albedo = true
 	bmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	_beams_mm = FxPoolUtil.create_mm_pool(owner, beam_box, INITIAL_LOOT_BEAMS, bmat, true, false)
+	_beams_mm = FxPoolUtil.create_mm_pool(owner, beam_box, INITIAL_LOOT_BEAMS, bmat, false)
 	_beams_buf.resize(INITIAL_LOOT_BEAMS * 16)
 
 
@@ -34,7 +36,6 @@ func spawn_drop(
 		target_pos: Vector3,
 		col: Color,
 		importance: int,
-		rings: FxRingsPool,
 		particles: FxParticlesPool
 ) -> void:
 	var beam_h := 4.6 if importance >= 2 else (3.4 if importance == 1 else 2.2)
@@ -49,7 +50,13 @@ func spawn_drop(
 		"dur": beam_dur,
 	})
 	var ring_r := 1.75 if importance >= 2 else (1.30 if importance == 1 else 0.95)
-	rings.spawn(pos, col, ring_r, beam_dur * 0.55, 0.14, 0.08)
+	_rings.spawn(pos, col, Vector2(ring_r, 0.14), beam_dur * 0.55, 0.08)
+	_spawn_orbs(pos, target_pos, col, importance)
+	if importance >= 1:
+		particles.spawn_status_particles(pos + Vector3(0.0, 0.5, 0.0), 4 + importance * 2, col, 2.4)
+
+
+func _spawn_orbs(pos: Vector3, target_pos: Vector3, col: Color, importance: int) -> void:
 	var orb_count := 2 if importance >= 2 else 1
 	for k in orb_count:
 		var spread := Vector3(randf_range(-0.45, 0.45), 0.35 + float(k) * 0.20, randf_range(-0.45, 0.45))
@@ -62,8 +69,6 @@ func spawn_drop(
 			"t": 0.0,
 			"dur": 0.62 + float(k) * 0.12,
 		})
-	if importance >= 1:
-		particles.spawn_status_particles(pos + Vector3(0.0, 0.5, 0.0), 4 + importance * 2, col, 2.4)
 
 
 func step_orbs(dt: float, sc: int, particles: FxParticlesPool) -> int:

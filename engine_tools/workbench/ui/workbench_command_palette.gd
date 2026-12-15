@@ -56,36 +56,35 @@ func toggle() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or not (event is InputEventKey) or not event.pressed:
 		return
-	if event is InputEventKey:
-		var ke := event as InputEventKey
-		if not ke.pressed:
-			return
-		if ke.keycode == KEY_ESCAPE:
+	_handle_palette_key(event)
+
+
+func _handle_palette_key(event: InputEventKey) -> void:
+	match event.keycode:
+		KEY_ESCAPE:
 			close()
-			get_viewport().set_input_as_handled()
-			return
-		if ke.keycode == KEY_K and (ke.ctrl_pressed or ke.meta_pressed):
+		KEY_K:
+			if not (event.ctrl_pressed or event.meta_pressed):
+				return
 			close()
-			get_viewport().set_input_as_handled()
-			return
-		if ke.keycode == KEY_DOWN:
-			if not _filtered.is_empty():
-				_selected_idx = (_selected_idx + 1) % _filtered.size()
-				_rebuild_list()
-			get_viewport().set_input_as_handled()
-			return
-		if ke.keycode == KEY_UP:
-			if not _filtered.is_empty():
-				_selected_idx = (_selected_idx - 1 + _filtered.size()) % _filtered.size()
-				_rebuild_list()
-			get_viewport().set_input_as_handled()
-			return
-		if ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER:
+		KEY_DOWN:
+			_move_selection(1)
+		KEY_UP:
+			_move_selection(-1)
+		KEY_ENTER, KEY_KP_ENTER:
 			_execute_selected()
-			get_viewport().set_input_as_handled()
+		_:
 			return
+	get_viewport().set_input_as_handled()
+
+
+func _move_selection(direction: int) -> void:
+	if _filtered.is_empty():
+		return
+	_selected_idx = posmod(_selected_idx + direction, _filtered.size())
+	_rebuild_list()
 
 
 func _build_ui() -> void:

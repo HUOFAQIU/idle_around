@@ -165,3 +165,16 @@ static func make_badge_style(bg: Color = CHIP_BG, border: Color = PANEL_BORDER) 
 	sb.content_margin_top = 1
 	sb.content_margin_bottom = 1
 	return sb
+
+
+class NumericRange:
+	var minimum: float
+	var maximum: float
+	var step: float
+	var initial: float
+
+	func _init(low: float, high: float, increment: float, value: float = 0.0) -> void:
+		minimum = low
+		maximum = high
+		step = increment
+		initial = value

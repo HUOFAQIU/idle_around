@@ -91,39 +91,20 @@ func push_unit(
 		pos: Vector3,
 		yaw: float,
 		scale_val: float,
-		anim_phase: float,
-		swing: float,
-		flash: float,
-		move_blend: float
+		instance_custom: Vector4
 ) -> void:
 	var batch_id := int(_key_to_id.get(key, -1))
 	if batch_id < 0:
 		return
-	push_unit_fast(
-			batch_id,
-			pos.x,
-			pos.y,
-			pos.z,
-			yaw,
-			scale_val,
-			anim_phase,
-			swing,
-			flash,
-			move_blend
-	)
+	push_unit_fast(batch_id, pos, yaw, scale_val, instance_custom)
 
 
 func push_unit_fast(
 		batch_id: int,
-		px: float,
-		py: float,
-		pz: float,
+		pos: Vector3,
 		yaw: float,
 		scale_val: float,
-		anim_phase: float,
-		swing: float,
-		flash: float,
-		move_blend: float
+		instance_custom: Vector4
 ) -> void:
 	if batch_id < 0 or batch_id >= _cnt_list.size():
 		return
@@ -140,20 +121,20 @@ func push_unit_fast(
 	buf[off + 0] = cy
 	buf[off + 1] = 0.0
 	buf[off + 2] = sy
-	buf[off + 3] = px
+	buf[off + 3] = pos.x
 	buf[off + 4] = 0.0
 	buf[off + 5] = scale_val
 	buf[off + 6] = 0.0
-	buf[off + 7] = py
+	buf[off + 7] = pos.y
 	buf[off + 8] = -sy
 	buf[off + 9] = 0.0
 	buf[off + 10] = cy
-	buf[off + 11] = pz
+	buf[off + 11] = pos.z
 	# invariant: buf[off+12..15] 对应 shader INSTANCE_CUSTOM
-	buf[off + 12] = anim_phase
-	buf[off + 13] = swing
-	buf[off + 14] = flash
-	buf[off + 15] = move_blend
+	buf[off + 12] = instance_custom.x
+	buf[off + 13] = instance_custom.y
+	buf[off + 14] = instance_custom.z
+	buf[off + 15] = instance_custom.w
 
 	_cnt_list[batch_id] = cnt + 1
 

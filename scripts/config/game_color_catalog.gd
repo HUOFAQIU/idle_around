@@ -97,6 +97,19 @@ static func stats() -> Dictionary:
 static func validate() -> Array[String]:
 	var palette := colors()
 	var problems: Array[String] = []
+	_validate_groups(palette, problems)
+	var rx := RegEx.new()
+	if rx.compile(GameColors.STATUS_PATTERN) != OK:
+		problems.append("STATUS_PATTERN 无法编译")
+		return problems
+	for label in GameColors.STATUS:
+		var found := rx.search(label)
+		if found == null or found.get_string() != label:
+			problems.append("STATUS_PATTERN 未完整匹配状态词「%s」（长词须排在短词前）" % label)
+	return problems
+
+
+static func _validate_groups(palette: Dictionary, problems: Array[String]) -> void:
 	var seen: Dictionary = {}
 	for title in GROUPS:
 		for name in GROUPS[title]:
@@ -108,15 +121,6 @@ static func validate() -> Array[String]:
 	for name in palette:
 		if not seen.has(name):
 			problems.append("颜色常量 %s 未归类" % name)
-	var rx := RegEx.new()
-	if rx.compile(GameColors.STATUS_PATTERN) != OK:
-		problems.append("STATUS_PATTERN 无法编译")
-		return problems
-	for label in GameColors.STATUS:
-		var found := rx.search(label)
-		if found == null or found.get_string() != label:
-			problems.append("STATUS_PATTERN 未完整匹配状态词「%s」（长词须排在短词前）" % label)
-	return problems
 
 
 static func _hex(color: Color) -> String:

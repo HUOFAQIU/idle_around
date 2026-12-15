@@ -31,11 +31,21 @@ func step(battle: BattleManager, sfx: BattleSfxPool) -> void:
 	for u in battle.enemies:
 		if u != null and not u.is_dead:
 			_step_unit(u, origin, sfx, next_phase, next_moving)
+	_step_friends(battle, origin, sfx, next_phase, next_moving)
+	_last_phase = next_phase
+	_was_moving = next_moving
+
+
+func _step_friends(
+		battle: BattleManager,
+		origin: Vector2,
+		sfx: BattleSfxPool,
+		next_phase: Dictionary,
+		next_moving: Dictionary
+) -> void:
 	for u in battle.players:
 		if u != null and u != battle.player and u.is_friend and not u.is_dead:
 			_step_unit(u, origin, sfx, next_phase, next_moving)
-	_last_phase = next_phase
-	_was_moving = next_moving
 
 
 func _step_unit(
@@ -58,18 +68,7 @@ func _step_unit(
 		return
 	var triggered := false
 	if u.hop_move_sync:
-		var crossed := (
-				cur_phase > prev_phase
-				and int(floor(cur_phase / TAU - HOP_LAND_U)) > int(floor(prev_phase / TAU - HOP_LAND_U))
-		)
-		var prev_u: float = fposmod(prev_phase, TAU) / TAU
-		var finished_land := (
-				prev_phase > 0.0
-				and is_zero_approx(cur_phase)
-				and prev_u > 0.35
-				and prev_u < HOP_LAND_U
-		)
-		triggered = crossed or finished_land
+		triggered = _landed(cur_phase, prev_phase)
 	else:
 		triggered = (
 				u.is_moving
@@ -78,6 +77,21 @@ func _step_unit(
 		)
 	if triggered and not sfx.muted:
 		_emit_step_sfx(u, origin, sfx)
+
+
+func _landed(cur_phase: float, prev_phase: float) -> bool:
+	var crossed := (
+			cur_phase > prev_phase
+			and int(floor(cur_phase / TAU - HOP_LAND_U)) > int(floor(prev_phase / TAU - HOP_LAND_U))
+	)
+	var prev_u: float = fposmod(prev_phase, TAU) / TAU
+	var finished_land := (
+			prev_phase > 0.0
+			and is_zero_approx(cur_phase)
+			and prev_u > 0.35
+			and prev_u < HOP_LAND_U
+	)
+	return crossed or finished_land
 
 
 func _emit_step_sfx(u: BattleUnit, origin: Vector2, sfx: BattleSfxPool) -> void:

@@ -123,14 +123,7 @@ func _activate_ability() -> bool:
 func trigger_free_use(parent_trace: CombatTrace = null) -> bool:
 	var battle := _get_battle()
 	var caster := _caster_unit()
-	if (
-			soul_data == null
-			or not soul_data.is_active_soul()
-			or battle == null
-			or not battle.is_running
-			or caster == null
-			or caster.is_dead
-	):
+	if not _can_use_freely(battle, caster):
 		return false
 	var trace := (
 			parent_trace.child("free_use:" + ability_name)
@@ -146,16 +139,24 @@ func trigger_free_use(parent_trace: CombatTrace = null) -> bool:
 		"free_use": true,
 	})
 	_notify_soul_used(trace)
-	if soul_runtime != null:
-		soul_runtime.add_counter("releases")
-	_record_cast("release", trace, {
-		"release_index": 1,
-		"release_count": 1,
-	})
+	_record_release(0, 1, trace)
 	var result := _release_once(battle, trace)
 	if result == ReleaseResult.EMPTY:
 		_log_empty_activation(battle, trace, 1, _last_empty_reasons)
 	return result != ReleaseResult.STOPPED and result != ReleaseResult.CANCELLED
+
+
+func _can_use_freely(battle: BattleManager, caster: BattleUnit) -> bool:
+	if (
+			soul_data == null
+			or not soul_data.is_active_soul()
+			or battle == null
+			or not battle.is_running
+			or caster == null
+			or caster.is_dead
+	):
+		return false
+	return true
 
 
 func _run_releases(battle: BattleManager, trace: CombatTrace, total: int) -> bool:
@@ -176,12 +177,7 @@ func _run_releases(battle: BattleManager, trace: CombatTrace, total: int) -> boo
 
 		if not is_active:
 			return false
-		if soul_runtime != null:
-			soul_runtime.add_counter("releases")
-		_record_cast("release", trace, {
-			"release_index": index + 1,
-			"release_count": total,
-		})
+		_record_release(index, total, trace)
 		var result := _release_once(battle, trace)
 		match result:
 			ReleaseResult.CANCELLED:
@@ -194,6 +190,15 @@ func _run_releases(battle: BattleManager, trace: CombatTrace, total: int) -> boo
 	if not hit_any:
 		_log_empty_activation(battle, trace, total, _last_empty_reasons)
 	return true
+
+
+func _record_release(index: int, total: int, trace: CombatTrace) -> void:
+	if soul_runtime != null:
+		soul_runtime.add_counter("releases")
+	_record_cast("release", trace, {
+		"release_index": index + 1,
+		"release_count": total,
+	})
 
 
 func _wait_for_next_release(battle: BattleManager) -> WaitResult:

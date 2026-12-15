@@ -39,22 +39,16 @@ func init(
 		world: Node3D,
 		initial_visual: WeatherVisualPreset,
 		focus_dist: float,
-		world_env: WorldEnvironment,
-		sun_light: DirectionalLight3D,
-		fill_light: DirectionalLight3D,
-		mist_mat: ShaderMaterial,
-		post_mat: ShaderMaterial,
-		mat_world: ShaderMaterial,
-		grass_mat: ShaderMaterial
+		scene: SceneBindings
 ) -> void:
 	_focus_dist = focus_dist
-	_world_env = world_env
-	_sun_light = sun_light
-	_fill_light = fill_light
-	_mist_mat = mist_mat
-	_post_mat = post_mat
-	_mat_world = mat_world
-	_grass_mat = grass_mat
+	_world_env = scene.environment
+	_sun_light = scene.sun
+	_fill_light = scene.fill
+	_mist_mat = scene.mist
+	_post_mat = scene.post
+	_mat_world = scene.ground
+	_grass_mat = scene.grass
 
 	_setup_particle_slots(world)
 	set_visual_preset(initial_visual, true)
@@ -92,29 +86,7 @@ func set_visual_preset(preset: WeatherVisualPreset, immediate: bool = false) -> 
 	var outgoing := _slots[1 - _active_slot_idx] if _slots.size() >= 2 else null
 
 	if _target_visual == null or immediate or next_visual.transition_seconds <= 0.01:
-		_target_visual = next_visual
-		_from_visual.copy_from(next_visual)
-		_blended_visual.copy_from(next_visual)
-		_from_profile = next_visual.effective_transition_profile()
-		_to_profile = _from_profile
-		_transition_elapsed = 0.0
-		_transition_duration = 0.0
-		_transitioning = false
-		_in_fade_start = 1.0
-		_out_fade_start = 0.0
-		_lightning_flash = 0.0
-		_lightning_timer = randf_range(1.5, minf(4.5, next_visual.lightning_interval_min))
-		if active != null:
-			active.preset = next_visual
-			active.fade = 1.0
-			_apply_particle_visual(active.mat, next_visual)
-			active.sync_fade()
-		if outgoing != null:
-			outgoing.preset = null
-			outgoing.fade = 0.0
-			outgoing.sync_fade()
-		_apply_env_visual(_blended_visual)
-		_visual_dirty = true
+		_apply_immediate_preset(next_visual, active, outgoing)
 		return
 
 	var prev_profile := _blended_visual.effective_transition_profile()
@@ -128,6 +100,16 @@ func set_visual_preset(preset: WeatherVisualPreset, immediate: bool = false) -> 
 	_lightning_flash = 0.0
 	_lightning_timer = randf_range(1.5, minf(4.5, next_visual.lightning_interval_min))
 
+	_transition_particles(active, outgoing, next_visual)
+
+	_visual_dirty = true
+
+
+func _transition_particles(
+		active: ParticleSlot,
+		outgoing: ParticleSlot,
+		next_visual: WeatherVisualPreset
+) -> void:
 	if active != null and outgoing != null:
 		if active.preset == next_visual:
 			_in_fade_start = active.fade
@@ -148,6 +130,34 @@ func set_visual_preset(preset: WeatherVisualPreset, immediate: bool = false) -> 
 			_apply_particle_visual(active.mat, next_visual)
 			active.sync_fade()
 
+
+func _apply_immediate_preset(
+		next_visual: WeatherVisualPreset,
+		active: ParticleSlot,
+		outgoing: ParticleSlot
+) -> void:
+	_target_visual = next_visual
+	_from_visual.copy_from(next_visual)
+	_blended_visual.copy_from(next_visual)
+	_from_profile = next_visual.effective_transition_profile()
+	_to_profile = _from_profile
+	_transition_elapsed = 0.0
+	_transition_duration = 0.0
+	_transitioning = false
+	_in_fade_start = 1.0
+	_out_fade_start = 0.0
+	_lightning_flash = 0.0
+	_lightning_timer = randf_range(1.5, minf(4.5, next_visual.lightning_interval_min))
+	if active != null:
+		active.preset = next_visual
+		active.fade = 1.0
+		_apply_particle_visual(active.mat, next_visual)
+		active.sync_fade()
+	if outgoing != null:
+		outgoing.preset = null
+		outgoing.fade = 0.0
+		outgoing.sync_fade()
+	_apply_env_visual(_blended_visual)
 	_visual_dirty = true
 
 
@@ -160,6 +170,26 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 		if _grass_mat != null:
 			_grass_mat.set_shader_parameter("u_wind_phase", _grass_wind_phase)
 
+	_advance_transition(rdt, paused)
+
+	var p := _blended_visual
+	var can_lightning := _advance_lightning(p, rdt, paused)
+
+	var bolt := _lightning_intensity(can_lightning)
+
+	if not _visual_dirty and is_equal_approx(
+			bolt,
+			_last_bolt
+	) and is_equal_approx(screen_fade, _last_screen_fade):
+		return
+	_visual_dirty = false
+	_last_bolt = bolt
+	_last_screen_fade = screen_fade
+
+	_apply_lighting(p, bolt, screen_fade)
+
+
+func _advance_transition(rdt: float, paused: bool) -> void:
 	if _transitioning and not paused:
 		_transition_elapsed += rdt
 		var raw_t := clampf(_transition_elapsed / maxf(_transition_duration, 0.001), 0.0, 1.0)
@@ -175,7 +205,7 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 		var sw := WeatherTransitionProfile.eval_window(
 				raw_t, WeatherTransitionProfile.resolve_env_window(_from_profile, _to_profile, &"surface")
 		)
-		_blended_visual.blend_channels(_from_visual, _target_visual, lw, mw, ww, sw)
+		_blended_visual.blend_channels(_from_visual, _target_visual, Vector4(lw, mw, ww, sw))
 		_apply_env_visual(_blended_visual)
 		_step_particle_slots(raw_t)
 		_visual_dirty = true
@@ -193,7 +223,8 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 				outgoing.fade = 0.0
 				outgoing.sync_fade()
 
-	var p := _blended_visual
+
+func _advance_lightning(p: WeatherVisualPreset, rdt: float, paused: bool) -> bool:
 	var can_lightning := (
 			p.allow_lightning
 			and lightning_enabled
@@ -205,7 +236,10 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 			_lightning_flash = 1.0
 			_lightning_timer = randf_range(p.lightning_interval_min, p.lightning_interval_max)
 	_lightning_flash = maxf(0.0, _lightning_flash - rdt * 3.8)
+	return can_lightning
 
+
+func _lightning_intensity(can_lightning: bool) -> float:
 	var bolt: float = 0.0
 	if can_lightning and _lightning_flash > 0.01:
 		var dbl := (
@@ -214,16 +248,10 @@ func update(rdt: float, paused: bool, screen_fade: float) -> void:
 				else 0.25
 		)
 		bolt = _lightning_flash * dbl
+	return bolt
 
-	if not _visual_dirty and is_equal_approx(
-			bolt,
-			_last_bolt
-	) and is_equal_approx(screen_fade, _last_screen_fade):
-		return
-	_visual_dirty = false
-	_last_bolt = bolt
-	_last_screen_fade = screen_fade
 
+func _apply_lighting(p: WeatherVisualPreset, bolt: float, screen_fade: float) -> void:
 	if _sun_light != null:
 		_sun_light.light_color = p.sun_color.lerp(p.lightning_sun_color, bolt)
 		_sun_light.light_energy = p.sun_energy + bolt * p.lightning_sun_boost
@@ -416,3 +444,13 @@ class ParticleSlot:
 		if not is_equal_approx(fade, last_fade):
 			last_fade = fade
 			mat.set_shader_parameter("u_fade", fade)
+
+
+class SceneBindings:
+	var environment: WorldEnvironment
+	var sun: DirectionalLight3D
+	var fill: DirectionalLight3D
+	var mist: ShaderMaterial
+	var post: ShaderMaterial
+	var ground: ShaderMaterial
+	var grass: ShaderMaterial

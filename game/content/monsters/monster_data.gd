@@ -134,12 +134,16 @@ func collect_problems() -> Array[String]:
 		problems.append("怪物 %s 的 move_speed 不能为负：%s" % [content_id, move_speed])
 	if not mesh_3d_path.is_empty() and not ResourceLoader.exists(mesh_3d_path):
 		problems.append("怪物 %s 的 mesh_3d_path 不存在：%s" % [content_id, mesh_3d_path])
+	_check_soul_entries(problems)
+	var eff_ring := effective_engage_ring()
+	if tier == Tier.BOSS and eff_ring > 3:
+		problems.append("首领 %s 的有效交战环不应超过近三（当前 %s）" % [content_id, NineRings.ring_name(eff_ring)])
+	return problems
+
+
+func _check_soul_entries(problems: Array[String]) -> void:
 	for entry in soul_entries:
 		if entry == null:
 			problems.append("怪物 %s 存在空 soul_entry" % content_id)
 		elif entry.soul_id.is_empty():
 			problems.append("怪物 %s 的 soul_entry 缺少 soul_id" % content_id)
-	var eff_ring := effective_engage_ring()
-	if tier == Tier.BOSS and eff_ring > 3:
-		problems.append("首领 %s 的有效交战环不应超过近三（当前 %s）" % [content_id, NineRings.ring_name(eff_ring)])
-	return problems

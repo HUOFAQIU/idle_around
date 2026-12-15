@@ -16,6 +16,10 @@ static func effect_name(spec: CombatEffectSpec) -> String:
 		return "治疗"
 	if effect.kind == CombatEffectDef.Kind.GAIN_SHIELD:
 		return "护盾"
+	return _fallback_effect_name(spec, effect)
+
+
+static func _fallback_effect_name(spec: CombatEffectSpec, effect: CombatEffectDef) -> String:
 	if effect.granted_tags.has(GameplayTags.State_Frozen):
 		return "冻结"
 	if effect.granted_tags.has(GameplayTags.State_Swift):

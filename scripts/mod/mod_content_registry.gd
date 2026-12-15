@@ -119,46 +119,60 @@ func _load_content_entry(mod: ModInfo, spec: Dictionary, raw_entry: Dictionary) 
 		return
 
 	var path := _resolve_content_path(mod, raw_path).simplify_path()
-	if not path.begins_with(content_root(mod)):
-		_mod_error_fn.call(mod, "内容路径越界：%s" % path)
-		return
-	if not ResourceLoader.exists(path):
-		_mod_error_fn.call(mod, "内容不存在：%s" % path)
-		return
-	if _content_paths.has(path):
-		_mod_error_fn.call(mod, "内容路径重复登记：%s（已用于 %s）" % [path, _content_paths[path]])
-		return
-	var resource := ResourceLoader.load(path)
+	var resource := _load_unique_resource(mod, path)
 	if resource == null:
-		_mod_error_fn.call(mod, "内容加载失败：%s" % path)
 		return
 
 	var content_id := StringName(raw_id)
 	var kind := int(spec.get("kind", ContentKindScript.Kind.SOUL))
-	var label := String(spec.get("label", "内容"))
+	resource = _instantiate_content(mod, kind, path, resource)
+	if resource == null:
+		return
+	_register_typed_entry(mod, spec, content_id, path, resource)
+
+
+func _instantiate_content(mod: ModInfo, kind: int, path: String, resource: Resource) -> Resource:
 	if kind == ContentKindScript.Kind.SOUL and resource is GDScript:
 		var instance: Variant = (resource as GDScript).new()
 		if not (instance is SoulData):
 			_mod_error_fn.call(mod, "魂灵脚本必须继承 SoulData：%s" % path)
-			return
+			return null
 		resource = instance as Resource
 	elif kind == ContentKindScript.Kind.WEATHER and resource is GDScript:
 		var weather_instance: Variant = (resource as GDScript).new()
 		if not (weather_instance is WeatherDef):
 			_mod_error_fn.call(mod, "天气脚本必须继承 WeatherDef：%s" % path)
-			return
+			return null
 		resource = weather_instance as Resource
-	_register_typed_entry(mod, kind, label, content_id, path, resource)
+	return resource
+
+
+func _load_unique_resource(mod: ModInfo, path: String) -> Resource:
+	if not path.begins_with(content_root(mod)):
+		_mod_error_fn.call(mod, "内容路径越界：%s" % path)
+		return null
+	if not ResourceLoader.exists(path):
+		_mod_error_fn.call(mod, "内容不存在：%s" % path)
+		return null
+	if _content_paths.has(path):
+		_mod_error_fn.call(mod, "内容路径重复登记：%s（已用于 %s）" % [path, _content_paths[path]])
+		return null
+	var resource := ResourceLoader.load(path)
+	if resource == null:
+		_mod_error_fn.call(mod, "内容加载失败：%s" % path)
+		return null
+	return resource
 
 
 func _register_typed_entry(
 		mod: ModInfo,
-		kind: int,
-		label: String,
+		spec: Dictionary,
 		content_id: StringName,
 		path: String,
 		resource: Resource
 ) -> void:
+	var kind := int(spec.get("kind", ContentKindScript.Kind.SOUL))
+	var label := String(spec.get("label", "内容"))
 	if not _matches_kind_type(kind, resource):
 		_mod_error_fn.call(mod, "%s资源类型不对：%s" % [label, path])
 		return

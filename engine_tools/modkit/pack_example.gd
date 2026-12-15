@@ -47,10 +47,14 @@ func _pack_example() -> int:
 		push_error("写入 PCK 失败：%s（%d）" % [pck_path, err])
 		return 1
 
+	return _install_manifest(pck_path, added)
+
+
+func _install_manifest(pck_path: String, added: int) -> int:
 	var manifest_target := ProjectSettings.globalize_path(INSTALL_DIR.path_join(MANIFEST_FILE))
 	if FileAccess.file_exists(manifest_target):
 		DirAccess.remove_absolute(manifest_target)
-	err = DirAccess.copy_absolute(
+	var err := DirAccess.copy_absolute(
 			ProjectSettings.globalize_path(MOD_SOURCE.path_join(MANIFEST_FILE)),
 			manifest_target
 	)

@@ -65,6 +65,29 @@ static func check_save_pipeline() -> Dictionary:
 	var pipeline: SavePipeline = SavePipelineScript.new(storage, participants)
 	var checks: Array[Dictionary] = []
 
+	_check_round_trip(checks, pipeline, storage, participant)
+
+	_check_recovery(checks, pipeline, storage)
+
+	_check_migration_and_mods(checks, pipeline, storage)
+
+	_check_slot_summaries(checks, pipeline)
+
+	_check_map_recovery(checks)
+
+	var passed := true
+	for check in checks:
+		if not bool(check["passed"]):
+			passed = false
+	return {"ok": passed, "checks": checks}
+
+
+static func _check_round_trip(
+		checks: Array[Dictionary],
+		pipeline: SavePipeline,
+		storage: MemorySaveStorage,
+		participant: FakeSaveParticipant
+) -> void:
 	var write_ok: bool = pipeline.save(0, 12.5, {"character_id": &"test", "display_name": "测试"})
 	var saved: Dictionary = storage.read_primary(0)
 	var saved_section: Dictionary = saved.get("fake_section", {})
@@ -92,6 +115,12 @@ static func check_save_pipeline() -> Dictionary:
 	_check(checks, "finish_load 回写",
 			finish_write_back and participant.finish_count == 2)
 
+
+static func _check_recovery(
+		checks: Array[Dictionary],
+		pipeline: SavePipeline,
+		storage: MemorySaveStorage
+) -> void:
 	storage.seed(1, {}, SaveDocument.build(3.0, {"character_id": &"bak"}))
 	var backup_result: SaveLoadResult = pipeline.load(1)
 	_check(checks, "备份回退",
@@ -113,6 +142,12 @@ static func check_save_pipeline() -> Dictionary:
 	var legacy: SaveLoadResult = pipeline.load(3)
 	_check(checks, "不可迁移旧版本拒绝", legacy.status == SaveLoadResultScript.Status.EMPTY)
 
+
+static func _check_migration_and_mods(
+		checks: Array[Dictionary],
+		pipeline: SavePipeline,
+		storage: MemorySaveStorage
+) -> void:
 	storage.seed(4, {
 		SaveDocument.KEY_VERSION: 2,
 		SaveDocument.KEY_PLAY_TIME: 9.0,
@@ -134,6 +169,8 @@ static func check_save_pipeline() -> Dictionary:
 			and mod_result.missing_mods.has("nonexistent_mod"),
 			mod_result.missing_mods)
 
+
+static func _check_slot_summaries(checks: Array[Dictionary], pipeline: SavePipeline) -> void:
 	var slot_flags := ""
 	var summaries := pipeline.summaries()
 	for summary in summaries:
@@ -154,6 +191,8 @@ static func check_save_pipeline() -> Dictionary:
 	pipeline.set_read_only(false)
 	_check(checks, "只读模式禁止写盘", not blocked_write)
 
+
+static func _check_map_recovery(checks: Array[Dictionary]) -> void:
 	var saved_board_state := MapBoard.export_stone_state()
 	MapBoard.restore([], null, {
 		"unlocked": ["quantity_stone", "mod_a:ghost_stone"],
@@ -189,12 +228,6 @@ static func check_save_pipeline() -> Dictionary:
 	MapBoard.restore([], null, saved_board_for_orphan)
 	_check(checks, "地图孤儿恢复触发回写",
 			orphan_write_back and restored_map != null and mb_participant.get_orphaned_records().is_empty())
-
-	var passed := true
-	for check in checks:
-		if not bool(check["passed"]):
-			passed = false
-	return {"ok": passed, "checks": checks}
 
 
 static func _check(

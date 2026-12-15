@@ -153,19 +153,14 @@ func spawn(
 		return -1
 
 	var kind_i := int(kind)
-	if (kind == Kind.BURN or kind == Kind.POISON) and unit_id != 0:
-		var merged := _try_merge_dot(unit_id, kind_i, val, world_pos)
-		if merged >= 0:
-			return merged
+	var merged := _merge_periodic_number(kind, unit_id, val, world_pos)
+	if merged >= 0:
+		return merged
+
 
 	var is_high := kind == Kind.CRIT or kind == Kind.PLAYER_HURT
-	var frame := Engine.get_physics_frames()
-	if frame != _spawn_frame:
-		_spawn_frame = frame
-		_spawned_this_frame = 0
-	if not is_high and _spawned_this_frame >= MAX_SPAWN_PER_FRAME:
+	if not _reserve_spawn(is_high):
 		return -1
-	_spawned_this_frame += 1
 
 	var slot := _acquire_slot(is_high)
 	if slot < 0:
@@ -189,6 +184,24 @@ func spawn(
 	_unit_id[slot] = unit_id
 	_pop[slot] = 1.0
 	return slot
+
+
+func _merge_periodic_number(kind: Kind, unit_id: int, val: int, world_pos: Vector3) -> int:
+	var kind_i := int(kind)
+	if (kind == Kind.BURN or kind == Kind.POISON) and unit_id != 0:
+		return _try_merge_dot(unit_id, kind_i, val, world_pos)
+	return -1
+
+
+func _reserve_spawn(is_high: bool) -> bool:
+	var frame := Engine.get_physics_frames()
+	if frame != _spawn_frame:
+		_spawn_frame = frame
+		_spawned_this_frame = 0
+	if not is_high and _spawned_this_frame >= MAX_SPAWN_PER_FRAME:
+		return false
+	_spawned_this_frame += 1
+	return true
 
 
 func step(dt: float) -> void:

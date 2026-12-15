@@ -122,22 +122,7 @@ func seed_from_soul(soul: SoulData, defaults: Dictionary = {}) -> void:
 			var attr_key := SoulAttrKeys.from_emotion(emotion_id)
 			if attr_key == &"":
 				continue
-			if emotion_id == SoulEmotion.DAMAGE:
-				var dmg := SoulEmotionValues.damage_base(soul)
-				if dmg >= 0.0:
-					_base[attr_key] = dmg
-			elif emotion_id == SoulEmotion.COOLDOWN:
-				var cd := SoulEmotionValues.cooldown_seconds(soul)
-				if cd >= 0.0:
-					_base[attr_key] = cd
-			elif emotion_id == SoulEmotion.CAST_TIMES:
-				var casts := SoulEmotionValues.cast_times(soul)
-				if casts > 0:
-					_base[attr_key] = float(casts)
-			elif soul.stepped_emotions().has(emotion_id):
-				_base[attr_key] = float(SoulEmotionValues.stepped_int(soul, emotion_id))
-			else:
-				_base[attr_key] = SoulEmotionValues.value(soul, emotion_id)
+			_seed_emotion(soul, emotion_id, attr_key)
 	if not _base.has(SoulAttrKeys.CRIT_MULTIPLIER):
 		_base[SoulAttrKeys.CRIT_MULTIPLIER] = SoulAttrKeys.DEFAULT_CRIT_MULTIPLIER
 	if (
@@ -145,6 +130,25 @@ func seed_from_soul(soul: SoulData, defaults: Dictionary = {}) -> void:
 			and not _base.has(SoulAttrKeys.MULTICAST)
 	):
 		_base[SoulAttrKeys.MULTICAST] = 1.0
+
+
+func _seed_emotion(soul: SoulData, emotion_id: StringName, attr_key: StringName) -> void:
+	if emotion_id == SoulEmotion.DAMAGE:
+		var dmg := SoulEmotionValues.damage_base(soul)
+		if dmg >= 0.0:
+			_base[attr_key] = dmg
+	elif emotion_id == SoulEmotion.COOLDOWN:
+		var cd := SoulEmotionValues.cooldown_seconds(soul)
+		if cd >= 0.0:
+			_base[attr_key] = cd
+	elif emotion_id == SoulEmotion.CAST_TIMES:
+		var casts := SoulEmotionValues.cast_times(soul)
+		if casts > 0:
+			_base[attr_key] = float(casts)
+	elif soul.stepped_emotions().has(emotion_id):
+		_base[attr_key] = float(SoulEmotionValues.stepped_int(soul, emotion_id))
+	else:
+		_base[attr_key] = SoulEmotionValues.value(soul, emotion_id)
 
 
 func snapshot() -> Dictionary:

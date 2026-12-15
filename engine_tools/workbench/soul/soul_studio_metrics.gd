@@ -182,6 +182,15 @@ static func _deduct_excess(
 		leftover -= cut
 		fracs[emo_id] = exact - float(cut)
 
+	_deduct_remainder(shares, others, fracs, leftover)
+
+
+static func _deduct_remainder(
+		shares: Dictionary,
+		others: Array[StringName],
+		fracs: Dictionary,
+		leftover: int
+) -> void:
 	while leftover > 0:
 		var best_id: StringName = &""
 		var best_frac: float = -1.0

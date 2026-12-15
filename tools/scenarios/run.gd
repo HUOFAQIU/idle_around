@@ -31,6 +31,22 @@ var _main_loaded: bool = false
 
 func _ready() -> void:
 	var requested := OS.get_cmdline_user_args()
+	var selected := _select_cases(requested)
+
+	for case in selected:
+		if case.needs_main_scene() and not _main_loaded:
+			await _load_main_scene()
+		var context := ScenarioContext.new()
+		@warning_ignore("redundant_await")
+		await case.run(context)
+		_report(case.case_name(), context)
+
+	print("SCENARIO_TOTAL ", _total)
+	print("SCENARIO_FAILED ", _failed)
+	get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _select_cases(requested: PackedStringArray) -> Array[ScenarioCase]:
 	var selected: Array[ScenarioCase] = []
 	var matched: Dictionary = {}
 
@@ -48,18 +64,7 @@ func _ready() -> void:
 	for requested_name in requested:
 		if not matched.has(requested_name):
 			_error("未知用例：%s" % requested_name)
-
-	for case in selected:
-		if case.needs_main_scene() and not _main_loaded:
-			await _load_main_scene()
-		var context := ScenarioContext.new()
-		@warning_ignore("redundant_await")
-		await case.run(context)
-		_report(case.case_name(), context)
-
-	print("SCENARIO_TOTAL ", _total)
-	print("SCENARIO_FAILED ", _failed)
-	get_tree().quit(0 if _failed == 0 else 1)
+	return selected
 
 
 func _load_main_scene() -> void:

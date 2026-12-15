@@ -12,24 +12,24 @@ const INVALID_POS := Vector2(-1.0, -1.0)
 static func pick_position(
 		win_size: Vector2,
 		viewport_size: Vector2,
-		anchor_item_rect: Rect2,
-		anchor_bounds_rect: Rect2,
-		has_anchor: bool,
+		anchor: VesselAnchorRegistry.Anchor,
 		occupied_rects: Array[Rect2],
 		fallback_base: Vector2i
 ) -> Vector2i:
-	if has_anchor:
-		var area := Rect2(Vector2.ZERO, viewport_size)
-		var item_center := anchor_item_rect.get_center()
+	if anchor != null:
+		var layout := Placement.new()
+		layout.area = Rect2(Vector2.ZERO, viewport_size)
+		layout.size = win_size
+		layout.bounds = anchor.bounds_rect
+		layout.occupied = occupied_rects
+		var anchor_bounds_rect := anchor.bounds_rect
+		var item_center := anchor.item_rect.get_center()
 
 		var below := _try_axis(
 				anchor_bounds_rect.end.y + GAP,
 				item_center.x - win_size.x * 0.5,
 				true,
-				win_size,
-				area,
-				anchor_bounds_rect,
-				occupied_rects
+				layout
 		)
 		if below.x >= 0.0:
 			return Vector2i(roundi(below.x), roundi(below.y))
@@ -45,15 +45,7 @@ static func pick_position(
 					if side == LinkPorts.LEFT
 					else anchor_bounds_rect.end.x + GAP
 			)
-			var side_pos := _try_axis(
-					fixed_x,
-					item_center.y - win_size.y * 0.5,
-					false,
-					win_size,
-					area,
-					anchor_bounds_rect,
-					occupied_rects
-			)
+			var side_pos := _try_axis(fixed_x, item_center.y - win_size.y * 0.5, false, layout)
 			if side_pos.x >= 0.0:
 				return Vector2i(roundi(side_pos.x), roundi(side_pos.y))
 
@@ -64,46 +56,48 @@ static func _try_axis(
 		fixed_coord: float,
 		ideal_coord: float,
 		horizontal: bool,
-		win_size: Vector2,
-		area: Rect2,
-		anchor_bounds: Rect2,
-		occupied_rects: Array[Rect2]
+		layout: Placement
 ) -> Vector2:
-	var fixed_min := area.position.y if horizontal else area.position.x
-	var fixed_limit := (area.end.y - win_size.y) if horizontal else (area.end.x - win_size.x)
-	if fixed_coord < fixed_min or fixed_coord > fixed_limit:
+	var area := layout.area
+	var win_size := layout.size
+	var occupied_rects := layout.occupied
+	var along := Vector2.AXIS_X if horizontal else Vector2.AXIS_Y
+	var cross := Vector2.AXIS_Y if horizontal else Vector2.AXIS_X
+	if fixed_coord < area.position[cross] or fixed_coord > area.end[cross] - win_size[cross]:
 		return INVALID_POS
 
-	var span_min := area.position.x if horizontal else area.position.y
-	var span_max := maxf(
-			span_min,
-			(area.end.x - win_size.x) if horizontal else (area.end.y - win_size.y)
-	)
+	var span_min := area.position[along]
+	var span_max := maxf(span_min, area.end[along] - win_size[along])
 	var clamped_ideal := clampf(ideal_coord, span_min, span_max)
-	var size_along := win_size.x if horizontal else win_size.y
-	var size_cross := win_size.y if horizontal else win_size.x
 
 	var candidates: Array[float] = [clamped_ideal]
-	for occ in occupied_rects:
-		var occ_cross_min := occ.position.y if horizontal else occ.position.x
-		var occ_cross_max := occ.end.y if horizontal else occ.end.x
-		if occ_cross_min < fixed_coord + size_cross and occ_cross_max > fixed_coord:
-			var occ_along_min := occ.position.x if horizontal else occ.position.y
-			var occ_along_max := occ.end.x if horizontal else occ.end.y
-			candidates.append(occ_along_max + SIBLING_GAP)
-			candidates.append(occ_along_min - SIBLING_GAP - size_along)
+	_append_sibling_candidates(candidates, occupied_rects, fixed_coord, win_size, along)
 
 	var best_dist := INF
 	var best_pos := INVALID_POS
 	for c in candidates:
 		var pos := Vector2(c, fixed_coord) if horizontal else Vector2(fixed_coord, c)
-		if not _can_place(Rect2(pos, win_size), area, anchor_bounds, occupied_rects):
+		if not _can_place(Rect2(pos, win_size), area, layout.bounds, occupied_rects):
 			continue
 		var dist := absf(c - clamped_ideal)
 		if dist < best_dist:
 			best_dist = dist
 			best_pos = pos
 	return best_pos
+
+
+static func _append_sibling_candidates(
+		candidates: Array[float],
+		occupied_rects: Array[Rect2],
+		fixed_coord: float,
+		win_size: Vector2,
+		along: int
+) -> void:
+	var cross := 1 - along
+	for occ in occupied_rects:
+		if occ.position[cross] < fixed_coord + win_size[cross] and occ.end[cross] > fixed_coord:
+			candidates.append(occ.end[along] + SIBLING_GAP)
+			candidates.append(occ.position[along] - SIBLING_GAP - win_size[along])
 
 
 static func _can_place(
@@ -144,3 +138,10 @@ static func _has_rect_near(target: Vector2i, occupied_rects: Array[Rect2]) -> bo
 		):
 			return true
 	return false
+
+
+class Placement:
+	var size: Vector2
+	var area: Rect2
+	var bounds: Rect2
+	var occupied: Array[Rect2]

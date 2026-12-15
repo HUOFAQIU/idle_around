@@ -116,29 +116,35 @@ func _collect_links() -> Array[VesselLink]:
 		if vessel == null:
 			continue
 		var target_window := vessel_windows[vessel] as SoulVesselWindow
-		if target_window == null or not target_window.is_visible_in_tree():
-			continue
-		var anchor := _anchors.resolve(vessel, target_window)
-		if anchor == null:
-			continue
-		var link := VesselLinkGeometry.build_link(
-				anchor.item_rect,
-				anchor.bounds_rect,
-				anchor.output_ports,
-				target_window.get_global_rect(),
-				target_window.input_ports,
-				origin
-		)
+		var highlight := focused_item == vessel or active_panel == target_window
+		var link := _build_vessel_link(vessel, target_window, origin, highlight)
 		if link == null:
 			continue
-		link.vessel = vessel
-		link.highlighted = (
-				(focused_item == vessel)
-				or (active_panel == target_window)
-				or anchor.is_dragged
-		)
 		result.append(link)
 	return result
+
+
+func _build_vessel_link(
+		vessel: SoulVesselData,
+		target_window: SoulVesselWindow,
+		origin: Vector2,
+		highlight: bool
+) -> VesselLink:
+	if target_window == null or not target_window.is_visible_in_tree():
+		return null
+	var anchor := _anchors.resolve(vessel, target_window)
+	if anchor == null:
+		return null
+	var link := VesselLinkGeometry.build_link(
+			anchor,
+			target_window.get_global_rect(),
+			target_window.input_ports,
+			origin
+	)
+	if link != null:
+		link.vessel = vessel
+		link.highlighted = highlight or anchor.is_dragged
+	return link
 
 
 func _draw_link(link: VesselLink) -> void:

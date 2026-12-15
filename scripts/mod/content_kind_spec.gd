@@ -4,6 +4,12 @@ const ContentKindScript: GDScript = preload("res://scripts/mod/content_kind.gd")
 
 
 static func all() -> Array[Dictionary]:
+	var specs := _battle_specs()
+	specs.append_array(_world_specs())
+	return specs
+
+
+static func _battle_specs() -> Array[Dictionary]:
 	return [
 		{
 			"kind": ContentKindScript.Kind.SOUL,
@@ -60,6 +66,11 @@ static func all() -> Array[Dictionary]:
 			"core_dir": "cues",
 			"core_suffixes": [".tscn", ".tres"],
 		},
+	]
+
+
+static func _world_specs() -> Array[Dictionary]:
+	return [
 		{
 			"kind": ContentKindScript.Kind.MAP,
 			"key": "maps",

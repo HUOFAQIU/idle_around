@@ -87,15 +87,7 @@ func collect_problems() -> Array[String]:
 	var problems: Array[String] = []
 	if display_name.strip_edges().is_empty():
 		problems.append("天气 %s 缺少 display_name" % content_id)
-	var label := short_label.strip_edges()
-	if label.is_empty():
-		problems.append("天气 %s 缺少 short_label" % content_id)
-	else:
-		for i in label.length():
-			var code := label.unicode_at(i)
-			if code < 32 or code > 126:
-				problems.append("天气 %s 的 short_label 必须为 ASCII（pixel9 字库限制）：%s" % [content_id, short_label])
-				break
+	_check_short_label(problems)
 	if tier < 0:
 		problems.append("天气 %s 的 tier 不能为负：%d" % [content_id, tier])
 	if tick_interval < 0.0:
@@ -105,3 +97,15 @@ func collect_problems() -> Array[String]:
 		if not text.begins_with("Weather.") or not ContentNamingScript.is_valid_tag(text):
 			problems.append("天气 %s 的标签须为 Weather.<PascalName> 且符合 GAS 标签规范：%s" % [content_id, text])
 	return problems
+
+
+func _check_short_label(problems: Array[String]) -> void:
+	var label := short_label.strip_edges()
+	if label.is_empty():
+		problems.append("天气 %s 缺少 short_label" % content_id)
+	else:
+		for i in label.length():
+			var code := label.unicode_at(i)
+			if code < 32 or code > 126:
+				problems.append("天气 %s 的 short_label 必须为 ASCII（pixel9 字库限制）：%s" % [content_id, short_label])
+				break

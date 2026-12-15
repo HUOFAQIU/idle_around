@@ -124,6 +124,19 @@ func _apply(data: Dictionary) -> bool:
 	dependencies = _to_string_name_array(data.get("dependencies", []))
 	overrides = _to_string_array(data.get("overrides", []))
 
+	if not _read_namespace(data):
+		return false
+
+	var game_version: Variant = data.get("game_version", {})
+	if game_version is Dictionary:
+		var version_data := game_version as Dictionary
+		game_version_min = String(version_data.get("min", ""))
+		game_version_max = String(version_data.get("max", ""))
+
+	return _read_content(data)
+
+
+func _read_namespace(data: Dictionary) -> bool:
 	content_namespace = String(data.get("content_namespace", "mod"))
 	if content_namespace != "mod" and content_namespace != "global":
 		errors.append("content_namespace 只能是 mod 或 global：%s" % content_namespace)
@@ -136,13 +149,10 @@ func _apply(data: Dictionary) -> bool:
 			return false
 		if not content_root.ends_with("/"):
 			content_root += "/"
+	return true
 
-	var game_version: Variant = data.get("game_version", {})
-	if game_version is Dictionary:
-		var version_data := game_version as Dictionary
-		game_version_min = String(version_data.get("min", ""))
-		game_version_max = String(version_data.get("max", ""))
 
+func _read_content(data: Dictionary) -> bool:
 	var content_data: Variant = data.get("content", {})
 	if content_data is Dictionary:
 		content = content_data as Dictionary

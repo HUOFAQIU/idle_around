@@ -29,6 +29,38 @@ static func add_mod_row(
 	info.add_theme_constant_override("separation", 0)
 	top.add_child(info)
 
+	_add_mod_details(info, mod, mod_id, builtin)
+
+	var status := Label.new()
+	status.text = status_text(mod, has_pending)
+	status.add_theme_color_override("font_color", status_color(mod, has_pending))
+	top.add_child(status)
+
+	var content := Label.new()
+	content.text = "魂灵 %d · 怪物 %d · 魂器 %d · Cue %d" % [
+		int(mod.get("souls", 0)),
+		int(mod.get("monsters", 0)),
+		int(mod.get("vessels", 0)),
+		int(mod.get("cues", 0)),
+	]
+	var load_index := int(mod.get("load_index", -1))
+	if load_index >= 0:
+		content.text += " · 顺序 %d" % (load_index + 1)
+	content.add_theme_font_size_override("font_size", 12)
+	content.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
+	top.add_child(content)
+
+	_append_diag_labels(row, mod.get("errors", []), "! ", GameTheme.DANGER)
+	_append_diag_labels(row, mod.get("warnings", []), "? ", GameTheme.WARNING)
+	parent.add_child(HSeparator.new())
+
+
+static func _add_mod_details(
+		info: VBoxContainer,
+		mod: Dictionary,
+		mod_id: StringName,
+		builtin: bool
+) -> void:
 	var display_name := String(mod.get("name", ""))
 	var name_label := Label.new()
 	name_label.text = display_name if not display_name.is_empty() else String(mod_id)
@@ -59,39 +91,17 @@ static func add_mod_row(
 		desc.add_theme_color_override("font_color", GameTheme.DEBUG_HINT)
 		info.add_child(desc)
 
-	var status := Label.new()
-	status.text = status_text(mod, has_pending)
-	status.add_theme_color_override("font_color", status_color(mod, has_pending))
-	top.add_child(status)
-
-	var content := Label.new()
-	content.text = "魂灵 %d · 怪物 %d · 魂器 %d · Cue %d" % [
-		int(mod.get("souls", 0)),
-		int(mod.get("monsters", 0)),
-		int(mod.get("vessels", 0)),
-		int(mod.get("cues", 0)),
-	]
-	var load_index := int(mod.get("load_index", -1))
-	if load_index >= 0:
-		content.text += " · 顺序 %d" % (load_index + 1)
-	content.add_theme_font_size_override("font_size", 12)
-	content.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
-	top.add_child(content)
-
-	_append_diag_labels(row, mod.get("errors", []), "! ", GameTheme.DANGER)
-	_append_diag_labels(row, mod.get("warnings", []), "? ", GameTheme.WARNING)
-	parent.add_child(HSeparator.new())
-
 
 static func add_global_messages(
 		parent: VBoxContainer,
 		mods: Array[Dictionary],
 		mod_field: String,
-		all_messages: Array[String],
-		heading_text: String,
-		prefix: String,
-		color: Color
+		all_messages: Array[String]
 ) -> void:
+	var warning := mod_field == "warnings"
+	var heading_text := "加载器警告" if warning else "加载器错误"
+	var prefix := "? " if warning else "! "
+	var color := GameTheme.WARNING if warning else GameTheme.DANGER
 	var known: Dictionary[String, bool] = {}
 	for mod in mods:
 		for message in mod.get(mod_field, []):
@@ -114,11 +124,13 @@ static func add_global_messages(
 static func add_order_row(
 		parent: VBoxContainer,
 		index: int,
-		mod: ModInfo,
-		count: int,
-		previous_builtin: bool,
+		order: Array[StringName],
 		on_move: Callable
 ) -> void:
+	var mod := ModLoader.get_mod(order[index])
+	if mod == null:
+		return
+	var previous_builtin := index > 0 and ModLoader.get_mod(order[index - 1]).is_builtin()
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
 	parent.add_child(row)
@@ -153,7 +165,7 @@ static func add_order_row(
 	var down := Button.new()
 	down.text = "↓"
 	down.tooltip_text = "内置 mod 固定在最前" if builtin else "下移"
-	down.disabled = builtin or index >= count - 1
+	down.disabled = builtin or index >= order.size() - 1
 	down.pressed.connect(on_move.bind(index, 1))
 	row.add_child(down)
 

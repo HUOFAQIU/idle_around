@@ -109,26 +109,34 @@ func load_stage(preset: MapStagePreset) -> void:
 			else DEFAULT_MEADOW_PATH
 	)
 	if target_path != _stage_scene_path:
-		var next_scene := (
-				preset.resolve_stage_scene()
-				if preset != null
-				and not preset.stage_scene_path.is_empty()
-				else (load(target_path) as PackedScene)
-		)
-		if next_scene != null:
-			if _stage_root != null and is_instance_valid(_stage_root):
-				world.remove_child(_stage_root)
-				_stage_root.queue_free()
-			_stage_root = next_scene.instantiate() as Node3D
-			_stage_scene_path = target_path
-			if _stage_root != null:
-				world.add_child(_stage_root)
-				_apply_world_material(_stage_root)
+		_replace_stage(preset, target_path)
 	if _mat_world != null:
 		var cov := preset.world_cover if preset != null else MapStagePreset.DEFAULT_COVER
 		var col := preset.world_cover_color if preset != null else MapStagePreset.DEFAULT_COVER_COLOR
 		_mat_world.set_shader_parameter("u_cover", cov)
 		_mat_world.set_shader_parameter("u_cover_col", Vector3(col.r, col.g, col.b))
+	_configure_grass(preset)
+
+
+func _replace_stage(preset: MapStagePreset, target_path: String) -> void:
+	var next_scene := (
+			preset.resolve_stage_scene()
+			if preset != null
+			and not preset.stage_scene_path.is_empty()
+			else (load(target_path) as PackedScene)
+	)
+	if next_scene != null:
+		if _stage_root != null and is_instance_valid(_stage_root):
+			world.remove_child(_stage_root)
+			_stage_root.queue_free()
+		_stage_root = next_scene.instantiate() as Node3D
+		_stage_scene_path = target_path
+		if _stage_root != null:
+			world.add_child(_stage_root)
+			_apply_world_material(_stage_root)
+
+
+func _configure_grass(preset: MapStagePreset) -> void:
 	var g_enabled := preset.grass_enabled if preset != null else true
 	var g_spacing := preset.grass_spacing if preset != null else grass_spacing
 	var g_blade := preset.grass_blade_size if preset != null else grass_blade_size
@@ -182,11 +190,15 @@ func _on_view_resized() -> void:
 
 func _init_weather_controller() -> void:
 	var initial := WeatherCatalog.default_weather().visual_preset
-	_weather_ctrl.init(
-			world, initial, PixelRig.DEFAULT_CAM_DIST,
-			world_env, sun_light, fill_light,
-			_rig.mist_mat, _rig.post_mat, _mat_world, _grass_sys.grass_mat
-	)
+	var scene := BattleWeatherController.SceneBindings.new()
+	scene.environment = world_env
+	scene.sun = sun_light
+	scene.fill = fill_light
+	scene.mist = _rig.mist_mat
+	scene.post = _rig.post_mat
+	scene.ground = _mat_world
+	scene.grass = _grass_sys.grass_mat
+	_weather_ctrl.init(world, initial, PixelRig.DEFAULT_CAM_DIST, scene)
 
 
 func _load_layer_img(path: String) -> Image:

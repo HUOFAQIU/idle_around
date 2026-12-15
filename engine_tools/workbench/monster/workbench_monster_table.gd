@@ -96,55 +96,7 @@ func _build_ui() -> void:
 	root_box.add_theme_constant_override("separation", 8)
 	add_child(root_box)
 
-	var header_panel := PanelContainer.new()
-	var hsb := StyleBoxFlat.new()
-	hsb.bg_color = HEADER_BG
-	hsb.set_corner_radius_all(5)
-	hsb.content_margin_left = 10
-	hsb.content_margin_right = 6
-	hsb.content_margin_top = 4
-	hsb.content_margin_bottom = 4
-	header_panel.add_theme_stylebox_override("panel", hsb)
-	header_panel.mouse_default_cursor_shape = Control.CURSOR_MOVE
-	header_panel.gui_input.connect(_on_header_gui_input)
-	root_box.add_child(header_panel)
-
-	var header_bar := HBoxContainer.new()
-	header_bar.add_theme_constant_override("separation", 8)
-	header_panel.add_child(header_bar)
-
-	var title_lbl := Label.new()
-	title_lbl.text = "全怪物数值横评总表 & 魂灵掉落反查（拖动此栏移动 · Esc 关闭）"
-	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title_lbl.add_theme_font_size_override("font_size", 14)
-	title_lbl.add_theme_color_override("font_color", TITLE_COLOR)
-	header_bar.add_child(title_lbl)
-
-	var close_btn := Button.new()
-	close_btn.text = "关闭 ×"
-	close_btn.pressed.connect(close_table)
-	header_bar.add_child(close_btn)
-
-	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 8)
-	root_box.add_child(bar)
-
-	var save_all_btn := Button.new()
-	save_all_btn.text = "全部保存 .tres"
-	save_all_btn.pressed.connect(_on_save_all)
-	bar.add_child(save_all_btn)
-
-	var reload_btn := Button.new()
-	reload_btn.text = "刷新列表"
-	reload_btn.pressed.connect(refresh)
-	bar.add_child(reload_btn)
-
-	_info_label = Label.new()
-	_info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_info_label.add_theme_color_override("font_color", SUB_COLOR)
-	bar.add_child(_info_label)
+	_build_table_header(root_box)
 
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -198,6 +150,58 @@ func _build_ui() -> void:
 	s_scroll.add_child(_soul_rows_box)
 
 
+func _build_table_header(root_box: VBoxContainer) -> void:
+	var header_panel := PanelContainer.new()
+	var hsb := StyleBoxFlat.new()
+	hsb.bg_color = HEADER_BG
+	hsb.set_corner_radius_all(5)
+	hsb.content_margin_left = 10
+	hsb.content_margin_right = 6
+	hsb.content_margin_top = 4
+	hsb.content_margin_bottom = 4
+	header_panel.add_theme_stylebox_override("panel", hsb)
+	header_panel.mouse_default_cursor_shape = Control.CURSOR_MOVE
+	header_panel.gui_input.connect(_on_header_gui_input)
+	root_box.add_child(header_panel)
+
+	var header_bar := HBoxContainer.new()
+	header_bar.add_theme_constant_override("separation", 8)
+	header_panel.add_child(header_bar)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "全怪物数值横评总表 & 魂灵掉落反查（拖动此栏移动 · Esc 关闭）"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_lbl.add_theme_font_size_override("font_size", 14)
+	title_lbl.add_theme_color_override("font_color", TITLE_COLOR)
+	header_bar.add_child(title_lbl)
+
+	var close_btn := Button.new()
+	close_btn.text = "关闭 ×"
+	close_btn.pressed.connect(close_table)
+	header_bar.add_child(close_btn)
+
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 8)
+	root_box.add_child(bar)
+
+	var save_all_btn := Button.new()
+	save_all_btn.text = "全部保存 .tres"
+	save_all_btn.pressed.connect(_on_save_all)
+	bar.add_child(save_all_btn)
+
+	var reload_btn := Button.new()
+	reload_btn.text = "刷新列表"
+	reload_btn.pressed.connect(refresh)
+	bar.add_child(reload_btn)
+
+	_info_label = Label.new()
+	_info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_info_label.add_theme_color_override("font_color", SUB_COLOR)
+	bar.add_child(_info_label)
+
+
 func _make_header_row(cols: Array[Array]) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
@@ -239,14 +243,26 @@ func _rebuild_monster_table() -> void:
 		row.add_child(_make_opt(TIER_ITEMS, int(m.tier), 78, func(v: int) -> void:
 			m.tier = v as MonsterData.Tier
 		))
-		row.add_child(_make_spin(m.health_per_level, 1.0, 50000.0, 10.0, 86, func(v: float) -> void:
-			m.health_per_level = v
+		row.add_child(_make_spin(
+				m.health_per_level,
+				WorkbenchTheme.NumericRange.new(1.0, 50000.0, 10.0),
+				86,
+			func(v: float) -> void:
+				m.health_per_level = v
 		))
-		row.add_child(_make_spin(m.move_speed, 0.0, 500.0, 0.5, 74, func(v: float) -> void:
-			m.move_speed = v
+		row.add_child(_make_spin(
+				m.move_speed,
+				WorkbenchTheme.NumericRange.new(0.0, 500.0, 0.5),
+				74,
+			func(v: float) -> void:
+				m.move_speed = v
 		))
-		row.add_child(_make_spin(m.body_radius, 2.0, 128.0, 0.5, 70, func(v: float) -> void:
-			m.body_radius = v
+		row.add_child(_make_spin(
+				m.body_radius,
+				WorkbenchTheme.NumericRange.new(2.0, 128.0, 0.5),
+				70,
+			func(v: float) -> void:
+				m.body_radius = v
 		))
 		row.add_child(_make_opt(MOVE_ITEMS, int(m.movement_style), 84, func(v: int) -> void:
 			m.movement_style = v as MonsterData.MovementStyle
@@ -255,42 +271,46 @@ func _rebuild_monster_table() -> void:
 			m.attack_ai = v as MonsterData.AttackAI
 		))
 
-		var warns := _data.collect_audit_warnings(m)
-		var info := Label.new()
-		info.custom_minimum_size = Vector2(140, 0)
-		info.text = "%d 魂灵 · %s" % [m.soul_entries.size(), "✓" if warns.is_empty() else ("⚠%d" % warns.size())]
-		info.tooltip_text = "校验通过" if warns.is_empty() else "\n".join(warns)
-		info.add_theme_color_override("font_color", OK_COLOR if warns.is_empty() else WARN_COLOR)
-		row.add_child(info)
-
-		var row_idx := i
-		var ops := HBoxContainer.new()
-		ops.custom_minimum_size = Vector2(100, 0)
-		ops.add_theme_constant_override("separation", 4)
-		row.add_child(ops)
-
-		var edit_btn := Button.new()
-		edit_btn.text = "编辑"
-		edit_btn.pressed.connect(func() -> void:
-			edit_monster_requested.emit(row_idx)
-			close_table()
-		)
-		ops.add_child(edit_btn)
-
-		var save_btn := Button.new()
-		save_btn.text = "存"
-		save_btn.pressed.connect(func() -> void:
-			var res := _data.save_monster(entry)
-			data_modified.emit(String(res.get("message", "")))
-			_rebuild_monster_table()
-		)
-		ops.add_child(save_btn)
+		_add_monster_actions(row, m, i, entry)
 
 	_info_label.text = "共 %d 个单位（其中 Friend 伙伴 %d 个）· %d 颗魂灵" % [
 		_data.monsters.size(),
 		friend_cnt,
 		_data.souls.size(),
 	]
+
+
+func _add_monster_actions(row: HBoxContainer, m: MonsterData, i: int, entry: Dictionary) -> void:
+	var warns := _data.collect_audit_warnings(m)
+	var info := Label.new()
+	info.custom_minimum_size = Vector2(140, 0)
+	info.text = "%d 魂灵 · %s" % [m.soul_entries.size(), "✓" if warns.is_empty() else ("⚠%d" % warns.size())]
+	info.tooltip_text = "校验通过" if warns.is_empty() else "\n".join(warns)
+	info.add_theme_color_override("font_color", OK_COLOR if warns.is_empty() else WARN_COLOR)
+	row.add_child(info)
+
+	var row_idx := i
+	var ops := HBoxContainer.new()
+	ops.custom_minimum_size = Vector2(100, 0)
+	ops.add_theme_constant_override("separation", 4)
+	row.add_child(ops)
+
+	var edit_btn := Button.new()
+	edit_btn.text = "编辑"
+	edit_btn.pressed.connect(func() -> void:
+		edit_monster_requested.emit(row_idx)
+		close_table()
+	)
+	ops.add_child(edit_btn)
+
+	var save_btn := Button.new()
+	save_btn.text = "存"
+	save_btn.pressed.connect(func() -> void:
+		var res := _data.save_monster(entry)
+		data_modified.emit(String(res.get("message", "")))
+		_rebuild_monster_table()
+	)
+	ops.add_child(save_btn)
 
 
 func _rebuild_soul_reverse_table() -> void:
@@ -301,19 +321,7 @@ func _rebuild_soul_reverse_table() -> void:
 		if soul == null:
 			continue
 		var soul_id := StringName(String(s_entry.get("id", "")))
-		var carriers: Array[String] = []
-		for m_entry in _data.monsters:
-			var m := m_entry.get("resource") as MonsterData
-			if m == null:
-				continue
-			for se in m.soul_entries:
-				if se != null and not soul_id.is_empty() and se.soul_id == soul_id:
-					var m_name: String = (
-							m.display_name
-							if not m.display_name.is_empty()
-							else String(m_entry.get("id", ""))
-					)
-					carriers.append("%s (%.0f%%)" % [m_name, se.drop_chance * 100.0])
+		var carriers := _soul_carriers(soul_id)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		_soul_rows_box.add_child(row)
@@ -341,6 +349,23 @@ func _rebuild_soul_reverse_table() -> void:
 		row.add_child(c_lbl)
 
 
+func _soul_carriers(soul_id: StringName) -> Array[String]:
+	var carriers: Array[String] = []
+	for m_entry in _data.monsters:
+		var m := m_entry.get("resource") as MonsterData
+		if m == null:
+			continue
+		for se in m.soul_entries:
+			if se != null and not soul_id.is_empty() and se.soul_id == soul_id:
+				var m_name: String = (
+						m.display_name
+						if not m.display_name.is_empty()
+						else String(m_entry.get("id", ""))
+				)
+				carriers.append("%s (%.0f%%)" % [m_name, se.drop_chance * 100.0])
+	return carriers
+
+
 func _make_opt(
 		items: Array[String],
 		selected_idx: int,
@@ -358,17 +383,15 @@ func _make_opt(
 
 func _make_spin(
 		val: float,
-		min_v: float,
-		max_v: float,
-		step_v: float,
+		limits: WorkbenchTheme.NumericRange,
 		min_w: float,
 		cb: Callable
 ) -> SpinBox:
 	var sp := SpinBox.new()
 	sp.custom_minimum_size = Vector2(min_w, 0)
-	sp.min_value = min_v
-	sp.max_value = max_v
-	sp.step = step_v
+	sp.min_value = limits.minimum
+	sp.max_value = limits.maximum
+	sp.step = limits.step
 	sp.value = val
 	sp.value_changed.connect(cb)
 	return sp

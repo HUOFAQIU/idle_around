@@ -171,10 +171,7 @@ func collect_problems() -> Array[String]:
 	var problems: Array[String] = []
 	if category != "VESSEL":
 		problems.append("魂器 %s 的 category 应为 VESSEL：%s" % [content_id, category])
-	if columns <= 0 or rows <= 0:
-		problems.append("魂器 %s 的物品占格必须大于 0：%dx%d" % [content_id, columns, rows])
-	if container_columns <= 0 or container_rows <= 0:
-		problems.append("魂器 %s 的容器尺寸必须大于 0：%dx%d" % [content_id, container_columns, container_rows])
+	_check_dimensions(problems)
 	if vessel_kind != "COMBAT" and vessel_kind != "TOOL":
 		problems.append("魂器 %s 的类型应为 COMBAT / TOOL：%s" % [content_id, vessel_kind])
 	if tooltip_blocks.is_empty():
@@ -184,3 +181,10 @@ func collect_problems() -> Array[String]:
 		if not SoulAttrKeys.is_known(attr_key):
 			problems.append("魂器 %s 的 stat_bonuses 包含未知属性键：%s" % [content_id, attr_key])
 	return problems
+
+
+func _check_dimensions(problems: Array[String]) -> void:
+	if columns <= 0 or rows <= 0:
+		problems.append("魂器 %s 的物品占格必须大于 0：%dx%d" % [content_id, columns, rows])
+	if container_columns <= 0 or container_rows <= 0:
+		problems.append("魂器 %s 的容器尺寸必须大于 0：%dx%d" % [content_id, container_columns, container_rows])

@@ -180,50 +180,54 @@ func _notification(what: int) -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
-		var button := event as InputEventMouseButton
-		if button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_UP:
-			scroll_by(3)
-			accept_event()
-			return
-		if button.pressed and button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			scroll_by(-3)
-			accept_event()
-			return
-		if selection_enabled and button.button_index == MOUSE_BUTTON_LEFT:
-			if button.pressed:
-				var cell := _combined_cell_at(button.position)
-				if cell.x >= 0:
-					_selecting = true
-					_sel_anchor = cell
-					_sel_focus = cell
-					_queue_overlay_redraw()
-			else:
-				_selecting = false
-				if _sel_anchor == _sel_focus:
-					clear_selection()
-			return
-		if (
-				selection_enabled
-				and button.pressed
-				and button.button_index == MOUSE_BUTTON_RIGHT
-				and has_selection()
-		):
-			copy_selection()
-			clear_selection()
-			accept_event()
-			return
-	if selection_enabled and _selecting and event is InputEventMouseMotion:
-		var motion := event as InputEventMouseMotion
-		var cell := _combined_cell_at(motion.position)
-		if cell.x >= 0 and cell != _sel_focus:
-			_sel_focus = cell
-			_queue_overlay_redraw()
+		_handle_mouse_button(event)
 		return
-	if selection_enabled and event is InputEventKey:
+	if not selection_enabled:
+		return
+	if _selecting and event is InputEventMouseMotion:
+		_handle_selection_motion(event)
+		return
+	if event is InputEventKey:
 		var key := event as InputEventKey
 		if key.pressed and key.ctrl_pressed and key.keycode == KEY_C and has_selection():
 			copy_selection()
 			accept_event()
+
+
+func _handle_selection_motion(event: InputEventMouseMotion) -> void:
+	var cell := _combined_cell_at(event.position)
+	if cell.x >= 0 and cell != _sel_focus:
+		_sel_focus = cell
+		_queue_overlay_redraw()
+
+
+func _handle_mouse_button(button: InputEventMouseButton) -> void:
+	if button.pressed and button.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		scroll_by(3 if button.button_index == MOUSE_BUTTON_WHEEL_UP else -3)
+		accept_event()
+		return
+	if not selection_enabled:
+		return
+	if button.button_index == MOUSE_BUTTON_LEFT:
+		_handle_selection_button(button)
+	elif button.pressed and button.button_index == MOUSE_BUTTON_RIGHT and has_selection():
+		copy_selection()
+		clear_selection()
+		accept_event()
+
+
+func _handle_selection_button(button: InputEventMouseButton) -> void:
+	if button.pressed:
+		var cell := _combined_cell_at(button.position)
+		if cell.x >= 0:
+			_selecting = true
+			_sel_anchor = cell
+			_sel_focus = cell
+			_queue_overlay_redraw()
+	else:
+		_selecting = false
+		if _sel_anchor == _sel_focus:
+			clear_selection()
 
 
 func has_selection() -> bool:
@@ -265,7 +269,7 @@ func get_selected_text() -> String:
 		c_from = clampi(c_from, 0, cols - 1)
 		c_to = clampi(c_to, 0, cols - 1)
 		var chars: PackedInt32Array
-		var base: int = -1
+		var base: int
 		var row_limit := cols
 		if combined >= 0 and combined < history.count:
 			chars = history.get_row_chars(combined)
@@ -273,20 +277,29 @@ func get_selected_text() -> String:
 			row_limit = mini(cols, chars.size())
 		else:
 			var screen_row := combined - history.count
-			if screen_row >= 0 and screen_row < rows:
-				chars = screen_chars
-				base = buffer.get_row_base(screen_row)
-		if base < 0:
-			continue
-		var line := ""
-		var col_end := mini(c_to + 1, row_limit)
-		for col in range(c_from, col_end):
-			var code := chars[base + col]
-			if code == TerminalBuffer.WIDE_CONTINUATION:
+			if screen_row < 0 or screen_row >= rows:
 				continue
-			line += String.chr(code if code > 0 else TerminalBuffer.SPACE)
-		lines.append(line.strip_edges(false, true))
+			chars = screen_chars
+			base = buffer.get_row_base(screen_row)
+		lines.append(_selected_line(chars, base, c_from, c_to, row_limit))
 	return "\n".join(lines)
+
+
+func _selected_line(
+		chars: PackedInt32Array,
+		base: int,
+		c_from: int,
+		c_to: int,
+		row_limit: int
+) -> String:
+	var line := ""
+	var col_end := mini(c_to + 1, row_limit)
+	for col in range(c_from, col_end):
+		var code := chars[base + col]
+		if code == TerminalBuffer.WIDE_CONTINUATION:
+			continue
+		line += String.chr(code if code > 0 else TerminalBuffer.SPACE)
+	return line.strip_edges(false, true)
 
 
 func write_text(text: String, style: TerminalStyle = null) -> void:
@@ -452,7 +465,7 @@ func set_debug_grid(enabled: bool) -> void:
 func set_spans(spans: Array[TerminalSpan]) -> void:
 	_ensure_font()
 	_refresh_metrics()
-	_span_renderer.set_spans(spans, font, cjk_font, font_size, _cell_size, _pick_font)
+	_span_renderer.set_spans(spans)
 	_queue_full_redraw()
 
 
@@ -474,9 +487,7 @@ func get_span_rects() -> Array[Rect2i]:
 func measure_span(text: String, rows: int = 2, style: TerminalStyle = null) -> Vector2i:
 	_ensure_font()
 	_refresh_metrics()
-	return _span_renderer.measure_span(
-			text, rows, style, font, cjk_font, font_size, _cell_size, _pick_font
-	)
+	return _span_renderer.measure_span(text, rows, style)
 
 
 func fit_text(text: String, reserved_rows: int = 0, min_cols: int = 1) -> Vector2i:
@@ -607,15 +618,7 @@ func _draw_overlay(overlay: Control) -> void:
 						true
 				)
 	if view_offset == 0:
-		_draw_cursor_on(
-				overlay,
-				cols,
-				rows,
-				buffer.get_chars(),
-				buffer.get_fg_colors(),
-				buffer.get_bg_colors(),
-				buffer.get_attrs()
-		)
+		_draw_cursor_on(overlay)
 
 
 func _draw_row_background(
@@ -682,6 +685,10 @@ func _effective_fg(fg: Color, bg: Color, attr: int) -> Color:
 	return out_fg
 
 
+func _has_visible_spans() -> bool:
+	return view_offset == 0 and not _span_renderer.is_empty()
+
+
 func _draw_row_glyphs(
 		canvas_item: RID,
 		view_row: int,
@@ -695,7 +702,7 @@ func _draw_row_glyphs(
 	var cell := _cell_size
 	var row_y := view_row * cell.y
 	var baseline_y := row_y + _ascent
-	var check_span := view_offset == 0 and not _span_renderer.is_empty()
+	var check_span := _has_visible_spans()
 	var col: int = 0
 	while col < cols:
 		if check_span and _span_renderer.cell_in_span(view_row, col):
@@ -772,16 +779,16 @@ func _draw_text_decorations(x: float, y: float, span_w: float, fg: Color, attr: 
 
 
 func _draw_cursor_on(
-		overlay: Control,
-		cols: int,
-		rows: int,
-		chars: PackedInt32Array,
-		fg_colors: PackedColorArray,
-		bg_colors: PackedColorArray,
-		attrs: PackedByteArray
+		overlay: Control
 ) -> void:
 	if not cursor_visible or not _cursor_on:
 		return
+	var cols := buffer.cols
+	var rows := buffer.rows
+	var chars := buffer.get_chars()
+	var fg_colors := buffer.get_fg_colors()
+	var bg_colors := buffer.get_bg_colors()
+	var attrs := buffer.get_attrs()
 	var col := mini(buffer.cursor_col, cols - 1)
 	var row := mini(buffer.cursor_row, rows - 1)
 	var cell := _cell_size
@@ -799,7 +806,7 @@ func _draw_cursor_on(
 		text_color = fg_colors[index]
 	var rect := Rect2(
 			Vector2(col * cell.x, row * cell.y),
-			Vector2(cell.x * (2.0 if wide else 1.0), cell.y)
+			Vector2(cell.x * cursor_rect.size.x, cell.y)
 	)
 	overlay.draw_rect(rect, cursor_color, true)
 	if code <= 0 or code == TerminalBuffer.SPACE:
@@ -880,13 +887,21 @@ func _subtract_interval(
 
 func _pick_font(code: int, wide: bool, bold: bool, italic: bool = false) -> Font:
 	if wide and cjk_font != null and _cjk_has_char(code):
-		if bold and italic and _bold_italic_cjk_font != null:
-			return _bold_italic_cjk_font
-		if bold and _bold_cjk_font != null:
-			return _bold_cjk_font
-		if italic and _italic_cjk_font != null:
-			return _italic_cjk_font
-		return cjk_font
+		return _pick_cjk_font(bold, italic)
+	return _pick_latin_font(bold, italic)
+
+
+func _pick_cjk_font(bold: bool, italic: bool) -> Font:
+	if bold and italic and _bold_italic_cjk_font != null:
+		return _bold_italic_cjk_font
+	if bold and _bold_cjk_font != null:
+		return _bold_cjk_font
+	if italic and _italic_cjk_font != null:
+		return _italic_cjk_font
+	return cjk_font
+
+
+func _pick_latin_font(bold: bool, italic: bool) -> Font:
 	if bold and italic and _bold_italic_font != null:
 		return _bold_italic_font
 	if bold and _bold_font != null:
@@ -969,7 +984,7 @@ func _refresh_metrics() -> void:
 		_bold_cjk_font = null
 		_italic_cjk_font = null
 		_bold_italic_cjk_font = null
-	_span_renderer.rebuild_rects(font, cjk_font, font_size, _cell_size, _pick_font)
+	_span_renderer.configure(font, cjk_font, font_size, _cell_size, _pick_font)
 
 
 func _load_bundled_nerd_font() -> Font:

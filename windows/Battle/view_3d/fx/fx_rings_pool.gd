@@ -15,7 +15,7 @@ func init(owner: Node3D, shader: Shader = RING_SHADER) -> void:
 	plane.size = Vector2(2.0, 2.0)
 	_rings_mat = ShaderMaterial.new()
 	_rings_mat.shader = shader
-	_rings_mm = FxPoolUtil.create_mm_pool(owner, plane, INITIAL_RINGS, _rings_mat, true, true)
+	_rings_mm = FxPoolUtil.create_mm_pool(owner, plane, INITIAL_RINGS, _rings_mat, true)
 	_rings_buf.resize(INITIAL_RINGS * 20)
 
 
@@ -32,18 +32,17 @@ func clear() -> void:
 func spawn(
 		pos: Vector3,
 		col: Color,
-		radius: float = 1.2,
-		dur: float = 0.36,
-		width: float = 0.16,
-		rise_y: float = 0.0
+		dimensions: Vector2,
+		dur: float,
+		rise_y: float
 ) -> void:
 	_rings.append({
 		"p": Vector3(pos.x, pos.y + 0.30, pos.z),
 		"col": col,
-		"rad": maxf(radius, 0.35),
+		"rad": maxf(dimensions.x, 0.35),
 		"t": 0.0,
 		"dur": maxf(dur, 0.08),
-		"width": clampf(width, 0.04, 0.45),
+		"width": clampf(dimensions.y, 0.04, 0.45),
 		"rise": rise_y,
 		"seed": randf() * TAU,
 	})

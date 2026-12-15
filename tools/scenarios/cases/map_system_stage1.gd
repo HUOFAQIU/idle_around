@@ -23,6 +23,30 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.equal(default_item.effective_rarity(), forest.rarity, "未覆盖 rarity 时应继承模板稀有度")
 	ctx.equal(rare_item.effective_rarity(), 4, "实例 rarity 应独立于模板生效")
 
+	_check_rarity_roundtrip(ctx, rare_item, forest)
+
+	var mods := MapRunModifiers.new()
+	mods.mob_count_mult = 1.5
+	mods.spawn_rate_mult = 2.0
+	mods.elite_freq_mult = 2.0
+	mods.loot_drop_rate_mult = 1.4
+	mods.loot_rarity_bonus = 1
+	mods.loot_extra_rolls = 1
+
+	var loot_ctx := LootContext.from_rarity(rare_item.effective_rarity())
+	mods.apply_to_loot_context(loot_ctx)
+	ctx.equal(loot_ctx.rarity, 5, "MapRunModifiers 应将稀有度 4 + 1 夹紧为 5")
+	ctx.check(absf(loot_ctx.drop_rate_mult - 1.4) < 0.001, "MapRunModifiers 应注入掉率倍率")
+	ctx.equal(loot_ctx.extra_rolls, 1, "MapRunModifiers 应注入额外 roll 次数")
+
+	_check_modified_run(ctx, mods)
+
+
+func _check_rarity_roundtrip(
+		ctx: ScenarioContext,
+		rare_item: MapItemData,
+		forest: MapData
+) -> void:
 	var cloned := rare_item.make_instance() as MapItemData
 	ctx.check(cloned != null and cloned != rare_item, "make_instance 应返回独立 MapItemData")
 	if cloned != null:
@@ -45,20 +69,8 @@ func run(ctx: ScenarioContext) -> void:
 	if legacy_decoded != null:
 		ctx.equal(legacy_decoded.effective_rarity(), forest.rarity, "旧地图存档应回退模板稀有度")
 
-	var mods := MapRunModifiers.new()
-	mods.mob_count_mult = 1.5
-	mods.spawn_rate_mult = 2.0
-	mods.elite_freq_mult = 2.0
-	mods.loot_drop_rate_mult = 1.4
-	mods.loot_rarity_bonus = 1
-	mods.loot_extra_rolls = 1
 
-	var loot_ctx := LootContext.from_rarity(rare_item.effective_rarity())
-	mods.apply_to_loot_context(loot_ctx)
-	ctx.equal(loot_ctx.rarity, 5, "MapRunModifiers 应将稀有度 4 + 1 夹紧为 5")
-	ctx.check(absf(loot_ctx.drop_rate_mult - 1.4) < 0.001, "MapRunModifiers 应注入掉率倍率")
-	ctx.equal(loot_ctx.extra_rolls, 1, "MapRunModifiers 应注入额外 roll 次数")
-
+func _check_modified_run(ctx: ScenarioContext, mods: MapRunModifiers) -> void:
 	var test_map := MapData.new()
 	test_map.content_id = &"test_stage1_map"
 	test_map.display_name = "测试地图"

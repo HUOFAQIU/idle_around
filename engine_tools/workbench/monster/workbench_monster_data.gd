@@ -192,9 +192,8 @@ func create_new_monster(
 		return {"ok": false, "message": "ID 仅支持小写字母、数字与下划线"}
 	var monster_id := slug if slug.ends_with("_monster") else (slug + "_monster")
 	var folder_slug := monster_id.trim_suffix("_monster")
-	for existing in monsters:
-		if String(existing.get("id", "")) == monster_id:
-			return {"ok": false, "message": "怪物 ID 已存在：%s" % monster_id}
+	if _has_monster_id(monster_id):
+		return {"ok": false, "message": "怪物 ID 已存在：%s" % monster_id}
 
 	var rel_dir := "monsters/%s" % folder_slug
 	var full_dir := CORE_MOD_DIR + rel_dir
@@ -241,6 +240,13 @@ func create_new_monster(
 
 	reload_all()
 	return {"ok": true, "id": monster_id, "message": "已创建并注册 %s" % monster_id}
+
+
+func _has_monster_id(monster_id: String) -> bool:
+	for existing in monsters:
+		if String(existing.get("id", "")) == monster_id:
+			return true
+	return false
 
 
 func _register_monster_in_manifest(monster_id: String, rel_path: String) -> String:

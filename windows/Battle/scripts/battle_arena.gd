@@ -38,16 +38,7 @@ func _process(delta: float) -> void:
 	view_3d.step_visuals(rdt, paused)
 
 	ui.update_ui(rdt)
-	ui.update_perf_overlay(
-			rdt,
-			int(Engine.get_frames_per_second()),
-			game.get_enemy_count(),
-			game.kills,
-			game.get_gpu_unit_count(),
-			game.perf_sim_ms,
-			game.perf_batch_ms,
-			view_3d.get_viewport_size()
-	)
+	ui.update_perf_overlay(rdt)
 
 
 func get_weather_label() -> String:

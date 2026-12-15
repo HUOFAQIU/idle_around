@@ -94,10 +94,10 @@ func _test_aura_ctx_queries_and_stages(ctx: ScenarioContext) -> void:
 	drill_soul.set_size(SoulData.Size.SMALL)
 	drill_soul.set_types([&"Tool"])
 
-	var drill := _make_entry("v1", 0, 1, drill_soul, 4.0, 100.0)
-	var wolf_left := _make_entry("v1", 1, 1, _plain_soul([&"Wolf"], [&"Small"]), 3.0, 10.0)
-	var wolf_right := _make_entry("v1", 2, 1, _plain_soul([&"Wolf"], [&"Small", &"Burn"]), 3.0, 10.0)
-	var other_vessel := _make_entry("v2", 0, 1, _plain_soul([&"Tool"], [&"Small"]), 2.0, 15.0)
+	var drill := _make_entry("v1", 0, drill_soul, 4.0, 100.0)
+	var wolf_left := _make_entry("v1", 1, _plain_soul([&"Wolf"], [&"Small"]), 3.0, 10.0)
+	var wolf_right := _make_entry("v1", 2, _plain_soul([&"Wolf"], [&"Small", &"Burn"]), 3.0, 10.0)
+	var other_vessel := _make_entry("v2", 0, _plain_soul([&"Tool"], [&"Small"]), 2.0, 15.0)
 	var board := [drill, wolf_left, wolf_right, other_vessel]
 
 	var aura_ctx := SoulAuraCtx.new(wolf_left, board, true)
@@ -129,8 +129,8 @@ func _test_aura_ctx_queries_and_stages(ctx: ScenarioContext) -> void:
 
 
 func _test_vessel_stat_bonuses_scoping(ctx: ScenarioContext) -> void:
-	var in_lamp := _make_entry("vessel_lamp", 0, 1, _plain_soul([&"Wolf"], []), 3.0, 20.0)
-	var out_lamp := _make_entry("vessel_other", 0, 1, _plain_soul([&"Wolf"], []), 3.0, 20.0)
+	var in_lamp := _make_entry("vessel_lamp", 0, _plain_soul([&"Wolf"], []), 3.0, 20.0)
+	var out_lamp := _make_entry("vessel_other", 0, _plain_soul([&"Wolf"], []), 3.0, 20.0)
 
 	var lamp := SoulVesselData.new()
 	lamp.item_name = "测试煤油灯"
@@ -208,7 +208,6 @@ func _plain_soul(p_types: Array[StringName], p_tags: Array[StringName]) -> SoulD
 func _make_entry(
 		container_name: String,
 		column: int,
-		width: int,
 		soul: SoulData,
 		cooldown: float,
 		damage: float
@@ -219,7 +218,7 @@ func _make_entry(
 	entry.slot.soul = soul
 	entry.slot.container_name = container_name
 	entry.slot.column = column
-	entry.slot.width = width
+	entry.slot.width = 1
 	entry.attributes = SoulAttributes.new()
 	if cooldown > 0.0:
 		entry.attributes.set_base(SoulAttrKeys.COOLDOWN_MAX, cooldown)

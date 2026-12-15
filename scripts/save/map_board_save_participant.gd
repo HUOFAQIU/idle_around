@@ -97,11 +97,7 @@ func _restore_old_orphans(
 		if is_pending and pending == null:
 			pending = item as MapItemData
 			continue
-		if slot_index >= 0 and slot_index < MapBoard.SLOT_COUNT \
-				and slots[slot_index] == null:
-			slots[slot_index] = item as MapItemData
-			continue
-		var free_slot := _first_empty(slots)
+		var free_slot := _restorable_slot(slots, slot_index)
 		if free_slot >= 0:
 			slots[free_slot] = item as MapItemData
 		elif pending == null:
@@ -110,6 +106,13 @@ func _restore_old_orphans(
 			remaining.append(entry)
 	_orphans = remaining
 	return pending
+
+
+func _restorable_slot(slots: Array[MapItemData], slot_index: int) -> int:
+	if slot_index >= 0 and slot_index < MapBoard.SLOT_COUNT \
+			and slots[slot_index] == null:
+		return slot_index
+	return _first_empty(slots)
 
 
 func _append_orphan(record: Dictionary, slot_index: int, is_pending: bool) -> void:

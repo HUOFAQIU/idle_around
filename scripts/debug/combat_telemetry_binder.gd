@@ -73,9 +73,13 @@ func bind_ability(ability: CombatAbility, unit: BattleUnit, runtime: SoulRuntime
 	var charged := ability as ChargedAbility
 	if charged == null:
 		return
+	var source := AbilitySource.new()
+	source.ability = ability
+	source.unit = unit
+	source.runtime = runtime
 	charged.became_ready.connect(_on_ability_became_ready.bind(ability, unit, runtime))
-	charged.charge_added.connect(_on_ability_charge_added.bind(ability, unit, runtime))
-	charged.status_applied.connect(_on_ability_status_applied.bind(ability, unit, runtime))
+	charged.charge_added.connect(_on_ability_charge_added.bind(source))
+	charged.status_applied.connect(_on_ability_status_applied.bind(source))
 	charged.status_expired.connect(_on_ability_status_expired.bind(ability, unit, runtime))
 
 
@@ -285,11 +289,9 @@ func _on_ability_charge_added(
 		old_seconds: float,
 		new_seconds: float,
 		trace: CombatTrace,
-		ability: CombatAbility,
-		unit: BattleUnit,
-		runtime: SoulRuntime
+		source: AbilitySource
 ) -> void:
-	var fields := _ability_event_fields(ability, unit, runtime)
+	var fields := _ability_event_fields(source.ability, source.unit, source.runtime)
 	fields["amount"] = new_seconds - old_seconds
 	fields["old"] = old_seconds
 	fields["new"] = new_seconds
@@ -301,7 +303,7 @@ func _on_ability_charge_added(
 			"charge",
 			fields,
 			CombatTelemetrySchema.IMPORTANT
-			if unit.team == BattleUnit.Team.PLAYER
+			if source.unit.team == BattleUnit.Team.PLAYER
 			else CombatTelemetrySchema.DETAIL
 	)
 
@@ -310,11 +312,9 @@ func _on_ability_status_applied(
 		status_name: String,
 		seconds: float,
 		trace: CombatTrace,
-		ability: CombatAbility,
-		unit: BattleUnit,
-		runtime: SoulRuntime
+		source: AbilitySource
 ) -> void:
-	var fields := _ability_event_fields(ability, unit, runtime)
+	var fields := _ability_event_fields(source.ability, source.unit, source.runtime)
 	fields["status"] = status_name
 	fields["amount"] = seconds
 	if trace != null:
@@ -324,7 +324,7 @@ func _on_ability_status_applied(
 			"status",
 			fields,
 			CombatTelemetrySchema.IMPORTANT
-			if unit.team == BattleUnit.Team.PLAYER
+			if source.unit.team == BattleUnit.Team.PLAYER
 			else CombatTelemetrySchema.DETAIL
 	)
 
@@ -437,25 +437,35 @@ func _payload_summary(payload: Variant) -> String:
 	if payload == null:
 		return ""
 	if payload is Dictionary:
-		var parts: Array[String] = []
-		for key in payload:
-			var value: Variant = payload[key]
-			if value is BattleUnit:
-				value = (value as BattleUnit).unit_name
-			elif value is CombatAbility:
-				value = CombatNames.ability_name(value as CombatAbility)
-			elif value is SoulData:
-				value = (value as SoulData).item_name
-			elif value is CombatTrace:
-				value = "trace#%d" % (value as CombatTrace).id
-			elif value is Vector2i:
-				value = "(%d,%d)" % [(value as Vector2i).x, (value as Vector2i).y]
-			elif value is Node:
-				value = (value as Node).name
-			parts.append("%s=%s" % [key, str(value)])
-		return ", ".join(parts)
+		return _dictionary_summary(payload)
 	if payload is CombatEffectSpec:
 		return CombatNames.effect_name(payload)
 	if payload is CombatTrace:
 		return "trace#%d" % payload.id
 	return str(payload).left(200)
+
+
+func _dictionary_summary(payload: Dictionary) -> String:
+	var parts: Array[String] = []
+	for key in payload:
+		var value: Variant = payload[key]
+		if value is BattleUnit:
+			value = (value as BattleUnit).unit_name
+		elif value is CombatAbility:
+			value = CombatNames.ability_name(value as CombatAbility)
+		elif value is SoulData:
+			value = (value as SoulData).item_name
+		elif value is CombatTrace:
+			value = "trace#%d" % (value as CombatTrace).id
+		elif value is Vector2i:
+			value = "(%d,%d)" % [(value as Vector2i).x, (value as Vector2i).y]
+		elif value is Node:
+			value = (value as Node).name
+		parts.append("%s=%s" % [key, str(value)])
+	return ", ".join(parts)
+
+
+class AbilitySource:
+	var ability: CombatAbility
+	var unit: BattleUnit
+	var runtime: SoulRuntime

@@ -51,6 +51,20 @@ func run(ctx: ScenarioContext) -> void:
 		host.queue_free()
 		return
 
+	_check_claw_hits(ctx, battle, session, cue_dirs, cue_tags)
+
+	session.stop()
+	host.queue_free()
+	await tree.process_frame
+
+
+func _check_claw_hits(
+		ctx: ScenarioContext,
+		battle: BattleManager,
+		session: BattleSession,
+		cue_dirs: Array[float],
+		cue_tags: Array[String]
+) -> void:
 	var enemy := battle.enemies[0]
 	ctx.equal(
 			enemy.is_physics_processing(),
@@ -75,7 +89,3 @@ func run(ctx: ScenarioContext) -> void:
 	if cue_tags.size() >= 2:
 		ctx.equal(cue_tags[0], "Cue.Combat.ClawSlash", "命中 Cue 标签为恐狼爪痕")
 		ctx.check(cue_dirs[0] * cue_dirs[1] < 0.0, "恐狼连击爪痕方向左右交替")
-
-	session.stop()
-	host.queue_free()
-	await tree.process_frame

@@ -27,12 +27,7 @@ func run(ctx: ScenarioContext) -> void:
 	var drop_events: Array[BattleEvent] = []
 	var overflow_events: Array[BattleEvent] = []
 	var bus := BattleEventBus.new()
-	bus.emitted.connect(func(ev: BattleEvent) -> void:
-		if ev.type == "drop":
-			drop_events.append(ev)
-		elif ev.type == "drop_overflow":
-			overflow_events.append(ev)
-	)
+	_connect_drop_events(bus, drop_events, overflow_events)
 	var deliver := func(item: ItemData) -> bool:
 		delivered.append(item)
 		return true
@@ -59,11 +54,7 @@ func run(ctx: ScenarioContext) -> void:
 	var before_v := delivered.size()
 	roller.roll_with_context(unit, rng, loot_ctx, vessel_table)
 	roller.roll_with_context(unit, rng, loot_ctx, vessel_table)
-	ctx.check(delivered.size() == before_v + 2, "非魂灵 100% 掉落池两次应产出 2 件")
-	if delivered.size() >= before_v + 2:
-		var v1 := delivered[before_v]
-		var v2 := delivered[before_v + 1]
-		ctx.check(v1 != vessel and v1 != v2, "非魂灵物品应独立克隆实例，不共享模板")
+	_check_vessel_clones(ctx, delivered, before_v, vessel)
 
 	var kl_entry := LootEntry.new()
 	kl_entry.item = kong_lang
@@ -76,6 +67,49 @@ func run(ctx: ScenarioContext) -> void:
 	kl_table.pools = [kl_pool]
 	var before_kl := delivered.size()
 	roller.roll_with_context(unit, rng, loot_ctx, kl_table)
+	_check_soul_drop(ctx, delivered, before_kl, kong_lang, drop_events)
+
+	_check_mob_pool(ctx, forest)
+
+	var full_roller := LootRoller.new(bus, func(_item: ItemData) -> bool: return false)
+	full_roller.roll_with_context(unit, rng, loot_ctx, boss_table)
+	ctx.check(not overflow_events.is_empty(), "仓库满时应发出 drop_overflow 事件")
+	unit.free()
+
+
+func _connect_drop_events(
+		bus: BattleEventBus,
+		drop_events: Array[BattleEvent],
+		overflow_events: Array[BattleEvent]
+) -> void:
+	bus.emitted.connect(func(ev: BattleEvent) -> void:
+		if ev.type == "drop":
+			drop_events.append(ev)
+		elif ev.type == "drop_overflow":
+			overflow_events.append(ev)
+	)
+
+
+func _check_vessel_clones(
+		ctx: ScenarioContext,
+		delivered: Array[ItemData],
+		before_v: int,
+		vessel: ItemData
+) -> void:
+	ctx.check(delivered.size() == before_v + 2, "非魂灵 100% 掉落池两次应产出 2 件")
+	if delivered.size() >= before_v + 2:
+		var v1 := delivered[before_v]
+		var v2 := delivered[before_v + 1]
+		ctx.check(v1 != vessel and v1 != v2, "非魂灵物品应独立克隆实例，不共享模板")
+
+
+func _check_soul_drop(
+		ctx: ScenarioContext,
+		delivered: Array[ItemData],
+		before_kl: int,
+		kong_lang: SoulData,
+		drop_events: Array[BattleEvent]
+) -> void:
 	ctx.check(delivered.size() == before_kl + 1, "独立 100% 掉落池应精准产出 1 件魂灵")
 	if delivered.size() > before_kl:
 		var rolled := delivered[before_kl] as SoulData
@@ -87,14 +121,11 @@ func run(ctx: ScenarioContext) -> void:
 		var ev := drop_events[0]
 		ctx.check(ev.fields.has("category") and ev.fields.has("world_pos") and ev.fields.has("rarity"), "drop 事件应携带 category/rarity/world_pos")
 
+
+func _check_mob_pool(ctx: ScenarioContext, forest: MapData) -> void:
 	var mob_table := forest.loot_table_for_tier(MonsterData.Tier.MOB)
 	ctx.check(mob_table != null and not mob_table.pools.is_empty(), "forest_map 应配置小怪掉落表")
 	if mob_table != null and not mob_table.pools.is_empty():
 		var mob_pool := mob_table.pools[0]
 		for entry in mob_pool.entries:
 			ctx.check(entry != null and entry.resolve_item() != null, "小怪掉落表 item_id 应解析到魂灵模板")
-
-	var full_roller := LootRoller.new(bus, func(_item: ItemData) -> bool: return false)
-	full_roller.roll_with_context(unit, rng, loot_ctx, boss_table)
-	ctx.check(not overflow_events.is_empty(), "仓库满时应发出 drop_overflow 事件")
-	unit.free()

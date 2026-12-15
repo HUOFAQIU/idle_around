@@ -21,28 +21,7 @@ func run(ctx: ScenarioContext) -> void:
 	host.add_child(session)
 	await tree.process_frame
 
-	var vessel := SoulVesselData.new()
-	vessel.item_name = "测试光环魂器"
-	vessel.stat_bonuses = {SoulAttrKeys.DAMAGE: 50.0}
-
-	var drill := DrillRuntimeSoul.new()
-	var booster := BoosterRuntimeSoul.new()
-
-	var slot0 := SoulSlot.new()
-	slot0.soul = drill
-	slot0.vessel = vessel
-	slot0.container_name = "vessel_test"
-	slot0.column = 0
-	slot0.width = 1
-
-	var slot1 := SoulSlot.new()
-	slot1.soul = booster
-	slot1.vessel = vessel
-	slot1.container_name = "vessel_test"
-	slot1.column = 1
-	slot1.width = 1
-
-	var slots: Array[SoulSlot] = [slot0, slot1]
+	var slots := _make_test_slots()
 	session.start(slots, null)
 	session.set_manual_time(true)
 
@@ -82,6 +61,45 @@ func run(ctx: ScenarioContext) -> void:
 	session.step_ticks(battle.ticks_for_seconds(1.1))
 	await tree.process_frame
 
+	_check_growth(ctx, enemy, initial_hp, drill_rt)
+
+	session.stop()
+	host.queue_free()
+	await tree.process_frame
+
+
+func _make_test_slots() -> Array[SoulSlot]:
+	var vessel := SoulVesselData.new()
+	vessel.item_name = "测试光环魂器"
+	vessel.stat_bonuses = {SoulAttrKeys.DAMAGE: 50.0}
+
+	var drill := DrillRuntimeSoul.new()
+	var booster := BoosterRuntimeSoul.new()
+
+	var slot0 := SoulSlot.new()
+	slot0.soul = drill
+	slot0.vessel = vessel
+	slot0.container_name = "vessel_test"
+	slot0.column = 0
+	slot0.width = 1
+
+	var slot1 := SoulSlot.new()
+	slot1.soul = booster
+	slot1.vessel = vessel
+	slot1.container_name = "vessel_test"
+	slot1.column = 1
+	slot1.width = 1
+
+	var slots: Array[SoulSlot] = [slot0, slot1]
+	return slots
+
+
+func _check_growth(
+		ctx: ScenarioContext,
+		enemy: BattleUnit,
+		initial_hp: float,
+		drill_rt: SoulRuntime
+) -> void:
 	var enemy_hp := enemy.asc.get_attribute("health").current_value
 	var enemy_poison := enemy.asc.get_attribute("poison").current_value
 
@@ -101,10 +119,6 @@ func run(ctx: ScenarioContext) -> void:
 			enemy_poison >= 10.0,
 			"电钻主动释放应施加派生剧毒（剧毒=%.1f）" % enemy_poison
 	)
-
-	session.stop()
-	host.queue_free()
-	await tree.process_frame
 
 
 class DrillRuntimeSoul:

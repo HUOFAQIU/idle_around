@@ -8,8 +8,8 @@ const ITEM_NAME_MAX_FONT_SIZE : int = 20
 const ITEM_NAME_OUTLINE_SIZE : int = 2
 
 var stack_num_font: Font
-var stack_num_font_size: int
-var stack_num_margin: int = 4
+var stack_num_font_size: int = 16
+var stack_num_margin: int = 2
 var stack_num_color: Color = GameTheme.STACK_NUM
 
 var data: ItemData
@@ -26,18 +26,11 @@ var _soul_overlay: SoulOverlay
 @warning_ignore("shadowed_variable")
 func _init(
 		data: ItemData,
-		base_size: int,
-		stack_num_font: Font = null,
-		stack_num_font_size: int = 16,
-		stack_num_margin: int = 2,
-		stack_num_color: Color = GameTheme.STACK_NUM
+		base_size: int
 ) -> void:
 	self.data = data
 	self.base_size = base_size
-	self.stack_num_font = stack_num_font if stack_num_font else get_theme_font("font")
-	self.stack_num_font_size = stack_num_font_size
-	self.stack_num_margin = stack_num_margin
-	self.stack_num_color = stack_num_color
+	stack_num_font = get_theme_font("font")
 	recalculate_size()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if data.material:

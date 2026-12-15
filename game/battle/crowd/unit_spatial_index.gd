@@ -163,23 +163,25 @@ func near(pos: Vector2, radius: float) -> Array[BattleUnit]:
 	for gy in range(y0, y1 + 1):
 		var row := gy * GRID_DIM
 		for gx in range(x0, x1 + 1):
-			var i := _cell_head[row + gx]
-			while i != -1:
-				if _alive[i] != 0:
-					var dx := qx - _px[i]
-					var dy := qy - _py[i]
-					if dx * dx + dy * dy <= r2:
-						var u := _units[i]
-						if u != null and not u.is_dead:
-							result.append(u)
-				i = _next[i]
+			var cursor := _cell_head[row + gx]
+			while cursor != -1:
+				var i := cursor
+				cursor = _next[i]
+				if _alive[i] == 0:
+					continue
+				var dx := qx - _px[i]
+				var dy := qy - _py[i]
+				if not (dx * dx + dy * dy <= r2):
+					continue
+				var u := _units[i]
+				if u != null and not u.is_dead:
+					result.append(u)
 	return result
 
 
 func find_clear_spawn_pos(
 		origin: Vector2,
-		min_dist: float,
-		max_dist: float,
+		distance_range: Vector2,
 		unit_radius: float,
 		rng: RandomNumberGenerator,
 		samples: int = 4
@@ -187,14 +189,14 @@ func find_clear_spawn_pos(
 	if _grid_dirty:
 		rebuild_grid()
 	var best_pos := origin + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(
-			min_dist,
-			max_dist
+			distance_range.x,
+			distance_range.y
 	)
 	var best_overlap := INF
 	var check_r := maxf(unit_radius * 2.2, 16.0) + _max_radius
 	var key_r := int(ceil(check_r * INV_BUCKET_PX))
 	for _i in range(maxi(samples, 1)):
-		var r := rng.randf_range(min_dist, max_dist)
+		var r := rng.randf_range(distance_range.x, distance_range.y)
 		var cand := origin + Vector2.from_angle(rng.randf() * TAU) * r
 		var cx := clampi(int(floorf((cand.x + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
 		var cy := clampi(int(floorf((cand.y + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
@@ -208,13 +210,12 @@ func find_clear_spawn_pos(
 			for gx in range(x0, x1 + 1):
 				var j := _cell_head[row + gx]
 				while j != -1:
-					if _alive[j] != 0:
-						var min_d := unit_radius + _pr[j]
-						var dx := cand.x - _px[j]
-						var dy := cand.y - _py[j]
-						var d2 := dx * dx + dy * dy
-						if d2 < min_d * min_d:
-							overlap += min_d - sqrt(d2)
+					var min_d := unit_radius + _pr[j]
+					var dx := cand.x - _px[j]
+					var dy := cand.y - _py[j]
+					var d2 := dx * dx + dy * dy
+					var overlaps := _alive[j] != 0 and d2 < min_d * min_d
+					overlap += min_d - sqrt(d2) if overlaps else 0.0
 					j = _next[j]
 		if overlap <= 0.001:
 			return cand
@@ -241,8 +242,7 @@ func clear() -> void:
 
 func compute_push_displacement(
 		unit: BattleUnit,
-		max_hits: int = 16,
-		max_scan: int = 48,
+		limits: Vector2i = Vector2i(16, 48),
 		max_push: float = 8.0,
 		target_pos: Vector2 = Vector2.ZERO,
 		has_target: bool = false
@@ -267,13 +267,12 @@ func compute_push_displacement(
 
 	for k in _large_slots.size():
 		var j := _large_slots[k]
-		if j == my_slot or _alive[j] == 0 or _team[j] != team_b:
+		if not _is_push_neighbor(j, my_slot, team_b, false):
 			continue
 		var dp := _pair_push_soa(my_uid, pos_x, pos_y, my_r, inv_my_r, j, tx, ty, has_target)
-		if dp.x != 0.0 or dp.y != 0.0:
-			push_x += dp.x
-			push_y += dp.y
-			hits += 1
+		push_x += dp.x
+		push_y += dp.y
+		hits += int(dp != Vector2.ZERO)
 
 	var cx := clampi(int(floorf((pos_x + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
 	var cy := clampi(int(floorf((pos_y + HALF_WORLD) * INV_BUCKET_PX)), 0, GRID_DIM - 1)
@@ -285,22 +284,34 @@ func compute_push_displacement(
 	for gy in range(y0, y1 + 1):
 		var row := gy * GRID_DIM
 		for gx in range(x0, x1 + 1):
-			var j := _cell_head[row + gx]
-			while j != -1:
-				if j != my_slot and _alive[j] != 0 and _team[j] == team_b and _pr[j] < LARGE_RADIUS_THRESHOLD:
-					scanned += 1
-					var dp := _pair_push_soa(my_uid, pos_x, pos_y, my_r, inv_my_r, j, tx, ty, has_target)
-					if dp.x != 0.0 or dp.y != 0.0:
-						push_x += dp.x
-						push_y += dp.y
-						hits += 1
-						if hits >= max_hits:
-							return _clamp_push(push_x, push_y, max_push, max_sq)
-					if scanned >= max_scan:
-						return _clamp_push(push_x, push_y, max_push, max_sq)
-				j = _next[j]
+			var cursor := _cell_head[row + gx]
+			while cursor != -1:
+				var j := cursor
+				cursor = _next[j]
+				if not _is_push_neighbor(j, my_slot, team_b, true):
+					continue
+				scanned += 1
+				var dp := _pair_push_soa(my_uid, pos_x, pos_y, my_r, inv_my_r, j, tx, ty, has_target)
+				var hit := dp != Vector2.ZERO
+				if hit:
+					push_x += dp.x
+					push_y += dp.y
+					hits += 1
+				if _push_limit_reached(scanned, limits.y, hits, limits.x, hit):
+					return _clamp_push(push_x, push_y, max_push, max_sq)
 
 	return _clamp_push(push_x, push_y, max_push, max_sq)
+
+
+func _is_push_neighbor(j: int, my_slot: int, team_b: int, small_only: bool) -> bool:
+	return j != my_slot and _alive[j] != 0 and _team[j] == team_b and (
+			not small_only or _pr[j] < LARGE_RADIUS_THRESHOLD
+	)
+
+
+func _push_limit_reached(scanned: int, max_scan: int, hits: int, max_hits: int, hit: bool) -> bool:
+	# why: 大型单位也计入 hits，但只在普通单位命中时检查命中上限。
+	return scanned >= max_scan or (hit and hits >= max_hits)
 
 
 func _pair_push_soa(
@@ -357,15 +368,17 @@ func _pair_push_soa(
 			fx *= inv_f
 			fy *= inv_f
 			var cross_z := fx * dy - fy * dx
-			var side_sign := (
-					signf(cross_z)
-					if absf(cross_z) >= 0.01
-					else (1.0 if (my_uid & 1) == 0 else -1.0)
-			)
+			var side_sign := _tangent_side(cross_z, my_uid)
 			var ts := side_sign * pen * PBD_COMPLIANCE * TANGENT_PART_STRENGTH * clampf(ratio, 1.0, 2.8)
 			rx += (-fy) * ts
 			ry += fx * ts
 	return Vector2(rx, ry)
+
+
+func _tangent_side(cross_z: float, my_uid: int) -> float:
+	if absf(cross_z) >= 0.01:
+		return signf(cross_z)
+	return 1.0 if (my_uid & 1) == 0 else -1.0
 
 
 func _clamp_push(px: float, py: float, max_push: float, max_sq: float) -> Vector2:

@@ -68,6 +68,15 @@ func setup() -> void:
 func reload_data() -> void:
 	_vessels = VesselIo.scan_vessels()
 	_souls = SoulIo.scan_souls()
+	_refresh_vessel_options()
+	_refresh_soul_options()
+	if not _vessels.is_empty():
+		_select_vessel(clampi(_selected_vessel_idx, 0, _vessels.size() - 1))
+	if not _souls.is_empty():
+		_select_soul(clampi(_selected_soul_idx, 0, _souls.size() - 1))
+
+
+func _refresh_vessel_options() -> void:
 	_vessel_opt.clear()
 	for v in _vessels:
 		var res := v.get("vessel", v.get("resource")) as SoulVesselData
@@ -77,6 +86,9 @@ func reload_data() -> void:
 			res.container_rows if res != null else 0,
 		]
 		_vessel_opt.add_item(label)
+
+
+func _refresh_soul_options() -> void:
 	_soul_opt.clear()
 	for s in _souls:
 		var res := s.get("soul", s.get("resource")) as SoulData
@@ -88,10 +100,6 @@ func reload_data() -> void:
 			cd,
 		]
 		_soul_opt.add_item(label)
-	if not _vessels.is_empty():
-		_select_vessel(clampi(_selected_vessel_idx, 0, _vessels.size() - 1))
-	if not _souls.is_empty():
-		_select_soul(clampi(_selected_soul_idx, 0, _souls.size() - 1))
 
 
 func step(delta: float) -> void:
@@ -138,6 +146,42 @@ func _build_ui() -> void:
 	l_title.add_theme_color_override("font_color", TITLE_COLOR)
 	left_box.add_child(l_title)
 
+	_add_grid_controls(left_box)
+
+	var grid_scroll := ScrollContainer.new()
+	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_box.add_child(grid_scroll)
+
+	var grid_center := CenterContainer.new()
+	grid_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid_scroll.add_child(grid_center)
+
+	_grid_stage = Control.new()
+	_grid_stage.custom_minimum_size = Vector2(360, 140)
+	grid_center.add_child(_grid_stage)
+
+	var mid_box := _build_closeup(root_hbox)
+
+	_add_playback_controls(mid_box)
+
+	var right_box := VBoxContainer.new()
+	right_box.custom_minimum_size = Vector2(320, 0)
+	right_box.add_theme_constant_override("separation", 8)
+	root_hbox.add_child(right_box)
+
+	var r_title := Label.new()
+	r_title.text = "soul_scanline.gdshader 实时调参"
+	r_title.add_theme_font_size_override("font_size", 15)
+	r_title.add_theme_color_override("font_color", TITLE_COLOR)
+	right_box.add_child(r_title)
+
+	_add_shader_sliders(right_box)
+
+	_add_color_and_save_controls(right_box)
+
+
+func _add_grid_controls(left_box: VBoxContainer) -> void:
 	var v_row := HBoxContainer.new()
 	v_row.add_theme_constant_override("separation", 6)
 	left_box.add_child(v_row)
@@ -180,19 +224,8 @@ func _build_ui() -> void:
 	_vessel_info_lbl.add_theme_color_override("font_color", SUB_COLOR)
 	left_box.add_child(_vessel_info_lbl)
 
-	var grid_scroll := ScrollContainer.new()
-	grid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left_box.add_child(grid_scroll)
 
-	var grid_center := CenterContainer.new()
-	grid_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid_center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	grid_scroll.add_child(grid_center)
-
-	_grid_stage = Control.new()
-	_grid_stage.custom_minimum_size = Vector2(360, 140)
-	grid_center.add_child(_grid_stage)
-
+func _build_closeup(root_hbox: HBoxContainer) -> VBoxContainer:
 	var mid_box := VBoxContainer.new()
 	mid_box.custom_minimum_size = Vector2(260, 0)
 	mid_box.add_theme_constant_override("separation", 8)
@@ -230,7 +263,10 @@ func _build_ui() -> void:
 	_closeup_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_closeup_name_lbl.add_theme_color_override("font_color", TITLE_COLOR)
 	mid_box.add_child(_closeup_name_lbl)
+	return mid_box
 
+
+func _add_playback_controls(mid_box: VBoxContainer) -> void:
 	var auto_chk := CheckButton.new()
 	auto_chk.text = "按魂灵冷却自动扫光"
 	auto_chk.button_pressed = true
@@ -272,17 +308,8 @@ func _build_ui() -> void:
 		b.pressed.connect(func() -> void: _time_scale = r_val)
 		spd_row.add_child(b)
 
-	var right_box := VBoxContainer.new()
-	right_box.custom_minimum_size = Vector2(320, 0)
-	right_box.add_theme_constant_override("separation", 8)
-	root_hbox.add_child(right_box)
 
-	var r_title := Label.new()
-	r_title.text = "soul_scanline.gdshader 实时调参"
-	r_title.add_theme_font_size_override("font_size", 15)
-	r_title.add_theme_color_override("font_color", TITLE_COLOR)
-	right_box.add_child(r_title)
-
+func _add_shader_sliders(right_box: VBoxContainer) -> void:
 	_enable_chk = CheckButton.new()
 	_enable_chk.text = "启用扫描线 (enable = 1.0)"
 	_enable_chk.button_pressed = true
@@ -291,33 +318,51 @@ func _build_ui() -> void:
 	)
 	right_box.add_child(_enable_chk)
 
-	var p_pair := _add_slider(right_box, "扫描进度 progress", 0.0, 1.0, 0.01, 0.0, func(v: float) -> void:
-		if _sync_tuner:
-			return
-		_closeup_progress = v
-		_apply_uniform_all("progress", v)
+	var p_pair := _add_slider(
+			right_box,
+			"扫描进度 progress",
+			WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.01, 0.0),
+		func(v: float) -> void:
+			if _sync_tuner:
+				return
+			_closeup_progress = v
+			_apply_uniform_all("progress", v)
 	)
 	_progress_slider = p_pair[0]
 	_progress_val = p_pair[1]
 
-	var f_pair := _add_slider(right_box, "冰冻覆盖 freeze", 0.0, 1.0, 0.02, 0.0, func(v: float) -> void:
-		_apply_uniform_all("freeze", v)
+	var f_pair := _add_slider(
+			right_box,
+			"冰冻覆盖 freeze",
+			WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.02, 0.0),
+		func(v: float) -> void:
+			_apply_uniform_all("freeze", v)
 	)
 	_freeze_slider = f_pair[0]
 	_freeze_val = f_pair[1]
 
-	var b_pair := _add_slider(right_box, "光带半宽 band_width", 0.01, 0.5, 0.01, 0.16, func(v: float) -> void:
-		_apply_uniform_all("band_width", v)
+	var b_pair := _add_slider(
+			right_box,
+			"光带半宽 band_width",
+			WorkbenchTheme.NumericRange.new(0.01, 0.5, 0.01, 0.16),
+		func(v: float) -> void:
+			_apply_uniform_all("band_width", v)
 	)
 	_band_slider = b_pair[0]
 	_band_val = b_pair[1]
 
-	var i_pair := _add_slider(right_box, "光带强度 intensity", 0.0, 1.0, 0.02, 0.85, func(v: float) -> void:
-		_apply_uniform_all("intensity", v)
+	var i_pair := _add_slider(
+			right_box,
+			"光带强度 intensity",
+			WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.02, 0.85),
+		func(v: float) -> void:
+			_apply_uniform_all("intensity", v)
 	)
 	_intensity_slider = i_pair[0]
 	_intensity_val = i_pair[1]
 
+
+func _add_color_and_save_controls(right_box: VBoxContainer) -> void:
 	var col_row := HBoxContainer.new()
 	col_row.add_theme_constant_override("separation", 6)
 	right_box.add_child(col_row)
@@ -356,10 +401,7 @@ func _build_ui() -> void:
 func _add_slider(
 		parent: Control,
 		label_text: String,
-		min_v: float,
-		max_v: float,
-		step_v: float,
-		init_v: float,
+		limits: WorkbenchTheme.NumericRange,
 		cb: Callable
 ) -> Array[Control]:
 	var row := HBoxContainer.new()
@@ -371,16 +413,16 @@ func _add_slider(
 	lbl.add_theme_color_override("font_color", SUB_COLOR)
 	row.add_child(lbl)
 	var sl := HSlider.new()
-	sl.min_value = min_v
-	sl.max_value = max_v
-	sl.step = step_v
-	sl.value = init_v
+	sl.min_value = limits.minimum
+	sl.max_value = limits.maximum
+	sl.step = limits.step
+	sl.value = limits.initial
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sl)
 	var vl := Label.new()
 	vl.custom_minimum_size = Vector2(40, 0)
 	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	vl.text = "%.2f" % init_v
+	vl.text = "%.2f" % limits.initial
 	row.add_child(vl)
 	sl.value_changed.connect(func(v: float) -> void:
 		vl.text = "%.2f" % v

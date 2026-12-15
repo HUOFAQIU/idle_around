@@ -144,14 +144,39 @@ func _discover_mod_folder(
 			manifest.game_version_max,
 		])
 		return
+	if not _valid_content_scope(source, manifest):
+		return
+
+	var mod := _create_mod_info(manifest, source, folder, manifest_path)
+
+	var pack_path := folder.path_join(PACK_FILE)
+	if FileAccess.file_exists(pack_path):
+		if source == ModInfo.Source.BUILTIN:
+			_record_error_fn.call("%s: 内置 mod 不支持 content.pck，请使用 loose 目录" % manifest.id)
+			return
+		mod.pack_path = pack_path
+
+	mods.append(mod)
+	mods_by_id[mod.id] = mod
+
+
+func _valid_content_scope(source: ModInfo.Source, manifest: ModManifest) -> bool:
 	if source != ModInfo.Source.BUILTIN:
 		if manifest.content_namespace == "global":
 			_record_error_fn.call("%s: 只有内置 mod 可以使用 content_namespace=global" % manifest.id)
-			return
+			return false
 		if not manifest.content_root.is_empty():
 			_record_error_fn.call("%s: 只有内置 mod 可以使用 content_root" % manifest.id)
-			return
+			return false
+	return true
 
+
+func _create_mod_info(
+		manifest: ModManifest,
+		source: ModInfo.Source,
+		folder: String,
+		manifest_path: String
+) -> ModInfo:
 	var mod := ModInfo.new()
 	mod.id = manifest.id
 	mod.name = manifest.name
@@ -167,16 +192,11 @@ func _discover_mod_folder(
 		var warning := "%s: %s" % [manifest.id, message]
 		mod.warnings.append(warning)
 		_record_warning_fn.call(warning)
+	return mod
 
-	var pack_path := folder.path_join(PACK_FILE)
-	if FileAccess.file_exists(pack_path):
-		if source == ModInfo.Source.BUILTIN:
-			_record_error_fn.call("%s: 内置 mod 不支持 content.pck，请使用 loose 目录" % manifest.id)
-			return
-		mod.pack_path = pack_path
 
-	mods.append(mod)
-	mods_by_id[mod.id] = mod
+func _can_visit(target: ModInfo) -> bool:
+	return target != null and target.enabled and not target.blocked
 
 
 func _visit_mod(
@@ -195,13 +215,13 @@ func _visit_mod(
 	states[mod.id] = 1
 	for dependency in mod.manifest.dependencies:
 		var target: ModInfo = mods_by_id.get(dependency)
-		if target != null and target.enabled and not target.blocked:
+		if _can_visit(target):
 			_visit_mod(target, mods_by_id, states, sorted)
 			if target.blocked:
 				mod.blocked = true
 	for after_id in mod.manifest.load_after:
 		var target: ModInfo = mods_by_id.get(after_id)
-		if target != null and target.enabled and not target.blocked:
+		if _can_visit(target):
 			_visit_mod(target, mods_by_id, states, sorted)
 	states[mod.id] = 2
 	if not mod.blocked:

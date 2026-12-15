@@ -49,6 +49,18 @@ static func get_cube_state() -> Dictionary:
 	}
 
 
+static func _layer_index(layer: CanvasLayer) -> int:
+	return layer.layer if layer != null else -1
+
+
+static func _layer_above(hud: CanvasLayer, cube_view: CanvasLayer) -> bool:
+	if hud == null or cube_view == null:
+		return false
+	if hud.layer == cube_view.layer:
+		return hud.get_index() > cube_view.get_index()
+	return hud.layer > cube_view.layer
+
+
 static func get_cube_layering_state() -> Dictionary:
 	var surface := CubeInputSurface.instance
 	if surface == null:
@@ -69,22 +81,13 @@ static func get_cube_layering_state() -> Dictionary:
 	var viewport := rig.get_viewport() if rig != null else null
 	return {
 		"cube_layer": cube_layer,
-		"game_ui_layer": game_ui.layer if game_ui != null else -1,
-		"hud_layer": hud.layer if hud != null else -1,
-		"tooltip_layer": tooltip.layer if tooltip != null else -1,
-		"drag_layer": drag.layer if drag != null else -1,
+		"game_ui_layer": _layer_index(game_ui),
+		"hud_layer": _layer_index(hud),
+		"tooltip_layer": _layer_index(tooltip),
+		"drag_layer": _layer_index(drag),
 		"above_game_ui": game_ui != null and cube_layer > game_ui.layer,
 		"above_hud": hud != null and cube_layer > hud.layer,
-		"hud_above_cube": (
-				hud != null and cube_view != null
-				and (
-						hud.layer > cube_view.layer
-						or (
-								hud.layer == cube_view.layer
-								and hud.get_index() > cube_view.get_index()
-				)
-			)
-		),
+		"hud_above_cube": _layer_above(hud, cube_view),
 		"below_tooltip": tooltip != null and cube_layer < tooltip.layer,
 		"below_drag_ghost": drag != null and cube_layer < drag.layer,
 		"input_ready": surface.is_ready(),

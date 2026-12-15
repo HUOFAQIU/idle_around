@@ -134,6 +134,20 @@ func _build_left_sidebar(parent: Control) -> void:
 	)
 	v.add_child(_search_edit)
 
+	_add_size_filters(v)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	v.add_child(scroll)
+
+	_list_box = VBoxContainer.new()
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_box.add_theme_constant_override("separation", 4)
+	scroll.add_child(_list_box)
+
+
+func _add_size_filters(v: VBoxContainer) -> void:
 	var filter_row := HBoxContainer.new()
 	filter_row.add_theme_constant_override("separation", 4)
 	v.add_child(filter_row)
@@ -160,16 +174,6 @@ func _build_left_sidebar(parent: Control) -> void:
 			_rebuild_list()
 		)
 		filter_row.add_child(btn)
-
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(scroll)
-
-	_list_box = VBoxContainer.new()
-	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list_box.add_theme_constant_override("separation", 4)
-	scroll.add_child(_list_box)
 
 
 func _build_center_inspector(parent: Control) -> void:
@@ -268,6 +272,29 @@ func _build_right_preview(parent: Control) -> void:
 	_preview_mode_btn.pressed.connect(_on_toggle_preview_mode)
 	head_row.add_child(_preview_mode_btn)
 
+	_add_preview_card(v)
+
+	_add_emotion_controls(v)
+
+	v.add_child(HSeparator.new())
+	var m_head := Label.new()
+	m_head.text = "平衡性自检"
+	m_head.add_theme_font_size_override("font_size", 15)
+	v.add_child(m_head)
+
+	_metrics_label = Label.new()
+	_metrics_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_metrics_label)
+
+	_range_radar = RadarScript.new()
+	v.add_child(_range_radar)
+
+	_validation_label = Label.new()
+	_validation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(_validation_label)
+
+
+func _add_preview_card(v: VBoxContainer) -> void:
 	var card := PanelContainer.new()
 	var tip_style := StyleBoxFlat.new()
 	tip_style.bg_color = GameTheme.TOOLTIP_BG
@@ -299,6 +326,8 @@ func _build_right_preview(parent: Control) -> void:
 	_preview_rich.add_theme_font_size_override("normal_font_size", 14)
 	card_v.add_child(_preview_rich)
 
+
+func _add_emotion_controls(v: VBoxContainer) -> void:
 	var emo_head := HBoxContainer.new()
 	emo_head.add_theme_constant_override("separation", 6)
 	v.add_child(emo_head)
@@ -329,23 +358,6 @@ func _build_right_preview(parent: Control) -> void:
 	_emotion_sliders_box = VBoxContainer.new()
 	_emotion_sliders_box.add_theme_constant_override("separation", 6)
 	v.add_child(_emotion_sliders_box)
-
-	v.add_child(HSeparator.new())
-	var m_head := Label.new()
-	m_head.text = "平衡性自检"
-	m_head.add_theme_font_size_override("font_size", 15)
-	v.add_child(m_head)
-
-	_metrics_label = Label.new()
-	_metrics_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_metrics_label)
-
-	_range_radar = RadarScript.new()
-	v.add_child(_range_radar)
-
-	_validation_label = Label.new()
-	_validation_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_validation_label)
 
 
 func _build_bottom_bar(parent: Control) -> void:
@@ -541,6 +553,10 @@ func _refresh_preview() -> void:
 	if _range_radar != null:
 		_range_radar.call("set_ring_mask", int(vals["use_ring_mask"]))
 
+	_refresh_validation(entry)
+
+
+func _refresh_validation(entry: Dictionary) -> void:
 	if _preview_draft_mode and _draft_editor != null:
 		var parse_errs: Array[String] = _draft_editor.call("get_parse_errors")
 		if parse_errs.is_empty():
@@ -561,14 +577,7 @@ func _refresh_preview() -> void:
 
 func _sync_emotion_sliders(soul: SoulData) -> void:
 	var emo_ids: Array[StringName] = MetricsScript.declared_emotion_ids(soul)
-	if not _emotion_sliders_built or emo_ids != _emotion_slider_ids:
-		if _emotion_slider_ids.is_empty() and _emotion_shares.is_empty():
-			_emotion_shares = MetricsScript.default_emotion_shares(emo_ids)
-		else:
-			_emotion_shares = MetricsScript.sync_emotion_shares(_emotion_shares, emo_ids)
-		_emotion_slider_ids = emo_ids
-		_emotion_sliders_built = true
-		_rebuild_emotion_sliders(emo_ids)
+	_ensure_emotion_sliders(emo_ids)
 
 	var has_emotions := not emo_ids.is_empty()
 	_emotion_roll_btn.visible = has_emotions
@@ -599,6 +608,17 @@ func _sync_emotion_sliders(soul: SoulData) -> void:
 			)
 			val_lbl.text = "%d%% (%s)" % [pct, TooltipText.format_number(sim_v)]
 	_syncing_emotion_sliders = false
+
+
+func _ensure_emotion_sliders(emo_ids: Array[StringName]) -> void:
+	if not _emotion_sliders_built or emo_ids != _emotion_slider_ids:
+		if _emotion_slider_ids.is_empty() and _emotion_shares.is_empty():
+			_emotion_shares = MetricsScript.default_emotion_shares(emo_ids)
+		else:
+			_emotion_shares = MetricsScript.sync_emotion_shares(_emotion_shares, emo_ids)
+		_emotion_slider_ids = emo_ids
+		_emotion_sliders_built = true
+		_rebuild_emotion_sliders(emo_ids)
 
 
 func _rebuild_emotion_sliders(emo_ids: Array[StringName]) -> void:
@@ -741,14 +761,7 @@ func get_palette_entries() -> Array[Dictionary]:
 func select_soul_by_folder(folder_or_id: String) -> void:
 	if folder_or_id.is_empty():
 		return
-	var trimmed := folder_or_id.trim_suffix("_soul")
-	var matched: Dictionary = {}
-	for entry in _entries:
-		var folder := String(entry.get("folder", ""))
-		var id_str := String(entry.get("id", ""))
-		if folder == folder_or_id or id_str == folder_or_id or folder == trimmed:
-			matched = entry
-			break
+	var matched := _find_entry_by_folder(folder_or_id)
 	if matched.is_empty():
 		return
 	_selected_folder = String(matched.get("folder", ""))
@@ -766,3 +779,15 @@ func select_soul_by_folder(folder_or_id: String) -> void:
 			_size_all_btn.set_pressed_no_signal(true)
 	_rebuild_list()
 	_load_selected()
+
+
+func _find_entry_by_folder(folder_or_id: String) -> Dictionary:
+	var trimmed := folder_or_id.trim_suffix("_soul")
+	var matched: Dictionary = {}
+	for entry in _entries:
+		var folder := String(entry.get("folder", ""))
+		var id_str := String(entry.get("id", ""))
+		if folder == folder_or_id or id_str == folder_or_id or folder == trimmed:
+			matched = entry
+			break
+	return matched

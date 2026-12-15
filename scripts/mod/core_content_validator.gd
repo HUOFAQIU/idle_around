@@ -76,13 +76,7 @@ static func _validate_kind(content: Dictionary, spec: Dictionary, errors: Array[
 			continue
 		var entry := raw_entry as Dictionary
 		var id := String(entry.get(id_key, ""))
-		if id.is_empty():
-			errors.append("content.%s 条目缺少 %s" % [key, id_key])
-		elif declared_ids.has(id):
-			errors.append("content.%s 的 %s 重复：%s" % [key, id_key, id])
-		else:
-			declared_ids[id] = true
-			_validate_entry_id(spec, id, errors)
+		_check_declared_id(spec, id, declared_ids, errors)
 
 		var raw_path := String(entry.get(path_key, ""))
 		if raw_path.is_empty():
@@ -92,18 +86,45 @@ static func _validate_kind(content: Dictionary, spec: Dictionary, errors: Array[
 		if path.is_empty() or not path.begins_with(dir + "/"):
 			errors.append("content.%s 路径越界：%s" % [key, raw_path])
 			continue
-		if not _has_suffix(path, suffixes):
-			errors.append("content.%s 路径后缀应为 %s：%s" % [key, " / ".join(suffixes), path])
-		if not FileAccess.file_exists(path):
-			errors.append("content.%s 文件不存在：%s" % [key, path])
-		if declared_paths.has(path):
-			errors.append("content.%s 路径重复：%s" % [key, path])
-		else:
-			declared_paths[path] = true
+		_check_declared_path(key, path, suffixes, declared_paths, errors)
 
 	for path in actual:
 		if not declared_paths.has(path):
 			errors.append("content.%s 缺少 manifest 条目：%s" % [key, path])
+
+
+static func _check_declared_id(
+		spec: Dictionary,
+		id: String,
+		declared_ids: Dictionary[String, bool],
+		errors: Array[String]
+) -> void:
+	var key := String(spec.get("key", ""))
+	var id_key := String(spec.get("id_field", "id"))
+	if id.is_empty():
+		errors.append("content.%s 条目缺少 %s" % [key, id_key])
+	elif declared_ids.has(id):
+		errors.append("content.%s 的 %s 重复：%s" % [key, id_key, id])
+	else:
+		declared_ids[id] = true
+		_validate_entry_id(spec, id, errors)
+
+
+static func _check_declared_path(
+		key: String,
+		path: String,
+		suffixes: Array[String],
+		declared_paths: Dictionary[String, bool],
+		errors: Array[String]
+) -> void:
+	if not _has_suffix(path, suffixes):
+		errors.append("content.%s 路径后缀应为 %s：%s" % [key, " / ".join(suffixes), path])
+	if not FileAccess.file_exists(path):
+		errors.append("content.%s 文件不存在：%s" % [key, path])
+	if declared_paths.has(path):
+		errors.append("content.%s 路径重复：%s" % [key, path])
+	else:
+		declared_paths[path] = true
 
 
 static func _validate_entry_id(spec: Dictionary, id: String, errors: Array[String]) -> void:

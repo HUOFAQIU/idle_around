@@ -17,17 +17,7 @@ func _init(report_error: Callable, content_root_of: Callable) -> void:
 func validate_content_id(mod: ModInfo, spec: Dictionary, raw_id: String) -> bool:
 	var global_namespace := mod.manifest.content_namespace == "global"
 	if bool(spec.get("is_tag", false)):
-		var cue_prefix := _cue_tag_prefix(mod)
-		if (
-				not global_namespace
-				and (not raw_id.begins_with(cue_prefix) or raw_id.length() == cue_prefix.length())
-		):
-			_report_error.call(mod, "cue 标签必须使用 %s 前缀：%s" % [cue_prefix, raw_id])
-			return false
-		if not ContentNamingScript.is_valid_tag(raw_id):
-			_report_error.call(mod, "cue 标签不是合法 GAS 标签：%s" % raw_id)
-			return false
-		return true
+		return _validate_cue_tag(mod, raw_id, global_namespace)
 
 	if not global_namespace and not raw_id.begins_with(String(mod.id) + ":"):
 		_report_error.call(mod, "内容 ID 必须以 %s: 开头：%s" % [mod.id, raw_id])
@@ -41,6 +31,20 @@ func validate_content_id(mod: ModInfo, spec: Dictionary, raw_id: String) -> bool
 		return true
 	if not local_id.ends_with(suffix) or local_id.length() <= suffix.length():
 		_report_error.call(mod, "%s ID 应以 %s 结尾：%s" % [String(spec.get("label", "内容")), suffix, raw_id])
+		return false
+	return true
+
+
+func _validate_cue_tag(mod: ModInfo, raw_id: String, global_namespace: bool) -> bool:
+	var cue_prefix := _cue_tag_prefix(mod)
+	if (
+			not global_namespace
+			and (not raw_id.begins_with(cue_prefix) or raw_id.length() == cue_prefix.length())
+	):
+		_report_error.call(mod, "cue 标签必须使用 %s 前缀：%s" % [cue_prefix, raw_id])
+		return false
+	if not ContentNamingScript.is_valid_tag(raw_id):
+		_report_error.call(mod, "cue 标签不是合法 GAS 标签：%s" % raw_id)
 		return false
 	return true
 

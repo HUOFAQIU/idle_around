@@ -303,6 +303,13 @@ func restore(
 	_init_stone_slots()
 	_total_kills = maxi(0, int(stone_state.get("total_kills", 0)))
 	_boss_kills = maxi(0, int(stone_state.get("boss_kills", 0)))
+	_restore_unlocked_stones(stone_state)
+	_restore_stone_slots(stone_state)
+	board_changed.emit()
+	stones_changed.emit()
+
+
+func _restore_unlocked_stones(stone_state: Dictionary) -> void:
 	var raw_unlocked: Variant = stone_state.get("unlocked", [])
 	if raw_unlocked is Array:
 		for entry in raw_unlocked as Array:
@@ -313,6 +320,9 @@ func restore(
 				_unlocked_stones[id] = true
 			elif not _orphaned_unlocked_stones.has(id):
 				_orphaned_unlocked_stones.append(id)
+
+
+func _restore_stone_slots(stone_state: Dictionary) -> void:
 	var raw_slots: Variant = stone_state.get("slots", [])
 	if raw_slots is Array:
 		var slot_arr := raw_slots as Array
@@ -324,5 +334,3 @@ func restore(
 				_stone_slots[index] = id
 			elif _orphaned_unlocked_stones.has(id):
 				_orphaned_stone_slots[index] = id
-	board_changed.emit()
-	stones_changed.emit()

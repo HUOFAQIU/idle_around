@@ -70,10 +70,7 @@ func add_unit(unit: BattleUnit) -> void:
 			return runtime.display_name() if runtime != null else ""),
 	}, BattleEvent.IMPORTANCE_DETAIL)
 
-	if not unit.died.is_connected(_on_unit_died):
-		unit.died.connect(_on_unit_died)
-	if not unit.moved.is_connected(_on_unit_moved):
-		unit.moved.connect(_on_unit_moved)
+	_connect_unit_events(unit)
 	if is_running:
 		unit.brain.begin_charge()
 	if (
@@ -88,6 +85,13 @@ func add_unit(unit: BattleUnit) -> void:
 		unit.asc.manual_time = clock.manual
 	if is_running:
 		weather.on_unit_added(unit)
+
+
+func _connect_unit_events(unit: BattleUnit) -> void:
+	if not unit.died.is_connected(_on_unit_died):
+		unit.died.connect(_on_unit_died)
+	if not unit.moved.is_connected(_on_unit_moved):
+		unit.moved.connect(_on_unit_moved)
 
 
 func _on_unit_moved(unit: BattleUnit, from_pos: Vector2, to_pos: Vector2) -> void:
@@ -152,7 +156,7 @@ func advance(delta: float) -> void:
 		_last_crowd_frame = cur_frame
 		_motion.step_enemies(self, registry.enemies, player, spatial, delta)
 		if registry.players.size() > 1:
-			_motion.step_friends(self, registry.players, registry.enemies, player, spatial, delta)
+			_motion.step_friends(self, player, delta)
 	_tick_count += 1
 	weather.advance(delta)
 	_flush_brain_activations()

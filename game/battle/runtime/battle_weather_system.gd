@@ -82,6 +82,14 @@ func begin() -> void:
 func advance(delta: float) -> void:
 	if _battle == null or not _battle.is_running or not _started or delta <= 0.0:
 		return
+	_advance_ticks(delta)
+	if _override_active and _remaining_seconds > 0.0:
+		_remaining_seconds = maxf(0.0, _remaining_seconds - delta)
+		if _remaining_seconds <= 0.0:
+			_revert_to_base(true, null)
+
+
+func _advance_ticks(delta: float) -> void:
 	if _active_def != null and _active_def.tick_interval > 0.0:
 		_tick_elapsed += delta
 		while _tick_elapsed >= _active_def.tick_interval and _battle.is_running:
@@ -90,22 +98,18 @@ func advance(delta: float) -> void:
 			_active_def.on_tick(ctx)
 			_emit_weather_event("ticked", {})
 			UnitTriggerDispatcher.dispatch_weather_ticked(_battle, _active_def, ctx.trace)
-	if _override_active and _remaining_seconds > 0.0:
-		_remaining_seconds = maxf(0.0, _remaining_seconds - delta)
-		if _remaining_seconds <= 0.0:
-			_revert_to_base(true, null)
 
 
 func request_weather(
 		weather_id: StringName,
 		duration: float = 0.0,
-		p_source_unit: BattleUnit = null,
-		p_source_runtime: SoulRuntime = null,
-		trace: CombatTrace = null,
+		source: Source = null,
 		force: bool = false
 ) -> bool:
 	if _battle == null:
 		return false
+	if source == null:
+		source = Source.new(null, null, null)
 	var next_def := resolve_weather(weather_id)
 	if next_def == null:
 		return false
@@ -119,42 +123,43 @@ func request_weather(
 				"requested_name": next_def.display_name,
 				"requested_tier": next_def.tier,
 				"active_tier": prev_def.tier,
-				"source_unit": p_source_unit,
-				"trace": trace,
+				"source_unit": source.unit,
+				"trace": source.trace,
 			})
 			return false
 
 	if weather_id == prev_id:
-		if duration > 0.0:
-			_override_active = true
-			_remaining_seconds = maxf(_remaining_seconds, duration)
-			_max_duration = maxf(_max_duration, _remaining_seconds)
-		else:
-			_override_active = (weather_id != _base_weather_id)
-			_remaining_seconds = 0.0
-			_max_duration = 0.0
-		if p_source_unit != null:
-			_source_unit = p_source_unit
-			_source_team = int(p_source_unit.team)
-		if p_source_runtime != null:
-			_source_runtime = p_source_runtime
-		_emit_weather_event("refreshed", {
-			"duration": _remaining_seconds,
-			"source_unit": p_source_unit,
-			"trace": trace,
-		})
-		return true
+		return _refresh_weather(weather_id, duration, source.unit, source.runtime, source.trace)
 
-	return _transition_to(
-			weather_id,
-			next_def,
-			duration,
-			weather_id != _base_weather_id or duration > 0.0,
-			p_source_unit,
-			p_source_runtime,
-			trace,
-			false
-	)
+	return _transition_to(weather_id, next_def, duration, source, false)
+
+
+func _refresh_weather(
+		weather_id: StringName,
+		duration: float,
+		p_source_unit: BattleUnit,
+		p_source_runtime: SoulRuntime,
+		trace: CombatTrace
+) -> bool:
+	if duration > 0.0:
+		_override_active = true
+		_remaining_seconds = maxf(_remaining_seconds, duration)
+		_max_duration = maxf(_max_duration, _remaining_seconds)
+	else:
+		_override_active = (weather_id != _base_weather_id)
+		_remaining_seconds = 0.0
+		_max_duration = 0.0
+	if p_source_unit != null:
+		_source_unit = p_source_unit
+		_source_team = int(p_source_unit.team)
+	if p_source_runtime != null:
+		_source_runtime = p_source_runtime
+	_emit_weather_event("refreshed", {
+		"duration": _remaining_seconds,
+		"source_unit": p_source_unit,
+		"trace": trace,
+	})
+	return true
 
 
 func extend_weather(
@@ -324,10 +329,7 @@ func _revert_to_base(
 			_base_weather_id,
 			base_def,
 			0.0,
-			false,
-			p_source_unit,
-			null,
-			trace,
+			Source.new(p_source_unit, null, trace),
 			is_expired
 	)
 
@@ -336,20 +338,18 @@ func _transition_to(
 		next_id: StringName,
 		next_def: WeatherDef,
 		duration: float,
-		override_flag: bool,
-		p_source_unit: BattleUnit,
-		p_source_runtime: SoulRuntime,
-		trace: CombatTrace,
+		source: Source,
 		is_expired: bool
 ) -> bool:
 	if _transition_depth >= MAX_TRANSITION_DEPTH:
 		return false
+	var override_flag := next_id != _base_weather_id or duration > 0.0
 	_transition_depth += 1
 
 	var prev_id := _active_weather_id
 	var prev_def := _active_def
 	if _started and prev_def != null:
-		prev_def.on_exit(_make_ctx(trace))
+		prev_def.on_exit(_make_ctx(source.trace))
 	_clear_tracked_effects()
 
 	_active_weather_id = next_id
@@ -357,11 +357,28 @@ func _transition_to(
 	_override_active = override_flag
 	_remaining_seconds = maxf(duration, 0.0) if override_flag else 0.0
 	_max_duration = _remaining_seconds
-	_source_unit = p_source_unit
-	_source_team = int(p_source_unit.team) if p_source_unit != null else -1
-	_source_runtime = p_source_runtime
+	_source_unit = source.unit
+	_source_team = int(source.unit.team) if source.unit != null else -1
+	_source_runtime = source.runtime
 	_tick_elapsed = 0.0
 
+	_enter_weather(source.trace)
+
+	_emit_weather_event("changed", {
+		"previous_id": String(prev_id),
+		"initial": false,
+		"is_expired": is_expired,
+		"source_unit": source.unit,
+		"trace": source.trace,
+	})
+	if _started:
+		UnitTriggerDispatcher.dispatch_weather_changed(_battle, _active_def, prev_def, source.trace)
+
+	_transition_depth -= 1
+	return true
+
+
+func _enter_weather(trace: CombatTrace) -> void:
 	if _started and _active_def != null:
 		var ctx := _make_ctx(trace)
 		_active_def.on_enter(ctx)
@@ -369,19 +386,6 @@ func _transition_to(
 			if unit != null and is_instance_valid(unit) and not unit.is_dead:
 				_active_def.on_unit_added(ctx, unit)
 	_recompute_all_auras()
-
-	_emit_weather_event("changed", {
-		"previous_id": String(prev_id),
-		"initial": false,
-		"is_expired": is_expired,
-		"source_unit": p_source_unit,
-		"trace": trace,
-	})
-	if _started:
-		UnitTriggerDispatcher.dispatch_weather_changed(_battle, _active_def, prev_def, trace)
-
-	_transition_depth -= 1
-	return true
 
 
 func _clear_tracked_effects() -> void:
@@ -434,3 +438,14 @@ func _emit_weather_event(event_type: String, extra: Dictionary) -> void:
 			fields,
 			BattleEvent.IMPORTANCE_IMPORTANT
 	)
+
+
+class Source:
+	var unit: BattleUnit
+	var runtime: SoulRuntime
+	var trace: CombatTrace
+
+	func _init(actor: BattleUnit, soul: SoulRuntime, event_trace: CombatTrace) -> void:
+		unit = actor
+		runtime = soul
+		trace = event_trace

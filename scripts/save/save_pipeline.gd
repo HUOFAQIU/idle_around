@@ -56,14 +56,12 @@ func load(slot: int) -> SaveLoadResult:
 	if not SaveStorage.is_valid_slot(slot):
 		return SaveLoadResult.empty()
 	var data := _storage.read_primary(slot)
-	var write_back := false
-	var keep_backup := false
+	var needs_rewrite := false
 	if data.is_empty():
 		data = _storage.read_backup(slot)
 		if not data.is_empty():
 			push_warning("存档：槽 %d 主文件不可用，已回退到备份" % (slot + 1))
-			write_back = true
-			keep_backup = true
+			needs_rewrite = true
 	if data.is_empty():
 		return SaveLoadResult.empty()
 	var version := SaveDocument.version_of(data)
@@ -85,19 +83,20 @@ func load(slot: int) -> SaveLoadResult:
 			return SaveLoadResult.empty()
 		data = migrated
 		migrated_from = version
-		write_back = true
-		keep_backup = true
+		needs_rewrite = true
+	var result := SaveLoadResult.loaded(data, _warn_missing_mods(data, slot))
+	result.read_only = read_only
+	result.migrated_from = migrated_from
+	result.write_back = needs_rewrite
+	result.keep_backup = needs_rewrite
+	return result
+
+
+func _warn_missing_mods(data: Dictionary, slot: int) -> Array[String]:
 	var missing_mods := SaveDocument.missing_mods_of(data)
 	if not missing_mods.is_empty():
 		push_warning("存档：槽 %d 缺少以下 Mod：%s" % [slot + 1, ", ".join(PackedStringArray(missing_mods))])
-	return SaveLoadResult.loaded(
-			data,
-			write_back,
-			keep_backup,
-			read_only,
-			migrated_from,
-			missing_mods
-	)
+	return missing_mods
 
 
 func delete(slot: int) -> bool:

@@ -227,17 +227,21 @@ func advance_time(delta: float) -> void:
 		if def == null:
 			remove_active_effect(active)
 			continue
-		if def.period > 0.0:
-			active.period_timer += delta
-			while active.period_timer >= def.period and _active_effects.has(active):
-				active.period_timer -= def.period
-				_execute_periodic_tick(active)
+		_advance_period(active, def, delta)
 		if not _active_effects.has(active):
 			continue
 		if def.policy == CombatEffectDef.Policy.DURATION:
 			active.time_remaining -= delta
 			if active.time_remaining <= 0.0:
 				remove_active_effect(active)
+
+
+func _advance_period(active: ActiveCombatEffect, def: CombatEffectDef, delta: float) -> void:
+	if def.period > 0.0:
+		active.period_timer += delta
+		while active.period_timer >= def.period and _active_effects.has(active):
+			active.period_timer -= def.period
+			_execute_periodic_tick(active)
 
 
 func _execute_periodic_tick(active: ActiveCombatEffect) -> void:
@@ -309,6 +313,19 @@ func _recompute_attr(attribute_name: String, spec: CombatEffectSpec) -> void:
 	if attr == null:
 		return
 	var old_val := attr.current_value
+	var proposed := _modified_value(attribute_name, attr.base_value)
+	var new_val := _clamp_attr(attribute_name, proposed)
+	attr.current_value = new_val
+	if not is_equal_approx(old_val, new_val):
+		attribute_changed.emit(attribute_name, old_val, new_val, spec)
+		if attribute_name == "max_health":
+			var hp_attr := get_attribute("health")
+			if hp_attr != null and hp_attr.current_value > new_val:
+				hp_attr.base_value = _clamp_attr("health", new_val)
+				_recompute_attr("health", spec)
+
+
+func _modified_value(attribute_name: String, base_value: float) -> float:
 	var add_sum: float = 0.0
 	var pct_sum: float = 0.0
 	var mul_prod: float = 1.0
@@ -326,16 +343,7 @@ func _recompute_attr(attribute_name: String, spec: CombatEffectSpec) -> void:
 					pct_sum += mod.magnitude
 				CombatStatModifier.Operation.MULTIPLY:
 					mul_prod *= mod.magnitude
-	var proposed := (attr.base_value + add_sum) * (1.0 + pct_sum) * mul_prod
-	var new_val := _clamp_attr(attribute_name, proposed)
-	attr.current_value = new_val
-	if not is_equal_approx(old_val, new_val):
-		attribute_changed.emit(attribute_name, old_val, new_val, spec)
-		if attribute_name == "max_health":
-			var hp_attr := get_attribute("health")
-			if hp_attr != null and hp_attr.current_value > new_val:
-				hp_attr.base_value = _clamp_attr("health", new_val)
-				_recompute_attr("health", spec)
+	return (base_value + add_sum) * (1.0 + pct_sum) * mul_prod
 
 
 func _clamp_attr(attribute_name: String, proposed: float) -> float:

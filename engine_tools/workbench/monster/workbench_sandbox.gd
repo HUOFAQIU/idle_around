@@ -150,14 +150,14 @@ func _spawn_enemy_trial(monster: MonsterData, count: int) -> void:
 	for i in range(count):
 		var angle := TAU * float(i) / float(maxi(count, 1))
 		var pos := Vector2(cos(angle), sin(angle)) * 88.0
-		var unit := _spawn_monster_unit(monster, BattleUnit.Team.ENEMY, false, pos, 1.0)
+		var unit := _spawn_monster_unit(monster, BattleUnit.Team.ENEMY, pos, 1.0)
 		_subject_units.append(unit)
 
 
 func _spawn_friend_trial(monster: MonsterData, count: int) -> void:
 	for i in range(count):
 		var ofs := Vector2(-24.0 - float(i) * 14.0, (float(i % 2) * 2.0 - 1.0) * 16.0)
-		var unit := _spawn_monster_unit(monster, BattleUnit.Team.PLAYER, true, ofs, 1.0)
+		var unit := _spawn_monster_unit(monster, BattleUnit.Team.PLAYER, ofs, 1.0)
 		_subject_units.append(unit)
 	var dummy_specs: Array[Array] = [
 		[FALLBACK_TARGET_A, Vector2(68.0, -24.0), 1.0],
@@ -170,7 +170,7 @@ func _spawn_friend_trial(monster: MonsterData, count: int) -> void:
 			continue
 		var pos: Vector2 = spec[1]
 		var hp_ratio: float = float(spec[2])
-		var dummy := _spawn_monster_unit(md, BattleUnit.Team.ENEMY, false, pos, hp_ratio, false)
+		var dummy := _spawn_monster_unit(md, BattleUnit.Team.ENEMY, pos, hp_ratio, false)
 		dummy.move_speed = 0.0
 		_watch_target_damage(dummy)
 
@@ -178,7 +178,6 @@ func _spawn_friend_trial(monster: MonsterData, count: int) -> void:
 func _spawn_monster_unit(
 		data: MonsterData,
 		team: BattleUnit.Team,
-		is_friend: bool,
 		pos: Vector2,
 		hp_ratio: float,
 		grant_souls: bool = true
@@ -190,7 +189,7 @@ func _spawn_monster_unit(
 			if not data.display_name.is_empty()
 			else String(data.content_id)
 	)
-	unit.is_friend = is_friend
+	unit.is_friend = team == BattleUnit.Team.PLAYER
 	unit.level = 1
 	unit.tier = data.tier
 	unit.max_health = maxf(data.max_health_for_level(1), 1.0)
@@ -243,6 +242,14 @@ func _collect_cast_counts() -> Array[int]:
 
 
 func _collect_empty_diag() -> String:
+	var reasons := _empty_cast_reasons()
+	var dist_str := _subject_distance_text()
+	if reasons.is_empty():
+		return dist_str
+	return "%s (%s)" % ["、".join(reasons), dist_str] if not dist_str.is_empty() else "、".join(reasons)
+
+
+func _empty_cast_reasons() -> Array[String]:
 	var reasons: Array[String] = []
 	for unit in _subject_units:
 		if unit == null or not is_instance_valid(unit):
@@ -251,18 +258,21 @@ func _collect_empty_diag() -> String:
 			if runtime == null or runtime.ability == null:
 				continue
 			var auto := runtime.ability as AutoCastAbility
-			if auto != null:
-				for r in auto._last_empty_reasons:
-					if not reasons.has(r):
-						reasons.append(r)
+			if auto == null:
+				continue
+			for r in auto._last_empty_reasons:
+				if not reasons.has(r):
+					reasons.append(r)
+	return reasons
+
+
+func _subject_distance_text() -> String:
 	var dist_str := ""
 	if not _subject_units.is_empty() and _battle != null and _battle.player != null:
 		var u := _subject_units[0]
 		if u != null and is_instance_valid(u):
 			dist_str = "距%.1f/接敌%.1f" % [u.distance_to_unit(_battle.player), u.engage_distance_to(_battle.player)]
-	if reasons.is_empty():
-		return dist_str
-	return "%s (%s)" % ["、".join(reasons), dist_str] if not dist_str.is_empty() else "、".join(reasons)
+	return dist_str
 
 
 func _on_enemy_killed(_unit: BattleUnit) -> void:

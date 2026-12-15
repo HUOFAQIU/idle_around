@@ -7,12 +7,11 @@ static func create_mm_pool(
 		mesh: Mesh,
 		max_instances: int,
 		material: Material,
-		use_colors: bool = true,
 		use_custom_data: bool = false
 ) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = use_colors
+	mm.use_colors = true
 	mm.use_custom_data = use_custom_data
 	mm.mesh = mesh
 	mm.instance_count = max_instances

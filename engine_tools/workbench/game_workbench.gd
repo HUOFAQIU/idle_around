@@ -81,70 +81,16 @@ func _ready() -> void:
 	_build_top_bar()
 	_build_stage_toolbar()
 
-	_monster_panel = MonsterPanelScript.new()
-	add_child(_monster_panel)
-	_monster_panel.setup(_data, _stage)
-	_monster_panel.status_changed.connect(_set_status)
-	_monster_panel.action_toast_requested.connect(_push_action_toast)
-	_monster_panel.dirty_changed.connect(func(is_dirty: bool) -> void:
-		_set_tab_dirty(TabMode.MONSTER, is_dirty)
-	)
-	_monster_panel.open_soul_requested.connect(_jump_to_soul)
-	_monster_panel.open_vessel_requested.connect(_jump_to_vessel)
-	_monster_panel.subject_changed.connect(func(lbl: String) -> void:
-		if _fx_panel != null:
-			_fx_panel.set_target_subject_label(lbl)
-	)
-	_monster_panel.trial_stop_requested.connect(func() -> void:
-		if _sandbox.is_active():
-			_stop_trial()
-	)
+	_setup_monster_panel()
 
-	_fx_panel = FxPanelScript.new()
-	add_child(_fx_panel)
-	_fx_panel.setup(_stage)
-	_fx_panel.status_changed.connect(_set_status)
-	_fx_panel.action_toast_requested.connect(_push_action_toast)
-	_fx_panel.dirty_changed.connect(func(is_dirty: bool) -> void:
-		_set_tab_dirty(TabMode.FX, is_dirty)
-	)
-	_fx_panel.set_target_subject_label(_monster_panel.current_subject_label())
-	_fx_panel.cycle_target_requested.connect(func() -> void:
-		var next_lbl := _monster_panel.cycle_monster_subject()
-		_fx_panel.set_target_subject_label(next_lbl)
-		_set_status("已切换受击靶子：%s" % next_lbl, false)
-	)
-	_fx_panel.open_monster_tab_requested.connect(func() -> void:
-		_switch_tab(TabMode.MONSTER)
-		_set_stage_panels_hidden(false, false)
-	)
+	_setup_fx_panel()
 
 	_scanline_panel = ScanlinePanelScript.new()
 	add_child(_scanline_panel)
 	_scanline_panel.setup()
 	_scanline_panel.status_changed.connect(_set_status)
 
-	_soul_overlay = _build_full_overlay()
-	_soul_view = SoulViewScript.new() as Control
-	_soul_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_soul_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_soul_overlay.add_child(_soul_view)
-
-	_vessel_overlay = _build_full_overlay()
-	_vessel_view = VesselViewScript.new() as Control
-	_vessel_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_vessel_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_vessel_overlay.add_child(_vessel_view)
-	if _vessel_view.has_signal("status_changed"):
-		_vessel_view.connect("status_changed", _set_status)
-	if _vessel_view.has_signal("action_toast_requested"):
-		_vessel_view.connect("action_toast_requested", _push_action_toast)
-	if _vessel_view.has_signal("dirty_changed"):
-		_vessel_view.connect("dirty_changed", func(is_dirty: bool) -> void:
-			_set_tab_dirty(TabMode.VESSEL, is_dirty)
-		)
-	if _vessel_view.has_signal("preview_in_scanline_requested"):
-		_vessel_view.connect("preview_in_scanline_requested", _jump_to_scanline_vessel)
+	_setup_studio_overlays()
 
 	_table_win = StudioTable.new()
 	add_child(_table_win)
@@ -197,52 +143,122 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _palette != null and _palette.visible:
 		return
 
-	if event is InputEventKey:
-		var ke := event as InputEventKey
-		if ke.pressed and not ke.echo:
-			var mod := ke.ctrl_pressed or ke.meta_pressed
-			if mod and ke.keycode == KEY_K:
-				_palette.toggle()
-				get_viewport().set_input_as_handled()
-				return
-			if mod and ke.keycode == KEY_S:
-				_save_active_tab()
-				get_viewport().set_input_as_handled()
-				return
-			if mod and ke.keycode == KEY_Z and not _is_text_input_focused():
-				if ke.shift_pressed:
-					_redo_active_tab()
-				else:
-					_undo_active_tab()
-				get_viewport().set_input_as_handled()
-				return
-			if mod and ke.keycode == KEY_Y and not _is_text_input_focused():
-				_redo_active_tab()
-				get_viewport().set_input_as_handled()
-				return
-			if mod and ke.keycode >= KEY_1 and ke.keycode <= KEY_5:
-				var tab_idx := ke.keycode - KEY_1
-				_switch_tab(tab_idx as TabMode)
-				get_viewport().set_input_as_handled()
-				return
-
-			if _is_text_input_focused():
-				return
-
-			if ke.keycode == KEY_H and _is_3d_tab(_active_tab):
-				_toggle_stage_panels()
-				get_viewport().set_input_as_handled()
-				return
-			if _active_tab == TabMode.FX and _fx_panel.handle_shortcut(ke):
-				get_viewport().set_input_as_handled()
-				return
-			if ke.keycode == KEY_SPACE and _is_3d_tab(_active_tab):
-				_stage.trigger_single_attack()
-				get_viewport().set_input_as_handled()
-				return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if _consume_shortcut(event):
+			return
 
 	if _is_3d_tab(_active_tab):
 		_stage.handle_viewport_input(event)
+
+
+func _consume_shortcut(event: InputEventKey) -> bool:
+	if (event.ctrl_pressed or event.meta_pressed) and _handle_modified_key(event):
+		get_viewport().set_input_as_handled()
+		return true
+	if _handle_stage_shortcut(event):
+		get_viewport().set_input_as_handled()
+		return true
+	return _is_text_input_focused()
+
+
+func _setup_monster_panel() -> void:
+	_monster_panel = MonsterPanelScript.new()
+	add_child(_monster_panel)
+	_monster_panel.setup(_data, _stage)
+	_monster_panel.status_changed.connect(_set_status)
+	_monster_panel.action_toast_requested.connect(_push_action_toast)
+	_monster_panel.dirty_changed.connect(func(is_dirty: bool) -> void:
+		_set_tab_dirty(TabMode.MONSTER, is_dirty)
+	)
+	_monster_panel.open_soul_requested.connect(_jump_to_soul)
+	_monster_panel.open_vessel_requested.connect(_jump_to_vessel)
+	_monster_panel.subject_changed.connect(func(lbl: String) -> void:
+		if _fx_panel != null:
+			_fx_panel.set_target_subject_label(lbl)
+	)
+	_monster_panel.trial_stop_requested.connect(func() -> void:
+		if _sandbox.is_active():
+			_stop_trial()
+	)
+
+
+func _setup_fx_panel() -> void:
+	_fx_panel = FxPanelScript.new()
+	add_child(_fx_panel)
+	_fx_panel.setup(_stage)
+	_fx_panel.status_changed.connect(_set_status)
+	_fx_panel.action_toast_requested.connect(_push_action_toast)
+	_fx_panel.dirty_changed.connect(func(is_dirty: bool) -> void:
+		_set_tab_dirty(TabMode.FX, is_dirty)
+	)
+	_fx_panel.set_target_subject_label(_monster_panel.current_subject_label())
+	_fx_panel.cycle_target_requested.connect(func() -> void:
+		var next_lbl := _monster_panel.cycle_monster_subject()
+		_fx_panel.set_target_subject_label(next_lbl)
+		_set_status("已切换受击靶子：%s" % next_lbl, false)
+	)
+	_fx_panel.open_monster_tab_requested.connect(func() -> void:
+		_switch_tab(TabMode.MONSTER)
+		_set_stage_panels_hidden(false, false)
+	)
+
+
+func _setup_studio_overlays() -> void:
+	_soul_overlay = _build_full_overlay()
+	_soul_view = SoulViewScript.new() as Control
+	_soul_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_soul_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_soul_overlay.add_child(_soul_view)
+
+	_vessel_overlay = _build_full_overlay()
+	_vessel_view = VesselViewScript.new() as Control
+	_vessel_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_vessel_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_vessel_overlay.add_child(_vessel_view)
+	if _vessel_view.has_signal("status_changed"):
+		_vessel_view.connect("status_changed", _set_status)
+	if _vessel_view.has_signal("action_toast_requested"):
+		_vessel_view.connect("action_toast_requested", _push_action_toast)
+	if _vessel_view.has_signal("dirty_changed"):
+		_vessel_view.connect("dirty_changed", func(is_dirty: bool) -> void:
+			_set_tab_dirty(TabMode.VESSEL, is_dirty)
+		)
+	if _vessel_view.has_signal("preview_in_scanline_requested"):
+		_vessel_view.connect("preview_in_scanline_requested", _jump_to_scanline_vessel)
+
+
+func _handle_stage_shortcut(ke: InputEventKey) -> bool:
+	if _is_text_input_focused():
+		return false
+	if ke.keycode == KEY_H and _is_3d_tab(_active_tab):
+		_toggle_stage_panels()
+		return true
+	if _active_tab == TabMode.FX and _fx_panel.handle_shortcut(ke):
+		return true
+	if ke.keycode == KEY_SPACE and _is_3d_tab(_active_tab):
+		_stage.trigger_single_attack()
+		return true
+	return false
+
+
+func _handle_modified_key(ke: InputEventKey) -> bool:
+	match ke.keycode:
+		KEY_K:
+			_palette.toggle()
+		KEY_S:
+			_save_active_tab()
+		KEY_Z, KEY_Y:
+			if _is_text_input_focused():
+				return false
+			if ke.keycode == KEY_Y or ke.shift_pressed:
+				_redo_active_tab()
+			else:
+				_undo_active_tab()
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5:
+			_switch_tab((ke.keycode - KEY_1) as TabMode)
+		_:
+			return false
+	return true
 
 
 func _is_3d_tab(mode: TabMode) -> bool:
@@ -380,6 +396,29 @@ func _build_stage_toolbar() -> void:
 
 	hbox.add_child(VSeparator.new())
 
+	_add_stage_toggles(hbox)
+
+	hbox.add_child(VSeparator.new())
+
+	_trial_btn = _make_stage_btn("▶ 试跑", false, "用当前怪物开启实时战斗沙盒")
+	_trial_btn.pressed.connect(_on_toggle_trial)
+	hbox.add_child(_trial_btn)
+
+	var table_btn := _make_stage_btn("总表", false, "打开全部怪物与魂灵反查总表")
+	table_btn.pressed.connect(func() -> void:
+		if _table_win != null:
+			_table_win.open_table()
+	)
+	hbox.add_child(table_btn)
+
+	_panels_toggle_btn = _make_stage_btn("净屏 H", true, "隐藏/显示左右侧栏，纯粹审视 3D 舞台 (H)")
+	_panels_toggle_btn.toggled.connect(func(on: bool) -> void:
+		_set_stage_panels_hidden(on, false)
+	)
+	hbox.add_child(_panels_toggle_btn)
+
+
+func _add_stage_toggles(hbox: HBoxContainer) -> void:
 	_grass_btn = _make_stage_btn("草地", true, "显示/隐藏地表草地")
 	_grass_btn.button_pressed = true
 	_grass_btn.toggled.connect(func(on: bool) -> void: _stage.set_grass_visible(on))
@@ -423,25 +462,6 @@ func _build_stage_toolbar() -> void:
 	_dummy_btn.toggled.connect(func(on: bool) -> void: _stage.set_dummy_visible(on))
 	hbox.add_child(_dummy_btn)
 
-	hbox.add_child(VSeparator.new())
-
-	_trial_btn = _make_stage_btn("▶ 试跑", false, "用当前怪物开启实时战斗沙盒")
-	_trial_btn.pressed.connect(_on_toggle_trial)
-	hbox.add_child(_trial_btn)
-
-	var table_btn := _make_stage_btn("总表", false, "打开全部怪物与魂灵反查总表")
-	table_btn.pressed.connect(func() -> void:
-		if _table_win != null:
-			_table_win.open_table()
-	)
-	hbox.add_child(table_btn)
-
-	_panels_toggle_btn = _make_stage_btn("净屏 H", true, "隐藏/显示左右侧栏，纯粹审视 3D 舞台 (H)")
-	_panels_toggle_btn.toggled.connect(func(on: bool) -> void:
-		_set_stage_panels_hidden(on, false)
-	)
-	hbox.add_child(_panels_toggle_btn)
-
 
 func _make_stage_btn(label: String, toggle: bool, tip: String) -> Button:
 	var btn := Button.new()
@@ -480,6 +500,10 @@ func _switch_tab(mode: TabMode) -> void:
 	elif mode == TabMode.MONSTER:
 		_monster_panel.refresh_soul_dropdown()
 
+	_refresh_selected_tab(mode)
+
+
+func _refresh_selected_tab(mode: TabMode) -> void:
 	if mode == TabMode.SOUL and _soul_view.has_method("on_tab_shown"):
 		_soul_view.call("on_tab_shown")
 	elif mode == TabMode.VESSEL and _vessel_view.has_method("on_tab_shown"):
@@ -655,6 +679,17 @@ func _collect_palette_items() -> Array[Dictionary]:
 			"action": func() -> void: _switch_tab(target_mode),
 		})
 
+	_add_edit_commands(items)
+	_add_stage_commands(items)
+
+	_add_monster_and_fx_commands(items)
+
+	_add_studio_commands(items)
+
+	return items
+
+
+func _add_edit_commands(items: Array[Dictionary]) -> void:
 	items.append({
 		"category": "动作",
 		"title": "保存当前模块",
@@ -679,6 +714,45 @@ func _collect_palette_items() -> Array[Dictionary]:
 		"priority": 26,
 		"action": _redo_active_tab,
 	})
+
+
+func _add_stage_commands(items: Array[Dictionary]) -> void:
+	_add_view_commands(items)
+	items.append({
+		"category": "动作",
+		"title": "打开怪物与魂灵总表",
+		"hint": "Table",
+		"keywords": "table 总表 怪物 魂灵",
+		"priority": 22,
+		"action": func() -> void:
+			if _table_win != null:
+				_table_win.open_table(),
+	})
+	items.append({
+		"category": "动作",
+		"title": "切换九环范围参考线",
+		"hint": "3D 舞台",
+		"keywords": "rings nine 九环 范围",
+		"priority": 20,
+		"action": func() -> void:
+			if not _is_3d_tab(_active_tab):
+				_switch_tab(TabMode.MONSTER)
+			_nine_rings_btn.button_pressed = not _nine_rings_btn.button_pressed,
+	})
+	items.append({
+		"category": "动作",
+		"title": "开始 / 停止实战试跑",
+		"hint": "Sandbox",
+		"keywords": "trial sandbox 试跑 战斗",
+		"priority": 20,
+		"action": func() -> void:
+			if _active_tab != TabMode.MONSTER:
+				_switch_tab(TabMode.MONSTER)
+			_on_toggle_trial(),
+	})
+
+
+func _add_view_commands(items: Array[Dictionary]) -> void:
 	items.append({
 		"category": "动作",
 		"title": "隐藏 / 显示 3D 侧栏（净屏模式）",
@@ -713,39 +787,9 @@ func _collect_palette_items() -> Array[Dictionary]:
 				_switch_tab(TabMode.MONSTER)
 			_post_pixel_btn.button_pressed = not _post_pixel_btn.button_pressed,
 	})
-	items.append({
-		"category": "动作",
-		"title": "打开怪物与魂灵总表",
-		"hint": "Table",
-		"keywords": "table 总表 怪物 魂灵",
-		"priority": 22,
-		"action": func() -> void:
-			if _table_win != null:
-				_table_win.open_table(),
-	})
-	items.append({
-		"category": "动作",
-		"title": "切换九环范围参考线",
-		"hint": "3D 舞台",
-		"keywords": "rings nine 九环 范围",
-		"priority": 20,
-		"action": func() -> void:
-			if not _is_3d_tab(_active_tab):
-				_switch_tab(TabMode.MONSTER)
-			_nine_rings_btn.button_pressed = not _nine_rings_btn.button_pressed,
-	})
-	items.append({
-		"category": "动作",
-		"title": "开始 / 停止实战试跑",
-		"hint": "Sandbox",
-		"keywords": "trial sandbox 试跑 战斗",
-		"priority": 20,
-		"action": func() -> void:
-			if _active_tab != TabMode.MONSTER:
-				_switch_tab(TabMode.MONSTER)
-			_on_toggle_trial(),
-	})
 
+
+func _add_monster_and_fx_commands(items: Array[Dictionary]) -> void:
 	for entry in _monster_panel.get_palette_entries():
 		var idx := int(entry["subject_idx"])
 		items.append({
@@ -774,6 +818,8 @@ func _collect_palette_items() -> Array[Dictionary]:
 				_fx_panel.trigger_cue_by_tag(tag),
 		})
 
+
+func _add_studio_commands(items: Array[Dictionary]) -> void:
 	if _soul_view.has_method("get_palette_entries"):
 		var soul_entries: Variant = _soul_view.call("get_palette_entries")
 		if soul_entries is Array:
@@ -807,8 +853,6 @@ func _collect_palette_items() -> Array[Dictionary]:
 							_switch_tab(TabMode.VESSEL)
 							_vessel_view.call("select_vessel_by_folder", folder),
 					})
-
-	return items
 
 
 func _jump_to_soul(soul_id: String) -> void:

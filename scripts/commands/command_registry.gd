@@ -22,6 +22,10 @@ static func run(line: String) -> Dictionary:
 		return clear_result
 	if command == "echo":
 		return CommandResult.ok(" ".join(args))
+	return _run_catalog_command(command, args)
+
+
+static func _run_catalog_command(command: String, args: PackedStringArray) -> Dictionary:
 	var entry: Dictionary = Catalog.get_entry(command)
 	if entry.is_empty():
 		return CommandResult.fail("未知命令：%s（用 help 查看）" % command)

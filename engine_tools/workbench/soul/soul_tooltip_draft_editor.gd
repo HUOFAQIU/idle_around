@@ -231,18 +231,15 @@ func build_preview_soul() -> SoulData:
 	soul.use_rings = _use_rings
 	soul.set_tooltip(_body_edit.text)
 
-	var type_list: Array[StringName] = []
-	var raw_types := _types_edit.text.replace("，", ",").replace("、", ",").replace("/", ",")
-	for raw_tok in raw_types.split(",", false):
-		var tok := raw_tok.strip_edges()
-		if tok.is_empty():
-			continue
-		var mapped := _resolve_type_tag(tok)
-		if not type_list.has(mapped):
-			type_list.append(mapped)
+	var type_list := _read_type_tags()
 	soul.set_types(type_list)
 	soul.emotion_ranges = _emotion_ranges.duplicate()
 
+	_apply_base_attributes(soul)
+	return soul
+
+
+func _apply_base_attributes(soul: SoulData) -> void:
 	var base := _seeded_base_attrs.duplicate()
 	if _crit_spin.value > 0.0:
 		base[SoulAttrKeys.CRIT_CHANCE] = _crit_spin.value
@@ -253,7 +250,19 @@ func build_preview_soul() -> SoulData:
 		if cd > 0.0:
 			base[SoulAttrKeys.COOLDOWN_MAX] = cd
 	soul.base_attributes = base
-	return soul
+
+
+func _read_type_tags() -> Array[StringName]:
+	var type_list: Array[StringName] = []
+	var raw_types := _types_edit.text.replace("，", ",").replace("、", ",").replace("/", ",")
+	for raw_tok in raw_types.split(",", false):
+		var tok := raw_tok.strip_edges()
+		if tok.is_empty():
+			continue
+		var mapped := _resolve_type_tag(tok)
+		if not type_list.has(mapped):
+			type_list.append(mapped)
+	return type_list
 
 
 func build_ai_handoff_text() -> String:
@@ -824,6 +833,11 @@ func _create_emotion_row(emo_id: StringName, span: Vector2) -> PanelContainer:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 
+	_add_emotion_actions(row, emo_id)
+	return card
+
+
+func _add_emotion_actions(row: HBoxContainer, emo_id: StringName) -> void:
 	var token := "{%s}" % String(emo_id)
 	var insert_btn := Button.new()
 	insert_btn.text = "插{}"
@@ -843,7 +857,6 @@ func _create_emotion_row(emo_id: StringName, span: Vector2) -> PanelContainer:
 		_emit_draft_changed()
 	)
 	row.add_child(remove_btn)
-	return card
 
 
 func _make_bound_spin(initial_val: float, step_val: float) -> SpinBox:

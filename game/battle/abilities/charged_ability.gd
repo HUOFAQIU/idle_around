@@ -164,12 +164,19 @@ func units_until_work() -> int:
 		return 0
 	var best := 0x7FFFFFFF
 	if charge_left > 0:
-		var charge_eta := charge_left
-		if has_haste() and not has_slow():
-			charge_eta = maxi((charge_left + 1) >> 1, 1)
-		elif has_slow() and not has_haste():
-			charge_eta = charge_left * 2
-		best = charge_eta
+		best = _charge_eta(charge_left)
+	return _next_timer(best)
+
+
+func _charge_eta(charge_left: int) -> int:
+	if has_haste() and not has_slow():
+		return maxi((charge_left + 1) >> 1, 1)
+	if has_slow() and not has_haste():
+		return charge_left * 2
+	return charge_left
+
+
+func _next_timer(best: int) -> int:
 	if activation_lock_units > 0:
 		best = mini(best, activation_lock_units)
 	if haste_units > 0:

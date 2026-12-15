@@ -55,14 +55,8 @@ func refresh() -> void:
 		empty.add_theme_color_override("font_color", GameTheme.TEXT_SECONDARY)
 		_list_box.add_child(empty)
 
-	ModRows.add_global_messages(
-			_list_box, mods, "errors", ModLoader.get_errors(), "加载器错误", "! ",
-			GameTheme.DANGER
-	)
-	ModRows.add_global_messages(
-			_list_box, mods, "warnings", ModLoader.get_warnings(), "加载器警告", "? ",
-			GameTheme.WARNING
-	)
+	ModRows.add_global_messages(_list_box, mods, "errors", ModLoader.get_errors())
+	ModRows.add_global_messages(_list_box, mods, "warnings", ModLoader.get_warnings())
 	_rebuild_order()
 	_summary_label.text = "%d 个 mod · %d 个已加载 · %d 个被阻止 · %d 个错误 · %d 个警告" % [
 		mods.size(),
@@ -219,11 +213,7 @@ func _rebuild_order() -> void:
 
 	var order := ModLoader.get_user_order()
 	for index in order.size():
-		var mod := ModLoader.get_mod(order[index])
-		if mod == null:
-			continue
-		var previous_builtin := index > 0 and ModLoader.get_mod(order[index - 1]).is_builtin()
-		ModRows.add_order_row(_order_box, index, mod, order.size(), previous_builtin, _move_order)
+		ModRows.add_order_row(_order_box, index, order, _move_order)
 
 
 func _move_order(index: int, delta: int) -> void:

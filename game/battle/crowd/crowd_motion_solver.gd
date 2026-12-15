@@ -44,7 +44,7 @@ func step_enemies(
 		var run_heavy := slices == 1 or (idx % slices == _move_slice)
 		if run_heavy:
 			_update_enemy_steering(battle, unit, player, player_pos, spatial)
-		_integrate_enemy_motion(battle, unit, delta, player_pos, player_r, spatial)
+		_integrate_enemy_motion(battle, unit, delta, player_pos, player_r)
 
 
 func _update_enemy_steering(
@@ -60,7 +60,13 @@ func _update_enemy_steering(
 	var engage_dist := unit.engage_distance_to(player)
 	var in_range := distance <= engage_dist
 	var max_push := maxf(unit.body_radius * 0.85, 5.5)
-	var raw_push := spatial.compute_push_displacement(unit, 10, 24, max_push, player_pos, true)
+	var raw_push := spatial.compute_push_displacement(
+			unit,
+			Vector2i(10, 24),
+			max_push,
+			player_pos,
+			true
+	)
 	unit.cached_sep = unit.cached_sep.lerp(raw_push, 0.65)
 	if in_range:
 		if not unit.brain.is_physics_processing():
@@ -89,21 +95,14 @@ func _integrate_enemy_motion(
 		unit: BattleUnit,
 		delta: float,
 		player_pos: Vector2,
-		player_r: float,
-		spatial: UnitSpatialIndex
+		player_r: float
 ) -> void:
 	if unit.brain == null:
 		return
+	var spatial := battle.spatial
 	var to_player := player_pos - unit.position
-	var d2 := to_player.length_squared()
-	var distance := sqrt(d2) if d2 > 0.0001 else 0.0
-	if distance > 0.001:
-		unit.yaw = atan2(to_player.x, to_player.y)
-	var engage_dist := (
-			unit.engage_distance_to(battle.player)
-			if battle.player != null
-			else (unit.body_radius + player_r + 1.5)
-	)
+	var distance := _face_player(unit, to_player)
+	var engage_dist := _enemy_engage_distance(unit, battle, player_r)
 	var stop_threshold := engage_dist if unit.is_moving else engage_dist + MOVE_RESUME_HYSTERESIS
 	var push_scale := clampf(delta * PUSH_APPLY_RATE, 0.0, 1.0)
 	if unit.is_unit_frozen():
@@ -111,13 +110,7 @@ func _integrate_enemy_motion(
 		unit.is_moving = false
 		return
 	var hop_mod := fposmod(unit.anim_phase, TAU) if unit.hop_move_sync else 0.0
-	var finishing_hop := (
-			distance <= stop_threshold
-			and unit.is_moving
-			and unit.hop_move_sync
-			and hop_mod > 0.08
-			and hop_mod < TAU - 0.08
-	)
+	var finishing_hop := _finishing_hop(unit, distance, stop_threshold, hop_mod)
 	if distance <= stop_threshold and not finishing_hop:
 		_integrate_in_range_motion(
 				battle, unit, delta, player_pos, player_r, to_player,
@@ -134,21 +127,12 @@ func _integrate_enemy_motion(
 			min_player_dist,
 			engage_dist - 1.5
 	)
-	var eff_speed := speed
-	if unit.hop_move_sync:
-		var hop_factor := (
-				unit.anim_config.sample_hop(unit.anim_phase)
-				if unit.anim_config != null
-				else absf(sin(unit.anim_phase * 0.5))
-		)
-		eff_speed = speed * (0.15 + 1.35 * hop_factor)
+	var eff_speed := _hop_speed(unit, speed)
 	var phase_step := delta * speed * 0.28 * unit.move_phase_scale
 	var step_dt := delta
-	var landed_now := false
-	if finishing_hop and phase_step > 0.0001 and hop_mod + phase_step >= TAU:
-		var remain := TAU - hop_mod
-		step_dt = delta * clampf(remain / phase_step, 0.0, 1.0)
-		landed_now = true
+	var landed_now := _lands_this_step(finishing_hop, phase_step, hop_mod)
+	if landed_now:
+		step_dt = delta * clampf((TAU - hop_mod) / phase_step, 0.0, 1.0)
 	var opp_push := maxf(-unit.cached_sep.dot(dir), 0.0)
 	var front_block := clampf(opp_push / maxf(unit.body_radius * 0.45, 2.0), 0.0, 1.0)
 	var step_dist := minf(
@@ -158,6 +142,42 @@ func _integrate_enemy_motion(
 	unit.position += dir * step_dist + unit.cached_sep * push_scale
 	_clamp_unit_outside_player(unit, player_pos, min_player_dist, -dir)
 	unit.ground_y_dirty = true
+	_apply_motion_phase(unit, dir, speed, phase_step, landed_now)
+	spatial.update(unit)
+	_emit_move_if_crossed(battle, unit)
+
+
+func _face_player(unit: BattleUnit, to_player: Vector2) -> float:
+	var d2 := to_player.length_squared()
+	var distance := sqrt(d2) if d2 > 0.0001 else 0.0
+	if distance > 0.001:
+		unit.yaw = atan2(to_player.x, to_player.y)
+	return distance
+
+
+func _lands_this_step(finishing: bool, step: float, phase: float) -> bool:
+	return finishing and step > 0.0001 and phase + step >= TAU
+
+
+func _hop_speed(unit: BattleUnit, speed: float) -> float:
+	var eff_speed := speed
+	if unit.hop_move_sync:
+		var hop_factor := (
+				unit.anim_config.sample_hop(unit.anim_phase)
+				if unit.anim_config != null
+				else absf(sin(unit.anim_phase * 0.5))
+		)
+		eff_speed = speed * (0.15 + 1.35 * hop_factor)
+	return eff_speed
+
+
+func _apply_motion_phase(
+		unit: BattleUnit,
+		dir: Vector2,
+		speed: float,
+		phase_step: float,
+		landed_now: bool
+) -> void:
 	if landed_now:
 		unit.anim_phase = 0.0
 		unit.velocity = Vector2.ZERO
@@ -166,8 +186,29 @@ func _integrate_enemy_motion(
 		unit.velocity = dir * speed
 		unit.is_moving = true
 		unit.anim_phase += phase_step
-	spatial.update(unit)
-	_emit_move_if_crossed(battle, unit)
+
+
+func _enemy_engage_distance(unit: BattleUnit, battle: BattleManager, player_r: float) -> float:
+	return (
+			unit.engage_distance_to(battle.player)
+			if battle.player != null
+			else (unit.body_radius + player_r + 1.5)
+	)
+
+
+func _finishing_hop(
+		unit: BattleUnit,
+		distance: float,
+		stop_threshold: float,
+		hop_mod: float
+) -> bool:
+	return (
+			distance <= stop_threshold
+			and unit.is_moving
+			and unit.hop_move_sync
+			and hop_mod > 0.08
+			and hop_mod < TAU - 0.08
+	)
 
 
 func _integrate_in_range_motion(
@@ -258,36 +299,59 @@ func _clamp_unit_outside_player(
 
 func step_friends(
 		battle: BattleManager,
-		players: Array[BattleUnit],
-		enemies: Array[BattleUnit],
 		player: BattleUnit,
-		spatial: UnitSpatialIndex,
 		delta: float
 ) -> void:
 	if player == null or player.is_dead:
 		return
 	var player_pos := player.position
-	for unit in players:
+	var spatial := battle.spatial
+	var enemies := battle.registry.enemies
+	for unit in battle.registry.players:
 		if unit == null or unit == player or not unit.is_friend or unit.is_dead:
 			continue
 		var target := _pick_friend_target(unit, enemies, player_pos)
 		unit.ai_target = target
 		if unit.attack_ai == MonsterData.AttackAI.SUPPORT_PLAYER:
-			if unit.brain != null and not unit.brain.is_physics_processing():
-				unit.ensure_soul_abilities_loaded()
-				if not unit.brain.abilities.is_empty():
-					unit.brain.set_physics_process(true)
-					unit.sync_asc_processing()
-			_follow_anchor(battle, unit, player_pos, FRIEND_FOLLOW_DIST, delta, spatial)
+			_enable_support_brain(unit)
+			_follow_anchor(battle, unit, player_pos, delta, spatial)
 			continue
 		if target == null:
-			if unit.brain != null and unit.brain.is_physics_processing():
-				unit.brain.set_physics_process(false)
-				unit.sync_asc_processing()
-			_follow_anchor(battle, unit, player_pos, FRIEND_FOLLOW_DIST, delta, spatial)
+			_pause_friend_brain(unit)
+			_follow_anchor(battle, unit, player_pos, delta, spatial)
 			continue
 		_update_enemy_steering(battle, unit, target, target.position, spatial)
-		_integrate_enemy_motion(battle, unit, delta, target.position, target.body_radius, spatial)
+		_integrate_enemy_motion(battle, unit, delta, target.position, target.body_radius)
+
+
+func _enable_support_brain(unit: BattleUnit) -> void:
+	if unit.brain != null and not unit.brain.is_physics_processing():
+		unit.ensure_soul_abilities_loaded()
+		if not unit.brain.abilities.is_empty():
+			unit.brain.set_physics_process(true)
+			unit.sync_asc_processing()
+
+
+func _pause_friend_brain(unit: BattleUnit) -> void:
+	if unit.brain != null and unit.brain.is_physics_processing():
+		unit.brain.set_physics_process(false)
+		unit.sync_asc_processing()
+
+
+func _prefer_lower_hp(
+		unit: BattleUnit, best: BattleUnit, hp_pct: float, best_score: float, d2: float
+) -> bool:
+	if best == null or hp_pct < best_score - 0.001:
+		return true
+	if absf(hp_pct - best_score) <= 0.001:
+		return d2 < unit.position.distance_squared_to(best.position)
+	return false
+
+
+func _prefer_higher_tier(
+		best: BattleUnit, e: BattleUnit, best_tier: int, d2: float, best_score: float
+) -> bool:
+	return best == null or e.tier > best_tier or (e.tier == best_tier and d2 < best_score)
 
 
 func _pick_friend_target(
@@ -302,27 +366,17 @@ func _pick_friend_target(
 	var best_tier: int = -1
 	var guard_r2 := FRIEND_GUARD_RADIUS * FRIEND_GUARD_RADIUS
 	for e in enemies:
-		if e == null or e.is_dead:
+		if not _eligible_friend_target(unit, e, player_pos, guard_r2):
 			continue
-		if unit.attack_ai == MonsterData.AttackAI.GUARD_PLAYER:
-			if player_pos.distance_squared_to(e.position) > guard_r2:
-				continue
 		var d2 := unit.position.distance_squared_to(e.position)
 		match unit.attack_ai:
 			MonsterData.AttackAI.LOWEST_HP:
 				var hp_pct := e.health_percent()
-				if (
-						best == null
-						or hp_pct < best_score - 0.001
-						or (
-								absf(hp_pct - best_score) <= 0.001
-								and d2 < unit.position.distance_squared_to(best.position)
-						)
-				):
+				if _prefer_lower_hp(unit, best, hp_pct, best_score, d2):
 					best = e
 					best_score = hp_pct
 			MonsterData.AttackAI.HIGHEST_TIER:
-				if best == null or e.tier > best_tier or (e.tier == best_tier and d2 < best_score):
+				if _prefer_higher_tier(best, e, best_tier, d2, best_score):
 					best = e
 					best_tier = e.tier
 					best_score = d2
@@ -333,11 +387,24 @@ func _pick_friend_target(
 	return best
 
 
+func _eligible_friend_target(
+		unit: BattleUnit,
+		e: BattleUnit,
+		player_pos: Vector2,
+		guard_r2: float
+) -> bool:
+	if e == null or e.is_dead:
+		return false
+	if unit.attack_ai == MonsterData.AttackAI.GUARD_PLAYER:
+		if player_pos.distance_squared_to(e.position) > guard_r2:
+			return false
+	return true
+
+
 func _follow_anchor(
 		battle: BattleManager,
 		unit: BattleUnit,
 		anchor: Vector2,
-		desired_dist: float,
 		delta: float,
 		spatial: UnitSpatialIndex
 ) -> void:
@@ -347,14 +414,14 @@ func _follow_anchor(
 		return
 	var to_anchor := anchor - unit.position
 	var dist := to_anchor.length()
-	if dist <= desired_dist:
+	if dist <= FRIEND_FOLLOW_DIST:
 		unit.velocity = Vector2.ZERO
 		unit.is_moving = false
 		return
 	var dir := to_anchor / dist
 	unit.yaw = atan2(dir.x, dir.y)
 	var speed := unit.get_move_speed()
-	var step_dist := minf(speed * delta, dist - desired_dist)
+	var step_dist := minf(speed * delta, dist - FRIEND_FOLLOW_DIST)
 	unit.velocity = dir * speed
 	unit.position += dir * step_dist
 	unit.ground_y_dirty = true

@@ -30,12 +30,7 @@ func bind(host: Control, drag_window: ItemWindow = null) -> void:
 
 
 func unbind() -> void:
-	if _drag_window != null and is_instance_valid(_drag_window):
-		if _drag_window.item_rect_changed.is_connected(_emit_changed):
-			_drag_window.item_rect_changed.disconnect(_emit_changed)
-		if _drag_window.visibility_changed.is_connected(_emit_changed):
-			_drag_window.visibility_changed.disconnect(_emit_changed)
-	_drag_window = null
+	_unbind_drag_window()
 	if GBIS.moving_item_service.drag_started.is_connected(_on_drag_started):
 		GBIS.moving_item_service.drag_started.disconnect(_on_drag_started)
 	if GBIS.moving_item_service.drag_ended.is_connected(_emit_changed):
@@ -51,9 +46,37 @@ func unbind() -> void:
 	_host = null
 
 
+func _unbind_drag_window() -> void:
+	if _drag_window != null and is_instance_valid(_drag_window):
+		if _drag_window.item_rect_changed.is_connected(_emit_changed):
+			_drag_window.item_rect_changed.disconnect(_emit_changed)
+		if _drag_window.visibility_changed.is_connected(_emit_changed):
+			_drag_window.visibility_changed.disconnect(_emit_changed)
+	_drag_window = null
+
+
 func resolve(vessel: SoulVesselData, exclude_window: BaseWindow = null) -> Anchor:
 	if vessel == null:
 		return null
+	var dragged := _drag_anchor_for(vessel)
+	if dragged != null:
+		return dragged
+
+	for raw_window in _window_views:
+		var window := raw_window as BaseWindow
+		if not is_instance_valid(window) or window.is_queued_for_deletion():
+			continue
+		if window == exclude_window or window.output_ports == LinkPorts.NONE:
+			continue
+		if not window.is_visible_in_tree():
+			continue
+		var found := _anchor_in_window(window, vessel)
+		if found != null:
+			return found
+	return null
+
+
+func _drag_anchor_for(vessel: SoulVesselData) -> Anchor:
 	if (
 			_drag_window != null
 			and is_instance_valid(_drag_window)
@@ -64,33 +87,20 @@ func resolve(vessel: SoulVesselData, exclude_window: BaseWindow = null) -> Ancho
 		var held := _drag_window.get_held_view()
 		if held != null and held.data == vessel:
 			var drag_rect := _drag_window.get_global_rect()
-			var drag_anchor := Anchor.new()
-			drag_anchor.item_rect = drag_rect
-			drag_anchor.bounds_rect = drag_rect
-			drag_anchor.output_ports = _drag_window.output_ports
-			drag_anchor.is_dragged = true
-			return drag_anchor
+			return Anchor.new(drag_rect, drag_rect, _drag_window.output_ports, true)
+	return null
 
-	for raw_window in _window_views:
-		var window := raw_window as BaseWindow
-		if window == null or not is_instance_valid(window) or window.is_queued_for_deletion():
+
+func _anchor_in_window(window: BaseWindow, vessel: SoulVesselData) -> Anchor:
+	var views: Array[BaseContainerView] = _window_views[window]
+	for view in views:
+		if view == null or not is_instance_valid(view) or not view.is_visible_in_tree():
 			continue
-		if window == exclude_window or window.output_ports == LinkPorts.NONE:
-			continue
-		if not window.is_visible_in_tree():
-			continue
-		var views: Array[BaseContainerView] = _window_views[raw_window]
-		for view in views:
-			if view == null or not is_instance_valid(view) or not view.is_visible_in_tree():
-				continue
-			var item_view := view.find_item_view_by_data(vessel)
-			if item_view != null and item_view.is_visible_in_tree():
-				var anchor := Anchor.new()
-				anchor.item_rect = item_view.get_global_rect()
-				anchor.bounds_rect = window.get_global_rect()
-				anchor.output_ports = window.output_ports
-				anchor.is_dragged = false
-				return anchor
+		var item_view := view.find_item_view_by_data(vessel)
+		if item_view != null and item_view.is_visible_in_tree():
+			return Anchor.new(
+					item_view.get_global_rect(), window.get_global_rect(), window.output_ports
+			)
 	return null
 
 
@@ -111,6 +121,16 @@ func _register_window(node: Node) -> void:
 		return
 	var views: Array[BaseContainerView] = []
 	_window_views[window] = views
+	_connect_window_signals(window)
+	if window.is_node_ready():
+		_sync_window_views(window)
+	else:
+		var ready_cb := _on_window_ready.bind(window)
+		if not window.ready.is_connected(ready_cb):
+			window.ready.connect(ready_cb, CONNECT_ONE_SHOT)
+
+
+func _connect_window_signals(window: BaseWindow) -> void:
 	var vis_cb := _on_window_visibility_changed.bind(window)
 	if not window.visibility_changed.is_connected(vis_cb):
 		window.visibility_changed.connect(vis_cb)
@@ -119,12 +139,6 @@ func _register_window(node: Node) -> void:
 	var exit_cb := _on_window_exiting.bind(window)
 	if not window.tree_exiting.is_connected(exit_cb):
 		window.tree_exiting.connect(exit_cb)
-	if window.is_node_ready():
-		_sync_window_views(window)
-	else:
-		var ready_cb := _on_window_ready.bind(window)
-		if not window.ready.is_connected(ready_cb):
-			window.ready.connect(ready_cb, CONNECT_ONE_SHOT)
 
 
 func _unregister_window(window: BaseWindow) -> void:
@@ -141,6 +155,10 @@ func _unregister_window(window: BaseWindow) -> void:
 		if view.item_rect_changed.is_connected(_emit_changed):
 			view.item_rect_changed.disconnect(_emit_changed)
 	_window_views.erase(window)
+	_disconnect_window_signals(window)
+
+
+func _disconnect_window_signals(window: BaseWindow) -> void:
 	if window != null and is_instance_valid(window):
 		var vis_cb := _on_window_visibility_changed.bind(window)
 		if window.visibility_changed.is_connected(vis_cb):
@@ -212,3 +230,14 @@ class Anchor:
 	var bounds_rect: Rect2
 	var output_ports: int = LinkPorts.NONE
 	var is_dragged: bool = false
+
+	func _init(
+			item: Rect2,
+			bounds: Rect2,
+			ports: int = LinkPorts.NONE,
+			dragged: bool = false
+	) -> void:
+		item_rect = item
+		bounds_rect = bounds
+		output_ports = ports
+		is_dragged = dragged

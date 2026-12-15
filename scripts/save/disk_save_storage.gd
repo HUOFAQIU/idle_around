@@ -47,6 +47,25 @@ func write(slot: int, data: Dictionary, keep_backup: bool = false) -> bool:
 	var file_name := slot_file(slot)
 	var backup_name := file_name + ".bak"
 	var temp_name := file_name + ".tmp"
+	if not _write_temp_file(temp_name, data):
+		return false
+
+	var dir := DirAccess.open(SAVE_DIR)
+	if dir == null:
+		push_warning("存档：无法打开目录 %s" % SAVE_DIR)
+		return false
+	if not _rotate_primary(dir, file_name, backup_name, temp_name, keep_backup):
+		return false
+	var rename_err := dir.rename(temp_name, file_name)
+	if rename_err != OK:
+		push_warning("存档：无法写入正式存档（%s）" % error_string(rename_err))
+		if not keep_backup and dir.file_exists(backup_name):
+			dir.rename(backup_name, file_name)
+		return false
+	return true
+
+
+func _write_temp_file(temp_name: String, data: Dictionary) -> bool:
 	var temp_file_path := SAVE_DIR + "/" + temp_name
 	var file := FileAccess.open(temp_file_path, FileAccess.WRITE)
 	if file == null:
@@ -55,11 +74,16 @@ func write(slot: int, data: Dictionary, keep_backup: bool = false) -> bool:
 	file.store_string(JSON.stringify(data, "\t"))
 	file.flush()
 	file.close()
+	return true
 
-	var dir := DirAccess.open(SAVE_DIR)
-	if dir == null:
-		push_warning("存档：无法打开目录 %s" % SAVE_DIR)
-		return false
+
+func _rotate_primary(
+		dir: DirAccess,
+		file_name: String,
+		backup_name: String,
+		temp_name: String,
+		keep_backup: bool
+) -> bool:
 	if dir.file_exists(file_name):
 		if keep_backup:
 			var corrupt_name := file_name + ".corrupt"
@@ -80,12 +104,6 @@ func write(slot: int, data: Dictionary, keep_backup: bool = false) -> bool:
 				push_warning("存档：无法轮换旧存档（%s）" % error_string(rotate_err))
 				dir.remove(temp_name)
 				return false
-	var rename_err := dir.rename(temp_name, file_name)
-	if rename_err != OK:
-		push_warning("存档：无法写入正式存档（%s）" % error_string(rename_err))
-		if not keep_backup and dir.file_exists(backup_name):
-			dir.rename(backup_name, file_name)
-		return false
 	return true
 
 

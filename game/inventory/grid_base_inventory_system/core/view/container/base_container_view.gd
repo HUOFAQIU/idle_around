@@ -249,14 +249,12 @@ func _get_grids_by_shape(start: Vector2i, shape: Vector2i) -> Array[Vector2i]:
 
 
 func _draw_item(item_data: ItemData, first_grid: Vector2i) -> ItemView:
-	var item := ItemView.new(
-			item_data,
-			base_size,
-			stack_num_font,
-			stack_num_font_size,
-			stack_num_margin,
-			stack_num_color
-	)
+	var item := ItemView.new(item_data, base_size)
+	if stack_num_font:
+		item.stack_num_font = stack_num_font
+	item.stack_num_font_size = stack_num_font_size
+	item.stack_num_margin = stack_num_margin
+	item.stack_num_color = stack_num_color
 	_item_container.add_child(item)
 	item.position = Vector2(first_grid.x * base_size, first_grid.y * base_size)
 	return item

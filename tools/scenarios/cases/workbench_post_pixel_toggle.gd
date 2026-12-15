@@ -34,9 +34,9 @@ func run(ctx: ScenarioContext) -> void:
 	view.set_size(Vector2(1280.0, 720.0))
 	view._rig.resize_to_display(Vector2(1280.0, 720.0))
 
-	ctx.check(workbench._post_pixel_btn != null, "Workbench 舞台工具栏应存在像素后处理开关按钮")
-	if workbench._post_pixel_btn != null:
-		ctx.check(workbench._post_pixel_btn.button_pressed, "像素后处理开关默认应处于开启状态")
+	ctx.check(workbench._toolbar.post_pixel_btn != null, "Workbench 舞台工具栏应存在像素后处理开关按钮")
+	if workbench._toolbar.post_pixel_btn != null:
+		ctx.check(workbench._toolbar.post_pixel_btn.button_pressed, "像素后处理开关默认应处于开启状态")
 	ctx.check(view.is_post_pixel_enabled(), "BattleView3D 默认应开启 2D 后处理与像素化输出")
 	ctx.check(view.sub_vp.use_hdr_2d, "开启状态下 SubViewport 应启用 HDR 2D")
 	ctx.equal(view.post_rect.material, view._rig.post_mat, "开启状态下 PostProcessRect 应挂载 post_mat")
@@ -45,8 +45,8 @@ func run(ctx: ScenarioContext) -> void:
 			"开启状态下 SubViewport 应按低分像素化缩放，实际=%s" % str(view.sub_vp.size)
 	)
 
-	if workbench._post_pixel_btn != null:
-		workbench._post_pixel_btn.button_pressed = false
+	if workbench._toolbar.post_pixel_btn != null:
+		workbench._toolbar.post_pixel_btn.button_pressed = false
 
 	ctx.check(not view.is_post_pixel_enabled(), "关闭开关后应禁用 2D 后处理与像素化输出")
 	ctx.check(not view.sub_vp.use_hdr_2d, "关闭开关后 SubViewport 应关闭 HDR 2D 以确保 sRGB 直出")
@@ -57,8 +57,8 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.equal(view._rig.sub_texel, Vector2.ZERO, "关闭像素化后 sub_texel 偏移应归零")
 	ctx.equal(view._rig.dither_ofs, Vector2.ZERO, "关闭像素化后 dither_ofs 偏移应归零")
 
-	if workbench._post_pixel_btn != null:
-		workbench._post_pixel_btn.button_pressed = true
+	if workbench._toolbar.post_pixel_btn != null:
+		workbench._toolbar.post_pixel_btn.button_pressed = true
 
 	ctx.check(view.is_post_pixel_enabled(), "重新开启开关后应恢复 2D 后处理与像素化输出")
 	ctx.check(view.sub_vp.use_hdr_2d, "重新开启后 SubViewport 应恢复 HDR 2D")

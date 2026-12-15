@@ -13,17 +13,14 @@ const TITLE_COLOR := Color(0.95, 0.88, 0.62, 1.0)
 const SUB_COLOR := Color(0.72, 0.78, 0.86, 1.0)
 const CELL_PX: int = 58
 
+var _tuner := WorkbenchScanlineTuner.new()
 var _vessels: Array[Dictionary] = []
 var _souls: Array[Dictionary] = []
 var _selected_vessel_idx: int = 0
 var _selected_soul_idx: int = 0
-var _placed_items: Array[Dictionary] = []
 
 var _auto_sweep: bool = true
 var _time_scale: float = 1.0
-var _sync_tuner: bool = false
-var _closeup_progress: float = 0.0
-var _closeup_mat: ShaderMaterial
 
 var _vessel_opt: OptionButton
 var _soul_opt: OptionButton
@@ -31,18 +28,6 @@ var _vessel_info_lbl: Label
 var _grid_stage: Control
 var _closeup_rect: TextureRect
 var _closeup_name_lbl: Label
-
-var _enable_chk: CheckButton
-var _progress_slider: HSlider
-var _progress_val: Label
-var _freeze_slider: HSlider
-var _freeze_val: Label
-var _band_slider: HSlider
-var _band_val: Label
-var _intensity_slider: HSlider
-var _intensity_val: Label
-var _line_color_btn: ColorPickerButton
-var _freeze_color_btn: ColorPickerButton
 
 
 func setup() -> void:
@@ -59,8 +44,9 @@ func setup() -> void:
 	sb.set_content_margin_all(12)
 	add_theme_stylebox_override("panel", sb)
 
-	_closeup_mat = ShaderMaterial.new()
-	_closeup_mat.shader = SCANLINE_SHADER
+	_tuner.status_changed.connect(status_changed.emit)
+	_tuner.closeup_mat = ShaderMaterial.new()
+	_tuner.closeup_mat.shader = SCANLINE_SHADER
 	_build_ui()
 	reload_data()
 
@@ -109,24 +95,7 @@ func step(delta: float) -> void:
 	if _auto_sweep:
 		var active_soul := _current_soul()
 		var cd := maxf(_soul_cooldown(active_soul), 0.5)
-		var freeze_val := _freeze_slider.value if _freeze_slider != null else 0.0
-		if freeze_val < 0.5:
-			_closeup_progress = fmod(_closeup_progress + dt / cd, 1.0)
-			if _progress_slider != null:
-				_sync_tuner = true
-				_progress_slider.value = _closeup_progress
-				_progress_val.text = "%.2f" % _closeup_progress
-				_sync_tuner = false
-			if _closeup_mat != null:
-				_closeup_mat.set_shader_parameter("progress", _closeup_progress)
-		for item in _placed_items:
-			var mat := item.get("mat") as ShaderMaterial
-			var item_cd := maxf(float(item.get("cd", 3.0)), 0.5)
-			if freeze_val < 0.5:
-				var p := fmod(float(item.get("progress", 0.0)) + dt / item_cd, 1.0)
-				item["progress"] = p
-				if mat != null:
-					mat.set_shader_parameter("progress", p)
+		_tuner.advance_sweep(dt, cd)
 
 
 func _build_ui() -> void:
@@ -176,9 +145,9 @@ func _build_ui() -> void:
 	r_title.add_theme_color_override("font_color", TITLE_COLOR)
 	right_box.add_child(r_title)
 
-	_add_shader_sliders(right_box)
+	_tuner.add_shader_sliders(right_box)
 
-	_add_color_and_save_controls(right_box)
+	_tuner.add_color_and_save_controls(right_box)
 
 
 func _add_grid_controls(left_box: VBoxContainer) -> void:
@@ -256,7 +225,7 @@ func _build_closeup(root_hbox: HBoxContainer) -> VBoxContainer:
 	_closeup_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_closeup_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_closeup_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_closeup_rect.material = _closeup_mat
+	_closeup_rect.material = _tuner.closeup_mat
 	cc.add_child(_closeup_rect)
 
 	_closeup_name_lbl = Label.new()
@@ -280,9 +249,9 @@ func _add_playback_controls(mid_box: VBoxContainer) -> void:
 	reset_p_btn.text = "进度归零"
 	reset_p_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset_p_btn.pressed.connect(func() -> void:
-		_closeup_progress = 0.0
-		_progress_slider.value = 0.0
-		for item in _placed_items:
+		_tuner.closeup_progress = 0.0
+		_tuner.progress_slider.value = 0.0
+		for item in _tuner.placed_items:
 			item["progress"] = 0.0
 			var m := item.get("mat") as ShaderMaterial
 			if m != null:
@@ -293,7 +262,7 @@ func _add_playback_controls(mid_box: VBoxContainer) -> void:
 	toggle_freeze_btn.text = "切换冰冻"
 	toggle_freeze_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toggle_freeze_btn.pressed.connect(func() -> void:
-		_freeze_slider.value = 0.0 if _freeze_slider.value > 0.5 else 1.0
+		_tuner.freeze_slider.value = 0.0 if _tuner.freeze_slider.value > 0.5 else 1.0
 	)
 	play_row.add_child(toggle_freeze_btn)
 
@@ -307,128 +276,6 @@ func _add_playback_controls(mid_box: VBoxContainer) -> void:
 		var r_val: float = rate
 		b.pressed.connect(func() -> void: _time_scale = r_val)
 		spd_row.add_child(b)
-
-
-func _add_shader_sliders(right_box: VBoxContainer) -> void:
-	_enable_chk = CheckButton.new()
-	_enable_chk.text = "启用扫描线 (enable = 1.0)"
-	_enable_chk.button_pressed = true
-	_enable_chk.toggled.connect(func(on: bool) -> void:
-		_apply_uniform_all("enable", 1.0 if on else 0.0)
-	)
-	right_box.add_child(_enable_chk)
-
-	var p_pair := _add_slider(
-			right_box,
-			"扫描进度 progress",
-			WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.01, 0.0),
-		func(v: float) -> void:
-			if _sync_tuner:
-				return
-			_closeup_progress = v
-			_apply_uniform_all("progress", v)
-	)
-	_progress_slider = p_pair[0]
-	_progress_val = p_pair[1]
-
-	var f_pair := _add_slider(
-			right_box,
-			"冰冻覆盖 freeze",
-			WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.02, 0.0),
-		func(v: float) -> void:
-			_apply_uniform_all("freeze", v)
-	)
-	_freeze_slider = f_pair[0]
-	_freeze_val = f_pair[1]
-
-	var b_pair := _add_slider(
-			right_box,
-			"光带半宽 band_width",
-			WorkbenchTheme.NumericRange.new(0.01, 0.5, 0.01, 0.16),
-		func(v: float) -> void:
-			_apply_uniform_all("band_width", v)
-	)
-	_band_slider = b_pair[0]
-	_band_val = b_pair[1]
-
-	var i_pair := _add_slider(
-			right_box,
-			"光带强度 intensity",
-			WorkbenchTheme.NumericRange.new(0.0, 1.0, 0.02, 0.85),
-		func(v: float) -> void:
-			_apply_uniform_all("intensity", v)
-	)
-	_intensity_slider = i_pair[0]
-	_intensity_val = i_pair[1]
-
-
-func _add_color_and_save_controls(right_box: VBoxContainer) -> void:
-	var col_row := HBoxContainer.new()
-	col_row.add_theme_constant_override("separation", 6)
-	right_box.add_child(col_row)
-	var lc_lbl := Label.new()
-	lc_lbl.text = "光带色"
-	col_row.add_child(lc_lbl)
-	_line_color_btn = ColorPickerButton.new()
-	_line_color_btn.color = Color(0.54902, 0.85098, 1.0, 1.0)
-	_line_color_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_line_color_btn.custom_minimum_size = Vector2(0, 26)
-	_line_color_btn.color_changed.connect(func(c: Color) -> void: _apply_uniform_all("line_color", c))
-	col_row.add_child(_line_color_btn)
-
-	var fc_lbl := Label.new()
-	fc_lbl.text = "冰霜色"
-	col_row.add_child(fc_lbl)
-	_freeze_color_btn = ColorPickerButton.new()
-	_freeze_color_btn.color = Color(0.58, 0.86, 1.0, 1.0)
-	_freeze_color_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_freeze_color_btn.custom_minimum_size = Vector2(0, 26)
-	_freeze_color_btn.color_changed.connect(func(c: Color) -> void: _apply_uniform_all("freeze_color", c))
-	col_row.add_child(_freeze_color_btn)
-
-	right_box.add_child(HSeparator.new())
-	var save_btn := Button.new()
-	save_btn.text = "复制扫光参数摘要"
-	save_btn.pressed.connect(_on_copy_scanline_params)
-	right_box.add_child(save_btn)
-
-	var def_btn := Button.new()
-	def_btn.text = "还原 Shader 默认参数"
-	def_btn.pressed.connect(_on_reset_defaults)
-	right_box.add_child(def_btn)
-
-
-func _add_slider(
-		parent: Control,
-		label_text: String,
-		limits: WorkbenchTheme.NumericRange,
-		cb: Callable
-) -> Array[Control]:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	parent.add_child(row)
-	var lbl := Label.new()
-	lbl.text = label_text
-	lbl.custom_minimum_size = Vector2(138, 0)
-	lbl.add_theme_color_override("font_color", SUB_COLOR)
-	row.add_child(lbl)
-	var sl := HSlider.new()
-	sl.min_value = limits.minimum
-	sl.max_value = limits.maximum
-	sl.step = limits.step
-	sl.value = limits.initial
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sl)
-	var vl := Label.new()
-	vl.custom_minimum_size = Vector2(40, 0)
-	vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	vl.text = "%.2f" % limits.initial
-	row.add_child(vl)
-	sl.value_changed.connect(func(v: float) -> void:
-		vl.text = "%.2f" % v
-		cb.call(v)
-	)
-	return [sl, vl]
 
 
 func _current_vessel() -> SoulVesselData:
@@ -470,62 +317,11 @@ func _select_soul(idx: int) -> void:
 		return
 	_closeup_rect.texture = soul.icon
 	_closeup_name_lbl.text = "%s (%dx%d · CD %.1fs)" % [soul.item_name, soul.columns, soul.rows, _soul_cooldown(soul)]
-	_load_tuner_from_soul(soul)
-
-
-func _load_tuner_from_soul(soul: SoulData) -> void:
-	var src_mat := soul.material as ShaderMaterial
-	var lc := Color(0.54902, 0.85098, 1.0, 1.0)
-	var fc := Color(0.58, 0.86, 1.0, 1.0)
-	var bw: float = 0.16
-	var inten: float = 0.85
-	if src_mat != null:
-		var v_lc: Variant = src_mat.get_shader_parameter("line_color")
-		if v_lc is Color:
-			lc = v_lc as Color
-		var v_fc: Variant = src_mat.get_shader_parameter("freeze_color")
-		if v_fc is Color:
-			fc = v_fc as Color
-		var v_bw: Variant = src_mat.get_shader_parameter("band_width")
-		if v_bw is float:
-			bw = float(v_bw)
-		var v_in: Variant = src_mat.get_shader_parameter("intensity")
-		if v_in is float:
-			inten = float(v_in)
-	_sync_tuner = true
-	_line_color_btn.color = lc
-	_freeze_color_btn.color = fc
-	_band_slider.value = bw
-	_band_val.text = "%.2f" % bw
-	_intensity_slider.value = inten
-	_intensity_val.text = "%.2f" % inten
-	_sync_tuner = false
-	_apply_all_tuner_params_to(_closeup_mat)
-
-
-func _apply_all_tuner_params_to(mat: ShaderMaterial) -> void:
-	if mat == null:
-		return
-	mat.set_shader_parameter("enable", 1.0 if _enable_chk.button_pressed else 0.0)
-	mat.set_shader_parameter("progress", _closeup_progress)
-	mat.set_shader_parameter("freeze", _freeze_slider.value)
-	mat.set_shader_parameter("band_width", _band_slider.value)
-	mat.set_shader_parameter("intensity", _intensity_slider.value)
-	mat.set_shader_parameter("line_color", _line_color_btn.color)
-	mat.set_shader_parameter("freeze_color", _freeze_color_btn.color)
-
-
-func _apply_uniform_all(param_name: String, val: Variant) -> void:
-	if _closeup_mat != null:
-		_closeup_mat.set_shader_parameter(param_name, val)
-	for item in _placed_items:
-		var m := item.get("mat") as ShaderMaterial
-		if m != null:
-			m.set_shader_parameter(param_name, val)
+	_tuner.load_tuner_from_soul(soul)
 
 
 func _clear_placed() -> void:
-	_placed_items.clear()
+	_tuner.placed_items.clear()
 	_rebuild_vessel_grid()
 
 
@@ -537,7 +333,7 @@ func _rebuild_vessel_grid() -> void:
 		return
 	var cols := maxi(vessel.container_columns, 1)
 	var rows := maxi(vessel.container_rows, 1)
-	_vessel_info_lbl.text = "%s · 内部格子 %d 列 × %d 行 · 已放 %d 颗魂灵" % [vessel.item_name, cols, rows, _placed_items.size()]
+	_vessel_info_lbl.text = "%s · 内部格子 %d 列 × %d 行 · 已放 %d 颗魂灵" % [vessel.item_name, cols, rows, _tuner.placed_items.size()]
 	_grid_stage.custom_minimum_size = Vector2(cols * CELL_PX, rows * CELL_PX)
 
 	for r in range(rows):
@@ -553,7 +349,7 @@ func _rebuild_vessel_grid() -> void:
 			cell.add_theme_stylebox_override("panel", csb)
 			_grid_stage.add_child(cell)
 
-	for item in _placed_items:
+	for item in _tuner.placed_items:
 		var soul := item.get("soul") as SoulData
 		if soul == null:
 			continue
@@ -596,7 +392,7 @@ func _on_place_selected_soul() -> void:
 func _on_random_fill_vessel() -> void:
 	if _souls.is_empty():
 		return
-	_placed_items.clear()
+	_tuner.placed_items.clear()
 	var pool := _souls.duplicate()
 	pool.shuffle()
 	var added: int = 0
@@ -621,8 +417,8 @@ func _try_place_soul(soul: SoulData) -> bool:
 			if _can_fit(x, y, sw, sh):
 				var mat := ShaderMaterial.new()
 				mat.shader = SCANLINE_SHADER
-				_apply_all_tuner_params_to(mat)
-				_placed_items.append({
+				_tuner.apply_all_tuner_params_to(mat)
+				_tuner.placed_items.append({
 					"soul": soul,
 					"x": x,
 					"y": y,
@@ -637,7 +433,7 @@ func _try_place_soul(soul: SoulData) -> bool:
 
 
 func _can_fit(x: int, y: int, w: int, h: int) -> bool:
-	for item in _placed_items:
+	for item in _tuner.placed_items:
 		var ix := int(item.get("x", 0))
 		var iy := int(item.get("y", 0))
 		var iw := int(item.get("w", 1))
@@ -645,30 +441,6 @@ func _can_fit(x: int, y: int, w: int, h: int) -> bool:
 		if x < ix + iw and x + w > ix and y < iy + ih and y + h > iy:
 			return false
 	return true
-
-
-func _on_copy_scanline_params() -> void:
-	var summary := "line_color=%s band_width=%.2f intensity=%.2f freeze_color=%s" % [
-		str(_line_color_btn.color),
-		_band_slider.value,
-		_intensity_slider.value,
-		str(_freeze_color_btn.color),
-	]
-	DisplayServer.clipboard_set(summary)
-	status_changed.emit("已复制扫光参数摘要：%s" % summary, false)
-
-
-func _on_reset_defaults() -> void:
-	_line_color_btn.color = Color(0.54902, 0.85098, 1.0, 1.0)
-	_freeze_color_btn.color = Color(0.58, 0.86, 1.0, 1.0)
-	_band_slider.value = 0.16
-	_intensity_slider.value = 0.85
-	_freeze_slider.value = 0.0
-	_enable_chk.button_pressed = true
-	_apply_all_tuner_params_to(_closeup_mat)
-	for item in _placed_items:
-		_apply_all_tuner_params_to(item.get("mat") as ShaderMaterial)
-	status_changed.emit("已还原扫描线默认 Shader 参数", false)
 
 
 func select_vessel_by_folder(folder: String) -> void:

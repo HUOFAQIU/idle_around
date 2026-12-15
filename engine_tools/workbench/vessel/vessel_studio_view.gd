@@ -14,6 +14,8 @@ signal preview_in_scanline_requested(folder: String)
 
 const IoScript = preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
 
+var _properties := VesselPropertyEditor.new()
+var _create := VesselCreateDialog.new()
 var _entries: Array[Dictionary] = []
 var _selected_folder: String = ""
 var _kind_filter: String = ""
@@ -22,27 +24,20 @@ var _search_text: String = ""
 var _search_edit: LineEdit
 var _list_box: VBoxContainer
 var _count_label: Label
-var _form_box: VBoxContainer
-var _grid_preview_box: GridContainer
 var _preview_icon: TextureRect
 var _preview_rich: RichTextLabel
 var _metrics_label: Label
 var _validation_label: Label
 var _status_label: Label
-var _create_dialog: ConfirmationDialog
-var _new_id_edit: LineEdit
-var _new_name_edit: LineEdit
-var _new_kind_opt: OptionButton
-var _new_outer_cols: SpinBox
-var _new_outer_rows: SpinBox
-var _new_inner_cols: SpinBox
-var _new_inner_rows: SpinBox
 var _dirty: bool = false
 var _pending_delete: Dictionary = {}
 var _pending_delete_timer: float = 0.0
 
 
 func _ready() -> void:
+	_properties.dirty_changed.connect(_set_dirty)
+	_properties.preview_requested.connect(_refresh_preview)
+	_properties.selected_entry = _current_entry
 	_build_ui()
 	_reload_vessels()
 
@@ -96,7 +91,8 @@ func _build_ui() -> void:
 	_build_center_editor(right_split)
 	_build_right_preview(right_split)
 	_build_bottom_bar(root_v)
-	_build_create_dialog()
+	_create.completed.connect(_on_create_result)
+	_create.build_create_dialog(self)
 
 
 func _build_left_sidebar(parent: Control) -> void:
@@ -129,7 +125,7 @@ func _build_left_sidebar(parent: Control) -> void:
 
 	var new_btn := Button.new()
 	new_btn.text = "+ 新建魂器"
-	new_btn.pressed.connect(_open_create_dialog)
+	new_btn.pressed.connect(_create.open_create_dialog)
 	v.add_child(new_btn)
 
 	var filter_row := HBoxContainer.new()
@@ -177,10 +173,10 @@ func _build_center_editor(parent: Control) -> void:
 	margin.add_theme_constant_override("margin_bottom", 8)
 	scroll.add_child(margin)
 
-	_form_box = VBoxContainer.new()
-	_form_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_form_box.add_theme_constant_override("separation", 10)
-	margin.add_child(_form_box)
+	_properties.form_box = VBoxContainer.new()
+	_properties.form_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_properties.form_box.add_theme_constant_override("separation", 10)
+	margin.add_child(_properties.form_box)
 
 
 func _build_right_preview(parent: Control) -> void:
@@ -275,53 +271,6 @@ func _build_bottom_bar(parent: Control) -> void:
 	bar.add_child(save_btn)
 
 
-func _build_create_dialog() -> void:
-	_create_dialog = ConfirmationDialog.new()
-	_create_dialog.title = "新建魂器模板"
-	_create_dialog.ok_button_text = "创建并打开"
-	_create_dialog.confirmed.connect(_on_create_confirmed)
-	add_child(_create_dialog)
-
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 6)
-	_create_dialog.add_child(grid)
-
-	_add_label(grid, "目录 ID (snake_case)")
-	_new_id_edit = LineEdit.new()
-	_new_id_edit.placeholder_text = "例如 tong_ti_deng"
-	_new_id_edit.custom_minimum_size = Vector2(220, 0)
-	grid.add_child(_new_id_edit)
-
-	_add_label(grid, "中文显示名")
-	_new_name_edit = LineEdit.new()
-	_new_name_edit.placeholder_text = "例如 铜提灯"
-	grid.add_child(_new_name_edit)
-
-	_add_label(grid, "魂器类型")
-	_new_kind_opt = OptionButton.new()
-	_new_kind_opt.add_item("COMBAT（可装备战斗）", 0)
-	_new_kind_opt.add_item("TOOL（仓库工具）", 1)
-	grid.add_child(_new_kind_opt)
-
-	_add_label(grid, "外形占格 (列 / 行)")
-	var outer_h := HBoxContainer.new()
-	_new_outer_cols = _make_spin(2, 1, 9)
-	_new_outer_rows = _make_spin(2, 1, 3)
-	outer_h.add_child(_new_outer_cols)
-	outer_h.add_child(_new_outer_rows)
-	grid.add_child(outer_h)
-
-	_add_label(grid, "内部网格 (列 / 行)")
-	var inner_h := HBoxContainer.new()
-	_new_inner_cols = _make_spin(6, 1, 16)
-	_new_inner_rows = _make_spin(2, 1, 8)
-	inner_h.add_child(_new_inner_cols)
-	inner_h.add_child(_new_inner_rows)
-	grid.add_child(inner_h)
-
-
 func _reload_vessels() -> void:
 	_entries = IoScript.scan_vessels()
 	if not _pending_delete.is_empty():
@@ -334,7 +283,7 @@ func _reload_vessels() -> void:
 		_selected_folder = String(_entries[0]["folder"])
 	_set_dirty(false)
 	_rebuild_list()
-	_rebuild_form()
+	_properties.rebuild_form()
 
 
 func _rebuild_list() -> void:
@@ -372,7 +321,7 @@ func _rebuild_list() -> void:
 				_set_dirty(false)
 			_selected_folder = folder
 			_rebuild_list()
-			_rebuild_form()
+			_properties.rebuild_form()
 		)
 		_list_box.add_child(btn)
 
@@ -382,144 +331,6 @@ func _current_entry() -> Dictionary:
 		if String(entry["folder"]) == _selected_folder:
 			return entry
 	return {}
-
-
-func _rebuild_form() -> void:
-	for child in _form_box.get_children():
-		_form_box.remove_child(child)
-		child.queue_free()
-
-	var entry := _current_entry()
-	if entry.is_empty():
-		_add_label(_form_box, "未发现魂器，点左侧「+ 新建魂器」开始创建。")
-		return
-	var vessel := entry["vessel"] as SoulVesselData
-
-	_build_vessel_properties(entry, vessel)
-
-	_add_section(_form_box, "内部魂灵容器网格")
-	var inner_h := HBoxContainer.new()
-	inner_h.add_theme_constant_override("separation", 8)
-	_form_box.add_child(inner_h)
-	var i_cols := _make_spin(vessel.container_columns, 1, 16)
-	i_cols.prefix = "内部列:"
-	i_cols.value_changed.connect(func(v: float) -> void:
-		vessel.container_columns = int(v)
-		_set_dirty(true)
-		_rebuild_grid_visual(vessel)
-		_refresh_preview()
-	)
-	var i_rows := _make_spin(vessel.container_rows, 1, 8)
-	i_rows.prefix = "内部行:"
-	i_rows.value_changed.connect(func(v: float) -> void:
-		vessel.container_rows = int(v)
-		_set_dirty(true)
-		_rebuild_grid_visual(vessel)
-		_refresh_preview()
-	)
-	inner_h.add_child(i_cols)
-	inner_h.add_child(i_rows)
-
-	var grid_panel := PanelContainer.new()
-	_form_box.add_child(grid_panel)
-	_grid_preview_box = GridContainer.new()
-	_grid_preview_box.add_theme_constant_override("h_separation", 4)
-	_grid_preview_box.add_theme_constant_override("v_separation", 4)
-	grid_panel.add_child(_grid_preview_box)
-	_rebuild_grid_visual(vessel)
-
-	_build_stat_bonuses_editor(vessel)
-
-	_add_section(_form_box, "Tooltip 文案块（多段用单独一行 --- 分隔）")
-	var edit := TextEdit.new()
-	edit.custom_minimum_size = Vector2(0, 120)
-	edit.text = "\n---\n".join(vessel.tooltip_blocks)
-	edit.text_changed.connect(func() -> void:
-		var parts := edit.text.split("\n---\n")
-		var next: Array[String] = []
-		for part in parts:
-			next.append(part)
-		vessel.tooltip_blocks = next
-		_set_dirty(true)
-		_refresh_preview()
-	)
-	_form_box.add_child(edit)
-
-	_refresh_preview()
-
-
-func _build_vessel_properties(entry: Dictionary, vessel: SoulVesselData) -> void:
-	_add_section(_form_box, "基础信息与外形占格")
-	var base_grid := GridContainer.new()
-	base_grid.columns = 2
-	base_grid.add_theme_constant_override("h_separation", 10)
-	base_grid.add_theme_constant_override("v_separation", 6)
-	_form_box.add_child(base_grid)
-
-	_add_label(base_grid, "资源 ID")
-	var id_lbl := Label.new()
-	id_lbl.text = "%s  (%s)" % [String(entry["id"]), String(entry["path"])]
-	id_lbl.modulate = Color(0.72, 0.78, 0.88)
-	base_grid.add_child(id_lbl)
-
-	_add_label(base_grid, "中文名")
-	var name_edit := LineEdit.new()
-	name_edit.text = vessel.item_name
-	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_edit.text_changed.connect(func(v: String) -> void:
-		vessel.item_name = v
-		_set_dirty(true)
-		_refresh_preview()
-	)
-	base_grid.add_child(name_edit)
-
-	_add_label(base_grid, "魂器类型")
-	var kind_opt := OptionButton.new()
-	kind_opt.add_item("COMBAT（可装备到角色魂器网格）", 0)
-	kind_opt.add_item("TOOL（仅放仓库/背包）", 1)
-	kind_opt.select(1 if vessel.vessel_kind == "TOOL" else 0)
-	kind_opt.item_selected.connect(func(idx: int) -> void:
-		vessel.vessel_kind = "TOOL" if idx == 1 else "COMBAT"
-		_set_dirty(true)
-		_refresh_preview()
-	)
-	base_grid.add_child(kind_opt)
-
-	_add_label(base_grid, "外形占格 (列 × 行)")
-	var outer_h := HBoxContainer.new()
-	outer_h.add_theme_constant_override("separation", 8)
-	var o_cols := _make_spin(vessel.columns, 1, 9)
-	o_cols.prefix = "列:"
-	o_cols.value_changed.connect(func(v: float) -> void:
-		vessel.columns = int(v)
-		_set_dirty(true)
-		_refresh_preview()
-	)
-	var o_rows := _make_spin(vessel.rows, 1, 6)
-	o_rows.prefix = "行:"
-	o_rows.value_changed.connect(func(v: float) -> void:
-		vessel.rows = int(v)
-		_set_dirty(true)
-		_refresh_preview()
-	)
-	outer_h.add_child(o_cols)
-	outer_h.add_child(o_rows)
-	base_grid.add_child(outer_h)
-
-
-func _rebuild_grid_visual(vessel: SoulVesselData) -> void:
-	if _grid_preview_box == null:
-		return
-	for child in _grid_preview_box.get_children():
-		_grid_preview_box.remove_child(child)
-		child.queue_free()
-	_grid_preview_box.columns = maxi(vessel.container_columns, 1)
-	var total := vessel.container_columns * vessel.container_rows
-	for _i in range(total):
-		var cell := ColorRect.new()
-		cell.custom_minimum_size = Vector2(28, 28)
-		cell.color = Color(0.24, 0.30, 0.40, 1.0)
-		_grid_preview_box.add_child(cell)
 
 
 func _refresh_preview() -> void:
@@ -565,26 +376,7 @@ func _refresh_preview() -> void:
 		_validation_label.modulate = Color(0.95, 0.45, 0.45)
 
 
-func _open_create_dialog() -> void:
-	_new_id_edit.text = ""
-	_new_name_edit.text = ""
-	_new_kind_opt.select(0)
-	_new_outer_cols.value = 2
-	_new_outer_rows.value = 2
-	_new_inner_cols.value = 6
-	_new_inner_rows.value = 2
-	_create_dialog.popup_centered()
-
-
-func _on_create_confirmed() -> void:
-	var kind := "TOOL" if _new_kind_opt.selected == 1 else "COMBAT"
-	var res: Dictionary = IoScript.create_new_vessel(
-			_new_id_edit.text,
-			_new_name_edit.text,
-			kind,
-			Vector2i(int(_new_outer_cols.value), int(_new_outer_rows.value)),
-			Vector2i(int(_new_inner_cols.value), int(_new_inner_rows.value))
-	)
+func _on_create_result(res: Dictionary) -> void:
 	if not bool(res.get("ok", false)):
 		_status_label.text = "创建失败：%s" % String(res.get("error", ""))
 		return
@@ -613,7 +405,7 @@ func _on_delete_current() -> void:
 	_set_dirty(false)
 	_count_label.text = "%d" % _entries.size()
 	_rebuild_list()
-	_rebuild_form()
+	_properties.rebuild_form()
 	var msg := "已移除魂器「%s」（5 秒后彻底删除）" % vname
 	_status_label.text = msg
 	action_toast_requested.emit(msg, "warn", "撤销删除", _undo_pending_delete, 5.0)
@@ -662,93 +454,6 @@ func _notify_editor_fs() -> void:
 			fs.call("scan")
 
 
-func _add_section(parent: Control, text: String) -> void:
-	var lbl := Label.new()
-	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 14)
-	lbl.modulate = Color(0.86, 0.92, 1.0)
-	parent.add_child(lbl)
-
-
-func _add_label(parent: Control, text: String) -> void:
-	var lbl := Label.new()
-	lbl.text = text
-	parent.add_child(lbl)
-
-
-func _build_stat_bonuses_editor(vessel: SoulVesselData) -> void:
-	_add_section(_form_box, "容器级属性加成（stat_bonuses）")
-	if vessel.stat_bonuses.is_empty():
-		var empty_lbl := Label.new()
-		empty_lbl.text = "暂无容器级属性加成，点击下方「+ 添加属性加成」配置"
-		empty_lbl.add_theme_color_override("font_color", Color(0.58, 0.65, 0.74))
-		empty_lbl.add_theme_font_size_override("font_size", 12)
-		_form_box.add_child(empty_lbl)
-	for raw_key in vessel.stat_bonuses.keys():
-		var attr_key := StringName(String(raw_key))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		_form_box.add_child(row)
-
-		var lbl := Label.new()
-		lbl.text = "%s (%s)" % [SoulAttrKeys.display_name(attr_key), String(attr_key)]
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(lbl)
-
-		var val_spin := SpinBox.new()
-		val_spin.min_value = -9999.0
-		val_spin.max_value = 9999.0
-		val_spin.step = 0.5
-		val_spin.value = float(vessel.stat_bonuses[raw_key])
-		val_spin.value_changed.connect(func(v: float) -> void:
-			vessel.stat_bonuses[raw_key] = v
-			_set_dirty(true)
-			_refresh_preview()
-		)
-		row.add_child(val_spin)
-
-		var del_btn := Button.new()
-		del_btn.text = "×"
-		del_btn.pressed.connect(func() -> void:
-			vessel.stat_bonuses.erase(raw_key)
-			_set_dirty(true)
-			_rebuild_form()
-		)
-		row.add_child(del_btn)
-
-	var add_row := HBoxContainer.new()
-	add_row.add_theme_constant_override("separation", 6)
-	_form_box.add_child(add_row)
-
-	var key_opt := OptionButton.new()
-	key_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for k in SoulAttrKeys.ALL_KEYS:
-		key_opt.add_item("%s (%s)" % [SoulAttrKeys.display_name(k), String(k)])
-	add_row.add_child(key_opt)
-
-	var add_btn := Button.new()
-	add_btn.text = "+ 添加属性加成"
-	add_btn.pressed.connect(func() -> void:
-		var idx := key_opt.selected
-		if idx >= 0 and idx < SoulAttrKeys.ALL_KEYS.size():
-			var key := SoulAttrKeys.ALL_KEYS[idx]
-			if not vessel.stat_bonuses.has(key):
-				vessel.stat_bonuses[key] = 10.0
-				_set_dirty(true)
-				_rebuild_form()
-	)
-	add_row.add_child(add_btn)
-
-
-func _make_spin(val: int, min_v: int, max_v: int) -> SpinBox:
-	var s := SpinBox.new()
-	s.min_value = float(min_v)
-	s.max_value = float(max_v)
-	s.step = 1.0
-	s.value = float(val)
-	return s
-
-
 func save_current() -> void:
 	_on_save_current()
 
@@ -790,7 +495,7 @@ func select_vessel_by_folder(folder_or_id: String) -> void:
 		if _search_edit != null:
 			_search_edit.text = ""
 	_rebuild_list()
-	_rebuild_form()
+	_properties.rebuild_form()
 
 
 func _find_entry_by_folder(folder_or_id: String) -> Dictionary:
@@ -825,7 +530,7 @@ func _undo_pending_delete() -> void:
 	_set_dirty(false)
 	_count_label.text = "%d" % _entries.size()
 	_rebuild_list()
-	_rebuild_form()
+	_properties.rebuild_form()
 	var msg := "已撤销删除，恢复魂器「%s」" % vname
 	_status_label.text = msg
 	status_changed.emit(msg, false)

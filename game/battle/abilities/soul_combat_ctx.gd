@@ -1,23 +1,7 @@
 class_name SoulCombatCtx
 extends RefCounted
 
-enum EffectAction {
-	DEAL_DAMAGE,
-	APPLY_BURN,
-	APPLY_POISON,
-	GAIN_SHIELD,
-	HEAL,
-	APPLY_REGEN,
-	FREEZE_UNIT,
-	APPLY_SWIFT,
-	APPLY_SLUGGISH,
-}
-
-const CLEAR_COLOR := Color(0.0, 0.0, 0.0, 0.0)
-const DEFAULT_PROJ_COLOR := Color(1.0, 0.85, 0.4, 1.0)
-
-static var _effect_cache: Dictionary = {}
-static var _tick_cache: Dictionary = {}
+const DEFAULT_PROJ_COLOR := SoulUnitAction.DEFAULT_PROJ_COLOR
 
 var owner_unit: BattleUnit
 var source_runtime: SoulRuntime
@@ -35,157 +19,11 @@ var empty_reasons: Array[String] = []
 var _cue_key: int = 0
 
 
-static func _on_projectile_landed(hit_unit: BattleUnit, action: UnitAction) -> void:
-	if hit_unit == null or not is_instance_valid(hit_unit) or hit_unit.is_dead:
-		return
-	if not is_instance_valid(action.source.owner):
-		return
-	if action.battle == null or not action.battle.is_running:
-		return
-	_apply_unit_effect_pair(hit_unit, action, action.effect.get_instance_id())
-
-
-static func _apply_unit_effect_pair(
-		target: BattleUnit, action: UnitAction, cue_key: int, hit_index: int = 0
-) -> void:
-	action.source.apply_one(
-			action.effect, target, action.crit_multiplier, action.magnitude, action.duration
-	)
-	if action.tick_effect != null and not target.is_dead:
-		action.source.apply_one(action.tick_effect, target, 1.0)
-	_emit_hit_cue(action, target, cue_key, hit_index)
-
-
 static func _is_active_runtime(rt: SoulRuntime) -> bool:
 	return rt != null and rt.attributes != null and rt.attributes.get_value(
 			SoulAttrKeys.COOLDOWN_MAX,
 			0.0
 	) > 0.0
-
-
-static func _emit_hit_cue(
-		action: UnitAction, target: BattleUnit, cue_key: int, hit_index: int
-) -> void:
-	var hit_cue_tag := action.hit_cue
-	var p_owner := action.source.owner
-	var p_cast_ability := action.cast
-	var ring_radius := action.ring_radius
-	if hit_cue_tag == &"":
-		return
-	if p_cast_ability != null:
-		p_cast_ability.play_hit_cue(hit_cue_tag, target, cue_key, ring_radius, hit_index)
-		return
-	if target == null or not is_instance_valid(target) or target.asc == null:
-		return
-	if p_owner != null and p_owner.battle != null:
-		p_owner.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "hit_cue", {
-			"actor_unit": p_owner,
-			"target_unit": target,
-			"cue_tag": String(hit_cue_tag),
-			"direction": 1.0,
-			"ring_radius": ring_radius,
-			"hit_index": hit_index,
-		})
-
-
-static func _companion_tick_effect(kind: EffectAction) -> CombatEffectDef:
-	if (
-			kind != EffectAction.APPLY_BURN
-			and kind != EffectAction.APPLY_POISON
-			and kind != EffectAction.APPLY_REGEN
-	):
-		return null
-	if _tick_cache.has(kind):
-		return _tick_cache[kind] as CombatEffectDef
-
-	var tick := CombatEffectDef.new()
-	tick.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
-	tick.policy = CombatEffectDef.Policy.INFINITE
-	tick.max_stacks = 1
-	tick.base_amount = 1.0
-	match kind:
-		EffectAction.APPLY_BURN:
-			tick.kind = CombatEffectDef.Kind.BURN_TICK
-			tick.period = 0.5
-			tick.decay_rate = 0.03
-			var cues: Array[StringName] = [GameplayTags.Cue_Status_Burn]
-			tick.persistent_cue_tags = cues
-			var tags: Array[StringName] = [GameplayTags.State_Burning]
-			tick.granted_tags = tags
-		EffectAction.APPLY_POISON:
-			tick.kind = CombatEffectDef.Kind.POISON_TICK
-			tick.period = 1.0
-			var app_cues: Array[StringName] = [GameplayTags.Cue_Combat_PoisonApply]
-			tick.application_cue_tags = app_cues
-			var cues: Array[StringName] = [GameplayTags.Cue_Status_Poison]
-			tick.persistent_cue_tags = cues
-			tick.periodic_cue_tags = cues.duplicate()
-			var tags: Array[StringName] = [GameplayTags.State_Poisoned]
-			tick.granted_tags = tags
-		EffectAction.APPLY_REGEN:
-			tick.kind = CombatEffectDef.Kind.REGEN_TICK
-			tick.period = 1.0
-
-	_tick_cache[kind] = tick
-	return tick
-
-
-static func _configure_speed_effect(effect: CombatEffectDef, swift: bool) -> void:
-	effect.policy = CombatEffectDef.Policy.DURATION
-	effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
-	effect.duration = 1.0
-	effect.max_stacks = 1
-	effect.granted_tags = [GameplayTags.State_Swift if swift else GameplayTags.State_Sluggish]
-	var mod := CombatStatModifier.new()
-	mod.attribute_name = "move_speed"
-	mod.operation = CombatStatModifier.Operation.PERCENT_ADD
-	mod.magnitude = 0.5 if swift else -0.5
-	effect.modifiers = [mod]
-
-
-static func _effect_for(kind: EffectAction) -> CombatEffectDef:
-	if _effect_cache.has(kind):
-		return _effect_cache[kind] as CombatEffectDef
-
-	var effect := CombatEffectDef.new()
-	match kind:
-		EffectAction.DEAL_DAMAGE:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.DEAL_DAMAGE
-		EffectAction.GAIN_SHIELD:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.GAIN_SHIELD
-		EffectAction.HEAL:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.HEAL
-		EffectAction.APPLY_BURN:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
-			effect.attribute_name = "burn"
-		EffectAction.APPLY_POISON:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
-			effect.attribute_name = "poison"
-		EffectAction.APPLY_REGEN:
-			effect.policy = CombatEffectDef.Policy.INSTANT
-			effect.kind = CombatEffectDef.Kind.APPLY_STATUS
-			effect.attribute_name = "regen"
-		EffectAction.FREEZE_UNIT:
-			effect.policy = CombatEffectDef.Policy.DURATION
-			effect.stacking_policy = CombatEffectDef.StackingPolicy.REFRESH_DURATION
-			effect.duration = 1.0
-			effect.max_stacks = 1
-			var cues: Array[StringName] = [GameplayTags.Cue_Status_Freeze]
-			effect.persistent_cue_tags = cues
-			var tags: Array[StringName] = [GameplayTags.State_Frozen]
-			effect.granted_tags = tags
-		EffectAction.APPLY_SWIFT, EffectAction.APPLY_SLUGGISH:
-			_configure_speed_effect(effect, kind == EffectAction.APPLY_SWIFT)
-		_:
-			return null
-
-	_effect_cache[kind] = effect
-	return effect
 
 
 func attr(key: StringName, fallback: float = 0.0) -> float:
@@ -459,9 +297,9 @@ func deal_damage(
 		projectile_color: Color = DEFAULT_PROJ_COLOR
 ) -> bool:
 	return _run_unit_action(
-			EffectAction.DEAL_DAMAGE,
+			SoulEffectCatalog.Action.DEAL_DAMAGE,
 			targets,
-			UnitAction.new(amount, 0.0, hit_cue, projectile_speed, projectile_color)
+			SoulUnitAction.new(amount, 0.0, hit_cue, projectile_speed, projectile_color)
 	)
 
 
@@ -473,9 +311,9 @@ func apply_burn(
 		projectile_color: Color = DEFAULT_PROJ_COLOR
 ) -> bool:
 	return _run_unit_action(
-			EffectAction.APPLY_BURN,
+			SoulEffectCatalog.Action.APPLY_BURN,
 			targets,
-			UnitAction.new(stacks, 0.0, hit_cue, projectile_speed, projectile_color)
+			SoulUnitAction.new(stacks, 0.0, hit_cue, projectile_speed, projectile_color)
 	)
 
 
@@ -487,53 +325,57 @@ func apply_poison(
 		projectile_color: Color = DEFAULT_PROJ_COLOR
 ) -> bool:
 	return _run_unit_action(
-			EffectAction.APPLY_POISON,
+			SoulEffectCatalog.Action.APPLY_POISON,
 			targets,
-			UnitAction.new(stacks, 0.0, hit_cue, projectile_speed, projectile_color)
+			SoulUnitAction.new(stacks, 0.0, hit_cue, projectile_speed, projectile_color)
 	)
 
 
 func gain_shield(targets: Variant, amount: float, hit_cue: StringName = &"") -> bool:
 	return _run_unit_action(
-			EffectAction.GAIN_SHIELD,
+			SoulEffectCatalog.Action.GAIN_SHIELD,
 			targets,
-			UnitAction.new(amount, 0.0, hit_cue)
+			SoulUnitAction.new(amount, 0.0, hit_cue)
 	)
 
 
 func heal(targets: Variant, amount: float, hit_cue: StringName = &"") -> bool:
-	return _run_unit_action(EffectAction.HEAL, targets, UnitAction.new(amount, 0.0, hit_cue))
+	return _run_unit_action(
+			SoulEffectCatalog.Action.HEAL,
+			targets,
+			SoulUnitAction.new(amount, 0.0, hit_cue)
+	)
 
 
 func apply_regen(targets: Variant, stacks: float, hit_cue: StringName = &"") -> bool:
 	return _run_unit_action(
-			EffectAction.APPLY_REGEN,
+			SoulEffectCatalog.Action.APPLY_REGEN,
 			targets,
-			UnitAction.new(stacks, 0.0, hit_cue)
+			SoulUnitAction.new(stacks, 0.0, hit_cue)
 	)
 
 
 func freeze_unit(targets: Variant, duration: float, hit_cue: StringName = &"") -> bool:
 	return _run_unit_action(
-			EffectAction.FREEZE_UNIT,
+			SoulEffectCatalog.Action.FREEZE_UNIT,
 			targets,
-			UnitAction.new(-1.0, duration, hit_cue)
+			SoulUnitAction.new(-1.0, duration, hit_cue)
 	)
 
 
 func apply_swift(targets: Variant, duration: float, hit_cue: StringName = &"") -> bool:
 	return _run_unit_action(
-			EffectAction.APPLY_SWIFT,
+			SoulEffectCatalog.Action.APPLY_SWIFT,
 			targets,
-			UnitAction.new(-1.0, duration, hit_cue)
+			SoulUnitAction.new(-1.0, duration, hit_cue)
 	)
 
 
 func apply_sluggish(targets: Variant, duration: float, hit_cue: StringName = &"") -> bool:
 	return _run_unit_action(
-			EffectAction.APPLY_SLUGGISH,
+			SoulEffectCatalog.Action.APPLY_SLUGGISH,
 			targets,
-			UnitAction.new(-1.0, duration, hit_cue)
+			SoulUnitAction.new(-1.0, duration, hit_cue)
 	)
 
 
@@ -546,20 +388,13 @@ func grant_effect(
 ) -> bool:
 	if effect == null or owner_unit == null or battle == null or owner_unit.is_dead:
 		return false
-	var units := _normalize_units(targets)
+	var units := SoulUnitAction.normalize_units(targets)
 	if units.is_empty():
 		_append_reason("无匹配单位目标")
 		return false
-	var action := UnitAction.new(magnitude, duration, hit_cue)
+	var action := SoulUnitAction.new(magnitude, duration, hit_cue)
 	action.effect = effect
 	return _execute_unit_action(units, action)
-
-
-func _finish_direct_hit(first_target: BattleUnit, count: int, hit_cue: StringName) -> void:
-	if first_target != null:
-		var kind := "self" if first_target == owner_unit else ("aoe" if count > 1 else "melee")
-		_emit_cast_fx(first_target, kind, hit_cue)
-		did_hit = true
 
 
 func haste_souls(targets: Variant, seconds: float) -> bool:
@@ -662,28 +497,32 @@ func _finish_soul_action(hit: bool, recompute: bool) -> void:
 	if hit and recompute and owner_unit.soul_loadout != null:
 		owner_unit.soul_loadout.recompute_auras()
 	if hit:
-		_emit_cast_fx(owner_unit, "self", &"")
+		SoulUnitAction.emit_self_cast_fx(owner_unit, source_runtime)
 		did_hit = true
 	else:
 		_append_reason("魂灵目标免疫或不可生效")
 
 
-func _run_unit_action(kind: EffectAction, targets: Variant, action: UnitAction) -> bool:
+func _run_unit_action(
+		kind: SoulEffectCatalog.Action,
+		targets: Variant,
+		action: SoulUnitAction
+) -> bool:
 	if not _has_live_owner():
 		return false
-	var units := _normalize_units(targets)
+	var units := SoulUnitAction.normalize_units(targets)
 	if units.is_empty():
 		_append_reason("无匹配单位目标")
 		return false
-	action.effect = _effect_for(kind)
+	action.effect = SoulEffectCatalog.effect_for(kind)
 	if action.effect == null:
 		_append_reason("无可用动作效果")
 		return false
-	action.tick_effect = _companion_tick_effect(kind)
+	action.tick_effect = SoulEffectCatalog.companion_tick_effect(kind)
 	return _execute_unit_action(units, action)
 
 
-func _execute_unit_action(units: Array[BattleUnit], action: UnitAction) -> bool:
+func _execute_unit_action(units: Array[BattleUnit], action: SoulUnitAction) -> bool:
 	action.source.owner = owner_unit
 	action.source.ability_name = ability_name
 	action.source.soul_runtime = source_runtime
@@ -692,20 +531,12 @@ func _execute_unit_action(units: Array[BattleUnit], action: UnitAction) -> bool:
 	action.battle = battle
 	action.cast = cast_ability
 	action.ring_radius = NineRings.mask_visual_outer_radius(ring_mask())
-	if action.speed > 0.0 and cast_ability != null:
-		var task := AbilityTaskProjectile.new()
-		task.projectile_landed.connect(_on_projectile_landed.bind(action))
-		task.execute(owner_unit, units, action.speed, action.color)
-		_emit_cast_fx(units[0], "ranged", action.hit_cue, action.color)
+	if action.speed <= 0.0 or cast_ability == null:
+		_cue_key += 1
+	if action.execute(units, _cue_key):
 		did_hit = true
 		return true
-
-	_cue_key += 1
-	var key := _cue_key
-	for i in units.size():
-		_apply_unit_effect_pair(units[i], action, key, i)
-	_finish_direct_hit(units[0], units.size(), action.hit_cue)
-	return true
+	return false
 
 
 func _has_live_owner() -> bool:
@@ -737,20 +568,6 @@ func _resolve_units(
 	return result
 
 
-func _normalize_units(raw: Variant) -> Array[BattleUnit]:
-	var units: Array[BattleUnit] = []
-	if raw is BattleUnit:
-		var u := raw as BattleUnit
-		if is_instance_valid(u) and not u.is_dead:
-			units.append(u)
-		return units
-	if raw is Array:
-		for item in raw as Array:
-			if item is BattleUnit and is_instance_valid(item) and not (item as BattleUnit).is_dead:
-				units.append(item as BattleUnit)
-	return units
-
-
 func _normalize_souls(raw: Variant) -> Array[SoulRuntime]:
 	var souls: Array[SoulRuntime] = []
 	if raw is SoulRuntime:
@@ -766,61 +583,3 @@ func _normalize_souls(raw: Variant) -> Array[SoulRuntime]:
 func _append_reason(text: String) -> void:
 	if not text.is_empty() and not empty_reasons.has(text):
 		empty_reasons.append(text)
-
-
-func _emit_cast_fx(
-		target: BattleUnit,
-		kind: String,
-		hit_cue_tag: StringName,
-		tint: Color = CLEAR_COLOR
-) -> void:
-	if (
-			owner_unit == null
-			or not is_instance_valid(owner_unit)
-			or owner_unit.team != BattleUnit.Team.PLAYER
-	):
-		return
-	if owner_unit.battle == null:
-		return
-	var vessel: SoulVesselData = (
-			source_runtime.slot.vessel
-			if source_runtime != null and source_runtime.slot != null
-			else null
-	)
-	owner_unit.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "cast_fx", {
-		"actor_unit": owner_unit,
-		"target_unit": target if target != null and is_instance_valid(target) else owner_unit,
-		"soul_data": source_runtime.soul if source_runtime != null else null,
-		"vessel": vessel,
-		"cast_kind": kind,
-		"cue_tag": String(hit_cue_tag),
-		"tint": tint,
-	}, BattleEvent.IMPORTANCE_DETAIL)
-
-
-class UnitAction:
-	var source := AbilityEffectApplier.new()
-	var battle: BattleManager
-	var cast: AutoCastAbility
-	var effect: CombatEffectDef
-	var tick_effect: CombatEffectDef
-	var crit_multiplier: float
-	var ring_radius: float
-	var magnitude: float
-	var duration: float
-	var hit_cue: StringName
-	var speed: float
-	var color: Color
-
-	func _init(
-			amount: float,
-			seconds: float,
-			cue: StringName,
-			projectile_speed: float = 0.0,
-			projectile_color: Color = DEFAULT_PROJ_COLOR
-	) -> void:
-		magnitude = amount
-		duration = seconds
-		hit_cue = cue
-		speed = projectile_speed
-		color = projectile_color

@@ -1,10 +1,11 @@
 """docs/ 自动元数据扫描与 docs/INDEX.md 路由校验的单元测试。"""
 
-from datetime import date, timedelta
+from datetime import datetime, timezone
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -249,9 +250,18 @@ class IndexMetaTest(unittest.TestCase):
         for name in ("file", "unused", "deleted"):
             self.assertTrue(any(e.endswith(name) for e in errors))
 
+    def test_date_changes_at_beijing_midnight(self) -> None:
+        self.write_doc("a.md", date_str="2026-12-15")
+        self.write_index([("阅读", "`a.md`", "—")])
+        with patch("index_meta.datetime") as clock:
+            instant = datetime(2026, 12, 14, 15, 59, 59, tzinfo=timezone.utc)
+            clock.now.side_effect = lambda tz: instant.astimezone(tz)
+            self.assertTrue(any("未来日期" in e for e in check_index(self.root)))
+            instant = datetime(2026, 12, 14, 16, 0, tzinfo=timezone.utc)
+            self.assertEqual(check_index(self.root), [])
+
     def test_unknown_metadata_and_future_date(self) -> None:
-        future = (date.today() + timedelta(days=1)).isoformat()
-        self.write_doc("a.md", kind="任意", status="未知", date_str=future)
+        self.write_doc("a.md", kind="任意", status="未知", date_str="9999-12-31")
         self.write_index([("阅读", "`a.md`", "—")])
         errors = check_index(self.root)
         self.assertEqual(len(errors), 3, errors)

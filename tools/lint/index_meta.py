@@ -4,7 +4,7 @@ import argparse
 import re
 import sys
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -13,6 +13,7 @@ from lexer import code_lines, masked_code_lines
 
 DOC_KINDS = {"系统导航", "决策记录", "开发规范"}
 DOC_STATUS = {"现行", "草案", "废弃"}
+BEIJING_TZ = timezone(timedelta(hours=8))
 
 META_RE = re.compile(r"(类型|状态|核对|整理)[：:]\s*([^|\n]+)")
 HEADER_FIELD_RE = re.compile(r"^>\s*(代码|相关)[：:]\s*(.+)$")
@@ -316,6 +317,7 @@ def check_index(
         listed = check_routes(index_path, errors)
         errors.extend(check_references(root, index_path, scenarios))
 
+    today = datetime.now(BEIJING_TZ).date()
     for path in docs:
         rel = path.relative_to(doc_root).as_posix()
         rel_label = f"docs/{rel}"
@@ -341,7 +343,7 @@ def check_index(
             parsed = date.fromisoformat(checked_date)
             if parsed.isoformat() != checked_date:
                 raise ValueError
-            if parsed > date.today():
+            if parsed > today:
                 errors.append(f"{rel_label}: 核对/整理日期不能是未来日期：{checked_date}")
         except ValueError:
             errors.append(f"{rel_label}: 核对/整理日期格式不是 YYYY-MM-DD：{checked_date}")

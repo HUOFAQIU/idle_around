@@ -22,10 +22,7 @@ func _ready() -> void:
 	game.set_grass_audio_env(view_3d.is_grass_enabled(), view_3d.get_dirt_clearing_radius())
 	ui.init_ui(game, view_3d)
 	ui.toggle_pause_requested.connect(toggle_pause)
-	ui.toggle_mute_requested.connect(toggle_mute)
-	ui.toggle_dof_requested.connect(toggle_dof)
 	ui.toggle_weather_requested.connect(toggle_weather)
-	ui.toggle_perf_overlay_requested.connect(toggle_perf_overlay)
 	ui.reset_run_requested.connect(reset_run)
 
 
@@ -43,8 +40,7 @@ func _process(delta: float) -> void:
 	view_3d.set_trample_targets(game.collect_trample_targets())
 	view_3d.step_visuals(rdt, paused)
 
-	ui.update_ui(rdt, paused, is_dof_enabled(), get_weather_label(), get_weather_tooltip())
-	ui.update_perf_overlay(rdt)
+	ui.update_ui(rdt, paused, get_weather_label(), get_weather_tooltip())
 
 
 func get_weather_label() -> String:
@@ -68,22 +64,9 @@ func get_weather_tooltip() -> String:
 	] if not def.description.is_empty() else def.display_name
 
 
-func is_dof_enabled() -> bool:
-	return view_3d.dof_enabled
-
-
 func toggle_pause() -> void:
 	paused = not paused
 	game.set_paused(paused)
-	game.play_ui_click()
-
-
-func toggle_mute() -> void:
-	game.toggle_mute()
-
-
-func toggle_dof() -> void:
-	view_3d.toggle_dof()
 	game.play_ui_click()
 
 
@@ -97,11 +80,6 @@ func toggle_weather() -> void:
 		var idx := ids.find(_preview_weather_id)
 		var next_id := ids[(idx + 1) % ids.size()]
 		set_weather_id(next_id, false)
-	game.play_ui_click()
-
-
-func toggle_perf_overlay() -> void:
-	ui.toggle_perf_overlay()
 	game.play_ui_click()
 
 

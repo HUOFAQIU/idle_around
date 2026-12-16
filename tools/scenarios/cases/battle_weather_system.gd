@@ -212,7 +212,7 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	arena.start_run(map_item, [])
 	await tree.process_frame
 
-	_check_hud_controls(ctx, arena)
+	await _check_hud_controls(ctx, arena)
 	var battle := arena.get_battle_session().battle
 	ctx.equal(arena.get_weather_label(), "CLEAR", "开战初始 HUD 应显示 CLEAR")
 	arena.view_3d._weather_ctrl.update(0.0, false, 1.0)
@@ -244,18 +244,21 @@ func _check_hud_controls(ctx: ScenarioContext, arena: BattleArena) -> void:
 	ctx.check(arena.game.muted, "静音按钮应关闭本场战斗的音效")
 	hud.pause_btn.pressed.emit()
 	ctx.check(arena.paused, "点击暂停应让战斗停止推进")
-	arena._process(0.0)
+	var dof := arena.view_3d.dof_enabled
+	hud.dof_btn.pressed.emit()
+	hud.perf_btn.pressed.emit()
+	await arena.get_tree().process_frame
 	ctx.equal(hud.banner_lbl.text, "PAUSED", "暂停状态应同步到 HUD")
+	ctx.check(arena.view_3d.dof_enabled != dof, "景深按钮应切换战斗视图")
+	ctx.equal(hud.dof_btn.text, "DOF:OFF" if dof else "DOF:ON", "按钮应显示当前景深状态")
+	ctx.check(hud.perf_plate.is_visible_in_tree(), "性能按钮应显示统计面板")
+	ctx.check(hud.perf_line1.text.begins_with("FPS "), "打开性能面板应刷新帧率")
+	hud.perf_btn.pressed.emit()
+	ctx.check(not hud.perf_plate.visible, "再次点击应隐藏统计面板")
+	hud.dof_btn.pressed.emit()
+	ctx.equal(arena.view_3d.dof_enabled, dof, "再次点击应恢复景深状态")
 	hud.pause_btn.pressed.emit()
 	ctx.check(not arena.paused, "再次点击暂停应恢复战斗")
-	var dof := arena.is_dof_enabled()
-	hud.dof_btn.pressed.emit()
-	ctx.check(arena.is_dof_enabled() != dof, "景深按钮应切换战斗视图")
-	hud.dof_btn.pressed.emit()
-	var perf := hud.show_perf
-	hud.perf_btn.pressed.emit()
-	ctx.check(hud.show_perf != perf, "性能按钮应切换统计信息")
-	hud.perf_btn.pressed.emit()
 
 
 func _check_rain_transition(

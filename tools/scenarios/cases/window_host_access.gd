@@ -18,10 +18,6 @@ func run(ctx: ScenarioContext) -> void:
 	ctx.check(passthrough != null, "主场景应包含穿透控制器")
 	if host == null or passthrough == null:
 		return
-	ctx.equal(passthrough._window_host, host, "穿透控制器和测试接口应使用同一窗口宿主")
-	passthrough._dirty = false
-	host.passthrough_polygons_changed.emit()
-	ctx.check(passthrough._dirty, "连线多边形变化应触发穿透区域更新")
 	ctx.check(Common.ensure_panel(&"missing_panel") == null, "未注册窗口应返回空")
 	for panel_id in [&"inventory", &"shop", &"terminal", &"mod", &"battle"]:
 		var panel := Common.ensure_panel(panel_id)
@@ -33,8 +29,14 @@ func run(ctx: ScenarioContext) -> void:
 		return
 	var tree := battle.get_tree()
 	await tree.process_frame
-	ctx.check(battle._ensure_arena() != null, "按需创建战斗窗口后应能完成场景预加载")
+	ctx.check(Common.show_window(battle), "应能打开战斗窗口")
 	await tree.process_frame
+	ctx.check(battle.battle_arena != null and battle.battle_arena.is_visible_in_tree(), "打开窗口应显示战斗场景")
+	var rect := battle.get_global_rect().intersection(battle.get_viewport_rect())
+	ctx.check(passthrough.get_hit_rects().has(rect), "打开战斗窗口后应将可见区域加入鼠标命中范围")
+	battle.hide()
+	await tree.process_frame
+	ctx.check(not passthrough.get_hit_rects().has(rect), "隐藏战斗窗口后应移除其鼠标命中区域")
 	battle.queue_free()
 	await tree.process_frame
 	await tree.process_frame

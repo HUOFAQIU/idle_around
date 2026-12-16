@@ -2,10 +2,7 @@ class_name BattleHud
 extends Control
 
 signal toggle_pause_requested
-signal toggle_mute_requested
-signal toggle_dof_requested
 signal toggle_weather_requested
-signal toggle_perf_overlay_requested
 signal reset_run_requested
 
 const HP_FRAME := Color(0.04, 0.04, 0.06, 0.88)
@@ -22,7 +19,6 @@ var _game: BattleSim
 var _view_3d: BattleView3D
 
 var ui_s: int = 3
-var show_perf: bool = false
 var _perf_acc_t: float = 0.25
 var _perf_sim_avg: float = 0.0
 var _perf_batch_avg: float = 0.0
@@ -42,7 +38,6 @@ var _last_muted: int = -1
 var _last_dof: int = -1
 var _last_weather: String = ""
 var _last_weather_tip: String = ""
-var _last_show_perf: int = -1
 var _last_banner: String = ""
 var _overlay_dirty: bool = true
 var _hovered_ring_mask: int = 0
@@ -86,10 +81,10 @@ func init_ui(game_ref: BattleSim, view_ref: BattleView3D) -> void:
 	overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	overlay.draw.connect(_on_overlay_draw)
 	pause_btn.pressed.connect(toggle_pause_requested.emit)
-	mute_btn.pressed.connect(toggle_mute_requested.emit)
-	dof_btn.pressed.connect(toggle_dof_requested.emit)
+	mute_btn.pressed.connect(_game.toggle_mute)
+	dof_btn.pressed.connect(_on_dof_pressed)
 	weather_btn.pressed.connect(toggle_weather_requested.emit)
-	perf_btn.pressed.connect(toggle_perf_overlay_requested.emit)
+	perf_btn.pressed.connect(_on_perf_pressed)
 	reset_btn.pressed.connect(reset_run_requested.emit)
 	perf_plate.visible = false
 	banner_lbl.visible = false
@@ -113,16 +108,20 @@ func _sync_hud_layout() -> void:
 	_overlay_dirty = true
 
 
-func toggle_perf_overlay() -> void:
-	show_perf = not show_perf
-	perf_plate.visible = show_perf
+func _on_dof_pressed() -> void:
+	_view_3d.toggle_dof()
+	_game.play_ui_click()
+
+
+func _on_perf_pressed() -> void:
+	perf_plate.visible = not perf_plate.visible
+	perf_btn.text = "PERF*" if perf_plate.visible else "PERF"
 	_perf_acc_t = 0.25
+	_game.play_ui_click()
 
 
-func update_perf_overlay(
-		dt: float
-) -> void:
-	if not show_perf:
+func _update_perf_overlay(dt: float) -> void:
+	if not perf_plate.visible:
 		return
 	_perf_sim_avg = lerpf(_perf_sim_avg, _game.perf_sim_ms, 0.25)
 	_perf_batch_avg = lerpf(_perf_batch_avg, _game.perf_batch_ms, 0.25)
@@ -142,15 +141,15 @@ func update_perf_overlay(
 func update_ui(
 		dt: float,
 		paused: bool,
-		dof_enabled: bool,
 		weather_text: String,
 		weather_tip: String
 ) -> void:
 	_update_stats()
 
-	_update_toggles(paused, dof_enabled)
+	_update_toggles(paused)
 
-	_update_weather_and_perf(weather_text, weather_tip)
+	_update_weather(weather_text, weather_tip)
+	_update_perf_overlay(dt)
 
 	_advance_boss_banner(dt)
 
@@ -185,7 +184,7 @@ func _update_stats() -> void:
 		mobs_lbl.text = "%d" % mobs
 
 
-func _update_toggles(paused: bool, dof_enabled: bool) -> void:
+func _update_toggles(paused: bool) -> void:
 	var paused_i := 1 if paused else 0
 	if paused_i != _last_paused:
 		_last_paused = paused_i
@@ -197,13 +196,14 @@ func _update_toggles(paused: bool, dof_enabled: bool) -> void:
 		_last_muted = muted_i
 		mute_btn.icon = _ic_mute if _game.muted else _ic_sound
 
+	var dof_enabled := _view_3d.dof_enabled
 	var dof_i := 1 if dof_enabled else 0
 	if dof_i != _last_dof:
 		_last_dof = dof_i
 		dof_btn.text = "DOF:ON" if dof_enabled else "DOF:OFF"
 
 
-func _update_weather_and_perf(weather_text: String, weather_tip: String) -> void:
+func _update_weather(weather_text: String, weather_tip: String) -> void:
 	if weather_text != _last_weather:
 		_last_weather = weather_text
 		weather_btn.text = weather_text
@@ -211,11 +211,6 @@ func _update_weather_and_perf(weather_text: String, weather_tip: String) -> void
 	if weather_tip != _last_weather_tip:
 		_last_weather_tip = weather_tip
 		weather_btn.tooltip_text = weather_tip
-
-	var perf_i := 1 if show_perf else 0
-	if perf_i != _last_show_perf:
-		_last_show_perf = perf_i
-		perf_btn.text = "PERF*" if show_perf else "PERF"
 
 
 func _advance_boss_banner(dt: float) -> void:

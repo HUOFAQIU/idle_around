@@ -1,7 +1,5 @@
 class_name GameUI
-extends Control
-
-signal passthrough_polygons_changed
+extends WindowHost
 
 const DEFAULT_PANEL_SPECS := {
 	&"character": {
@@ -238,12 +236,8 @@ func _setup_vessel_link_layer() -> void:
 	add_child(layer)
 	move_child(layer, 0)
 	layer.setup(_vessel_controller, _vessel_anchors, panel_manager)
-	layer.links_changed.connect(_on_vessel_links_changed)
+	layer.links_changed.connect(_notify_passthrough_polygons_changed)
 	_vessel_link_layer = layer
-
-
-func _on_vessel_links_changed() -> void:
-	passthrough_polygons_changed.emit()
 
 
 func _on_item_focused_lazy(item_data: ItemData, container_name: String) -> void:

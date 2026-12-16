@@ -20,7 +20,13 @@ func _ready() -> void:
 	)
 	game.init_game(view_3d.get_unit_material(), view_3d.height_at)
 	game.set_grass_audio_env(view_3d.is_grass_enabled(), view_3d.get_dirt_clearing_radius())
-	ui.init_ui(self, game, view_3d)
+	ui.init_ui(game, view_3d)
+	ui.toggle_pause_requested.connect(toggle_pause)
+	ui.toggle_mute_requested.connect(toggle_mute)
+	ui.toggle_dof_requested.connect(toggle_dof)
+	ui.toggle_weather_requested.connect(toggle_weather)
+	ui.toggle_perf_overlay_requested.connect(toggle_perf_overlay)
+	ui.reset_run_requested.connect(reset_run)
 
 
 func _process(delta: float) -> void:
@@ -37,7 +43,7 @@ func _process(delta: float) -> void:
 	view_3d.set_trample_targets(game.collect_trample_targets())
 	view_3d.step_visuals(rdt, paused)
 
-	ui.update_ui(rdt)
+	ui.update_ui(rdt, paused, is_dof_enabled(), get_weather_label(), get_weather_tooltip())
 	ui.update_perf_overlay(rdt)
 
 

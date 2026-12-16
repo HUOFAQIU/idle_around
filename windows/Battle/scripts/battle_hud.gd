@@ -1,6 +1,13 @@
 class_name BattleHud
 extends Control
 
+signal toggle_pause_requested
+signal toggle_mute_requested
+signal toggle_dof_requested
+signal toggle_weather_requested
+signal toggle_perf_overlay_requested
+signal reset_run_requested
+
 const HP_FRAME := Color(0.04, 0.04, 0.06, 0.88)
 const SOLDIER_HP_BG := Color(0.16, 0.14, 0.12, 0.92)
 const SOLDIER_HP_FILL := Color(0.32, 0.86, 0.96)
@@ -11,7 +18,6 @@ const COL_PLAYER_RING := Color(0.10, 0.72, 1.0, 0.95)
 const COL_MONSTER_RING := Color(1.0, 0.86, 0.24, 0.90)
 const COL_RING_SEGS := 20
 
-var _main: BattleArena
 var _game: BattleSim
 var _view_3d: BattleView3D
 
@@ -61,8 +67,7 @@ var _last_boss_absorb_text: String = ""
 @onready var banner_lbl: Label = %BannerLabel
 
 
-func init_ui(main_ref: BattleArena, game_ref: BattleSim, view_ref: BattleView3D) -> void:
-	_main = main_ref
+func init_ui(game_ref: BattleSim, view_ref: BattleView3D) -> void:
 	_game = game_ref
 	_view_3d = view_ref
 
@@ -80,12 +85,12 @@ func init_ui(main_ref: BattleArena, game_ref: BattleSim, view_ref: BattleView3D)
 
 	overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	overlay.draw.connect(_on_overlay_draw)
-	pause_btn.pressed.connect(func() -> void: _main.toggle_pause())
-	mute_btn.pressed.connect(func() -> void: _main.toggle_mute())
-	dof_btn.pressed.connect(func() -> void: _main.toggle_dof())
-	weather_btn.pressed.connect(func() -> void: _main.toggle_weather())
-	perf_btn.pressed.connect(func() -> void: _main.toggle_perf_overlay())
-	reset_btn.pressed.connect(func() -> void: _main.reset_run())
+	pause_btn.pressed.connect(toggle_pause_requested.emit)
+	mute_btn.pressed.connect(toggle_mute_requested.emit)
+	dof_btn.pressed.connect(toggle_dof_requested.emit)
+	weather_btn.pressed.connect(toggle_weather_requested.emit)
+	perf_btn.pressed.connect(toggle_perf_overlay_requested.emit)
+	reset_btn.pressed.connect(reset_run_requested.emit)
 	perf_plate.visible = false
 	banner_lbl.visible = false
 
@@ -134,18 +139,24 @@ func update_perf_overlay(
 	perf_line2.text = "CPU Sim %.1fms · Batch %.1fms · VP %dx%d" % [_perf_sim_avg, _perf_batch_avg, vp_sz.x, vp_sz.y]
 
 
-func update_ui(dt: float) -> void:
+func update_ui(
+		dt: float,
+		paused: bool,
+		dof_enabled: bool,
+		weather_text: String,
+		weather_tip: String
+) -> void:
 	_update_stats()
 
-	_update_toggles()
+	_update_toggles(paused, dof_enabled)
 
-	_update_weather_and_perf()
+	_update_weather_and_perf(weather_text, weather_tip)
 
 	_advance_boss_banner(dt)
 
-	_update_banner()
+	_update_banner(paused)
 
-	if not _main.paused or _overlay_dirty:
+	if not paused or _overlay_dirty:
 		_overlay_dirty = false
 		overlay.queue_redraw()
 
@@ -174,11 +185,11 @@ func _update_stats() -> void:
 		mobs_lbl.text = "%d" % mobs
 
 
-func _update_toggles() -> void:
-	var paused_i := 1 if _main.paused else 0
+func _update_toggles(paused: bool, dof_enabled: bool) -> void:
+	var paused_i := 1 if paused else 0
 	if paused_i != _last_paused:
 		_last_paused = paused_i
-		pause_btn.icon = _ic_play if _main.paused else _ic_pause
+		pause_btn.icon = _ic_play if paused else _ic_pause
 		_overlay_dirty = true
 
 	var muted_i := 1 if _game.muted else 0
@@ -186,19 +197,17 @@ func _update_toggles() -> void:
 		_last_muted = muted_i
 		mute_btn.icon = _ic_mute if _game.muted else _ic_sound
 
-	var dof_i := 1 if _main.is_dof_enabled() else 0
+	var dof_i := 1 if dof_enabled else 0
 	if dof_i != _last_dof:
 		_last_dof = dof_i
-		dof_btn.text = "DOF:ON" if _main.is_dof_enabled() else "DOF:OFF"
+		dof_btn.text = "DOF:ON" if dof_enabled else "DOF:OFF"
 
 
-func _update_weather_and_perf() -> void:
-	var weather_text := _main.get_weather_label()
+func _update_weather_and_perf(weather_text: String, weather_tip: String) -> void:
 	if weather_text != _last_weather:
 		_last_weather = weather_text
 		weather_btn.text = weather_text
 
-	var weather_tip := _main.get_weather_tooltip()
 	if weather_tip != _last_weather_tip:
 		_last_weather_tip = weather_tip
 		weather_btn.tooltip_text = weather_tip
@@ -218,13 +227,13 @@ func _advance_boss_banner(dt: float) -> void:
 		_boss_banner_t = maxf(0.0, _boss_banner_t - dt)
 
 
-func _update_banner() -> void:
+func _update_banner(paused: bool) -> void:
 	var banner := ""
 	if _game.soldier_dead:
 		banner = "SOLDIER FALLEN · RESPAWNING %.1fs" % maxf(0.0, _game.soldier_respawn_t)
 	elif _game.map_clear_restart_t > 0.0:
 		banner = "MAP CLEARED · RESTARTING %.1fs" % maxf(0.0, _game.map_clear_restart_t)
-	elif _main.paused:
+	elif paused:
 		banner = "PAUSED"
 	elif _boss_banner_t > 0.0 and not _last_boss_absorb_text.is_empty():
 		banner = _last_boss_absorb_text
@@ -334,7 +343,7 @@ func _on_overlay_draw() -> void:
 
 func _draw_hovered_rings(s: float) -> void:
 	if _hovered_ring_mask > 0:
-		var scale_3d := BattleSim.LOGIC_TO_3D_SCALE
+		var scale_3d := BattleSpace.LOGIC_TO_3D_SCALE
 		var center_3d := _game.soldier_pos
 		var r: int = 1
 		while r <= NineRings.RING_COUNT:

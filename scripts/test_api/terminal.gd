@@ -168,5 +168,4 @@ static func _terminal_window() -> TerminalWindow:
 	var window := Common.find_node_in_scene(TerminalWindow) as TerminalWindow
 	if window != null:
 		return window
-	var ui := Common.find_node_in_scene(GameUI) as GameUI
-	return ui.ensure_panel(&"terminal") as TerminalWindow if ui != null else null
+	return Common.ensure_panel(&"terminal") as TerminalWindow

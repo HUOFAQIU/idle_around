@@ -212,6 +212,7 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	arena.start_run(map_item, [])
 	await tree.process_frame
 
+	_check_hud_controls(ctx, arena)
 	var battle := arena.get_battle_session().battle
 	ctx.equal(arena.get_weather_label(), "CLEAR", "开战初始 HUD 应显示 CLEAR")
 	arena.view_3d._weather_ctrl.update(0.0, false, 1.0)
@@ -237,12 +238,34 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	await tree.process_frame
 
 
+func _check_hud_controls(ctx: ScenarioContext, arena: BattleArena) -> void:
+	var hud := arena.ui
+	hud.mute_btn.pressed.emit()
+	ctx.check(arena.game.muted, "静音按钮应关闭本场战斗的音效")
+	hud.pause_btn.pressed.emit()
+	ctx.check(arena.paused, "点击暂停应让战斗停止推进")
+	arena._process(0.0)
+	ctx.equal(hud.banner_lbl.text, "PAUSED", "暂停状态应同步到 HUD")
+	hud.pause_btn.pressed.emit()
+	ctx.check(not arena.paused, "再次点击暂停应恢复战斗")
+	var dof := arena.is_dof_enabled()
+	hud.dof_btn.pressed.emit()
+	ctx.check(arena.is_dof_enabled() != dof, "景深按钮应切换战斗视图")
+	hud.dof_btn.pressed.emit()
+	var perf := hud.show_perf
+	hud.perf_btn.pressed.emit()
+	ctx.check(hud.show_perf != perf, "性能按钮应切换统计信息")
+	hud.perf_btn.pressed.emit()
+
+
 func _check_rain_transition(
 		ctx: ScenarioContext,
 		arena: BattleArena,
 		clear_vis: WeatherVisualPreset,
 		rain_vis: WeatherVisualPreset
 ) -> void:
+	ctx.equal(arena.ui.weather_btn.text, arena.get_weather_label(), "天气按钮应同步雨天倒计时")
+	ctx.equal(arena.ui.weather_btn.tooltip_text, arena.get_weather_tooltip(), "天气提示应同步")
 	var clear_vel_a := clear_vis.particle_a_vel
 	var rain_vel_a := rain_vis.particle_a_vel
 	var ctrl := arena.view_3d._weather_ctrl

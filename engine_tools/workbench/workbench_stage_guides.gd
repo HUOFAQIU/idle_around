@@ -76,10 +76,10 @@ func _draw_engage_guide() -> void:
 		var engage_r := renderer.monster.effective_engage_ring()
 		var outer_r := (
 				NineRings.ring_visual_outer_radius(engage_r)
-				* BattleWorldPresenter.LOGIC_TO_3D_SCALE
+				* BattleSpace.LOGIC_TO_3D_SCALE
 		)
 		_draw_ground_circle(outer_r, 48, Color(0.40, 0.82, 1.0, 0.72))
-		var inner_r := NineRings.ring_inner_radius(engage_r) * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+		var inner_r := NineRings.ring_inner_radius(engage_r) * BattleSpace.LOGIC_TO_3D_SCALE
 		if inner_r > 0.05:
 			_draw_ground_circle(inner_r, 40, Color(0.40, 0.82, 1.0, 0.35))
 
@@ -142,7 +142,7 @@ func on_nine_rings_draw() -> void:
 	var fnt := nine_rings_overlay.get_theme_default_font()
 	var segs: int = 64
 	var label_ang := PI * 0.25
-	var scale_3d := BattleWorldPresenter.LOGIC_TO_3D_SCALE
+	var scale_3d := BattleSpace.LOGIC_TO_3D_SCALE
 	var core_r_m := NineRings.core_radius() * scale_3d
 	var core_col := Color(0.86, 0.92, 0.96, 0.62)
 	var core_pts := PackedVector2Array()

@@ -301,8 +301,7 @@ static func _battle_window() -> BattleWindow:
 	var window := Common.find_node_in_scene(BattleWindow) as BattleWindow
 	if window != null:
 		return window
-	var ui := Common.find_node_in_scene(GameUI) as GameUI
-	return ui.ensure_panel(&"battle") as BattleWindow if ui != null else null
+	return Common.ensure_panel(&"battle") as BattleWindow
 
 
 static func get_monster_ids() -> Array[StringName]:

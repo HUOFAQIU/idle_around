@@ -21,6 +21,11 @@ static func find_node_in_scene(type : Variant, node_name : StringName = &"") -> 
 	return null
 
 
+static func ensure_panel(panel_id: StringName) -> BaseWindow:
+	var host := find_node_in_scene(WindowHost) as WindowHost
+	return host.ensure_panel(panel_id) if host != null else null
+
+
 static func show_window(window : BaseWindow) -> bool:
 	if window == null:
 		return false

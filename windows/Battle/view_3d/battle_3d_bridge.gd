@@ -130,7 +130,7 @@ func _spawn_slam(
 		var slam_radius := cue_def.radius
 		var ring_radius := float(event.fields.get("ring_radius", 0.0))
 		if cue_def.use_ring_radius and ring_radius > 0.0:
-			slam_radius = maxf(ring_radius * BattleSim.LOGIC_TO_3D_SCALE, 1.5)
+			slam_radius = maxf(ring_radius * BattleSpace.LOGIC_TO_3D_SCALE, 1.5)
 		_fx.spawn_ground_slam(origin3, slam_radius, cue_def)
 		_play_cue_sfx(cue_def)
 	_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
@@ -170,7 +170,7 @@ func _spawn_thrust(
 		var override_len: float = 0.0
 		var ring_radius := float(event.fields.get("ring_radius", 0.0))
 		if cue_def.use_ring_radius and ring_radius > 0.0:
-			override_len = maxf(ring_radius * BattleSim.LOGIC_TO_3D_SCALE, 2.8)
+			override_len = maxf(ring_radius * BattleSpace.LOGIC_TO_3D_SCALE, 2.8)
 		_fx.spawn_trident_thrust(origin3, pos3, cue_def, override_len)
 		_play_cue_sfx(cue_def)
 	_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)

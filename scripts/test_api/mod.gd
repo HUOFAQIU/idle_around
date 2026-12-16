@@ -84,5 +84,4 @@ static func _mod_window() -> ModWindow:
 	var window := Common.find_node_in_scene(ModWindow) as ModWindow
 	if window != null:
 		return window
-	var ui := Common.find_node_in_scene(GameUI) as GameUI
-	return ui.ensure_panel(&"mod") as ModWindow if ui != null else null
+	return Common.ensure_panel(&"mod") as ModWindow

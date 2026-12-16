@@ -95,7 +95,7 @@ func _landed(cur_phase: float, prev_phase: float) -> bool:
 
 
 func _emit_step_sfx(u: BattleUnit, origin: Vector2, sfx: BattleSfxPool) -> void:
-	var dist_3d: float = (u.position - origin).length() * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+	var dist_3d: float = (u.position - origin).length() * BattleSpace.LOGIC_TO_3D_SCALE
 	var dist_t: float = 1.0 - clampf((dist_3d - ATTEN_NEAR_M) / ATTEN_SPAN_M, 0.0, 1.0)
 	var tier_vol_mult: float = (
 			1.45

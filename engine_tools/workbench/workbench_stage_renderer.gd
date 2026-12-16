@@ -154,7 +154,7 @@ func dummy_hit_height() -> float:
 
 func dummy_body_radius_3d() -> float:
 	var raw_r := dummy_monster.body_radius if dummy_monster != null else 6.0
-	return raw_r * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+	return raw_r * BattleSpace.LOGIC_TO_3D_SCALE
 
 
 func dummy_debris_color() -> Color:
@@ -229,8 +229,8 @@ func current_hit_height() -> float:
 
 func current_body_radius_3d() -> float:
 	if monster != null:
-		return monster.body_radius * BattleWorldPresenter.LOGIC_TO_3D_SCALE
-	return 6.0 * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+		return monster.body_radius * BattleSpace.LOGIC_TO_3D_SCALE
+	return 6.0 * BattleSpace.LOGIC_TO_3D_SCALE
 
 
 func push_unit_buffers(mv: float) -> void:
@@ -318,7 +318,7 @@ func push_dummy_buffer() -> void:
 		return
 	var body_r := current_body_radius_3d()
 	var dummy_r := dummy_body_radius_3d()
-	var near1_r := NineRings.ring_visual_outer_radius(1) * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+	var near1_r := NineRings.ring_visual_outer_radius(1) * BattleSpace.LOGIC_TO_3D_SCALE
 	var dist := maxf(near1_r - dummy_r, body_r + dummy_r + 0.2)
 	var dummy_ang := -PixelViewportRig.CAM_YAW
 	var dx := sin(dummy_ang) * dist

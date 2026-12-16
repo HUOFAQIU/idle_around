@@ -27,7 +27,7 @@ var _camera: Camera3D
 var _cube_placement: CubePlacement
 var _hud: CubeHud
 var _drag_handle: CubeDragHandle
-var _window_host: GameUI
+var _window_host: WindowHost
 var _locked: bool = false
 var _dirty: bool = true
 var _last_polygon := PackedVector2Array()
@@ -52,7 +52,7 @@ func _ready() -> void:
 	_hud = get_node_or_null(hud_path) as CubeHud
 	_drag_handle = CubeScenePaths.resolve(
 			self, CubeScenePaths.DRAG_HANDLE) as CubeDragHandle
-	_window_host = get_node_or_null(window_host_path) as GameUI
+	_window_host = get_node_or_null(window_host_path) as WindowHost
 
 	if _window != null:
 		_window.mouse_passthrough = false

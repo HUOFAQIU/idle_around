@@ -2,7 +2,6 @@ class_name BattleWorldPresenter
 extends RefCounted
 
 const INITIAL_BATCH_CAP := 64
-const LOGIC_TO_3D_SCALE := 0.095
 const VESSEL_ORBIT_RADIUS: float = 0.82
 const VESSEL_HOVER_HEIGHT: float = 0.86
 const VESSEL_SPIN_SPEED: float = 0.55
@@ -138,14 +137,14 @@ func height_at(x: float, z: float) -> float:
 
 
 func logic_to_3d(p: Vector2) -> Vector3:
-	var x := p.x * LOGIC_TO_3D_SCALE
-	var z := p.y * LOGIC_TO_3D_SCALE
+	var x := p.x * BattleSpace.LOGIC_TO_3D_SCALE
+	var z := p.y * BattleSpace.LOGIC_TO_3D_SCALE
 	return Vector3(x, height_at(x, z), z)
 
 
 func unit_pos_3d(u: BattleUnit) -> Vector3:
-	var x := u.position.x * LOGIC_TO_3D_SCALE
-	var z := u.position.y * LOGIC_TO_3D_SCALE
+	var x := u.position.x * BattleSpace.LOGIC_TO_3D_SCALE
+	var z := u.position.y * BattleSpace.LOGIC_TO_3D_SCALE
 	if u.ground_y_dirty:
 		u.cached_ground_y = height_at(x, z)
 		u.ground_y_dirty = false
@@ -269,7 +268,7 @@ func get_collider_entries(battle: BattleManager) -> Array[Dictionary]:
 	if p != null and not p.is_dead:
 		entries.append({
 			"pos": logic_to_3d(p.position),
-			"radius": p.body_radius * LOGIC_TO_3D_SCALE,
+			"radius": p.body_radius * BattleSpace.LOGIC_TO_3D_SCALE,
 			"is_player": true,
 		})
 	for u in battle.enemies:
@@ -277,7 +276,7 @@ func get_collider_entries(battle: BattleManager) -> Array[Dictionary]:
 			continue
 		entries.append({
 			"pos": unit_pos_3d(u),
-			"radius": u.body_radius * LOGIC_TO_3D_SCALE,
+			"radius": u.body_radius * BattleSpace.LOGIC_TO_3D_SCALE,
 			"is_player": false,
 		})
 	return entries
@@ -320,7 +319,8 @@ func collect_trample_targets(
 		var u := enemies[en_i]
 		if u != null and not u.is_dead:
 			var p3 := unit_pos_3d(u)
-			targets.append(Vector4(p3.x, p3.y, p3.z, maxf(0.45, u.body_radius * LOGIC_TO_3D_SCALE * 1.15)))
+			var radius := maxf(0.45, u.body_radius * BattleSpace.LOGIC_TO_3D_SCALE * 1.15)
+			targets.append(Vector4(p3.x, p3.y, p3.z, radius))
 		en_i += en_step
 	return targets
 
@@ -397,8 +397,8 @@ func _render_monster_unit(u: BattleUnit) -> void:
 		u.batch_id = _renderer.get_batch_id(u.batch_key)
 		if u.batch_id < 0:
 			return
-	var x3 := u.position.x * LOGIC_TO_3D_SCALE
-	var z3 := u.position.y * LOGIC_TO_3D_SCALE
+	var x3 := u.position.x * BattleSpace.LOGIC_TO_3D_SCALE
+	var z3 := u.position.y * BattleSpace.LOGIC_TO_3D_SCALE
 	if u.ground_y_dirty:
 		u.cached_ground_y = height_at(x3, z3)
 		u.ground_y_dirty = false

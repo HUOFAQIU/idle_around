@@ -207,13 +207,11 @@ static func _inventory_window() -> InventoryWindow:
 	var window := Common.find_node_in_scene(InventoryWindow) as InventoryWindow
 	if window != null:
 		return window
-	var ui := Common.find_node_in_scene(GameUI) as GameUI
-	return ui.ensure_panel(&"inventory") as InventoryWindow if ui != null else null
+	return Common.ensure_panel(&"inventory") as InventoryWindow
 
 
 static func _shop_window() -> BaseWindow:
 	var window := Common.find_node_in_scene(BaseWindow, &"ShopWindow") as BaseWindow
 	if window != null:
 		return window
-	var ui := Common.find_node_in_scene(GameUI) as GameUI
-	return ui.ensure_panel(&"shop") if ui != null else null
+	return Common.ensure_panel(&"shop")

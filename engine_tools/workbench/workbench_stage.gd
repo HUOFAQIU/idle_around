@@ -432,7 +432,7 @@ func _advance_animation(dt: float, cfg: UnitAnimConfig) -> float:
 			_renderer.swing = 0.0
 		AnimMode.MOVE:
 			var spd := (
-					_renderer.monster.move_speed * BattleWorldPresenter.LOGIC_TO_3D_SCALE
+					_renderer.monster.move_speed * BattleSpace.LOGIC_TO_3D_SCALE
 					if _renderer.monster != null
 					else 2.4
 			)

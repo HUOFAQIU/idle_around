@@ -4,7 +4,6 @@ extends Node3D
 signal battle_logged(line: String, color: Color)
 signal weather_visual_changed(visual: WeatherVisualPreset, immediate: bool)
 
-const LOGIC_TO_3D_SCALE := 0.095
 const WorldPresenter := preload("res://windows/Battle/view_3d/battle_world_presenter.gd")
 
 @export_group("Wave & Spawning")
@@ -54,8 +53,8 @@ func init_game(mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> vo
 	_session = BattleSession.new()
 	_session.name = "BattleSession"
 	_session.units_root = _units_root
-	_session.spawn_radius_min_logic = spawn_radius_min / LOGIC_TO_3D_SCALE
-	_session.spawn_radius_max_logic = spawn_radius_max / LOGIC_TO_3D_SCALE
+	_session.spawn_radius_min_logic = spawn_radius_min / BattleSpace.LOGIC_TO_3D_SCALE
+	_session.spawn_radius_max_logic = spawn_radius_max / BattleSpace.LOGIC_TO_3D_SCALE
 	_session.attach_observers = _attach_session_observers
 	_session.loot_sink = Warehouse.add_item_instance
 	_session.on_monster_seen = CollectionDB.mark_monster_seen
@@ -209,8 +208,8 @@ func reset_run(silent: bool = false) -> void:
 	elapsed = 0.0
 
 	if _map_item != null and _session != null:
-		_session.spawn_radius_min_logic = spawn_radius_min / LOGIC_TO_3D_SCALE
-		_session.spawn_radius_max_logic = spawn_radius_max / LOGIC_TO_3D_SCALE
+		_session.spawn_radius_min_logic = spawn_radius_min / BattleSpace.LOGIC_TO_3D_SCALE
+		_session.spawn_radius_max_logic = spawn_radius_max / BattleSpace.LOGIC_TO_3D_SCALE
 		_session.start(_equipped_slots, _map_item)
 		_session.set_manual_time(_paused)
 		_sync_soldier_from_session()

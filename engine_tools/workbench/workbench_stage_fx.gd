@@ -124,3 +124,28 @@ func spawn_ring_preview(
 	var ring_hit := ring_pos + Vector3(0.0, ring_hh, 0.0)
 	pool.spawn_ring(ring_pos, cue_def.radius, cue_def)
 	pool.spawn_status_particles(ring_hit, cue_def.spark_count, cue_def.color, 1.9)
+
+
+func first_monster_soul_cue_tag() -> String:
+	if renderer.monster == null:
+		return ""
+	for soul in renderer.monster.soul_list():
+		for cue_tag in soul.declared_cues():
+			var tag := String(cue_tag)
+			if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
+				return tag
+		var passive_tag := _passive_cue_tag(soul)
+		if not passive_tag.is_empty():
+			return passive_tag
+	return ""
+
+
+func _passive_cue_tag(soul: SoulData) -> String:
+	for effect in soul.passive_effects():
+		if effect == null:
+			continue
+		for cue_tag in effect.application_cue_tags:
+			var tag := String(cue_tag)
+			if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
+				return tag
+	return ""

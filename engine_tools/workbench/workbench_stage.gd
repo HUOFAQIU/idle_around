@@ -377,14 +377,42 @@ func current_attack_phase_label() -> String:
 	return "收招 Recovery (u=%.2f)" % u
 
 
-func handle_viewport_input(event: InputEvent) -> void:
+func handle_viewport_input(event: InputEvent) -> bool:
 	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			_dragging = mb.pressed
-	elif event is InputEventMouseMotion and _dragging:
+		return _handle_viewport_mouse_button(event as InputEventMouseButton)
+	if event is InputEventMouseMotion and _dragging:
 		var mm := event as InputEventMouseMotion
 		_renderer.yaw_degrees = wrapf(_renderer.yaw_degrees + mm.relative.x * 0.65, -180.0, 180.0)
+		return true
+	return false
+
+
+func _handle_viewport_mouse_button(mb: InputEventMouseButton) -> bool:
+	if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+		_renderer.yaw_degrees = 0.0
+		_dragging = false
+		return true
+	if mb.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	if mb.pressed and mb.double_click:
+		_renderer.yaw_degrees = 0.0
+		_dragging = false
+		return true
+	if mb.pressed:
+		_dragging = true
+		return true
+	if _dragging:
+		_dragging = false
+		return true
+	return false
+
+
+func is_dragging() -> bool:
+	return _dragging
+
+
+func cancel_drag() -> void:
+	_dragging = false
 
 
 func refresh_visuals() -> void:
@@ -498,38 +526,13 @@ func _advance_dummy_respawn(dt: float) -> void:
 		_renderer.dummy_respawn_pop = minf(1.0, _renderer.dummy_respawn_pop + dt / 0.16)
 
 
-func _first_monster_soul_cue_tag() -> String:
-	if _renderer.monster == null:
-		return ""
-	for soul in _renderer.monster.soul_list():
-		for cue_tag in soul.declared_cues():
-			var tag := String(cue_tag)
-			if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
-				return tag
-		var passive_tag := _passive_cue_tag(soul)
-		if not passive_tag.is_empty():
-			return passive_tag
-	return ""
-
-
-func _passive_cue_tag(soul: SoulData) -> String:
-	for effect in soul.passive_effects():
-		if effect == null:
-			continue
-		for cue_tag in effect.application_cue_tags:
-			var tag := String(cue_tag)
-			if not tag.is_empty() and BattleCuePresets.get_def(tag) != null:
-				return tag
-	return ""
-
-
 func _check_impact_crossing(cfg: UnitAnimConfig) -> void:
 	var u := clampf(1.0 - _renderer.swing, 0.0, 1.0)
 	if _prev_u < cfg.attack_impact_u and u >= cfg.attack_impact_u:
 		_last_impact_triggered = true
 		_renderer.dummy_flash = 1.0
 		if _renderer.show_dummy and not _suppress_impact_cue:
-			var soul_cue := _first_monster_soul_cue_tag()
+			var soul_cue := _effects.first_monster_soul_cue_tag()
 			if not soul_cue.is_empty() and BattleCuePresets.get_def(soul_cue) != null:
 				trigger_cue_demo(soul_cue, false, false)
 			else:

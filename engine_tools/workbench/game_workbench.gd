@@ -113,6 +113,18 @@ func _exit_tree() -> void:
 	_sandbox.stop()
 
 
+func _gui_input(event: InputEvent) -> void:
+	if (_palette != null and _palette.visible) or not _is_3d_tab(_active_tab) or _sandbox.is_active():
+		if _stage.is_dragging():
+			_stage.cancel_drag()
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
+		return
+	var handled := _stage.handle_viewport_input(event)
+	mouse_default_cursor_shape = Control.CURSOR_DRAG if _stage.is_dragging() else Control.CURSOR_ARROW
+	if handled:
+		accept_event()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _palette != null and _palette.visible:
 		return
@@ -120,9 +132,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if _consume_shortcut(event):
 			return
-
-	if _is_3d_tab(_active_tab):
-		_stage.handle_viewport_input(event)
 
 
 func _consume_shortcut(event: InputEventKey) -> bool:
@@ -161,6 +170,12 @@ func _setup_fx_panel() -> void:
 	_fx_panel.dirty_changed.connect(func(is_dirty: bool) -> void:
 		_set_tab_dirty(WorkbenchCommands.TabMode.FX, is_dirty)
 	)
+	_fx_panel.open_player_requested.connect(func(character_id: StringName) -> void:
+		_switch_tab(WorkbenchCommands.TabMode.MONSTER)
+		_monster_panel.select_player_by_id(character_id)
+		_set_stage_panels_hidden(false, false)
+	)
+	_fx_panel.open_vessel_requested.connect(_jump_to_vessel)
 	_fx_panel.open_monster_requested.connect(func(monster_idx: int) -> void:
 		_switch_tab(WorkbenchCommands.TabMode.MONSTER)
 		_monster_panel.select_monster_by_index(monster_idx)
@@ -331,6 +346,8 @@ func _add_tab_button(parent: HBoxContainer, mode: WorkbenchCommands.TabMode) -> 
 
 
 func _switch_tab(mode: WorkbenchCommands.TabMode) -> void:
+	_stage.cancel_drag()
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
 	var prev_tab := _active_tab
 	if _sandbox.is_active() and mode != WorkbenchCommands.TabMode.MONSTER:
 		_stop_trial()
@@ -356,6 +373,8 @@ func _switch_tab(mode: WorkbenchCommands.TabMode) -> void:
 			_data.reload_all()
 			_monster_panel.reload_subjects()
 			_stage.set_dummy_monster(null)
+		elif mode == WorkbenchCommands.TabMode.FX:
+			_data.reload_all()
 	elif mode == WorkbenchCommands.TabMode.MONSTER:
 		_monster_panel.refresh_soul_dropdown()
 		_stage.set_dummy_monster(null)
@@ -366,7 +385,7 @@ func _switch_tab(mode: WorkbenchCommands.TabMode) -> void:
 
 func _refresh_selected_tab(mode: WorkbenchCommands.TabMode) -> void:
 	if mode == WorkbenchCommands.TabMode.FX:
-		_fx_panel.on_tab_shown()
+		_fx_panel.on_tab_shown(_monster_panel.current_player_id())
 		if _toolbar.dummy_btn != null:
 			_toolbar.dummy_btn.set_pressed_no_signal(true)
 	elif mode == WorkbenchCommands.TabMode.SOUL and _soul_view.has_method("on_tab_shown"):
@@ -510,6 +529,8 @@ func _start_trial() -> void:
 	if m == null:
 		_set_status("主角预览模式暂不开启敌怪试跑，请先切回任意怪物/伙伴", true)
 		return
+	_stage.cancel_drag()
+	mouse_default_cursor_shape = Control.CURSOR_ARROW
 	_stage.set_preview_visible(false)
 	_stage.reset_to_battle_view()
 	_sandbox.start(self, _stage.get_view(), m, 1)

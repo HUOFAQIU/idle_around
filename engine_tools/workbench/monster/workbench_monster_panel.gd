@@ -76,6 +76,21 @@ func select_monster_by_index(monster_idx: int) -> void:
 			return
 
 
+func current_player_id() -> StringName:
+	var ch := _current_player_def()
+	return ch.id if ch != null else &""
+
+
+func select_player_by_id(character_id: StringName) -> void:
+	for i in range(_subject_entries.size()):
+		var s := _subject_entries[i]
+		if String(s.get("kind", "")) == "player":
+			var ch := s.get("char_def") as CharacterDefinition
+			if ch != null and ch.id == character_id:
+				select_subject(i)
+				return
+
+
 func current_monster() -> MonsterData:
 	if _current_idx < 0 or _current_idx >= _subject_entries.size():
 		return null

@@ -208,7 +208,8 @@ func _update_toggles(paused: bool) -> void:
 		_overlay_dirty = true
 
 	var session := _game.get_battle_session()
-	reset_btn.disabled = session != null and session.is_adjusting()
+	reset_btn.disabled = _is_reset_disabled(session)
+	weather_btn.disabled = paused
 
 	var muted_i := 1 if _game.muted else 0
 	if muted_i != _last_muted:
@@ -220,6 +221,14 @@ func _update_toggles(paused: bool) -> void:
 	if dof_i != _last_dof:
 		_last_dof = dof_i
 		dof_btn.text = "DOF:ON" if dof_enabled else "DOF:OFF"
+
+
+func _is_reset_disabled(session: BattleSession) -> bool:
+	return (
+			session == null
+			or session.session_state == BattleSession.SessionState.STOPPED
+			or session.is_adjusting()
+	)
 
 
 func _update_weather(weather_text: String, weather_tip: String) -> void:

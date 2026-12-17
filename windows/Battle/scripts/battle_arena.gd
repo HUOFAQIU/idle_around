@@ -38,8 +38,7 @@ func _process(delta: float) -> void:
 
 	var rdt := minf(delta, 0.05)
 	var sim_paused := is_battle_paused()
-	if not sim_paused:
-		game.step_sim(rdt)
+	game.step_sim(rdt)
 
 	view_3d.set_trample_targets(game.collect_trample_targets())
 	view_3d.step_visuals(rdt, sim_paused)
@@ -84,6 +83,8 @@ func _connect_inventory_signals() -> void:
 		Inventory.adjustment_started.connect(_on_equipment_adjustment_started)
 	if not Inventory.adjustment_finished.is_connected(_on_equipment_adjustment_finished):
 		Inventory.adjustment_finished.connect(_on_equipment_adjustment_finished)
+	if not Inventory.drag_controller.placed.is_connected(_on_drag_placed):
+		Inventory.drag_controller.placed.connect(_on_drag_placed)
 
 
 func _disconnect_inventory_signals() -> void:
@@ -93,6 +94,8 @@ func _disconnect_inventory_signals() -> void:
 		Inventory.adjustment_started.disconnect(_on_equipment_adjustment_started)
 	if Inventory.adjustment_finished.is_connected(_on_equipment_adjustment_finished):
 		Inventory.adjustment_finished.disconnect(_on_equipment_adjustment_finished)
+	if Inventory.drag_controller.placed.is_connected(_on_drag_placed):
+		Inventory.drag_controller.placed.disconnect(_on_drag_placed)
 
 
 func _on_equipment_adjustment_started() -> void:
@@ -107,7 +110,17 @@ func _on_equipment_adjustment_finished(quick: bool) -> void:
 		session.on_equipment_adjustment_finished()
 
 
+func _on_drag_placed(target: ContainerData, _item: ItemData) -> void:
+	var session := get_battle_session()
+	if session == null or session.session_state == BattleSession.SessionState.STOPPED:
+		return
+	if Equipment.is_combat_container(target) and not session.is_adjusting():
+		session.on_equipment_adjustment_started()
+
+
 func toggle_weather() -> void:
+	if is_battle_paused():
+		return
 	if game != null and game.has_active_weather():
 		game.cycle_battle_weather()
 		game.play_ui_click()
@@ -152,7 +165,11 @@ func apply_map_visuals(map_data: MapData) -> void:
 
 func reset_run() -> void:
 	var session := get_battle_session()
-	if session != null and session.is_adjusting():
+	if (
+			session == null
+			or session.session_state == BattleSession.SessionState.STOPPED
+			or session.is_adjusting()
+	):
 		return
 	game.reset_run()
 	game.play_ui_click()

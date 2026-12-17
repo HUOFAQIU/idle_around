@@ -33,7 +33,8 @@ func run(ctx: ScenarioContext) -> void:
 	arena.game.toggle_mute()
 
 	AutoPauseChecks.check_no_manual_pause(ctx, arena)
-	AutoPauseChecks.check_stopped_adjustment(ctx, arena, grid, bag)
+	await AutoPauseChecks.check_stopped_adjustment(ctx, arena, grid, bag)
+	await AutoPauseChecks.check_cross_run_and_regressions(ctx, arena, clock, grid)
 	await _check_live_clock(ctx, arena, clock)
 	await AutoPauseChecks.check_trigger_matrix(ctx, arena, clock, bag)
 	await _check_countdown_and_preservation(ctx, battle_win, clock, bag)

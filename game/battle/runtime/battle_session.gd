@@ -20,6 +20,7 @@ const DEFAULT_SPAWN_MAX_LOGIC: float = 128.0
 
 var units_root: Node
 var attach_observers: Callable = Callable()
+var build_run_modifiers: Callable = Callable()
 var loot_sink: Callable = Callable()
 var on_monster_seen: Callable = Callable()
 var on_enemy_killed_hook: Callable = Callable()
@@ -67,6 +68,8 @@ func start(map_item: MapItemData, build_loadout: Callable) -> void:
 	run_id += 1
 	_build_loadout = build_loadout
 	loadout = _build_loadout.call()
+	if build_run_modifiers.is_valid():
+		run_modifiers = build_run_modifiers.call()
 	_map_item = map_item
 	_map_run = MapRun.new(map_item.map_data, run_modifiers) if map_item != null else null
 
@@ -105,20 +108,39 @@ func start(map_item: MapItemData, build_loadout: Callable) -> void:
 	for unit in battle.units:
 		battle.log_line("%s  HP %.0f" % [unit.unit_name, unit.health_attr.current_value])
 	if _map_run != null:
-		_enqueue_spawns(_map_run.take_initial_spawns(battle.rng))
+		_pending_spawns.append_array(_map_run.take_initial_spawns(battle.rng))
 	_drain_pending_spawns()
 	battle_started.emit(battle)
 
 
 func stop() -> void:
-	run_id += 1
 	pause_timer.reset()
 	_manual_time = false
+	if (
+			session_state == SessionState.STOPPED and battle == null
+			and _enemy_pool.is_empty() and (units_root == null or units_root.get_child_count() == 0)
+	):
+		return
+	run_id += 1
 	CombatTelemetry.end_run("clear")
 	for rt in SoulRuntimeDB.player_runtimes():
 		rt.clear_display()
 	SoulRuntimeDB.clear()
 	_enemy_pool.clear()
+	_cleanup_units_and_battle()
+	loadout = null
+	_build_loadout = Callable()
+	wait_remaining = 0.0
+	_map_item = null
+	_map_run = null
+	_pending_spawns.clear()
+	session_state = SessionState.STOPPED
+	_map_kills.clear()
+	_last_boss_absorb.clear()
+	battle_ended.emit()
+
+
+func _cleanup_units_and_battle() -> void:
 	for child in units_root.get_children():
 		if child is BattleUnit:
 			var unit := child as BattleUnit
@@ -134,16 +156,6 @@ func stop() -> void:
 		battle.is_running = false
 		battle.queue_free()
 		battle = null
-	loadout = null
-	_build_loadout = Callable()
-	wait_remaining = 0.0
-	_map_item = null
-	_map_run = null
-	_pending_spawns.clear()
-	session_state = SessionState.STOPPED
-	_map_kills.clear()
-	_last_boss_absorb.clear()
-	battle_ended.emit()
 
 
 func spawn_monster_for_test(monster_id: StringName) -> bool:
@@ -180,10 +192,11 @@ func step_ticks(count: int) -> bool:
 		battle.clock.advance(delta)
 		if battle != current or not battle.is_running:
 			continue
-		advance(delta)
+		_advance_spawns(delta)
 		battle.advance_units(delta)
 		battle.advance_projectiles(delta)
 		battle.advance(delta)
+		_check_map_finished()
 	return true
 
 
@@ -265,22 +278,22 @@ func get_map_progress() -> Vector2i:
 
 
 func get_state() -> Dictionary:
+	poll_auto_resume()
 	var meta := {
 		"state_name": String(SessionState.keys()[session_state]),
 		"cleared_wait": session_state == SessionState.MAP_CLEARED_WAIT,
 		"pending": _pending_spawns.size(),
 		"run_id": run_id,
 	}
-	return BattleStateSnapshot.build(
-			battle,
-			_map_run,
-			meta,
-			_map_kills,
-			pause_timer
-	)
+	return BattleStateSnapshot.build(battle, _map_run, meta, _map_kills, pause_timer)
 
 
 func advance(delta: float) -> void:
+	_advance_spawns(delta)
+	_check_map_finished()
+
+
+func _advance_spawns(delta: float) -> void:
 	if (
 			session_state != SessionState.RUNNING
 			or battle == null
@@ -290,15 +303,18 @@ func advance(delta: float) -> void:
 		return
 	var alive_non_boss := _count_alive_non_boss_enemies() + _pending_spawns.size()
 	var due := _map_run.advance(delta, battle.rng, alive_non_boss)
-	for req in due:
+	_dispatch_spawn_requests(due)
+	_drain_pending_spawns()
+
+
+func _dispatch_spawn_requests(requests: Array[Dictionary]) -> void:
+	for req in requests:
 		if bool(req.get("is_boss", false)):
 			_pending_spawns.clear()
 			_announce_boss_spawn(req)
 			_spawn_enemy(req)
 		else:
 			_pending_spawns.append(req)
-	_drain_pending_spawns()
-	_check_map_finished()
 
 
 func _count_alive_non_boss_enemies() -> int:
@@ -456,9 +472,14 @@ func _acquire_enemy_unit() -> BattleUnit:
 
 
 func _recycle_enemy(unit: BattleUnit) -> void:
-	if unit == null or not is_instance_valid(unit):
+	if unit == null or not is_instance_valid(unit) or unit.is_queued_for_deletion():
 		return
-	if battle == null or not is_instance_valid(battle) or _enemy_pool.size() >= MAX_ENEMY_POOL:
+	if (
+			battle == null
+			or not is_instance_valid(battle)
+			or unit.battle != battle
+			or _enemy_pool.size() >= MAX_ENEMY_POOL
+	):
 		unit.cleanup_asc()
 		unit.queue_free()
 		return
@@ -508,11 +529,6 @@ func _absorb_remaining_enemies_for_boss() -> Dictionary:
 	return {"mobs": mobs, "elites": elites}
 
 
-func _enqueue_spawns(requests: Array[Dictionary]) -> void:
-	for req in requests:
-		_pending_spawns.append(req)
-
-
 func _on_enemy_died(unit: BattleUnit) -> void:
 	if (
 			unit == null
@@ -530,23 +546,27 @@ func _on_enemy_died(unit: BattleUnit) -> void:
 	if on_enemy_killed_hook.is_valid():
 		on_enemy_killed_hook.call(monster.tier)
 	var next_spawns := _map_run.on_monster_killed(monster_id, monster.tier, battle.rng)
-	for req in next_spawns:
-		if bool(req.get("is_boss", false)):
-			_announce_boss_spawn(req)
-	_enqueue_spawns(next_spawns)
+	_dispatch_spawn_requests(next_spawns)
 
 
 func _check_map_finished() -> void:
 	if session_state != SessionState.RUNNING or _map_run == null or battle == null:
 		return
-	if not _map_run.is_finished() or not _pending_spawns.is_empty():
+	if battle.player != null and battle.player.is_dying():
 		return
-	for unit in battle.enemies:
-		if unit != null and not unit.is_dead:
-			return
+	if not _map_run.is_finished() or not _pending_spawns.is_empty() or _has_alive_enemies():
+		return
 	session_state = SessionState.MAP_CLEARED_WAIT
+	battle.is_running = false
 	battle.log_line("地图完成，%.0f 秒后重新开始……" % MAP_RESTART_DELAY, Color.YELLOW)
 	_begin_wait(MAP_RESTART_DELAY)
+
+
+func _has_alive_enemies() -> bool:
+	for unit in battle.enemies:
+		if unit != null and not unit.is_dead:
+			return true
+	return false
 
 
 func _on_player_died(unit: BattleUnit) -> void:

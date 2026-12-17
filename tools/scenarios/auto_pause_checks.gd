@@ -53,16 +53,64 @@ static func check_stopped_adjustment(
 		bag: ContainerData
 ) -> void:
 	arena.stop_run()
+	await arena.get_tree().process_frame
+	var session := arena.get_battle_session()
+	ctx.check(arena.ui.reset_btn.disabled, "停战态禁用重开按钮")
+	ctx.equal(session.get_state().get("session_state"), "STOPPED", "停战态快照包含 STOPPED")
+	ctx.check(arena.game.soldier_dead, "停战态隐藏空战场玩家血条")
 	var lamp := make_lamp()
 	grid.add_item(lamp)
 	var drag := Inventory.drag_controller
 	ctx.check(drag.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48), "停战时可拿起装备")
 	ctx.check(drag.drop_on_container(bag, Vector2i.ZERO), "停战时可放回仓库")
-	var session := arena.get_battle_session()
 	ctx.check(session != null and not session.is_paused(), "无活跃场次时不创建暂停")
 	ctx.equal(session.auto_resume_remaining_ms(), 0, "无活跃场次时不创建倒计时")
 	grid.clear()
 	bag.clear()
+
+
+static func check_cross_run_and_regressions(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		clock: FakeClock,
+		grid: ContainerData
+) -> void:
+	var tree := arena.get_tree()
+	grid.clear()
+	var lamp := make_lamp()
+	grid.add_item(lamp)
+	var drag := Inventory.drag_controller
+	arena.stop_run()
+	ctx.check(drag.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48), "停战态拿起战斗装备")
+	arena.start_run(make_map(2))
+	var session := arena.get_battle_session()
+	session.set_manual_time(true)
+	session.set_monotonic_clock(clock.read)
+	ctx.check(drag.drop_on_container(grid, Vector2i.ZERO), "开战后放入战斗栏")
+	ctx.check(session.is_resume_countdown(), "跨停战边界放入战斗栏触发 10 秒倒计时")
+	await tree.process_frame
+	ctx.check(arena.ui.weather_btn.disabled, "暂停时禁用天气按钮")
+	var weather_before := session.battle.weather.active_id()
+	arena.toggle_weather()
+	ctx.equal(session.battle.weather.active_id(), weather_before, "暂停时切换天气无效")
+
+	arena.start_run(make_map(0))
+	session.set_manual_time(true)
+	session.set_monotonic_clock(clock.read)
+	session.step_ticks(1)
+	ctx.equal(session.session_state, BattleSession.SessionState.MAP_CLEARED_WAIT, "空图进入通关等待")
+	ctx.check(not session.battle.is_running, "通关等待期间停止模拟运行")
+	ctx.equal(arena.game.get_progress_label(), "CLEARED", "通关等待显示 CLEARED")
+
+	arena.start_run(make_map(2))
+	session.set_manual_time(true)
+	ctx.check(session.spawn_monster_for_test(&"green_slime_monster"), "生成测试怪用于静默吞噬")
+	var enemy: BattleUnit = session.battle.enemies[0]
+	session.battle.absorb_enemy_silent(enemy)
+	ctx.check(enemy.is_dead, "静默吞噬后标记死亡")
+	ctx.check(enemy.asc.has_tag(GameplayTags.State_Dead), "静默吞噬同步 State_Dead 标签")
+	arena.stop_run()
+	grid.clear()
 
 
 static func check_trigger_matrix(

@@ -51,15 +51,30 @@ func _is_combat_container(container: ContainerData) -> bool:
 func quick_move_from(source: ContainerData, grid: Vector2i) -> bool:
 	if source == null or has_moving_item():
 		return false
+	var item := source.find_item_data_by_grid(grid)
+	var before_amount := _stack_amount(item)
 	var combat := _is_combat_container(source)
+	var partial_combat := false
 	for target in ContainerRepository.instance.get_quick_move_targets(source):
 		if not opened_containers.has(target.container_name):
 			continue
-		if inventory_service.transfer(source, target, grid):
-			if combat or _is_combat_container(target):
-				adjustment_finished.emit(true)
+		var moved := inventory_service.transfer(source, target, grid)
+		var touches_combat := combat or _is_combat_container(target)
+		if moved:
+			_emit_quick_adjustment(touches_combat)
 			return true
+		partial_combat = partial_combat or (_stack_amount(item) < before_amount and touches_combat)
+	_emit_quick_adjustment(partial_combat)
 	return false
+
+
+func _emit_quick_adjustment(should_emit: bool) -> void:
+	if should_emit:
+		adjustment_finished.emit(true)
+
+
+func _stack_amount(item: ItemData) -> int:
+	return (item as StackableData).current_amount if item is StackableData else 0
 
 
 func quick_sell_from(source: ContainerData, grid: Vector2i) -> bool:

@@ -38,6 +38,7 @@ func _merge_stacks(container: ContainerData, incoming: StackableData) -> bool:
 		item_updated.emit(container.container_name, anchor)
 		if incoming.current_amount <= 0:
 			return true
+		incoming.sig_refresh.emit()
 	return false
 
 
@@ -85,6 +86,8 @@ func swap_at(container: ContainerData, moving: ItemData, anchor: Vector2i) -> Di
 func restore_to_container(container: ContainerData, grid: Vector2i, moving: ItemData) -> bool:
 	if container == null or moving == null:
 		return false
+	if not container.can_fit_with_stacks(moving):
+		return false
 
 	if place(container, moving, grid):
 		return true
@@ -118,7 +121,8 @@ func split_at(container: ContainerData, grid: Vector2i) -> StackableData:
 	var stack := container.find_item_data_by_grid(grid) as StackableData
 	if stack == null or stack.stack_size <= 1 or stack.current_amount <= 1:
 		return null
-	var part := stack.duplicate() as StackableData
+	var part := stack.make_instance() as StackableData
+	part.current_amount = stack.current_amount
 	stack.current_amount >>= 1
 	part.current_amount -= stack.current_amount
 	container.notify_item_updated(grid)
@@ -132,10 +136,11 @@ func transfer(source: ContainerData, target: ContainerData, grid: Vector2i) -> b
 	var item := source.find_item_data_by_grid(grid)
 	if item == null:
 		return false
+	var before_amount := (item as StackableData).current_amount if item is StackableData else 0
 	if add_instance(target, item):
 		remove_item_from_container(source, item, true)
 		return true
-	if item is StackableData:
+	if item is StackableData and (item as StackableData).current_amount < before_amount:
 		source.notify_item_updated(grid)
 		item_updated.emit(source.container_name, grid)
 	return false

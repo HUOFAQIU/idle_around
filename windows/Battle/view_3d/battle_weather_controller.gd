@@ -230,12 +230,13 @@ func _advance_lightning(p: WeatherVisualPreset, rdt: float, paused: bool) -> boo
 			and lightning_enabled
 			and (not _transitioning or _target_visual.allow_lightning)
 	)
-	if can_lightning and not paused:
-		_lightning_timer -= rdt
-		if _lightning_timer <= 0.0:
-			_lightning_flash = 1.0
-			_lightning_timer = randf_range(p.lightning_interval_min, p.lightning_interval_max)
-	_lightning_flash = maxf(0.0, _lightning_flash - rdt * 3.8)
+	if not paused:
+		if can_lightning:
+			_lightning_timer -= rdt
+			if _lightning_timer <= 0.0:
+				_lightning_flash = 1.0
+				_lightning_timer = randf_range(p.lightning_interval_min, p.lightning_interval_max)
+		_lightning_flash = maxf(0.0, _lightning_flash - rdt * 3.8)
 	return can_lightning
 
 

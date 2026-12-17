@@ -4,6 +4,8 @@ extends Control
 static var instance : ItemWindow
 
 var _grab_offset : Vector2 = Vector2.ZERO
+var _grab_offset_cells : Vector2i = Vector2i.ZERO
+var _last_base_size : int = 0
 var _view : ItemView
 var _last_size : Vector2i = Vector2i.ZERO
 ## 拖拽悬浮图标开放的输出端口方向（上/下/左/右）
@@ -31,6 +33,8 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if instance == self:
+		instance = null
 	if Inventory.drag_presenter.hold_item_view == Callable(self, "hold"):
 		Inventory.drag_presenter.hold_item_view = Callable()
 	if Inventory.drag_presenter.clear_item_view == Callable(self, "clear"):
@@ -49,10 +53,8 @@ func hold(view: ItemView, grab_offset_cells: Vector2i, base_size: int) -> void:
 	add_child(view)
 	_set_mouse_ignore(view)
 	view.position = Vector2.ZERO
-	_grab_offset = Vector2(
-			base_size * grab_offset_cells.x + base_size / 2.0,
-			base_size * grab_offset_cells.y + base_size / 2.0
-	)
+	_grab_offset_cells = grab_offset_cells
+	_update_grab_offset(base_size)
 	_sync_size()
 	visible = true
 	_reposition()
@@ -64,16 +66,29 @@ func clear() -> void:
 		child.queue_free()
 	_view = null
 	_last_size = Vector2i.ZERO
+	_grab_offset_cells = Vector2i.ZERO
+	_last_base_size = 0
 	visible = false
 
 
 func _sync_size() -> void:
 	if _view == null or not is_instance_valid(_view):
+		clear()
 		return
+	if _view.base_size != _last_base_size and _view.base_size > 0:
+		_update_grab_offset(_view.base_size)
 	var want := Vector2i(_view.size)
 	if want != _last_size and want.x > 0 and want.y > 0:
 		_last_size = want
 		size = Vector2(want)
+
+
+func _update_grab_offset(base_size: int) -> void:
+	_last_base_size = base_size
+	_grab_offset = Vector2(
+			base_size * _grab_offset_cells.x + base_size / 2.0,
+			base_size * _grab_offset_cells.y + base_size / 2.0
+	)
 
 
 func _reposition() -> void:

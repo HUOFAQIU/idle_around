@@ -468,10 +468,15 @@ func _reset_status_attributes() -> void:
 		asc.set_base_value(attr_name, 0.0)
 
 
-func _die() -> void:
+func mark_dead_silent() -> void:
 	lifecycle = LifecycleState.DEAD
-	asc.add_tag(GameplayTags.State_Dead)
+	if asc != null:
+		asc.add_tag(GameplayTags.State_Dead)
 	if brain != null:
 		brain.set_process(false)
 		brain.set_physics_process(false)
+
+
+func _die() -> void:
+	mark_dead_silent()
 	died.emit(self)

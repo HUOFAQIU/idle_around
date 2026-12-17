@@ -48,7 +48,13 @@ func start_battle(map_item: MapItemData, slot_index: int = -1) -> void:
 
 
 func is_battling_slot(slot_index: int) -> bool:
-	return visible and _map_slot == slot_index and _map_item != null
+	return (
+			visible
+			and _map_slot == slot_index
+			and _map_item != null
+			and _session != null
+			and _session.session_state != BattleSession.SessionState.STOPPED
+	)
 
 
 func stop_battle() -> void:

@@ -41,18 +41,24 @@ func _init(
 		material = default_material.duplicate()
 	if data is SoulData:
 		_soul_overlay = SoulOverlay.new(self, data as SoulData)
-	data.sig_refresh.connect(_on_data_refresh)
+
+
+func _enter_tree() -> void:
+	if data != null and not data.sig_refresh.is_connected(_on_data_refresh):
+		data.sig_refresh.connect(_on_data_refresh)
+	if _soul_overlay != null:
+		_soul_overlay.attach()
 
 
 func _ready() -> void:
 	if _shows_name_label():
 		_name_label = _make_name_label()
 		_refresh_name_label()
-	if _soul_overlay != null:
-		_soul_overlay.attach()
 
 
 func _exit_tree() -> void:
+	if data != null and data.sig_refresh.is_connected(_on_data_refresh):
+		data.sig_refresh.disconnect(_on_data_refresh)
 	if _soul_overlay != null:
 		_soul_overlay.detach()
 

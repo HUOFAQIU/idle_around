@@ -108,7 +108,8 @@ func get_player_cast_origin(battle: BattleManager, vessel: SoulVesselData = null
 			var p := battle.player
 			var base_pos := logic_to_3d(p.position)
 			var v_pos := _vessel_slot_pos(p, base_pos, idx, vessels.size())
-			var v_scale := clampf(_loadout.scales[target_vessel], 0.2, 3.0)
+			var raw_scale := float(_loadout.scales.get(target_vessel, 1.0)) if _loadout != null else 1.0
+			var v_scale := clampf(raw_scale, 0.2, 3.0)
 			return v_pos + Vector3(0.0, 0.30 * v_scale * _player_visual_scale, 0.0)
 		return logic_to_3d(battle.player.position) + Vector3(0.0, 0.95, 0.0)
 	return Vector3(0.0, 0.95, 0.0)
@@ -213,7 +214,7 @@ func _step_friend_visuals(battle: BattleManager, p: BattleUnit, dt: float) -> vo
 		_step_actor_visuals(u, dt)
 
 
-func render_frame(battle: BattleManager, dt: float) -> void:
+func render_frame(battle: BattleManager, dt: float, paused: bool = false) -> void:
 	_renderer.begin_frame()
 	if battle != null:
 		var p := battle.player
@@ -230,8 +231,9 @@ func render_frame(battle: BattleManager, dt: float) -> void:
 	if battle != null:
 		projs = battle.projectiles
 	_fx.sync_projectiles(projs, logic_to_3d)
-	_fx.step(dt, height_at)
-	damage_numbers.step(dt)
+	if not paused:
+		_fx.step(dt, height_at)
+		damage_numbers.step(dt)
 
 
 func _render_player(p: BattleUnit) -> void:
@@ -414,8 +416,10 @@ func _render_monster_unit(u: BattleUnit) -> void:
 func bind_loadout(loadout: BattleLoadoutBuilder.Snapshot) -> void:
 	clear_fx()
 	_loadout = loadout
+	if loadout == null:
+		return
 	for vessel in loadout.vessels:
-		if loadout.meshes[vessel] != null:
+		if loadout.meshes.get(vessel) != null:
 			_cached_visual_vessels.append(vessel)
 
 

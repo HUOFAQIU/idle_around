@@ -52,12 +52,15 @@ func init_game(mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> vo
 	_session.spawn_radius_min_logic = spawn_radius_min / BattleSpace.LOGIC_TO_3D_SCALE
 	_session.spawn_radius_max_logic = spawn_radius_max / BattleSpace.LOGIC_TO_3D_SCALE
 	_session.attach_observers = _attach_session_observers
+	_session.build_run_modifiers = MapBoard.build_run_modifiers
 	_session.loot_sink = Warehouse.add_item_instance
 	_session.on_monster_seen = CollectionDB.mark_monster_seen
 	_session.on_enemy_killed_hook = MapBoard.record_enemy_kill
+	_session.battle_started.connect(_on_session_battle_started)
 	add_child(_session)
 
-	reset_run(true)
+	_presenter.reset_visuals(true)
+	_reset_local_state(true)
 
 
 func _exit_tree() -> void:
@@ -85,6 +88,7 @@ func stop_session() -> void:
 	if _session != null:
 		_session.stop()
 	_presenter.clear_fx()
+	_reset_local_state(true)
 
 
 func set_grass_audio_env(grass_enabled: bool, dirt_radius: float) -> void:
@@ -110,7 +114,7 @@ func get_enemy_count() -> int:
 
 func has_active_weather() -> bool:
 	var battle := _active_battle()
-	return battle != null and battle.is_running and battle.weather != null
+	return battle != null and battle.weather != null
 
 
 func get_weather_label() -> String:
@@ -128,8 +132,10 @@ func get_weather_tooltip() -> String:
 
 
 func cycle_battle_weather() -> bool:
+	if is_paused():
+		return false
 	var battle := _active_battle()
-	if battle == null or battle.weather == null:
+	if battle == null or not battle.is_running or battle.weather == null:
 		return false
 	var ids := WeatherCatalog.get_weather_ids()
 	if ids.is_empty():
@@ -148,6 +154,8 @@ func get_progress_label() -> String:
 		var info := _session.get_boss_absorb_info()
 		var bonus := int(info.get("hp_bonus_pct", 0))
 		return "BOSS +%d%%" % bonus if bonus > 0 else "BOSS"
+	if phase == MapRun.Phase.CLEARED:
+		return "CLEARED"
 	var progress := _session.get_map_progress()
 	var cd := int(ceilf(_session.get_boss_countdown()))
 	if progress.y > 0:
@@ -189,13 +197,7 @@ func get_player_hp_bar_height() -> float:
 
 func reset_run(silent: bool = false) -> void:
 	_presenter.reset_visuals(silent)
-	soldier_pos = Vector3(0.0, height_at(0.0, 0.0), 0.0)
-	soldier_yaw = 0.0
-	soldier_swing = 0.0
-	soldier_flash = 0.0
-	soldier_dead = false
-	kills = 0
-	elapsed = 0.0
+	_reset_local_state(_map_item == null)
 
 	if _map_item != null and _session != null:
 		_session.spawn_radius_min_logic = spawn_radius_min / BattleSpace.LOGIC_TO_3D_SCALE
@@ -206,6 +208,18 @@ func reset_run(silent: bool = false) -> void:
 
 	if _session != null:
 		_session.stop()
+
+
+func _reset_local_state(dead: bool) -> void:
+	soldier_pos = Vector3(0.0, height_at(0.0, 0.0), 0.0)
+	soldier_yaw = 0.0
+	soldier_swing = 0.0
+	soldier_flash = 0.0
+	soldier_dead = dead
+	if dead:
+		soldier_hp = 0.0
+	kills = 0
+	elapsed = 0.0
 
 
 func step_sim(dt: float) -> void:
@@ -226,7 +240,7 @@ func step_sim(dt: float) -> void:
 
 	var ts := Time.get_ticks_usec()
 	perf_sim_ms = float(ts - t0) * 0.001
-	_presenter.render_frame(battle, dt)
+	_presenter.render_frame(battle, dt, sim_paused)
 	perf_batch_ms = float(Time.get_ticks_usec() - ts) * 0.001
 
 
@@ -234,7 +248,13 @@ func _build_loadout() -> BattleLoadoutBuilder.Snapshot:
 	return BattleLoadoutBuilder.from_grid(Equipment.vessel_grid(), Equipment.equipped_vessels())
 
 
+func _on_session_battle_started(_battle: BattleManager) -> void:
+	_sync_soldier_from_session()
+
+
 func _attach_session_observers(battle: BattleManager) -> void:
+	_presenter.clear_fx()
+	_reset_local_state(false)
 	_presenter.bind_loadout(_session.loadout)
 	_observers.clear()
 	_observers.append(CombatTelemetryAdapter.new(battle.events))
@@ -258,7 +278,11 @@ func _on_session_enemy_killed() -> void:
 
 
 func _is_session_mode() -> bool:
-	return _map_item != null and _session != null
+	return (
+			_map_item != null
+			and _session != null
+			and _session.session_state != BattleSession.SessionState.STOPPED
+	)
 
 
 func _active_battle() -> BattleManager:

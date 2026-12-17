@@ -18,6 +18,7 @@ static func build(
 		"player_souls": [],
 		"map_id": "",
 		"map_finished": false,
+		"session_state": String(meta.get("state_name", "")),
 		"map": {},
 		"map_kills": {},
 		"pending_spawns": 0,
@@ -35,7 +36,6 @@ static func build(
 	state["weather"] = battle.weather.get_state() if battle.weather != null else {}
 	state["map_id"] = map_run.state().get("map_id", "") if map_run != null else ""
 	state["map_finished"] = bool(meta.get("cleared_wait", false))
-	state["session_state"] = String(meta.get("state_name", ""))
 	state["map"] = map_run.state() if map_run != null else {}
 	state["pending_spawns"] = int(meta.get("pending", 0))
 	var kills := {}
@@ -66,7 +66,7 @@ static func _collect_player_souls(battle: BattleManager) -> Array[Dictionary]:
 static func _ability_state(runtime: SoulRuntime, ability: ChargedAbility) -> Dictionary:
 	return {
 		"name": runtime.display_name(),
-		"cooldown": ability.cooldown if ability != null else 0.0,
+		"cooldown": ability.effective_cooldown() if ability != null else 0.0,
 		"charge_ratio": ability.charge_ratio() if ability != null else 0.0,
 		"charge_seconds": ability.charge_seconds() if ability != null else 0.0,
 		"haste": ability.haste_seconds() if ability != null else 0.0,

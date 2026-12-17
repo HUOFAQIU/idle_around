@@ -163,6 +163,10 @@ func _check_shortcuts(
 	ctx.check(grid.has_item(lamp) and not Inventory.has_moving_item(), "Shift 左键快捷装备")
 	_shift_click(equipment)
 	ctx.check(page.has_item(lamp) and not Inventory.has_moving_item(), "Shift 左键卸回打开的仓库页")
+	Inventory.drag_controller.begin_detached(ItemData.new(), Vector2i.ZERO, 48)
+	bag.show_stones_page()
+	ctx.check(not bag._stone_button.button_pressed, "不可取消拖拽切修饰石页失败时恢复按钮选中态")
+	Inventory.drag_controller.finish()
 
 
 func _shift_click(view: InventoryView) -> void:

@@ -8,6 +8,8 @@ var _view: ItemView
 
 
 func begin(item_data: ItemData, grab_offset: Vector2i, base_size: int) -> void:
+	if is_instance_valid(_view) and not _view.is_inside_tree():
+		_view.queue_free()
 	_view = null
 	if hold_item_view.is_valid():
 		_view = ItemView.new(item_data, base_size)
@@ -36,3 +38,4 @@ func apply_stack_style(
 	_view.stack_num_font_size = font_size
 	_view.stack_num_margin = margin
 	_view.stack_num_color = color
+	_view.queue_redraw()

@@ -41,10 +41,7 @@ func set_page(page: int) -> void:
 	_showing_stones = false
 	page = clampi(page, 0, Warehouse.PAGE_COUNT - 1)
 	_current_page = page
-	for index in _page_buttons.size():
-		_page_buttons[index].set_pressed_no_signal(index == page)
-	if _stone_button != null:
-		_stone_button.set_pressed_no_signal(false)
+	_sync_page_buttons()
 	inventory_view.visible = true
 	if _stone_page != null:
 		_stone_page.visible = false
@@ -53,16 +50,21 @@ func set_page(page: int) -> void:
 
 func show_stones_page() -> void:
 	if Inventory.has_moving_item() and not Inventory.drag_controller.cancel():
+		_sync_page_buttons()
 		return
 	_showing_stones = true
-	for btn in _page_buttons:
-		btn.set_pressed_no_signal(false)
-	if _stone_button != null:
-		_stone_button.set_pressed_no_signal(true)
+	_sync_page_buttons()
 	inventory_view.visible = false
 	if _stone_page != null:
 		_stone_page.visible = true
 		_stone_page.refresh()
+
+
+func _sync_page_buttons() -> void:
+	for index in _page_buttons.size():
+		_page_buttons[index].set_pressed_no_signal(not _showing_stones and index == _current_page)
+	if _stone_button != null:
+		_stone_button.set_pressed_no_signal(_showing_stones)
 
 
 func _build_stone_page() -> void:

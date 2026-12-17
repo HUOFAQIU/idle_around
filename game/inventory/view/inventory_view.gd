@@ -48,6 +48,8 @@ func bind(container: ContainerData) -> void:
 		container_columns = container.columns
 		container_rows = container.rows
 		_connect_bound_container(_bound_container)
+	else:
+		container_name = ""
 	_clear_inv()
 	if not old_container_name.is_empty():
 		Inventory.opened_containers.erase(old_container_name)
@@ -189,6 +191,8 @@ func _on_bound_item_removed(item_data: ItemData) -> void:
 				_grid_item_map[grid] = null
 			_data_item_map.erase(item_data)
 			_item_grids_map.erase(item)
+			if item.get_parent() != null:
+				item.get_parent().remove_child(item)
 			item.queue_free()
 			_items.remove_at(i)
 			break

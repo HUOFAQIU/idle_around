@@ -78,7 +78,8 @@ func get_default_view_height() -> float:
 func step_visuals(rdt: float, paused: bool) -> void:
 	var view_h := get_default_view_height()
 	_rig.update_ortho_camera(view_h, Vector3(0.0, 0.25, 0.0))
-	_screen_fade = minf(1.0, _screen_fade + rdt * 1.45)
+	if not paused:
+		_screen_fade = minf(1.0, _screen_fade + rdt * 1.45)
 	_rig.sync_frame_uniforms()
 	_weather_ctrl.update(rdt, paused, _screen_fade)
 

@@ -34,9 +34,9 @@ static func build(
 static func _grid_lines(vessel: SoulVesselData) -> PackedStringArray:
 	var lines := PackedStringArray()
 	var container := vessel.contents
-	for column in vessel.container_columns:
+	for row in vessel.container_rows:
 		var cells := PackedStringArray()
-		for row in vessel.container_rows:
+		for column in vessel.container_columns:
 			var item := (
 					container.find_item_data_by_grid(Vector2i(column, row))
 					if container != null

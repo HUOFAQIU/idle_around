@@ -179,8 +179,14 @@ static func _validate_vessel_grid(vessel: SoulVesselData, errors: Array[String])
 		errors.append("vessel_kind 必须为 COMBAT 或 TOOL")
 	if vessel.columns <= 0 or vessel.rows <= 0:
 		errors.append("外形占格必须 >= 1×1")
-	if vessel.vessel_kind == "COMBAT" and (vessel.columns > 9 or vessel.rows > 3):
-		errors.append("战斗魂器外形占格超过角色魂器网格上限 (9×3)")
+	if vessel.vessel_kind == "COMBAT" and (
+			vessel.columns > ContainerSpecs.VESSEL_GRID_COLUMNS
+			or vessel.rows > ContainerSpecs.VESSEL_GRID_ROWS
+	):
+		errors.append(
+				"战斗魂器外形占格超过角色魂器网格上限 (%d×%d)"
+				% [ContainerSpecs.VESSEL_GRID_COLUMNS, ContainerSpecs.VESSEL_GRID_ROWS]
+		)
 	if vessel.container_columns <= 0 or vessel.container_rows <= 0:
 		errors.append("内部容器尺寸必须 >= 1×1")
 
@@ -188,29 +194,9 @@ static func _validate_vessel_grid(vessel: SoulVesselData, errors: Array[String])
 static func build_tooltip_bbcode(vessel: SoulVesselData) -> String:
 	if vessel == null:
 		return ""
-	var lines := PackedStringArray()
-	lines.append(VesselTooltip.TYPE_LINE)
-	lines.append("")
-	lines.append(TooltipText.SEPARATOR)
-	if vessel.tooltip_blocks.is_empty():
-		lines.append(TooltipText.EMPTY_TEXT)
-	else:
-		for i in range(vessel.tooltip_blocks.size()):
-			if i > 0:
-				lines.append(TooltipText.SEPARATOR)
-			lines.append(vessel.tooltip_blocks[i])
-	lines.append("")
-	lines.append(
-			VesselTooltip.GRID_SEPARATOR_FORMAT % [vessel.container_columns, vessel.container_rows]
-	)
-	for _col in range(vessel.container_columns):
-		var cells := PackedStringArray()
-		for _row in range(vessel.container_rows):
-			cells.append("*")
-		lines.append(" ".join(cells))
-	lines.append(TooltipText.SEPARATOR)
 	var title := TooltipText.escape_bbcode(vessel.item_name)
-	return "[font_size=24][u]%s[/u][/font_size]\n%s" % [title, TooltipText.to_bbcode("\n".join(lines))]
+	var body := VesselTooltip.build(vessel, TooltipText.Format.BBCODE)
+	return "[font_size=24][u]%s[/u][/font_size]\n%s" % [title, body]
 
 
 static func _remove_dir_recursive(abs_dir: String) -> Error:

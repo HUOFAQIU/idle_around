@@ -78,6 +78,7 @@ func run(ctx: ScenarioContext) -> void:
 	await VesselLinkChecks.test_link_port_rules(ctx, ui, tree, template)
 	await _check_cross_window(ctx, ui, tree, template)
 	VesselPlacementChecks.test_vessel_placement(ctx)
+	await VesselBatchChecks.test_character_vessel_batch_buttons(ctx, ui, tree, template)
 
 	host.get_parent().remove_child(host)
 	host.queue_free()

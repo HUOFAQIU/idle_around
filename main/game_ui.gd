@@ -163,6 +163,8 @@ func ensure_panel(panel_id: StringName) -> BaseWindow:
 	created.tree_exiting.connect(_on_panel_exiting.bind(panel_id, created))
 	add_child(created)
 	_panels[panel_id] = created
+	if created is CharacterWindow:
+		_bind_character_window(created as CharacterWindow)
 	if panel_id == &"battle" and get_panel(&"info") == null:
 		ensure_panel(&"info")
 	return created
@@ -205,6 +207,29 @@ func get_vessel_windows() -> Dictionary:
 
 func open_vessel_window(vessel: SoulVesselData) -> SoulVesselWindow:
 	return _vessel_controller.open(vessel)
+
+
+func _bind_character_window(char_window: CharacterWindow) -> void:
+	char_window.open_all_vessels_requested.connect(_on_open_all_equipped_vessels)
+	char_window.close_all_vessels_requested.connect(_on_close_all_equipped_vessels)
+	char_window.bind_vessel_open_query(_vessel_controller.is_open)
+	var refresh_cb := char_window.refresh_vessel_buttons
+	if not _vessel_controller.windows_changed.is_connected(refresh_cb):
+		_vessel_controller.windows_changed.connect(refresh_cb)
+	char_window.tree_exiting.connect(_unbind_character_window.bind(refresh_cb))
+
+
+func _unbind_character_window(refresh_cb: Callable) -> void:
+	if _vessel_controller.windows_changed.is_connected(refresh_cb):
+		_vessel_controller.windows_changed.disconnect(refresh_cb)
+
+
+func _on_open_all_equipped_vessels() -> void:
+	_vessel_controller.open_all(Equipment.equipped_vessels())
+
+
+func _on_close_all_equipped_vessels() -> void:
+	_vessel_controller.close_all(Equipment.equipped_vessels())
 
 
 func _ensure_tooltip_window() -> Control:

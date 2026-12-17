@@ -5,6 +5,7 @@ extends RefCounted
 signal completed(result: Dictionary)
 
 const IoScript = preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
+const TOOL_OUTER_MAX_ROWS: int = 6
 
 var _create_dialog: ConfirmationDialog
 var _new_id_edit: LineEdit
@@ -44,12 +45,13 @@ func build_create_dialog(host: Control) -> void:
 	_new_kind_opt = OptionButton.new()
 	_new_kind_opt.add_item("COMBAT（可装备战斗）", 0)
 	_new_kind_opt.add_item("TOOL（仓库工具）", 1)
+	_new_kind_opt.item_selected.connect(_on_kind_selected)
 	grid.add_child(_new_kind_opt)
 
 	VesselPropertyEditor.add_label(grid, "外形占格 (列 / 行)")
 	var outer_h := HBoxContainer.new()
-	_new_outer_cols = VesselPropertyEditor.make_spin(2, 1, 9)
-	_new_outer_rows = VesselPropertyEditor.make_spin(2, 1, 3)
+	_new_outer_cols = VesselPropertyEditor.make_spin(2, 1, ContainerSpecs.VESSEL_GRID_COLUMNS)
+	_new_outer_rows = VesselPropertyEditor.make_spin(2, 1, ContainerSpecs.VESSEL_GRID_ROWS)
 	outer_h.add_child(_new_outer_cols)
 	outer_h.add_child(_new_outer_rows)
 	grid.add_child(outer_h)
@@ -61,17 +63,34 @@ func build_create_dialog(host: Control) -> void:
 	inner_h.add_child(_new_inner_cols)
 	inner_h.add_child(_new_inner_rows)
 	grid.add_child(inner_h)
+	_sync_outer_row_limit()
 
 
 func open_create_dialog() -> void:
 	_new_id_edit.text = ""
 	_new_name_edit.text = ""
 	_new_kind_opt.select(0)
+	_sync_outer_row_limit()
 	_new_outer_cols.value = 2
 	_new_outer_rows.value = 2
 	_new_inner_cols.value = 6
 	_new_inner_rows.value = 2
 	_create_dialog.popup_centered()
+
+
+func _on_kind_selected(_idx: int) -> void:
+	_sync_outer_row_limit()
+
+
+func _sync_outer_row_limit() -> void:
+	var max_rows := (
+			TOOL_OUTER_MAX_ROWS
+			if _new_kind_opt.selected == 1
+			else ContainerSpecs.VESSEL_GRID_ROWS
+	)
+	_new_outer_rows.max_value = float(max_rows)
+	if _new_outer_rows.value > float(max_rows):
+		_new_outer_rows.value = float(max_rows)
 
 
 func _on_create_confirmed() -> void:

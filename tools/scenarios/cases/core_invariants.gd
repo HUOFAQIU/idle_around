@@ -1,6 +1,7 @@
 extends ScenarioCase
 
 const ModLoaderScript: GDScript = preload("res://scripts/mod/mod_loader.gd")
+const VesselStudioIoScript: GDScript = preload("res://engine_tools/workbench/vessel/vessel_studio_io.gd")
 
 
 func case_name() -> StringName:
@@ -17,6 +18,8 @@ func run(ctx: ScenarioContext) -> void:
 	_test_mod_load_order_and_states(ctx)
 	_test_color_catalog_validator(ctx)
 	_test_vessel_tooltip_does_not_mutate_template(ctx)
+	_test_vessel_tooltip_grid_order(ctx)
+	_test_vessel_workbench_limits(ctx)
 	await _test_vessel_name_labels_hidden(ctx)
 	_test_collect_combat_slots_order(ctx)
 	_test_headless_battle_unit_setup(ctx)
@@ -381,3 +384,81 @@ func _make_test_mod(id: StringName, pack_path: String = "") -> ModInfo:
 	mod.manifest.id = id
 	mod.pack_path = pack_path
 	return mod
+
+
+func _test_vessel_tooltip_grid_order(ctx: ScenarioContext) -> void:
+	var template := _make_vessel("测试魂器", "COMBAT", 6, 2)
+	var blocks: Array[String] = ["列行统一测试"]
+	template.tooltip_blocks = blocks
+	var plain := VesselTooltip.build(template, TooltipText.Format.PLAIN)
+	ctx.check(template.contents == null, "6x2 模板构建 Tooltip 不得创建 contents")
+	var sep := VesselTooltip.GRID_SEPARATOR_FORMAT % [6, 2]
+	var lines := plain.split("\n")
+	var sep_idx := lines.find(sep)
+	ctx.check(sep_idx >= 0 and sep_idx + 2 < lines.size(), "Tooltip 应包含 6x2 网格分隔行与两行格子")
+	if sep_idx >= 0 and sep_idx + 2 < lines.size():
+		ctx.equal(lines[sep_idx + 1], "* * * * * *", "6x2 模板第一行应为 6 列")
+		ctx.equal(lines[sep_idx + 2], "* * * * * *", "6x2 模板第二行应为 6 列")
+		ctx.equal(lines[sep_idx + 3], TooltipText.SEPARATOR, "6x2 模板网格应恰好 2 行")
+
+	var instance := template.make_instance() as SoulVesselData
+	var item_a := ItemData.new()
+	item_a.category = "SOUL"
+	item_a.item_name = "甲"
+	item_a.columns = 1
+	item_a.rows = 2
+	var item_b := ItemData.new()
+	item_b.category = "SOUL"
+	item_b.item_name = "乙"
+	item_b.columns = 2
+	item_b.rows = 1
+	var contents := instance.ensure_contents()
+	ctx.check(not contents.try_add_to_grid(item_a, Vector2i(1, 0)).is_empty(), "放入 1x2 物品甲")
+	ctx.check(not contents.try_add_to_grid(item_b, Vector2i(3, 1)).is_empty(), "放入 2x1 物品乙")
+	var inst_lines := VesselTooltip.build(instance, TooltipText.Format.PLAIN).split("\n")
+	var inst_sep := inst_lines.find(sep)
+	if inst_sep >= 0 and inst_sep + 2 < inst_lines.size():
+		ctx.equal(inst_lines[inst_sep + 1], "* 甲 * * * *", "实例第一行应横向展示 6 列")
+		ctx.equal(inst_lines[inst_sep + 2], "* 甲 * 乙 乙 *", "实例第二行应横向展示 6 列")
+
+
+func _test_vessel_workbench_limits(ctx: ScenarioContext) -> void:
+	var blocks: Array[String] = ["工坊校验测试"]
+	var template := _make_vessel("测试魂器", "COMBAT", 6, 2)
+	template.tooltip_blocks = blocks
+	var expected_bbcode := "[font_size=24][u]%s[/u][/font_size]\n%s" % [
+		TooltipText.escape_bbcode(template.item_name),
+		VesselTooltip.build(template, TooltipText.Format.BBCODE),
+	]
+	ctx.equal(
+			VesselStudioIoScript.build_tooltip_bbcode(template),
+			expected_bbcode,
+			"工坊预览 BBCode 应与 VesselTooltip 一致"
+	)
+
+	var v_ok := _make_vessel("合规战斗", "COMBAT", 6, 2)
+	v_ok.columns = 9
+	v_ok.rows = 2
+	v_ok.tooltip_blocks = blocks
+	ctx.check(
+			VesselStudioIoScript.validate_vessel({"vessel": v_ok, "registered": true}).is_empty(),
+			"COMBAT 9x2 外形占格应校验通过"
+	)
+	var v_bad := _make_vessel("超限战斗", "COMBAT", 6, 2)
+	v_bad.columns = 9
+	v_bad.rows = 3
+	v_bad.tooltip_blocks = blocks
+	var bad_errs: Array[String] = VesselStudioIoScript.validate_vessel(
+			{"vessel": v_bad, "registered": true}
+	)
+	ctx.check(not bad_errs.is_empty(), "COMBAT 9x3 外形占格应校验失败")
+	if not bad_errs.is_empty():
+		ctx.check(bad_errs[0].contains("9×2"), "报错文案应提示上限 9×2")
+	var v_tool := _make_vessel("合规工具", "TOOL", 2, 2)
+	v_tool.columns = 2
+	v_tool.rows = 3
+	v_tool.tooltip_blocks = blocks
+	ctx.check(
+			VesselStudioIoScript.validate_vessel({"vessel": v_tool, "registered": true}).is_empty(),
+			"TOOL 2x3 外形占格应校验通过"
+	)

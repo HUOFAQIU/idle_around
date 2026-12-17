@@ -46,6 +46,23 @@ func get_window(vessel: SoulVesselData) -> SoulVesselWindow:
 	return null
 
 
+func is_open(vessel: SoulVesselData) -> bool:
+	var existing := get_window(vessel)
+	return existing != null and existing.visible
+
+
+func open_all(vessels: Array[SoulVesselData]) -> void:
+	for vessel in vessels:
+		if not is_open(vessel):
+			open(vessel)
+
+
+func close_all(vessels: Array[SoulVesselData]) -> void:
+	for vessel in vessels:
+		if is_open(vessel):
+			close(vessel)
+
+
 func get_visible_windows() -> Dictionary:
 	var result: Dictionary = {}
 	for vessel in _windows:

@@ -8,7 +8,7 @@ layout_mode = 3
 anchors_preset = 0
 offset_top = 36.0
 offset_right = 464.0
-offset_bottom = 276.0
+offset_bottom = 284.0
 script = ExtResource("1_vc8vg")
 open_position = Vector2i(20, 20)
 
@@ -25,6 +25,36 @@ layout_mode = 2
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
+
+[node name="VesselToolbar" type="HBoxContainer" parent="VBox"]
+custom_minimum_size = Vector2(432, 24)
+layout_mode = 2
+size_flags_horizontal = 0
+theme_override_constants/separation = 6
+
+[node name="VesselSectionLabel" type="Label" parent="VBox/VesselToolbar"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "已装备魂器"
+vertical_alignment = 1
+
+[node name="OpenAllVesselsButton" type="Button" parent="VBox/VesselToolbar"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "全部打开"
+tooltip_text = "打开所有已装备的魂器"
+
+[node name="CloseAllVesselsButton" type="Button" parent="VBox/VesselToolbar"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "全部关闭"
+tooltip_text = "关闭所有已装备的魂器"
 
 [node name="VesselGrid" type="Control" parent="VBox" unique_id=137238694]
 custom_minimum_size = Vector2(432, 96)

@@ -8,13 +8,9 @@ signal sig_item_disposed(item_data: ItemData)
 signal sig_inv_item_updated(inv_name: String, grid_id: Vector2i)
 @warning_ignore("unused_signal")
 signal sig_inv_refresh
-@warning_ignore("unused_signal")
-signal sig_shop_refresh
 signal sig_item_focused(item_data: ItemData, container_name: String)
 signal sig_item_focus_lost(item_data: ItemData)
 signal sig_item_activated(item_data: ItemData)
-
-const DEFAULT_SHOP_NAME: String = "Shop"
 
 var combat_container_query: Callable
 var inventory_service: InventoryService = InventoryService.new()
@@ -77,10 +73,6 @@ func quick_sell_from(source: ContainerData, grid: Vector2i) -> bool:
 	if combat:
 		adjustment_finished.emit(true)
 	return true
-
-
-func get_root() -> Node:
-	return get_tree().root
 
 
 func has_moving_item() -> bool:

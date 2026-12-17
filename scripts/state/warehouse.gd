@@ -12,6 +12,7 @@ func _ready() -> void:
 	# why: 在 SaveManager 读档前完成所有常驻容器注册，保证存档回放容器就绪
 	ContainerSpecsScript.register_all()
 	GBIS.combat_container_query = Equipment.is_combat_container
+	GBIS.shop_service.delivery_targets = get_page_containers
 	var repo := ContainerRepository.instance
 	var grid := Equipment.vessel_grid()
 	for page in PAGE_COUNT:
@@ -24,6 +25,15 @@ func get_page_container(page: int) -> ContainerData:
 	if page < 0 or page >= PAGE_COUNT:
 		return null
 	return ContainerRepository.instance.get_container(ContainerIdsScript.warehouse_page(page))
+
+
+func get_page_containers() -> Array[ContainerData]:
+	var result: Array[ContainerData] = []
+	for page in PAGE_COUNT:
+		var container := get_page_container(page)
+		if container != null:
+			result.append(container)
+	return result
 
 
 func get_all_items() -> Array[ItemData]:

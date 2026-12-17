@@ -257,9 +257,22 @@ BattleSession 以会话状态和一个剩余时间字段统一维护通关与死
 
 **验收**
 
-- [ ] 仓库满或目标拒绝时模拟交付失败，物品总量、身份、归属不变。现有商店骨架无回归，未引入定价、货币、刷新、回购或自动交易。
-- [ ] 无重复接口和兼容垫片，无新增静态加载循环。不得通过放宽 lint、删除类型或动态查找掩盖反向依赖。
-- [ ] 不执行 6B 也能通过第 4 节整体验收，存档、命令、Mod 加载与文档检查通过。
+- [x] 仓库满或目标拒绝时模拟交付失败，物品总量、身份、归属不变。现有商店骨架无回归，未引入定价、货币、刷新、回购或自动交易。
+- [x] 无重复接口和兼容垫片，无新增静态加载循环。不得通过放宽 lint、删除类型或动态查找掩盖反向依赖。
+- [x] 不执行 6B 也能通过第 4 节整体验收，存档、命令、Mod 加载与文档检查通过。
+
+#### 阶段 6A 验收记录
+
+清理 `GBIS` 中的 `sig_shop_refresh`、`DEFAULT_SHOP_NAME`、`get_root()`，`ContainerData.deep_duplicate()` 及 `ContainerRepository` 的 `has_container()`、`register_container_data()`。补齐 `ContainerData.can_fit_with_stacks()` 只读堆叠预检与 `ShopService` 交付预留（`delivery_targets`、`can_deliver()`、`buy()`、`deliver_from()` 失败回滚原锚点、区分移动与销毁），由 `Warehouse` 注入仓库页容器列表避免商品误入角色战斗栏。`tools/lint/boundaries.toml` 新增叶子层 `inventory-core` 与 `inventory-service` 约束反向依赖，并同步更新 [开发导航](INDEX.md)、[架构](architecture.md) 与 [背包](inventory.md)。
+
+`scenario:inventory_refactor_acceptance` 覆盖默认 `buy()` 目标隔离、部分堆叠不足不扣费不改已有堆叠、交付目标拒绝与写入期失败恢复、移动与销毁信号区分、`ShopView` 购买与快捷卖出、指令入口，以及第 4 节 6 步全流程整体验收（双魂器开窗、仓库/未装备不暂停、拖拽立即暂停、原样放回与跨窗调位 10 秒自动恢复、通关后切换新配置、倒计时内重开、通关/死亡等待冻结、非前台面恢复及停战后存档回放）。
+
+| 依赖检查 | 阶段 5 | 阶段 6A |
+|---|---|---|
+| 战斗所在文件分量 | 42 个文件，背包目录仅剩 SoulData | 42 个文件，成员不变 |
+| 背包服务与视图循环、静态加载循环 | 均为 0 组 | 均为 0 组 |
+| 模块循环 | 1 组，9 层 | 1 组，成员不变（新增 `inventory-core` / `inventory-service` 未进入循环） |
+| dependency-boundary 警告 | 2 条 | 2 条 |
 
 ### 阶段 6B　目录迁移与 Autoload 改名（可选，独立确认）
 

@@ -69,12 +69,35 @@ reads = [
 ]
 
 [[layer]]
+name = "inventory-core"
+paths = [
+	"game/inventory/grid_base_inventory_system/core/model/container/",
+	"game/inventory/grid_base_inventory_system/core/model/item/item_data.gd",
+	"game/inventory/grid_base_inventory_system/core/model/item/stackable_data.gd",
+	"game/inventory/grid_base_inventory_system/core/model/item/consumable_data.gd",
+	"game/inventory/grid_base_inventory_system/core/repository/",
+]
+reads = []
+
+[[layer]]
+name = "inventory-service"
+paths = ["game/inventory/grid_base_inventory_system/core/service/"]
+reads = [
+	"game/inventory/grid_base_inventory_system/core/model/container/",
+	"game/inventory/grid_base_inventory_system/core/model/item/item_data.gd",
+	"game/inventory/grid_base_inventory_system/core/model/item/stackable_data.gd",
+	"game/inventory/grid_base_inventory_system/core/model/item/consumable_data.gd",
+	"game/inventory/grid_base_inventory_system/core/repository/",
+]
+
+[[layer]]
 name = "domain"
 paths = ["game/"]
 reads = [
 	"game/battle/crowd/",
 	"game/battle/targeting/",
 	"game/content/",
+	"game/inventory/",
 	"godot_gas/",
 	"scripts/config/game_colors.gd",
 	"scripts/config/game_theme.gd",

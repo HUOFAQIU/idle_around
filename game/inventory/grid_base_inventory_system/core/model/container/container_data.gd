@@ -76,26 +76,28 @@ func clear() -> void:
 	cleared.emit()
 
 
-func deep_duplicate() -> ContainerData:
-	var ret := ContainerData.new(container_name, columns, rows, avilable_types)
-	ret.vessel_kind = vessel_kind
-	ret.max_items = max_items
-	ret.is_shop = is_shop
-	ret.accept_rule = accept_rule
-	for item_data in item_grids_map.keys():
-		ret.item_grids_map[item_data.make_instance()] = item_grids_map[item_data].duplicate(true)
-	ret.items.append_array(ret.item_grids_map.keys())
-	for item in ret.items:
-		var grids := ret.item_grids_map[item]
-		for grid in grids:
-			ret.grid_item_map[grid] = item
-	return ret
-
-
 func can_fit(item_data: ItemData) -> bool:
 	if not can_accept(item_data):
 		return false
 	return not _find_first_availble_grids(item_data).is_empty()
+
+
+func can_fit_with_stacks(item_data: ItemData) -> bool:
+	if item_data == null or has_item(item_data):
+		return false
+	if item_data is StackableData:
+		var incoming := item_data as StackableData
+		var remaining := incoming.current_amount
+		for existing in find_item_data_by_item_name(incoming.item_name):
+			if not existing is StackableData or existing.is_full():
+				continue
+			if not can_accept(incoming, existing):
+				continue
+			var stack := existing as StackableData
+			remaining -= stack.stack_size - stack.current_amount
+			if remaining <= 0:
+				return true
+	return can_fit(item_data)
 
 
 func add_item(item_data: ItemData) -> Array[Vector2i]:

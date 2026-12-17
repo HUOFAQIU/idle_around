@@ -31,6 +31,7 @@ const CASES: Array[GDScript] = [
 	preload("res://tools/scenarios/cases/workbench_post_pixel_toggle.gd"),
 	preload("res://tools/scenarios/cases/window_host_access.gd"),
 	preload("res://tools/scenarios/cases/battle_auto_pause.gd"),
+	preload("res://tools/scenarios/cases/inventory_refactor_acceptance.gd"),
 ]
 
 var _total: int = 0

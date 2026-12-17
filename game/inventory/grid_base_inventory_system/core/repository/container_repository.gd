@@ -33,10 +33,6 @@ func get_container(inv_name: String) -> ContainerData:
 	return _container_data_map.get(inv_name)
 
 
-func has_container(container_name: String) -> bool:
-	return _container_data_map.has(container_name)
-
-
 func has_inventory(container_name: String) -> bool:
 	var container := get_container(container_name)
 	return container != null and not container.is_shop
@@ -70,18 +66,6 @@ func get_all_names() -> PackedStringArray:
 		names.append(key)
 	names.sort()
 	return names
-
-
-func register_container_data(
-		container_name: String,
-		container: ContainerData,
-		is_shop: bool = false
-) -> void:
-	if container == null:
-		return
-	container.container_name = container_name
-	container.is_shop = is_shop
-	_container_data_map[container_name] = container
 
 
 func remove_container(container_name: String) -> void:

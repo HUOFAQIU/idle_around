@@ -22,29 +22,9 @@ var _mesh_3d_cache: Mesh
 var _mesh_3d_loaded_path: String = ""
 
 
-static func combat_vessels_in(container: ContainerData) -> Array[SoulVesselData]:
-	var vessels: Array[SoulVesselData] = []
-	if container == null:
-		return vessels
-	for item in container.items:
-		if not item is SoulVesselData:
-			continue
-		var vessel := item as SoulVesselData
-		if vessel.vessel_kind == "COMBAT":
-			vessels.append(vessel)
-	vessels.sort_custom(func(a: SoulVesselData, b: SoulVesselData) -> bool:
-		var a_anchor := _anchor_in(container, a)
-		var b_anchor := _anchor_in(container, b)
-		if a_anchor.y == b_anchor.y:
-			return a_anchor.x < b_anchor.x
-		return a_anchor.y < b_anchor.y
-	)
-	return vessels
-
-
-static func collect_combat_slots(container: ContainerData) -> Array[SoulSlot]:
+static func collect_combat_slots(vessels: Array[SoulVesselData]) -> Array[SoulSlot]:
 	var result: Array[SoulSlot] = []
-	for vessel in combat_vessels_in(container):
+	for vessel in vessels:
 		var vessel_contents := vessel.ensure_contents()
 		var entries: Array[Dictionary] = []
 		for item in vessel_contents.items:
@@ -72,21 +52,6 @@ static func collect_combat_slots(container: ContainerData) -> Array[SoulSlot]:
 			slot.width = maxi(soul.get_shape().x, 1)
 			result.append(slot)
 	return result
-
-
-static func combat_souls_in(container: ContainerData) -> Array[SoulData]:
-	var souls: Array[SoulData] = []
-	for slot in collect_combat_slots(container):
-		if slot.soul != null:
-			souls.append(slot.soul)
-	return souls
-
-
-static func _anchor_in(container: ContainerData, vessel: SoulVesselData) -> Vector2i:
-	var grids := container.find_grids_by_item_data(vessel)
-	if grids.is_empty():
-		return Vector2i(1 << 20, 1 << 20)
-	return ContainerData.anchor_of(grids)
 
 
 func resolve_mesh_3d() -> Mesh:

@@ -3,6 +3,7 @@ extends BaseWindow
 
 const PROFILE_TITLE_FONT_SIZE: int = 24
 
+@onready var vessel_grid: InventoryView = $VBox/VesselGrid
 @onready var info_label: RichTextLabel = $VBox/InfoLabel
 
 
@@ -15,6 +16,7 @@ func _ready() -> void:
 	super()
 
 	title = "人物窗口"
+	vessel_grid.bind(Equipment.vessel_grid())
 	GameFlow.active_character_changed.connect(_on_active_character_changed)
 	_render_profile()
 

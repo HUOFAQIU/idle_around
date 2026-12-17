@@ -1,6 +1,5 @@
 extends RefCounted
 
-const Inventory = preload("res://scripts/test_api/inventory.gd")
 const Soul = preload("res://scripts/test_api/soul.gd")
 
 
@@ -42,7 +41,7 @@ static func get_equipped_vessel_tooltip(
 		vessel_slot: int = 0,
 		format: TooltipText.Format = TooltipText.Format.PLAIN
 ) -> String:
-	var vessel: SoulVesselData = Inventory.equipped_vessel(vessel_slot)
+	var vessel: SoulVesselData = Equipment.vessel_at(vessel_slot)
 	if vessel == null:
 		return ""
 	return _format_tooltip(vessel.item_name, VesselTooltip.build(vessel, format), format)

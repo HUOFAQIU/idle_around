@@ -8,19 +8,22 @@ const ContainerSpecsScript: GDScript = preload("res://scripts/state/container_sp
 const PAGE_COUNT: int = ContainerSpecsScript.WAREHOUSE_PAGE_COUNT
 
 
-static func page_name(page: int) -> String:
-	return ContainerIdsScript.warehouse_page(page)
-
-
 func _ready() -> void:
 	# why: 在 SaveManager 读档前完成所有常驻容器注册，保证存档回放容器就绪
 	ContainerSpecsScript.register_all()
+	GBIS.combat_container_query = Equipment.is_combat_container
+	var repo := ContainerRepository.instance
+	var grid := Equipment.vessel_grid()
+	for page in PAGE_COUNT:
+		var bag := get_page_container(page)
+		repo.add_quick_move_relation(bag.container_name, grid.container_name)
+		repo.add_quick_move_relation(grid.container_name, bag.container_name)
 
 
 func get_page_container(page: int) -> ContainerData:
 	if page < 0 or page >= PAGE_COUNT:
 		return null
-	return ContainerRepository.instance.get_container(page_name(page))
+	return ContainerRepository.instance.get_container(ContainerIdsScript.warehouse_page(page))
 
 
 func get_all_items() -> Array[ItemData]:

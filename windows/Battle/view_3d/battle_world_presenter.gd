@@ -423,8 +423,7 @@ func _get_equipped_visual_vessels() -> Array[SoulVesselData]:
 func _collect_equipped_visual_vessels() -> Array[SoulVesselData]:
 	var raw: Array[SoulVesselData] = []
 	if ContainerRepository.instance != null:
-		var grid := ContainerRepository.instance.get_container(ContainerIds.VESSEL_GRID)
-		raw = SoulVesselData.combat_vessels_in(grid)
+		raw = Equipment.equipped_vessels()
 	if raw.is_empty():
 		_collect_runtime_vessels(raw)
 	var result: Array[SoulVesselData] = []

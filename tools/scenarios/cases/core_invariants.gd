@@ -227,7 +227,7 @@ func _test_collect_combat_slots_order(ctx: ScenarioContext) -> void:
 	equip.try_add_to_grid(v_left, Vector2i(0, 0))
 	equip.try_add_to_grid(v_tool, Vector2i(4, 0))
 
-	var slots := SoulVesselData.collect_combat_slots(equip)
+	var slots := SoulVesselData.collect_combat_slots(Equipment.combat_vessels_in(equip))
 	var names := PackedStringArray()
 	for slot in slots:
 		names.append(slot.soul.item_name)

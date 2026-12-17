@@ -1,7 +1,6 @@
 class_name InventoryWindow
 extends BaseWindow
 
-const WarehouseScript: GDScript = preload("res://scripts/state/warehouse.gd")
 const PAGE_BUTTON_SIZE: Vector2 = Vector2(30, 26)
 const STONE_BUTTON_SIZE: Vector2 = Vector2(68, 26)
 
@@ -49,9 +48,7 @@ func set_page(page: int) -> void:
 	inventory_view.visible = true
 	if _stone_page != null:
 		_stone_page.visible = false
-	var container_name: String = WarehouseScript.page_name(page)
-	if inventory_view.container_name != container_name:
-		inventory_view.change_data_source(container_name)
+	inventory_view.bind(Warehouse.get_page_container(page))
 
 
 func show_stones_page() -> void:

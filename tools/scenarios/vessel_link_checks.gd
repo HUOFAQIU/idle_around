@@ -17,7 +17,7 @@ static func test_link_port_rules(
 	var item_win := ui.get_node_or_null("DragLayer/ItemWindow") as ItemWindow
 	_check_panel_ports(ctx, char_win, inv_win, item_win)
 
-	var equip_container := ContainerRepository.instance.get_container(ContainerIds.VESSEL_GRID)
+	var equip_container := Equipment.vessel_grid()
 	if equip_container == null or char_win == null:
 		ui.close_all_panels()
 		await tree.process_frame
@@ -28,7 +28,7 @@ static func test_link_port_rules(
 
 	ctx.check(GBIS.inventory_service.add_template(equip_container, template), "端口测试应能添加煤油灯")
 	await tree.process_frame
-	var equipped := SoulVesselData.combat_vessels_in(equip_container)
+	var equipped := Equipment.equipped_vessels()
 	ctx.equal(equipped.size(), 1, "端口测试魂器网格应有 1 盏煤油灯")
 	if equipped.size() == 1:
 		var lamp := equipped[0]

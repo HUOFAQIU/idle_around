@@ -1,5 +1,7 @@
 extends Node
 
+signal adjustment_started
+signal adjustment_finished
 signal sig_inv_item_added(inv_name: String, item_data: ItemData, grids: Array[Vector2i])
 signal sig_inv_item_removed(inv_name: String, item_data: ItemData)
 signal sig_item_disposed(item_data: ItemData)
@@ -14,9 +16,12 @@ signal sig_item_activated(item_data: ItemData)
 
 const DEFAULT_SHOP_NAME: String = "Shop"
 
+var combat_container_query: Callable
 var inventory_service: InventoryService = InventoryService.new()
 var shop_service := ShopService.new(inventory_service)
-var drag_controller := DragController.new(inventory_service, shop_service)
+var drag_controller := DragController.new(
+		inventory_service, shop_service, _is_combat_container
+)
 var drag_presenter := DragPresenter.new()
 var item_focus_service := ItemFocusService.new(drag_controller)
 
@@ -37,17 +42,26 @@ func _init() -> void:
 	inventory_service.item_activated.connect(sig_item_activated.emit)
 	item_focus_service.focused.connect(sig_item_focused.emit)
 	item_focus_service.focus_lost.connect(sig_item_focus_lost.emit)
+	drag_controller.adjustment_started.connect(adjustment_started.emit)
+	drag_controller.adjustment_finished.connect(adjustment_finished.emit)
 	drag_controller.held_changed.connect(drag_presenter.begin)
 	drag_controller.drag_ended.connect(drag_presenter.end)
 
 
+func _is_combat_container(container: ContainerData) -> bool:
+	return combat_container_query.is_valid() and combat_container_query.call(container)
+
+
 func quick_move_from(source: ContainerData, grid: Vector2i) -> bool:
-	if source == null:
+	if source == null or has_moving_item():
 		return false
+	var combat := _is_combat_container(source)
 	for target in ContainerRepository.instance.get_quick_move_targets(source):
 		if not opened_containers.has(target.container_name):
 			continue
 		if inventory_service.transfer(source, target, grid):
+			if combat or _is_combat_container(target):
+				adjustment_finished.emit()
 			return true
 	return false
 
@@ -56,9 +70,12 @@ func quick_sell_from(source: ContainerData, grid: Vector2i) -> bool:
 	if source == null or not opened_containers.has(source.container_name) or not has_opened_shop():
 		return false
 	var item := source.find_item_data_by_grid(grid)
-	if not shop_service.sell_item(item):
+	var combat := _is_combat_container(source)
+	if has_moving_item() or not shop_service.sell_item(item):
 		return false
 	inventory_service.remove_item_from_container(source, item)
+	if combat:
+		adjustment_finished.emit()
 	return true
 
 

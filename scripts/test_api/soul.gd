@@ -1,7 +1,5 @@
 extends RefCounted
 
-const ContainerIdsScript = preload("res://scripts/state/container_ids.gd")
-
 
 static func get_emotion_ids() -> Array[StringName]:
 	return SoulEmotion.IDS.duplicate()
@@ -296,16 +294,12 @@ static func equipped_soul_context(id: StringName) -> Dictionary:
 			"soul": runtime.soul,
 			"preview": SoulPreview.for_runtime(runtime),
 		}
-	var entry := _equipped_soul_entry(id)
-	if entry.is_empty():
+	var soul := Equipment.find_soul(id)
+	if soul == null:
 		return {}
-	var soul := entry["soul"] as SoulData
-	var grid := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
 	return {
 		"soul": soul,
-		"preview": SoulPreview.for_vessels(
-				soul, SoulVesselData.combat_vessels_in(grid)
-		),
+		"preview": SoulPreview.for_vessels(soul, Equipment.equipped_vessels()),
 	}
 
 
@@ -314,14 +308,3 @@ static func _player_runtime_for(id: StringName) -> SoulRuntime:
 		if runtime.soul != null and runtime.soul.content_id == id:
 			return runtime
 	return null
-
-
-static func _equipped_soul_entry(id: StringName) -> Dictionary:
-	var grid := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
-	if grid == null:
-		return {}
-	for vessel in SoulVesselData.combat_vessels_in(grid):
-		for item in vessel.ensure_contents().items:
-			if item is SoulData and (item as SoulData).content_id == id:
-				return {"soul": item as SoulData, "vessel": vessel}
-	return {}

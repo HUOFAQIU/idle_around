@@ -134,5 +134,4 @@ func _on_visibility_changed() -> void:
 func _collect_equipped_soul_slots() -> Array[SoulSlot]:
 	if ContainerRepository.instance == null:
 		return []
-	var grid := ContainerRepository.instance.get_container(ContainerIds.VESSEL_GRID)
-	return SoulVesselData.collect_combat_slots(grid)
+	return SoulVesselData.collect_combat_slots(Equipment.equipped_vessels())

@@ -1,7 +1,6 @@
 class_name ItemTooltipRegistry
 extends RefCounted
 
-const ContainerIdsScript: GDScript = preload("res://scripts/state/container_ids.gd")
 
 static var _entries: Array[Dictionary] = []
 static var _defaults_loaded: bool = false
@@ -73,14 +72,13 @@ static func _build_map(
 static func _soul_preview(soul: SoulData, container_name: String) -> SoulPreview:
 	if container_name.is_empty():
 		return null
-	var container := ContainerRepository.instance.get_container(container_name)
-	if container == null:
-		return null
-	var vessel := container.get_owner_item() as SoulVesselData
-	if vessel == null or vessel.vessel_kind != "COMBAT":
-		return null
-	var runtime := SoulRuntimeDB.get_runtime(soul)
-	if runtime != null:
-		return SoulPreview.for_runtime(runtime)
-	var grid := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
-	return SoulPreview.for_vessels(soul, SoulVesselData.combat_vessels_in(grid))
+	var vessels := Equipment.equipped_vessels()
+	for vessel in vessels:
+		var inner := vessel.contents
+		if inner == null or inner.container_name != container_name or not inner.has_item(soul):
+			continue
+		var runtime := SoulRuntimeDB.get_runtime(soul)
+		if runtime != null:
+			return SoulPreview.for_runtime(runtime)
+		return SoulPreview.for_vessels(soul, vessels)
+	return null

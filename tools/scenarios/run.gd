@@ -9,6 +9,7 @@ const CASES: Array[GDScript] = [
 	preload("res://tools/scenarios/cases/inventory_baseline.gd"),
 	preload("res://tools/scenarios/cases/container_model.gd"),
 	preload("res://tools/scenarios/cases/drag_operations.gd"),
+	preload("res://tools/scenarios/cases/equipment_adjustments.gd"),
 	preload("res://tools/scenarios/cases/loadout_baseline.gd"),
 	preload("res://tools/scenarios/cases/map_place.gd"),
 	preload("res://tools/scenarios/cases/soul_emotion_roll.gd"),

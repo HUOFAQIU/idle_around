@@ -96,8 +96,8 @@ func _check_cross_window(
 	ui.open_panel(&"character")
 	await tree.process_frame
 	var bag := ui.get_panel(&"inventory") as InventoryWindow
-	var equipment := ui.get_panel(&"character").find_child("VesselGrid", true, false) as InventoryView
-	var grid := ContainerRepository.instance.get_container(ContainerIds.VESSEL_GRID)
+	var equipment := (ui.get_panel(&"character") as CharacterWindow).vessel_grid
+	var grid := Equipment.vessel_grid()
 	var last := Warehouse.PAGE_COUNT - 1
 	var page := Warehouse.get_page_container(last)
 	if not page.items.is_empty() or not grid.items.is_empty() or GBIS.has_moving_item():
@@ -123,8 +123,7 @@ func _check_cross_window(
 	page.add_item(soul)
 	page.add_item(other)
 	ctx.check(GBIS.inventory_service.use_item_in(grid, right), "使用角色栏魂器打开窗口")
-	var other_cell := ContainerData.anchor_of(page.find_grids_by_item_data(other))
-	ctx.check(GBIS.inventory_service.use_item_in(page, other_cell), "使用仓库魂器打开窗口")
+	ctx.check(GBIS.inventory_service.use_item_in(page, right), "使用仓库魂器打开窗口")
 	var a := ui.get_vessel_window(lamp) as SoulVesselWindow
 	var b := ui.get_vessel_window(other) as SoulVesselWindow
 	_click_cell(bag.inventory_view)
@@ -148,10 +147,32 @@ func _check_cross_window(
 	ctx.check(page.has_item(lamp) and grid.items.is_empty(), "卸下魂器回仓库")
 	ctx.check(ui.get_vessel_window(lamp) == a and a.get_vessel() == lamp, "卸下后窗口仍绑定原实例")
 	ctx.check(lamp.contents.has_item(soul) and not GBIS.has_moving_item(), "卸下保留嵌套魂灵")
+	_check_shortcuts(ctx, bag, equipment, lamp)
 	ui.close_all_panels()
 	page.clear()
 	grid.clear()
 	await tree.process_frame
+
+
+func _check_shortcuts(
+		ctx: ScenarioContext, bag: InventoryWindow, equipment: InventoryView, lamp: SoulVesselData
+) -> void:
+	var grid := Equipment.vessel_grid()
+	var page := Warehouse.get_page_container(bag.get_page())
+	_shift_click(bag.inventory_view)
+	ctx.check(grid.has_item(lamp) and not GBIS.has_moving_item(), "Shift 左键快捷装备")
+	_shift_click(equipment)
+	ctx.check(page.has_item(lamp) and not GBIS.has_moving_item(), "Shift 左键卸回打开的仓库页")
+
+
+func _shift_click(view: InventoryView) -> void:
+	view.refresh()
+	var event := InputEventMouseButton.new()
+	event.pressed = true
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.shift_pressed = true
+	event.position = Vector2(5, 5)
+	view._gui_input(event)
 
 
 func _check_close_source(
@@ -238,7 +259,7 @@ func _test_vessel_links(
 	ui.open_panel(&"character")
 	await tree.process_frame
 
-	var equip_container := ContainerRepository.instance.get_container(ContainerIds.VESSEL_GRID)
+	var equip_container := Equipment.vessel_grid()
 	ctx.check(equip_container != null, "打开人物窗口后应已注册魂器网格容器")
 	if equip_container == null:
 		return
@@ -250,7 +271,7 @@ func _test_vessel_links(
 	ctx.check(GBIS.inventory_service.add_template(equip_container, template), "应能向魂器网格添加第二盏煤油灯")
 	await tree.process_frame
 
-	var equipped := SoulVesselData.combat_vessels_in(equip_container)
+	var equipped := Equipment.equipped_vessels()
 	ctx.equal(equipped.size(), 2, "魂器网格应包含 2 盏已装备煤油灯")
 	if equipped.size() < 2:
 		equip_container.clear()

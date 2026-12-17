@@ -136,7 +136,7 @@ static func equip_vessel(id: StringName) -> bool:
 	if vessel == null:
 		push_warning("TestAPI：魂器不存在 %s" % id)
 		return false
-	var grid := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
+	var grid := Equipment.vessel_grid()
 	return GBIS.inventory_service.add_template(grid, vessel)
 
 
@@ -145,7 +145,7 @@ static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
 	if soul == null:
 		push_warning("TestAPI：魂灵不存在 %s" % soul_id)
 		return false
-	var vessel := equipped_vessel(vessel_slot)
+	var vessel := Equipment.vessel_at(vessel_slot)
 	if vessel == null:
 		push_warning("TestAPI：魂器网格第 %d 个魂器不存在" % vessel_slot)
 		return false
@@ -154,7 +154,7 @@ static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
 
 static func get_vessel_contents(vessel_slot: int = 0) -> Array[String]:
 	var names: Array[String] = []
-	var vessel := equipped_vessel(vessel_slot)
+	var vessel := Equipment.vessel_at(vessel_slot)
 	if vessel == null:
 		return names
 	for item in vessel.ensure_contents().items:
@@ -192,16 +192,6 @@ static func validate_container_ids() -> Array[String]:
 		if ContainerRepository.instance.get_container(container_name) == null:
 			errors.append("容器未注册：%s" % container_name)
 	return errors
-
-
-static func equipped_vessel(vessel_slot: int) -> SoulVesselData:
-	var container := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
-	if container == null:
-		return null
-	var vessels := SoulVesselData.combat_vessels_in(container)
-	if vessel_slot < 0 or vessel_slot >= vessels.size():
-		return null
-	return vessels[vessel_slot]
 
 
 static func _inventory_window() -> InventoryWindow:

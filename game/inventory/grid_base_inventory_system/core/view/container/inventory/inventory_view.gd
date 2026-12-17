@@ -2,16 +2,6 @@
 class_name InventoryView
 extends BaseContainerView
 
-## 允许存放的物品大类，如果背包名字重复，可存放的物品大类需要一样
-@export_enum("ITEM", "SOUL", "VESSEL", "MAP") var avilable_types: Array[String] = []
-## 魂器类型限制（NONE = 不限制；角色魂器网格用 COMBAT）
-@export_enum("NONE", "COMBAT", "TOOL") var vessel_kind: String = "NONE"
-## 最多物品件数；0 = 不限制（角色魂器网格不设）
-@export var max_items: int = 0
-## 是否在 _ready 时注册容器。魂器窗口这种运行时才绑定数据源的视图设为 false，
-## 避免在仓库/商店里留下一个看不见的占位容器。
-@export var auto_register: bool = true
-
 
 func _enter_tree() -> void:
 	if not Engine.is_editor_hint() and _bound_container != null:
@@ -37,11 +27,7 @@ func _ready() -> void:
 	if not stack_num_font:
 		stack_num_font = get_theme_font("font")
 
-	if auto_register:
-		var ret := _resolve_or_register_container(container_name)
-		bind(ret)
-	else:
-		mark_dirty()
+	mark_dirty()
 
 
 func bind(container: ContainerData) -> void:
@@ -59,7 +45,8 @@ func bind(container: ContainerData) -> void:
 	_bound_container = container
 	if _bound_container != null:
 		container_name = _bound_container.container_name
-		_sync_from_container(_bound_container)
+		container_columns = container.columns
+		container_rows = container.rows
 		_connect_bound_container(_bound_container)
 	_clear_inv()
 	if not old_container_name.is_empty():
@@ -119,7 +106,7 @@ func _handle_grid_input(grid_id: Vector2i, event: InputEvent) -> void:
 		return
 	GBIS.item_focus_service.item_lose_focus()
 	var offset: Vector2i = _cell_offset_map.get(grid_id, Vector2i.ZERO)
-	if event.is_action_pressed(GBIS.input_click):
+	if event.is_action_pressed(GBIS.input_click, false, true):
 		handle_grid_click(grid_id, offset, base_size)
 		return
 	if _grid_item_map.get(grid_id) == null:
@@ -144,13 +131,6 @@ func handle_grid_click(grid_id: Vector2i, offset: Vector2i, pick_base_size: int)
 	elif _grid_item_map.get(grid_id) != null:
 		moving.pick_from_container(container, grid_id, offset, pick_base_size)
 	grid_hover(grid_id)
-
-
-func change_data_source(new_container_name: String) -> void:
-	if new_container_name == container_name and _bound_container != null:
-		return
-	var ret := _resolve_or_register_container(new_container_name)
-	bind(ret)
 
 
 func _exit_tree() -> void:
@@ -248,25 +228,5 @@ func _disconnect_bound_container() -> void:
 		_bound_container.cleared.disconnect(mark_dirty)
 
 
-func _resolve_or_register_container(target_name: String) -> ContainerData:
-	var existing := ContainerRepository.instance.get_container(target_name)
-	if existing != null:
-		return existing
-	var created := GBIS.inventory_service.regist(
-			target_name,
-			container_columns,
-			container_rows,
-			false,
-			avilable_types
-	)
-	created.vessel_kind = "" if vessel_kind == "NONE" else vessel_kind
-	created.max_items = max_items
-	return created
-
-
-func _sync_from_container(data: ContainerData) -> void:
-	avilable_types = data.avilable_types
-	vessel_kind = "NONE" if data.vessel_kind.is_empty() else data.vessel_kind
-	max_items = data.max_items
-	container_columns = data.columns
-	container_rows = data.rows
+func _container_data() -> ContainerData:
+	return _bound_container

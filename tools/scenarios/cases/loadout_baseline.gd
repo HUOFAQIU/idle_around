@@ -44,7 +44,7 @@ func _check_loadout(ctx: ScenarioContext, session: BattleSession) -> void:
 	left.ensure_contents().try_add_to_grid(second, Vector2i(3, 0))
 	left.contents.try_add_to_grid(first, Vector2i.ZERO)
 	right.ensure_contents().try_add_to_grid(third, Vector2i.ZERO)
-	var slots := SoulVesselData.collect_combat_slots(grid)
+	var slots := SoulVesselData.collect_combat_slots(Equipment.combat_vessels_in(grid))
 	ctx.equal(slots.size(), 3, "收集两件魂器内的三个魂灵")
 	if slots.size() != 3:
 		return

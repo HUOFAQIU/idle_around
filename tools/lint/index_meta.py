@@ -11,7 +11,7 @@ from urllib.parse import unquote
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from lexer import code_lines, masked_code_lines
 
-DOC_KINDS = {"系统导航", "决策记录", "开发规范"}
+DOC_KINDS = {"系统导航", "决策记录", "开发规范", "参考资料"}
 DOC_STATUS = {"现行", "草案", "废弃"}
 BEIJING_TZ = timezone(timedelta(hours=8))
 

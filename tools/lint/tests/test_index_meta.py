@@ -212,6 +212,7 @@ class IndexMetaTest(unittest.TestCase):
         self.write_doc("draft.md", status="草案")
         self.write_doc("old.md", status="废弃")
         self.write_doc("log.md", kind="决策记录")
+        self.write_doc("ref.md", kind="参考资料")
         self.write_index([("阅读", "`a.md`", "—")])
         errors = check_index(self.root)
         self.assertEqual(len(errors), 1, errors)

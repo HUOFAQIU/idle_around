@@ -147,7 +147,7 @@ func _matches_ring(payload: Dictionary) -> bool:
 	var event_target := _event_target(payload)
 	var respect_ring := bool(hook.get("respect_ring", true))
 	var ring_mask := (
-			source_runtime.soul.use_ring_mask()
+			source_runtime.combat_soul.use_ring_mask()
 			if (source_runtime != null and source_runtime.soul != null)
 			else 0
 	)

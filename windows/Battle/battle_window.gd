@@ -41,11 +41,10 @@ func start_battle(map_item: MapItemData, slot_index: int = -1) -> void:
 	if InfoWindow.instance != null:
 		InfoWindow.instance.clear_log()
 		InfoWindow.instance.append_line("[战斗] 进入地图：%s" % map_item.map_data.display_name)
-	var equipped_slots := _collect_equipped_soul_slots()
 	var arena := _ensure_arena()
 	if arena != null:
 		arena.apply_map_visuals(map_item.map_data)
-		arena.start_run(map_item, equipped_slots)
+		arena.start_run(map_item)
 
 
 func is_battling_slot(slot_index: int) -> bool:
@@ -129,9 +128,3 @@ func _on_visibility_changed() -> void:
 		battle_arena.stop_run()
 	_map_item = null
 	_map_slot = -1
-
-
-func _collect_equipped_soul_slots() -> Array[SoulSlot]:
-	if ContainerRepository.instance == null:
-		return []
-	return SoulVesselData.collect_combat_slots(Equipment.equipped_vessels())

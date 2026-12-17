@@ -87,10 +87,10 @@ func get_battle_session() -> BattleSession:
 	return game.get_battle_session() if game != null else null
 
 
-func start_run(map_item: MapItemData = null, soul_slots: Array[SoulSlot] = []) -> void:
+func start_run(map_item: MapItemData = null) -> void:
 	paused = false
 	game.set_paused(false)
-	game.start_session(map_item, soul_slots)
+	game.start_session(map_item)
 
 
 func stop_run() -> void:

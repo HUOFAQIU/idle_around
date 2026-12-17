@@ -29,7 +29,7 @@ var _vessel_orbit_yaw: float = 0.0
 var _vessel_orbit_initialized: bool = false
 var _vessel_cast_pulses: Dictionary = {}
 var _cached_visual_vessels: Array[SoulVesselData] = []
-var _cached_vessels_frame: int = -1
+var _loadout: BattleLoadoutBuilder.Snapshot
 
 
 func init(owner: Node3D, mat_unit: ShaderMaterial, height_fn: Callable = Callable()) -> void:
@@ -60,7 +60,7 @@ func clear_fx() -> void:
 	_player_cast_pulse = 0.0
 	_vessel_cast_pulses.clear()
 	_cached_visual_vessels.clear()
-	_cached_vessels_frame = -1
+	_loadout = null
 	_vessel_orbit_initialized = false
 
 
@@ -87,7 +87,7 @@ func trigger_player_cast_feedback(
 	_player_cast_pulse = maxf(_player_cast_pulse, clamped)
 	var target_vessel := vessel
 	if target_vessel == null:
-		var vessels := _get_equipped_visual_vessels()
+		var vessels := _cached_visual_vessels
 		if not vessels.is_empty():
 			target_vessel = vessels[0]
 	if target_vessel != null:
@@ -97,7 +97,7 @@ func trigger_player_cast_feedback(
 
 func get_player_cast_origin(battle: BattleManager, vessel: SoulVesselData = null) -> Vector3:
 	if battle != null and battle.player != null:
-		var vessels := _get_equipped_visual_vessels()
+		var vessels := _cached_visual_vessels
 		if not vessels.is_empty():
 			var idx: int = 0
 			if vessel != null:
@@ -108,7 +108,7 @@ func get_player_cast_origin(battle: BattleManager, vessel: SoulVesselData = null
 			var p := battle.player
 			var base_pos := logic_to_3d(p.position)
 			var v_pos := _vessel_slot_pos(p, base_pos, idx, vessels.size())
-			var v_scale := clampf(target_vessel.visual_scale, 0.2, 3.0)
+			var v_scale := clampf(_loadout.scales[target_vessel], 0.2, 3.0)
 			return v_pos + Vector3(0.0, 0.30 * v_scale * _player_visual_scale, 0.0)
 		return logic_to_3d(battle.player.position) + Vector3(0.0, 0.95, 0.0)
 	return Vector3(0.0, 0.95, 0.0)
@@ -411,39 +411,12 @@ func _render_monster_unit(u: BattleUnit) -> void:
 	)
 
 
-func _get_equipped_visual_vessels() -> Array[SoulVesselData]:
-	var frame := Engine.get_process_frames()
-	if frame == _cached_vessels_frame:
-		return _cached_visual_vessels
-	_cached_vessels_frame = frame
-	_cached_visual_vessels = _collect_equipped_visual_vessels()
-	return _cached_visual_vessels
-
-
-func _collect_equipped_visual_vessels() -> Array[SoulVesselData]:
-	var raw: Array[SoulVesselData] = []
-	if ContainerRepository.instance != null:
-		raw = Equipment.equipped_vessels()
-	if raw.is_empty():
-		_collect_runtime_vessels(raw)
-	var result: Array[SoulVesselData] = []
-	for vessel in raw:
-		if vessel != null and vessel.resolve_mesh_3d() != null:
-			result.append(vessel)
-	return result
-
-
-func _collect_runtime_vessels(raw: Array[SoulVesselData]) -> void:
-	var seen: Dictionary = {}
-	for rt in SoulRuntimeDB.player_runtimes():
-		if rt == null or rt.slot == null or rt.slot.vessel == null:
-			continue
-		var v := rt.slot.vessel
-		var vid := v.get_instance_id()
-		if seen.has(vid):
-			continue
-		seen[vid] = true
-		raw.append(v)
+func bind_loadout(loadout: BattleLoadoutBuilder.Snapshot) -> void:
+	clear_fx()
+	_loadout = loadout
+	for vessel in loadout.vessels:
+		if loadout.meshes[vessel] != null:
+			_cached_visual_vessels.append(vessel)
 
 
 func _vessel_slot_pos(player: BattleUnit, player_pos: Vector3, idx: int, count: int) -> Vector3:
@@ -463,7 +436,7 @@ func _vessel_slot_pos(player: BattleUnit, player_pos: Vector3, idx: int, count: 
 
 
 func _render_equipped_vessels(player: BattleUnit, player_pos: Vector3) -> void:
-	var vessels := _get_equipped_visual_vessels()
+	var vessels := _cached_visual_vessels
 	var count := vessels.size()
 	if count == 0:
 		return
@@ -478,12 +451,12 @@ func _render_equipped_vessels(player: BattleUnit, player_pos: Vector3) -> void:
 		var v_yaw := fposmod(base_yaw + _vessel_spin_phase + float(i) * 0.7, TAU)
 		var v_pulse := float(_vessel_cast_pulses.get(vessel.get_instance_id(), 0.0))
 		var pulse_scale := 1.0 + v_pulse * 0.16
-		var sc := clampf(vessel.visual_scale, 0.2, 3.0) * _player_visual_scale * pulse_scale
+		var sc := clampf(_loadout.scales[vessel], 0.2, 3.0) * _player_visual_scale * pulse_scale
 		_renderer.push_unit(key, v_pos, v_yaw, sc, Vector4(phase, 0.0, v_pulse, 0.0))
 
 
 func _ensure_vessel_batch(vessel: SoulVesselData) -> String:
-	var mesh := vessel.resolve_mesh_3d() if vessel != null else null
+	var mesh := _loadout.meshes[vessel]
 	if mesh == null:
 		return ""
 	var path := mesh.resource_path

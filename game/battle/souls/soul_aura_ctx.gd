@@ -29,7 +29,9 @@ static func _attrs_of(entry: Variant) -> SoulAttributes:
 	return null
 
 
-static func _soul_of(entry: Variant) -> SoulData:
+static func soul_of(entry: Variant) -> SoulData:
+	if entry is SoulRuntime:
+		return (entry as SoulRuntime).combat_soul
 	if entry is SoulData:
 		return entry as SoulData
 	if entry is Object:
@@ -189,14 +191,14 @@ func right() -> Variant:
 
 
 func has_type(entry: Variant, type_tag: StringName) -> bool:
-	var soul := _soul_of(entry)
+	var soul := soul_of(entry)
 	if soul == null:
 		return false
 	return soul.types.has(_normalize_type(type_tag))
 
 
 func has_tag(entry: Variant, tag: StringName) -> bool:
-	var soul := _soul_of(entry)
+	var soul := soul_of(entry)
 	if soul == null:
 		return false
 	return soul.tags.has(_normalize_tag(tag))
@@ -208,7 +210,7 @@ func count_type(type_tag: StringName) -> int:
 	var norm := _normalize_type(type_tag)
 	var total: int = 0
 	for entry in board:
-		var soul := _soul_of(entry)
+		var soul := soul_of(entry)
 		if soul != null and soul.types.has(norm):
 			total += 1
 	return total
@@ -220,7 +222,7 @@ func count_tag(tag: StringName) -> int:
 	var norm := _normalize_tag(tag)
 	var total: int = 0
 	for entry in board:
-		var soul := _soul_of(entry)
+		var soul := soul_of(entry)
 		if soul != null and soul.tags.has(norm):
 			total += 1
 	return total

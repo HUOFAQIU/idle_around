@@ -24,7 +24,7 @@ func run(ctx: ScenarioContext) -> void:
 	var soul := PortTestSoul.new()
 	var slots := SoulSlot.virtual_slots([soul])
 
-	session.start(slots, null)
+	session.start_with_slots(slots, null)
 	session.set_manual_time(true)
 
 	var battle := session.battle

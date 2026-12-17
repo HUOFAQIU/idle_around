@@ -40,7 +40,7 @@ func run(ctx: ScenarioContext) -> void:
 	var soul_copy := kong_lang.make_instance() as SoulData
 	soul_copy.emotions = {&"cooldown": 80, &"cast_times": 60, &"damage": 40}
 	var slots := SoulSlot.virtual_slots([soul_copy])
-	session.start(slots, map_item)
+	session.start_with_slots(slots, map_item)
 	session.set_manual_time(true)
 
 	var battle := session.battle

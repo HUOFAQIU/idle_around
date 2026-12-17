@@ -30,8 +30,9 @@ var run_id: int = 0
 var player_profile: PlayerProfile
 var run_modifiers: MapRunModifiers = MapRunModifiers.new()
 var battle: BattleManager
-var slots: Array[SoulSlot] = []
-var souls: Array[SoulData] = []
+var loadout: BattleLoadoutBuilder.Snapshot
+var wait_remaining: float = 0.0
+var _build_loadout: Callable
 
 var _map_item: MapItemData
 var _map_run: MapRun
@@ -49,18 +50,19 @@ func _physics_process(delta: float) -> void:
 	advance(delta)
 
 
-func start(p_slots: Array[SoulSlot], map_item: MapItemData) -> void:
+func start_with_slots(slots: Array[SoulSlot], map_item: MapItemData) -> void:
+	start(map_item, BattleLoadoutBuilder.from_slots.bind(slots))
+
+
+func start(map_item: MapItemData, build_loadout: Callable) -> void:
 	var manual := _manual_time
 	stop()
 	_manual_time = manual
 	run_id += 1
-	slots = p_slots
+	_build_loadout = build_loadout
+	loadout = _build_loadout.call()
 	_map_item = map_item
 	_map_run = MapRun.new(map_item.map_data, run_modifiers) if map_item != null else null
-	souls.clear()
-	for slot in slots:
-		if slot != null:
-			souls.append(slot.soul)
 
 	battle = BattleManager.new()
 	battle.name = "BattleManager"
@@ -111,11 +113,22 @@ func stop() -> void:
 	_enemy_pool.clear()
 	for child in units_root.get_children():
 		if child is BattleUnit:
-			(child as BattleUnit).cleanup_asc()
+			var unit := child as BattleUnit
+			if unit.died.is_connected(_on_player_died):
+				unit.died.disconnect(_on_player_died)
+			if unit.died.is_connected(_on_enemy_died):
+				unit.died.disconnect(_on_enemy_died)
+			unit.cleanup_asc()
 		child.queue_free()
 	if battle != null:
+		if battle.clock.ticked.is_connected(_advance_wait):
+			battle.clock.ticked.disconnect(_advance_wait)
+		battle.is_running = false
 		battle.queue_free()
 		battle = null
+	loadout = null
+	_build_loadout = Callable()
+	wait_remaining = 0.0
 	_map_item = null
 	_map_run = null
 	_pending_spawns.clear()
@@ -149,26 +162,25 @@ func step_ticks(count: int) -> bool:
 		return false
 	var delta := battle.clock.tick_seconds
 	for _index in maxi(count, 0):
-		if battle == null or not is_instance_valid(battle) or not battle.is_running:
+		if battle == null or (not battle.is_running and wait_remaining <= 0.0):
 			return false
+		var current := battle
 		battle.clock.advance(delta)
+		if battle != current or not battle.is_running:
+			continue
 		advance(delta)
 		battle.advance_units(delta)
-		_advance_projectiles(delta)
+		battle.advance_projectiles(delta)
 		battle.advance(delta)
 	return true
 
 
 func get_boss_countdown() -> float:
-	if _map_run == null:
-		return 0.0
-	return _map_run.boss_countdown_seconds()
+	return _map_run.boss_countdown_seconds() if _map_run != null else 0.0
 
 
 func get_map_phase() -> int:
-	if _map_run == null:
-		return MapRun.Phase.CLEARED
-	return _map_run.phase()
+	return _map_run.phase() if _map_run != null else MapRun.Phase.CLEARED
 
 
 func get_boss_absorb_info() -> Dictionary:
@@ -176,9 +188,7 @@ func get_boss_absorb_info() -> Dictionary:
 
 
 func get_map_progress() -> Vector2i:
-	if _map_run == null:
-		return Vector2i.ZERO
-	return _map_run.progress()
+	return _map_run.progress() if _map_run != null else Vector2i.ZERO
 
 
 func get_state() -> Dictionary:
@@ -305,13 +315,8 @@ func _announce_boss_spawn(req: Dictionary) -> void:
 	}, BattleEvent.IMPORTANCE_IMPORTANT)
 
 
-func _advance_projectiles(delta: float) -> void:
-	if battle != null:
-		battle.advance_projectiles(delta)
-
-
 func _spawn_player() -> BattleUnit:
-	var passive_effects := SoulLoadout.collect_passive_effects(souls)
+	var passive_effects := SoulLoadout.collect_passive_effects(loadout.inputs)
 	var unit := BattleUnit.create_headless(BattleUnit.Team.PLAYER)
 	var profile := player_profile
 	if profile == null:
@@ -325,7 +330,7 @@ func _spawn_player() -> BattleUnit:
 	unit.died.connect(_on_player_died)
 	battle.add_unit(unit)
 
-	unit.add_soul_abilities(souls, slots)
+	unit.add_soul_abilities(loadout.inputs, loadout.slots)
 	for rt in SoulRuntimeDB.player_runtimes():
 		if rt.soul != null and rt.ability != null:
 			rt.refresh_from_ability()
@@ -522,36 +527,26 @@ func _check_map_finished() -> void:
 			return
 	session_state = SessionState.MAP_CLEARED_WAIT
 	battle.log_line("地图完成，%.0f 秒后重新开始……" % MAP_RESTART_DELAY, Color.YELLOW)
-	var current_run := run_id
-	@warning_ignore("missing_await")
-	_restart_map_later(battle.clock, current_run)
+	_begin_wait(MAP_RESTART_DELAY)
 
 
-func _on_map_restart_timeout(current_run: int) -> void:
-	if current_run != run_id or _map_item == null:
+func _on_player_died(unit: BattleUnit) -> void:
+	if battle == null or battle.player != unit or session_state != SessionState.RUNNING:
 		return
-	var next_slots: Array[SoulSlot] = []
-	next_slots.append_array(slots)
-	start(next_slots, _map_item)
-
-
-func _restart_map_later(clock: BattleClock, current_run: int) -> void:
-	await clock.wait_seconds(MAP_RESTART_DELAY)
-	_on_map_restart_timeout(current_run)
-
-
-func _on_player_died(_unit: BattleUnit) -> void:
 	session_state = SessionState.PLAYER_DEAD_WAIT
 	battle.log_line("角色倒下了，%.0f 秒后重来……" % REVIVE_DELAY, Color.YELLOW)
-	var current_run := run_id
-	var next_slots: Array[SoulSlot] = []
-	next_slots.append_array(slots)
-	var map_item := _map_item
-	var clock := battle.clock
-	await clock.wait_seconds(REVIVE_DELAY)
-	if current_run != run_id:
-		return
-	start(next_slots, map_item)
+	_begin_wait(REVIVE_DELAY)
+
+
+func _begin_wait(seconds: float) -> void:
+	wait_remaining = seconds
+	battle.clock.ticked.connect(_advance_wait)
+
+
+func _advance_wait(delta: float) -> void:
+	wait_remaining = maxf(0.0, wait_remaining - delta)
+	if wait_remaining <= 0.000001:
+		start(_map_item, _build_loadout)
 
 
 func _attr_value(attr: CombatAttr) -> float:

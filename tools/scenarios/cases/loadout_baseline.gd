@@ -16,11 +16,11 @@ func run(ctx: ScenarioContext) -> void:
 	await tree.process_frame
 	var empty_map := MapItemData.new()
 	empty_map.map_data = MapData.new()
-	session.start([], empty_map)
+	session.start_with_slots([], empty_map)
 	session.set_manual_time(true)
 	session.step_ticks(1)
 	await _check_wait(ctx, session, BattleSession.SessionState.MAP_CLEARED_WAIT, 5)
-	session.start([], null)
+	session.start_with_slots([], null)
 	session.set_manual_time(true)
 	session.battle.player.asc.set_base_value("health", 0.0)
 	await tree.process_frame
@@ -44,14 +44,14 @@ func _check_loadout(ctx: ScenarioContext, session: BattleSession) -> void:
 	left.ensure_contents().try_add_to_grid(second, Vector2i(3, 0))
 	left.contents.try_add_to_grid(first, Vector2i.ZERO)
 	right.ensure_contents().try_add_to_grid(third, Vector2i.ZERO)
-	var slots := SoulVesselData.collect_combat_slots(Equipment.combat_vessels_in(grid))
+	var slots := BattleLoadoutBuilder.collect_combat_slots(Equipment.combat_vessels_in(grid))
 	ctx.equal(slots.size(), 3, "收集两件魂器内的三个魂灵")
 	if slots.size() != 3:
 		return
 	ctx.check(first != second and second != third and first != third, "同模板魂灵身份独立")
 	ctx.equal([slots[0].soul, slots[1].soul, slots[2].soul], [first, second, third], "按位置而非插入顺序参战")
 	ctx.equal([slots[0].column, slots[1].column, slots[2].column], [0, 3, 0], "各魂器内独立计列")
-	session.start(slots, null)
+	session.start_with_slots(slots, null)
 	session.set_manual_time(true)
 	ctx.equal(session.session_state, BattleSession.SessionState.RUNNING, "开战进入运行态")
 	for i in slots.size():
@@ -61,7 +61,8 @@ func _check_loadout(ctx: ScenarioContext, session: BattleSession) -> void:
 		ctx.equal(slot.container_name, vessel.contents.container_name, "槽位容器名")
 		ctx.equal(slot.width, 2, "保留中型魂灵宽度")
 		var runtime := SoulRuntimeDB.get_runtime(slot.soul)
-		ctx.check(runtime != null and runtime.slot == slot, "按实例查到对应槽位")
+		ctx.check(runtime != null and runtime.slot == session.loadout.slots[i], "按实例查到对应槽位")
+		ctx.check(runtime.slot != slot, "显式槽位独立保存")
 		ctx.equal(runtime, session.battle.player.runtime_for_source_index(i), "运行时与来源索引一致")
 	session.stop()
 	for slot in slots:
@@ -86,6 +87,7 @@ func _check_wait(
 	var elapsed := (seconds - 1) * clock.ticks_per_second
 	_advance_wait(ctx, session, elapsed)
 	ctx.equal(session.run_id, original_id, "剩余一秒时仍是原场次")
+	ctx.near(session.wait_remaining, 1.0, 0.00001, "会话保存真实剩余秒数")
 	var tree := Engine.get_main_loop() as SceneTree
 	var before := Time.get_ticks_usec()
 	await tree.process_frame
@@ -106,11 +108,4 @@ func _check_wait(
 
 
 func _advance_wait(ctx: ScenarioContext, session: BattleSession, ticks: int) -> void:
-	if session.session_state == BattleSession.SessionState.PLAYER_DEAD_WAIT:
-		# why: 角色死亡后管理器已停止，step_ticks 不再推进，复活协程仍监听时钟。
-		var clock := session.battle.clock
-		ctx.check(clock.manual and not session.battle.is_running, "死亡等待只推进手动时钟")
-		for i in ticks:
-			clock.advance(clock.tick_seconds)
-	else:
-		ctx.check(session.step_ticks(ticks), "通关等待推进完整模拟步")
+	ctx.check(session.step_ticks(ticks), "等待按手动模拟时钟推进")

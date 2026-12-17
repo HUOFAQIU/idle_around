@@ -42,7 +42,7 @@ func ring_mask() -> int:
 	if cast_ability != null:
 		return cast_ability.use_ring_mask()
 	if source_runtime != null and source_runtime.soul != null:
-		return source_runtime.soul.use_ring_mask()
+		return source_runtime.combat_soul.use_ring_mask()
 	return 0
 
 

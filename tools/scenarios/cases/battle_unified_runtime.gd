@@ -22,7 +22,7 @@ func run(ctx: ScenarioContext) -> void:
 	await tree.process_frame
 
 	var slots := _make_test_slots()
-	session.start(slots, null)
+	session.start_with_slots(slots, null)
 	session.set_manual_time(true)
 
 	var battle := session.battle

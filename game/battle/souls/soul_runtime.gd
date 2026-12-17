@@ -6,6 +6,7 @@ static var _next_id: int = 1
 
 var id: int = 0
 var soul: SoulData
+var combat_soul: SoulData
 var slot: SoulSlot
 var ability: ChargedAbility
 var event_runners: Array[SoulEventRunner] = []
@@ -39,11 +40,12 @@ func _init(
 ) -> void:
 	id = _next_id
 	_next_id += 1
-	soul = p_soul
+	combat_soul = p_soul
+	soul = p_slot.soul if p_slot != null and p_slot.soul != null else p_soul
 	slot = p_slot
 	ability = p_ability
 	owner_unit = p_owner
-	attributes.seed_from_soul(soul, soul.base_attributes if soul != null else {})
+	attributes.seed_from_soul(p_soul, p_soul.base_attributes if p_soul != null else {})
 
 
 func display_name() -> String:

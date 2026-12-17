@@ -66,7 +66,7 @@ func _test_headless_weather_lifecycle(ctx: ScenarioContext) -> void:
 
 	var starter := WeatherStarterSoul.new()
 	var slots := SoulSlot.virtual_slots([starter])
-	session.start(slots, map_item)
+	session.start_with_slots(slots, map_item)
 	session.set_manual_time(true)
 
 	var battle := session.battle
@@ -88,7 +88,8 @@ func _test_headless_weather_lifecycle(ctx: ScenarioContext) -> void:
 	var rt := player.loadout[0]
 	ctx.check(absf(rt.attributes.get_value(SoulAttrKeys.COOLDOWN_MAX) - 3.0) < 0.01, "雨天条件光环应将冷却降至 3.0s")
 
-	var enemy2 := await _check_sandstorm_ticks(ctx, battle, session, starter, tree)
+	var active := SoulRuntimeDB.get_runtime(starter).combat_soul as WeatherStarterSoul
+	var enemy2 := await _check_sandstorm_ticks(ctx, battle, session, active, tree)
 	var ticks_per_sec := battle.clock.ticks_per_second
 
 	player.asc.set_base_value("health", 200.0)
@@ -209,7 +210,7 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 	map_item.map_data = map_data
 
 	arena.apply_map_visuals(map_data)
-	arena.start_run(map_item, [])
+	arena.start_run(map_item)
 	await tree.process_frame
 
 	await _check_hud_controls(ctx, arena)

@@ -138,7 +138,7 @@ func _test_vessel_stat_bonuses_scoping(ctx: ScenarioContext) -> void:
 
 	SoulAuraSolver.recompute(
 			[in_lamp, out_lamp],
-			[{"container_name": "vessel_lamp", "vessel": lamp}]
+			[{"container_name": "vessel_lamp", "bonuses": lamp.stat_bonuses}]
 	)
 	ctx.check(
 			is_equal_approx(in_lamp.attributes.get_value(SoulAttrKeys.DAMAGE), 30.0),

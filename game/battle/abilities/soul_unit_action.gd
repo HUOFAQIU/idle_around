@@ -58,7 +58,7 @@ static func emit_cast_fx(
 	owner_unit.battle.events.emit_event(BattleEvent.CATEGORY_CUE, "cast_fx", {
 		"actor_unit": owner_unit,
 		"target_unit": target_unit,
-		"soul_data": source_runtime.soul if source_runtime != null else null,
+		"soul_data": source_runtime.combat_soul if source_runtime != null else null,
 		"vessel": vessel,
 		"cast_kind": kind,
 		"cue_tag": String(hit_cue_tag),

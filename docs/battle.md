@@ -1,15 +1,21 @@
 # 地图、战斗与掉落
 
-> 类型：系统导航 | 状态：现行 | 核对：2026-12-15
+> 类型：系统导航 | 状态：现行 | 核对：2026-12-17
 > 代码：`game/battle/runtime/battle_session.gd::start`、`game/battle/runtime/battle_manager.gd::begin`
 
 ## 地图放入后没有开战
 
 先查 `scripts/state/map_board.gd` 的 `submit()`。有空位时直接放入，满位时可暂存一张，已有待放地图时再次提交会被拒绝。检查返回结果和 `settle_pending()`，再追踪 BattleSession 的 `start()`。相关情景为 `scenario:map_place` 和 `scenario:map_system_stage1`、`scenario:map_system_stage2` 和 `scenario:map_system_stage3`。
 
+## 本场参战配置
+
+首次进入、手动重开、换图、通关和死亡等待结束均通过 BattleSession 的 `start()` 开场。BattleSim 提供配置构建函数，实际开场时才查询 Equipment。`game/battle/souls/battle_loadout_builder.gd` 按装备顺序保存魂器、锚点、模型、缩放、槽位和技能输入。空魂器也进入表现列表。独立情景可用 `start_with_slots()` 提供槽位。
+
+`SoulRuntime.soul` 是原物品实例，供 SoulRuntimeDB 和界面查询。`combat_soul` 是本场脚本接收者，使用独立的属性、情绪、情绪范围、类型和标签。天气重算从槽位读取本场魂器加成。战中移走魂灵仍可查看充能，新装魂灵从下一场生效。验证见 `scenario:loadout_snapshot`。
+
 ## 战斗推进
 
-正常模式下 BattleSession 的 `_physics_process()` 调用 `advance()` 推进地图和刷怪。手动模式用 `set_manual_time()` 和 `step_ticks()`。每个手动 tick 依次推进时钟、会话、单位、投射物和战斗管理器。只推进时钟会漏掉其他步骤。
+正常模式下 BattleSession 的 `_physics_process()` 调用 `advance()` 推进地图和刷怪。手动模式用 `set_manual_time()` 和 `step_ticks()`。每个手动 tick 依次推进时钟、会话、单位、投射物和战斗管理器。只推进时钟会漏掉其他步骤。死亡等待时仅推进时钟。通关和死亡等待共用 `BattleSession.wait_remaining`，停场时解除时钟监听。
 
 | 现象 | 代码入口 | 情景名 |
 |---|---|---|

@@ -224,10 +224,11 @@ func _advance_boss_banner(dt: float) -> void:
 
 func _update_banner(paused: bool) -> void:
 	var banner := ""
-	if _game.soldier_dead:
-		banner = "SOLDIER FALLEN · RESPAWNING %.1fs" % maxf(0.0, _game.soldier_respawn_t)
-	elif _game.map_clear_restart_t > 0.0:
-		banner = "MAP CLEARED · RESTARTING %.1fs" % maxf(0.0, _game.map_clear_restart_t)
+	var session := _game.get_battle_session()
+	if session != null and session.session_state == BattleSession.SessionState.PLAYER_DEAD_WAIT:
+		banner = "SOLDIER FALLEN · RESPAWNING %.1fs" % session.wait_remaining
+	elif session != null and session.session_state == BattleSession.SessionState.MAP_CLEARED_WAIT:
+		banner = "MAP CLEARED · RESTARTING %.1fs" % session.wait_remaining
 	elif paused:
 		banner = "PAUSED"
 	elif _boss_banner_t > 0.0 and not _last_boss_absorb_text.is_empty():

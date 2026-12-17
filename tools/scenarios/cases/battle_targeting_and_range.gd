@@ -22,7 +22,7 @@ func run(ctx: ScenarioContext) -> void:
 	await tree.process_frame
 
 	var empty_slots: Array[SoulSlot] = []
-	session.start(empty_slots, null)
+	session.start_with_slots(empty_slots, null)
 	session.set_manual_time(true)
 
 	var battle := session.battle

@@ -77,6 +77,14 @@ func clear() -> void:
 	for runtime in runtimes:
 		if runtime != null:
 			SoulRuntimeDB.unregister(runtime)
+			runtime.event_runners.clear()
+			runtime.owner_unit = null
+	for ability in abilities:
+		if ability != null:
+			ability.soul_runtime = null
+			ability.unit_soul_abilities.clear()
+			ability.status_applied.disconnect(_on_status_applied)
+	abilities.clear()
 	runtimes.clear()
 	event_runners.clear()
 
@@ -149,7 +157,7 @@ func _create_event_runners() -> void:
 		var runtime := runtimes[i]
 		if runtime == null or runtime.soul == null:
 			continue
-		for raw_hook in runtime.soul.event_hooks():
+		for raw_hook in runtime.combat_soul.event_hooks():
 			if not (raw_hook is Dictionary):
 				continue
 			var hook := raw_hook as Dictionary
@@ -216,6 +224,6 @@ func _collect_vessels() -> Array[Dictionary]:
 		seen_containers[cname] = true
 		result.append({
 			"container_name": cname,
-			"vessel": runtime.slot.vessel,
+			"bonuses": runtime.slot.vessel_bonuses,
 		})
 	return result

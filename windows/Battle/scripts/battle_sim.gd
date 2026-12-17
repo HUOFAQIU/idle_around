@@ -19,11 +19,9 @@ var soldier_max_hp: float = 100.0
 var soldier_swing: float = 0.0
 var soldier_flash: float = 0.0
 var soldier_dead: bool = false
-var soldier_respawn_t: float = 0.0
 
 var kills: int = 0
 var elapsed: float = 0.0
-var map_clear_restart_t: float = 0.0
 
 var muted: bool:
 	get: return _presenter.muted
@@ -37,7 +35,6 @@ var perf_batch_ms: float = 0.0
 var _session: BattleSession
 var _units_root: Node
 var _map_item: MapItemData
-var _equipped_slots: Array[SoulSlot] = []
 var _paused: bool = false
 var _observers: Array[RefCounted] = []
 var _presenter := WorldPresenter.new()
@@ -80,9 +77,8 @@ func set_paused(is_paused: bool) -> void:
 		_session.set_manual_time(is_paused)
 
 
-func start_session(map_item: MapItemData, soul_slots: Array[SoulSlot] = []) -> void:
+func start_session(map_item: MapItemData) -> void:
 	_map_item = map_item
-	_equipped_slots = soul_slots.duplicate()
 	if _session != null:
 		_session.run_modifiers = MapBoard.build_run_modifiers()
 	reset_run(false)
@@ -197,20 +193,18 @@ func get_player_hp_bar_height() -> float:
 
 func reset_run(silent: bool = false) -> void:
 	_presenter.reset_visuals(silent)
-	map_clear_restart_t = 0.0
 	soldier_pos = Vector3(0.0, height_at(0.0, 0.0), 0.0)
 	soldier_yaw = 0.0
 	soldier_swing = 0.0
 	soldier_flash = 0.0
 	soldier_dead = false
-	soldier_respawn_t = 0.0
 	kills = 0
 	elapsed = 0.0
 
 	if _map_item != null and _session != null:
 		_session.spawn_radius_min_logic = spawn_radius_min / BattleSpace.LOGIC_TO_3D_SCALE
 		_session.spawn_radius_max_logic = spawn_radius_max / BattleSpace.LOGIC_TO_3D_SCALE
-		_session.start(_equipped_slots, _map_item)
+		_session.start(_map_item, _build_loadout)
 		_session.set_manual_time(_paused)
 		_sync_soldier_from_session()
 		return
@@ -239,7 +233,12 @@ func step_sim(dt: float) -> void:
 	perf_batch_ms = float(Time.get_ticks_usec() - ts) * 0.001
 
 
+func _build_loadout() -> BattleLoadoutBuilder.Snapshot:
+	return BattleLoadoutBuilder.from_grid(Equipment.vessel_grid(), Equipment.equipped_vessels())
+
+
 func _attach_session_observers(battle: BattleManager) -> void:
+	_presenter.bind_loadout(_session.loadout)
 	_observers.clear()
 	_observers.append(CombatTelemetryAdapter.new(battle.events))
 	_observers.append(CombatNarrator.new(battle))

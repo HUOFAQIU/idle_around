@@ -70,6 +70,9 @@ static func _build_map(
 
 
 static func _soul_preview(soul: SoulData, container_name: String) -> SoulPreview:
+	var runtime := SoulRuntimeDB.get_runtime(soul)
+	if runtime != null:
+		return SoulPreview.for_runtime(runtime)
 	if container_name.is_empty():
 		return null
 	var vessels := Equipment.equipped_vessels()
@@ -77,8 +80,5 @@ static func _soul_preview(soul: SoulData, container_name: String) -> SoulPreview
 		var inner := vessel.contents
 		if inner == null or inner.container_name != container_name or not inner.has_item(soul):
 			continue
-		var runtime := SoulRuntimeDB.get_runtime(soul)
-		if runtime != null:
-			return SoulPreview.for_runtime(runtime)
 		return SoulPreview.for_vessels(soul, vessels)
 	return null

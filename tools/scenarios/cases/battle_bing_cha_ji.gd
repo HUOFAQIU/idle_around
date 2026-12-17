@@ -82,7 +82,7 @@ func _test_line_attack_and_freeze_stack_trigger(
 	soul.emotions = {&"cooldown": 100, &"freeze": 100, &"damage": 0}
 	var slots := SoulSlot.virtual_slots([soul])
 
-	session.start(slots, null)
+	session.start_with_slots(slots, null)
 	session.set_manual_time(true)
 
 	var battle := session.battle

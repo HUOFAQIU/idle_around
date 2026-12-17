@@ -28,7 +28,7 @@ static func for_runtime(runtime: SoulRuntime) -> SoulPreview:
 		var attr := runtime.owner_unit.asc.get_attribute("damage_bonus")
 		if attr != null:
 			preview.unit_damage_bonus = maxf(attr.current_value, 0.0)
-	_merge_vars(preview, runtime.tooltip_vars, runtime.soul)
+	_merge_vars(preview, runtime.tooltip_vars, runtime.combat_soul)
 	return preview
 
 
@@ -54,7 +54,7 @@ static func for_vessels(
 		var cname := container.container_name if not container.container_name.is_empty() else "preview_vessel_%d" % v_idx
 		vessel_entries.append({
 			"container_name": cname,
-			"vessel": vessel,
+			"bonuses": vessel.stat_bonuses,
 		})
 		var fallback_col: int = 0
 		for item in container.items:

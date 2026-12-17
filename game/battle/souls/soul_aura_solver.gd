@@ -18,12 +18,12 @@ static func recompute(
 			weather.apply_aura(SoulAuraCtx.new(null, board, true, weather))
 
 	for entry in board:
-		var soul := _soul_of(entry)
+		var soul := SoulAuraCtx.soul_of(entry)
 		if soul != null:
 			soul.compute_auras(SoulAuraCtx.new(entry, board, on_board, weather))
 
 	for entry in board:
-		var soul := _soul_of(entry)
+		var soul := SoulAuraCtx.soul_of(entry)
 		if soul != null:
 			soul.compute_derived(SoulAuraCtx.new(entry, board, on_board, weather))
 
@@ -39,14 +39,16 @@ static func _clear_aura(entry: Variant) -> void:
 
 
 static func _apply_vessels(vessels: Array[Dictionary], vessel_ctx: SoulAuraCtx) -> void:
-	for v_entry in vessels:
-		if not (v_entry is Dictionary):
+	for entry in vessels:
+		var bonuses: Dictionary = entry["bonuses"]
+		if bonuses.is_empty():
 			continue
-		var dict := v_entry as Dictionary
-		var vessel := dict.get("vessel", null) as SoulVesselData
-		var cname := String(dict.get("container_name", ""))
-		if vessel != null and not cname.is_empty():
-			vessel.apply_vessel_auras(vessel_ctx, cname)
+		var targets := vessel_ctx.container_entries(entry["container_name"])
+		for key in bonuses:
+			var value := float(bonuses[key])
+			if not is_zero_approx(value):
+				for target in targets:
+					vessel_ctx.add_to(target, StringName(key), value)
 
 
 static func _attrs_of(entry: Variant) -> SoulAttributes:
@@ -54,14 +56,4 @@ static func _attrs_of(entry: Variant) -> SoulAttributes:
 		var raw: Variant = (entry as Object).get("attributes")
 		if raw is SoulAttributes:
 			return raw as SoulAttributes
-	return null
-
-
-static func _soul_of(entry: Variant) -> SoulData:
-	if entry is SoulData:
-		return entry as SoulData
-	if entry is Object:
-		var raw: Variant = (entry as Object).get("soul")
-		if raw is SoulData:
-			return raw as SoulData
 	return null

@@ -22,38 +22,6 @@ var _mesh_3d_cache: Mesh
 var _mesh_3d_loaded_path: String = ""
 
 
-static func collect_combat_slots(vessels: Array[SoulVesselData]) -> Array[SoulSlot]:
-	var result: Array[SoulSlot] = []
-	for vessel in vessels:
-		var vessel_contents := vessel.ensure_contents()
-		var entries: Array[Dictionary] = []
-		for item in vessel_contents.items:
-			if not (item is SoulData):
-				continue
-			var soul := item as SoulData
-			var grids := vessel_contents.find_grids_by_item_data(soul)
-			var anchor := ContainerData.anchor_of(grids) if not grids.is_empty() else Vector2i.ZERO
-			entries.append({"soul": soul, "anchor": anchor})
-		entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-			var aa: Vector2i = a["anchor"]
-			var ba: Vector2i = b["anchor"]
-			if aa.x == ba.x:
-				return aa.y < ba.y
-			return aa.x < ba.x
-		)
-		for entry in entries:
-			var soul: SoulData = entry["soul"]
-			var anchor: Vector2i = entry["anchor"]
-			var slot := SoulSlot.new()
-			slot.soul = soul
-			slot.vessel = vessel
-			slot.container_name = vessel_contents.container_name
-			slot.column = anchor.x
-			slot.width = maxi(soul.get_shape().x, 1)
-			result.append(slot)
-	return result
-
-
 func resolve_mesh_3d() -> Mesh:
 	if mesh_3d_path.is_empty():
 		return null
@@ -91,21 +59,6 @@ func ensure_contents() -> ContainerData:
 	if contents == null:
 		contents = _new_contents()
 	return contents
-
-
-func apply_vessel_auras(ctx: SoulAuraCtx, container_name: String) -> void:
-	if ctx == null or stat_bonuses.is_empty():
-		return
-	var targets := ctx.container_entries(container_name)
-	if targets.is_empty():
-		return
-	for raw_key in stat_bonuses:
-		var attr_key := StringName(String(raw_key))
-		var val := float(stat_bonuses[raw_key])
-		if is_zero_approx(val):
-			continue
-		for target in targets:
-			ctx.add_to(target, attr_key, val)
 
 
 func soul_damage_bonus() -> float:

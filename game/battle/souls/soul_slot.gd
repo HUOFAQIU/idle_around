@@ -2,6 +2,7 @@ class_name SoulSlot extends RefCounted
 
 var soul: SoulData
 var vessel: SoulVesselData
+var vessel_bonuses: Dictionary = {}
 var container_name: String = ""
 var column: int = 0
 var width: int = 1

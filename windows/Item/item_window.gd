@@ -19,8 +19,8 @@ func _ready() -> void:
 	instance = self
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	DragPresenter.hold_item_view = hold
-	DragPresenter.clear_item_view = clear
+	GBIS.drag_presenter.hold_item_view = hold
+	GBIS.drag_presenter.clear_item_view = clear
 
 
 func _process(_delta: float) -> void:
@@ -31,10 +31,10 @@ func _process(_delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	if DragPresenter.hold_item_view == Callable(self, "hold"):
-		DragPresenter.hold_item_view = Callable()
-	if DragPresenter.clear_item_view == Callable(self, "clear"):
-		DragPresenter.clear_item_view = Callable()
+	if GBIS.drag_presenter.hold_item_view == Callable(self, "hold"):
+		GBIS.drag_presenter.hold_item_view = Callable()
+	if GBIS.drag_presenter.clear_item_view == Callable(self, "clear"):
+		GBIS.drag_presenter.clear_item_view = Callable()
 
 
 func get_held_view() -> ItemView:

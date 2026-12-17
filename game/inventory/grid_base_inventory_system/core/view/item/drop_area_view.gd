@@ -5,10 +5,15 @@ extends Control
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
-		GBIS.moving_item_service.register_drop_area(self)
+		GBIS.drag_controller.drag_started.connect(_show_area)
+		GBIS.drag_controller.drag_ended.connect(hide)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	call_deferred("resize")
 	hide()
+
+
+func _show_area(_source: ContainerData, _item: ItemData) -> void:
+	show()
 
 
 func resize() -> void:
@@ -19,4 +24,4 @@ func resize() -> void:
 
 func _gui_input(event: InputEvent) -> void:
 	if event.is_action_pressed(GBIS.input_click):
-		GBIS.moving_item_service.drop_to_world()
+		GBIS.drag_controller.drop_to_world()

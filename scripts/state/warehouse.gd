@@ -52,29 +52,21 @@ func has_space_for(item_data: ItemData) -> bool:
 	return false
 
 
-func add_item(item_data: ItemData) -> bool:
-	for page in PAGE_COUNT:
-		if GBIS.add_item(page_name(page), item_data):
-			return true
-	item_rejected_full.emit(item_data)
-	return false
+func add_item(template: ItemData) -> bool:
+	return template != null and add_item_instance(template.make_instance())
 
 
-func add_item_to_page(page: int, item_data: ItemData) -> bool:
-	if page < 0 or page >= PAGE_COUNT:
-		return false
-	return GBIS.add_item(page_name(page), item_data)
+func add_item_to_page(page: int, template: ItemData) -> bool:
+	return GBIS.inventory_service.add_template(get_page_container(page), template)
 
 
 func add_item_instance(item_data: ItemData) -> bool:
 	for page in PAGE_COUNT:
-		if GBIS.add_item_instance(page_name(page), item_data):
+		if add_item_instance_to_page(page, item_data):
 			return true
 	item_rejected_full.emit(item_data)
 	return false
 
 
 func add_item_instance_to_page(page: int, item_data: ItemData) -> bool:
-	if page < 0 or page >= PAGE_COUNT:
-		return false
-	return GBIS.add_item_instance(page_name(page), item_data)
+	return GBIS.inventory_service.add_instance(get_page_container(page), item_data)

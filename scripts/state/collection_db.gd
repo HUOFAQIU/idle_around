@@ -136,10 +136,7 @@ func _scan_owned_souls_after_ready() -> void:
 
 
 func _scan_owned_souls() -> void:
-	for inv_name in ContainerRepository.instance.get_inventory_names():
-		var container := ContainerRepository.instance.get_container(inv_name)
-		if container == null:
-			continue
+	for container in ContainerRepository.instance.get_inventories():
 		for item in container.items:
 			_scan_owned_item(item)
 

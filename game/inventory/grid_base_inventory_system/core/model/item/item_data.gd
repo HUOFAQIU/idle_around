@@ -19,7 +19,7 @@ signal sig_refresh
 @export var columns: int = 1
 ## 物品占的行数
 @export var rows: int = 1
-## view 上的材质，如果为空，则尝试获取 GBIS.material
+## view 上的材质，如果为空，则尝试获取 ItemView.default_material
 @export var material: ShaderMaterial
 ## 把 shader 需要修改的参数设置在这里
 @export var shader_params: Dictionary[String, Variant]
@@ -38,6 +38,10 @@ func make_instance() -> ItemData:
 
 
 func activate() -> bool:
+	return false
+
+
+func contains_item(_item: ItemData) -> bool:
 	return false
 
 

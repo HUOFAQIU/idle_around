@@ -187,7 +187,7 @@ func _auto_place_pending() -> void:
 
 
 func _on_drop_slot_clicked() -> void:
-	var moving := GBIS.moving_item_service
+	var moving := GBIS.drag_controller
 	if moving.is_dragging():
 		var item := moving.moving_item
 		if item is MapItemData:
@@ -201,7 +201,7 @@ func _on_drop_slot_clicked() -> void:
 
 
 func _try_place_map(item: MapItemData) -> void:
-	var moving := GBIS.moving_item_service
+	var moving := GBIS.drag_controller
 	var result := MapBoard.submit(item)
 	match result.status:
 		MapPlaceResult.Status.PLACED:

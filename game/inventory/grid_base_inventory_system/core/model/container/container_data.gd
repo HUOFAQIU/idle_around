@@ -13,6 +13,8 @@ enum DropState {
 	SWAP,
 }
 
+const DEFAULT_INVENTORY_NAME: String = "Inventory"
+
 ## 库存列数
 @export_storage var columns: int = 2
 ## 库存行数
@@ -49,7 +51,7 @@ static func anchor_of(grids: Array[Vector2i]) -> Vector2i:
 
 @warning_ignore("shadowed_variable")
 func _init(
-		container_name: String = GBIS.DEFAULT_INVENTORY_NAME,
+		container_name: String = DEFAULT_INVENTORY_NAME,
 		columns: int = 0,
 		rows: int = 0,
 		avilable_types: Array[String] = []
@@ -91,13 +93,13 @@ func deep_duplicate() -> ContainerData:
 
 
 func can_fit(item_data: ItemData) -> bool:
-	if not is_item_avilable(item_data):
+	if not can_accept(item_data):
 		return false
 	return not _find_first_availble_grids(item_data).is_empty()
 
 
 func add_item(item_data: ItemData) -> Array[Vector2i]:
-	if not is_item_avilable(item_data):
+	if not can_accept(item_data):
 		return []
 	var grids := _find_first_availble_grids(item_data)
 	_add_item_to_grids(item_data, grids)
@@ -116,25 +118,28 @@ func remove_item(item: ItemData) -> bool:
 	return false
 
 
-func is_item_avilable(item_data: ItemData, replacing: ItemData = null) -> bool:
-	if item_data == null or item_data == get_owner_item():
+func can_accept(item_data: ItemData, replacing: ItemData = null) -> bool:
+	if item_data == null or has_item(item_data):
+		return false
+	if _would_create_cycle(item_data):
 		return false
 	if not avilable_types.is_empty() and not avilable_types.has(item_data.category):
 		return false
-	if not _has_capacity_for(item_data, replacing):
+	if not _has_capacity_for(replacing):
 		return false
 	if vessel_kind != "" and item_data.container_kind_tag() != vessel_kind:
 		return false
-	if accept_rule.is_valid() and not bool(accept_rule.call(self, item_data)):
-		return false
-	return true
+	return not accept_rule.is_valid() or bool(accept_rule.call(self, item_data))
 
 
-func _has_capacity_for(item_data: ItemData, replacing: ItemData) -> bool:
+func _would_create_cycle(item: ItemData) -> bool:
+	var owner := get_owner_item()
+	return owner != null and (item == owner or item.contains_item(owner))
+
+
+func _has_capacity_for(replacing: ItemData) -> bool:
 	var effective_count := items.size() - (1 if replacing != null and items.has(replacing) else 0)
-	if max_items > 0 and effective_count >= max_items and not items.has(item_data):
-		return false
-	return true
+	return max_items <= 0 or effective_count < max_items
 
 
 func drop_state_at(
@@ -149,8 +154,8 @@ func drop_state_at(
 		return DropState.BLOCKED
 	var occupant := scan["occupant"] as ItemData
 	if occupant == null:
-		return DropState.PLACE if is_item_avilable(item_data) else DropState.BLOCKED
-	if not is_item_avilable(item_data, occupant):
+		return DropState.PLACE if can_accept(item_data) else DropState.BLOCKED
+	if not can_accept(item_data, occupant):
 		return DropState.BLOCKED
 	return _occupied_drop_state(item_data, occupant, scan)
 

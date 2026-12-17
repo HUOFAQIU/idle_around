@@ -25,7 +25,7 @@ TELEMETRY_RECORD = re.compile(r"\bCombatTelemetry\.record\s*\(")
 PRINT_RICH = re.compile(r"\bprint_rich\s*\(")
 BARE_EDITOR_IFACE = re.compile(r"\bEditorInterface\b")
 GBIS_SERVICE_NEW = re.compile(
-    r"\b(?:InventoryService|ShopService|MovingItemService|ItemFocusService)\.new\s*\("
+    r"\b(?:InventoryService|ShopService|DragController|ItemFocusService)\.new\s*\("
 )
 PRELOAD_BASE_MODS = re.compile(
     r"""(?:preload|ext_resource[^\]]*path=)\s*\(?\s*["']res://base_mods/"""

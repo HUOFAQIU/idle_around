@@ -17,10 +17,10 @@ func bind(host: Control, drag_window: ItemWindow = null) -> void:
 			_drag_window.item_rect_changed.connect(_emit_changed)
 		if not _drag_window.visibility_changed.is_connected(_emit_changed):
 			_drag_window.visibility_changed.connect(_emit_changed)
-	if not GBIS.moving_item_service.drag_started.is_connected(_on_drag_started):
-		GBIS.moving_item_service.drag_started.connect(_on_drag_started)
-	if not GBIS.moving_item_service.drag_ended.is_connected(_emit_changed):
-		GBIS.moving_item_service.drag_ended.connect(_emit_changed)
+	if not GBIS.drag_controller.held_changed.is_connected(_on_held_changed):
+		GBIS.drag_controller.held_changed.connect(_on_held_changed)
+	if not GBIS.drag_controller.drag_ended.is_connected(_emit_changed):
+		GBIS.drag_controller.drag_ended.connect(_emit_changed)
 	if _host == null:
 		return
 	if not _host.child_entered_tree.is_connected(_on_host_child_entered):
@@ -31,10 +31,10 @@ func bind(host: Control, drag_window: ItemWindow = null) -> void:
 
 func unbind() -> void:
 	_unbind_drag_window()
-	if GBIS.moving_item_service.drag_started.is_connected(_on_drag_started):
-		GBIS.moving_item_service.drag_started.disconnect(_on_drag_started)
-	if GBIS.moving_item_service.drag_ended.is_connected(_emit_changed):
-		GBIS.moving_item_service.drag_ended.disconnect(_emit_changed)
+	if GBIS.drag_controller.held_changed.is_connected(_on_held_changed):
+		GBIS.drag_controller.held_changed.disconnect(_on_held_changed)
+	if GBIS.drag_controller.drag_ended.is_connected(_emit_changed):
+		GBIS.drag_controller.drag_ended.disconnect(_emit_changed)
 	if _host != null and is_instance_valid(_host):
 		if _host.child_entered_tree.is_connected(_on_host_child_entered):
 			_host.child_entered_tree.disconnect(_on_host_child_entered)
@@ -82,7 +82,7 @@ func _drag_anchor_for(vessel: SoulVesselData) -> Anchor:
 			and is_instance_valid(_drag_window)
 			and _drag_window.is_visible_in_tree()
 			and _drag_window.output_ports != LinkPorts.NONE
-			and GBIS.moving_item_service.moving_item == vessel
+			and GBIS.drag_controller.moving_item == vessel
 	):
 		var held := _drag_window.get_held_view()
 		if held != null and held.data == vessel:
@@ -215,7 +215,7 @@ func _on_window_exiting(window: BaseWindow) -> void:
 	anchors_changed.emit()
 
 
-func _on_drag_started(_item: ItemData) -> void:
+func _on_held_changed(_item: ItemData, _offset: Vector2i, _size: int) -> void:
 	anchors_changed.emit()
 
 

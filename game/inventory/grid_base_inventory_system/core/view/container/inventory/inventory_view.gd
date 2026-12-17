@@ -31,7 +31,7 @@ func _ready() -> void:
 	_init_item_container()
 	mouse_exited.connect(_on_mouse_exited)
 	GBIS.sig_inv_refresh.connect(mark_dirty)
-	GBIS.moving_item_service.drag_ended.connect(_on_drag_ended)
+	GBIS.drag_controller.drag_ended.connect(_on_drag_ended)
 	visibility_changed.connect(_on_visible_changed)
 
 	if not stack_num_font:
@@ -85,7 +85,7 @@ func _handle_grid_hover(grid_id: Vector2i, is_hover: bool) -> void:
 	var container := _container_data()
 	if container == null:
 		return
-	if not GBIS.moving_item_service.is_dragging():
+	if not GBIS.drag_controller.is_dragging():
 		var data := container.find_item_data_by_grid(grid_id)
 		if data:
 			if is_hover:
@@ -96,8 +96,8 @@ func _handle_grid_hover(grid_id: Vector2i, is_hover: bool) -> void:
 
 	if is_hover:
 		_apply_drag_ghost_style()
-	var moving_item_offset := GBIS.moving_item_service.moving_item_offset
-	var moving_item := GBIS.moving_item_service.moving_item
+	var moving_item_offset := GBIS.drag_controller.moving_item_offset
+	var moving_item := GBIS.drag_controller.moving_item
 	var grids := _get_grids_by_shape(grid_id - moving_item_offset, moving_item.get_shape())
 
 	_preview_cells.clear()
@@ -125,20 +125,20 @@ func _handle_grid_input(grid_id: Vector2i, event: InputEvent) -> void:
 	if _grid_item_map.get(grid_id) == null:
 		return
 	if event.is_action_pressed(GBIS.input_quick_move):
-		GBIS.inventory_service.quick_move_from(container, grid_id)
+		GBIS.quick_move_from(container, grid_id)
 	elif event.is_action_pressed(GBIS.input_quick_sell):
-		GBIS.inventory_service.quick_sell_from(container, grid_id)
+		GBIS.quick_sell_from(container, grid_id)
 	elif event.is_action_pressed(GBIS.input_use):
 		GBIS.inventory_service.use_item_in(container, grid_id)
-	elif event.is_action_pressed(GBIS.input_split) and not GBIS.moving_item_service.is_dragging():
-		GBIS.inventory_service.split_item_in(container, grid_id, offset, base_size)
+	elif event.is_action_pressed(GBIS.input_split) and not GBIS.drag_controller.is_dragging():
+		GBIS.drag_controller.split_from(container, grid_id, offset, base_size)
 
 
 func handle_grid_click(grid_id: Vector2i, offset: Vector2i, pick_base_size: int) -> void:
 	var container := _container_data()
 	if container == null:
 		return
-	var moving := GBIS.moving_item_service
+	var moving := GBIS.drag_controller
 	if moving.is_dragging():
 		moving.drop_on_container(container, grid_id)
 	elif _grid_item_map.get(grid_id) != null:
@@ -166,8 +166,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if not GBIS.has_moving_item():
 		return
-	if GBIS.moving_item_service.cancel():
-		get_viewport().set_input_as_handled()
+	GBIS.drag_controller.cancel()
+	get_viewport().set_input_as_handled()
 
 
 func _on_drag_ended() -> void:
@@ -249,7 +249,7 @@ func _disconnect_bound_container() -> void:
 
 
 func _resolve_or_register_container(target_name: String) -> ContainerData:
-	var existing := GBIS.inventory_service.get_container(target_name)
+	var existing := ContainerRepository.instance.get_container(target_name)
 	if existing != null:
 		return existing
 	var created := GBIS.inventory_service.regist(

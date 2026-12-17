@@ -30,6 +30,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	StartupTimingScript.mark("autoload 全部就绪")
+	GBIS.drag_controller.restore_failed.connect(_on_restore_failed)
 	SaveManager.slot_list_changed.connect(_on_slot_list_changed)
 	SaveManager.active_slot_changed.connect(_on_active_slot_changed)
 
@@ -177,9 +178,12 @@ func get_state_snapshot() -> Dictionary:
 	}
 
 
+func _on_restore_failed() -> void:
+	toast_requested.emit("无法放下拖拽中的物品，请先腾出空间")
+
+
 func _prepare_session_change() -> bool:
-	if GBIS.has_moving_item() and not GBIS.moving_item_service.cancel():
-		toast_requested.emit("无法放下拖拽中的物品")
+	if GBIS.has_moving_item() and not GBIS.drag_controller.cancel():
 		return false
 	session_will_change.emit()
 	return true
@@ -199,7 +203,7 @@ func _on_active_slot_changed(slot: int) -> void:
 	if slot >= 0:
 		return
 	if GBIS.has_moving_item():
-		GBIS.moving_item_service.cancel()
+		GBIS.drag_controller.cancel()
 	session_will_change.emit()
 	_set_active_character(null)
 	_set_state(State.NO_SESSION)

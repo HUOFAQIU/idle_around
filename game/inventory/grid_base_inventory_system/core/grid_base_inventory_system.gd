@@ -1,33 +1,24 @@
 extends Node
 
-@warning_ignore("unused_signal")
 signal sig_inv_item_added(inv_name: String, item_data: ItemData, grids: Array[Vector2i])
-@warning_ignore("unused_signal")
 signal sig_inv_item_removed(inv_name: String, item_data: ItemData)
-@warning_ignore("unused_signal")
 signal sig_item_disposed(item_data: ItemData)
-@warning_ignore("unused_signal")
 signal sig_inv_item_updated(inv_name: String, grid_id: Vector2i)
 @warning_ignore("unused_signal")
 signal sig_inv_refresh
 @warning_ignore("unused_signal")
 signal sig_shop_refresh
-@warning_ignore("unused_signal")
 signal sig_item_focused(item_data: ItemData, container_name: String)
-@warning_ignore("unused_signal")
 signal sig_item_focus_lost(item_data: ItemData)
-@warning_ignore("unused_signal")
 signal sig_item_activated(item_data: ItemData)
 
-const DEFAULT_INVENTORY_NAME: String = "Inventory"
 const DEFAULT_SHOP_NAME: String = "Shop"
 
 var inventory_service: InventoryService = InventoryService.new()
-var shop_service: ShopService = ShopService.new()
-var moving_item_service: MovingItemService = MovingItemService.new()
-var item_focus_service: ItemFocusService = ItemFocusService.new()
-
-var item_material: ShaderMaterial
+var shop_service := ShopService.new(inventory_service)
+var drag_controller := DragController.new(inventory_service, shop_service)
+var drag_presenter := DragPresenter.new()
+var item_focus_service := ItemFocusService.new(drag_controller)
 
 var opened_containers: Array[String]
 
@@ -38,28 +29,45 @@ var input_use: String = "inv_use"
 var input_split: String = "inv_split"
 
 
+func _init() -> void:
+	inventory_service.item_added.connect(sig_inv_item_added.emit)
+	inventory_service.item_removed.connect(sig_inv_item_removed.emit)
+	inventory_service.item_updated.connect(sig_inv_item_updated.emit)
+	inventory_service.item_disposed.connect(sig_item_disposed.emit)
+	inventory_service.item_activated.connect(sig_item_activated.emit)
+	item_focus_service.focused.connect(sig_item_focused.emit)
+	item_focus_service.focus_lost.connect(sig_item_focus_lost.emit)
+	drag_controller.held_changed.connect(drag_presenter.begin)
+	drag_controller.drag_ended.connect(drag_presenter.end)
+
+
+func quick_move_from(source: ContainerData, grid: Vector2i) -> bool:
+	if source == null:
+		return false
+	for target in ContainerRepository.instance.get_quick_move_targets(source):
+		if not opened_containers.has(target.container_name):
+			continue
+		if inventory_service.transfer(source, target, grid):
+			return true
+	return false
+
+
+func quick_sell_from(source: ContainerData, grid: Vector2i) -> bool:
+	if source == null or not opened_containers.has(source.container_name) or not has_opened_shop():
+		return false
+	var item := source.find_item_data_by_grid(grid)
+	if not shop_service.sell_item(item):
+		return false
+	inventory_service.remove_item_from_container(source, item)
+	return true
+
+
 func get_root() -> Node:
 	return get_tree().root
 
 
-func add_item(inv_name: String, item_data: ItemData) -> bool:
-	return inventory_service.add_item(inv_name, item_data)
-
-
-func add_item_instance(inv_name: String, item_data: ItemData) -> bool:
-	return inventory_service.add_item_instance(inv_name, item_data)
-
-
-func add_quick_move_relation(inv_name: String, target_inv_name: String) -> void:
-	inventory_service.add_quick_move_relation(inv_name, target_inv_name)
-
-
-func remove_quick_move_relation(inv_name: String, target_inv_name: String) -> void:
-	inventory_service.remove_quick_move_relation(inv_name, target_inv_name)
-
-
 func has_moving_item() -> bool:
-	return moving_item_service.is_dragging()
+	return drag_controller.is_dragging()
 
 
 func has_opened_shop() -> bool:

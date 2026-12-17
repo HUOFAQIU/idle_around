@@ -109,6 +109,15 @@ func activate() -> bool:
 	return true
 
 
+func contains_item(item: ItemData) -> bool:
+	if contents == null:
+		return false
+	for child in contents.items:
+		if child == item or child.contains_item(item):
+			return true
+	return false
+
+
 func container_kind_tag() -> String:
 	return vessel_kind
 

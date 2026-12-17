@@ -7,6 +7,8 @@ const ITEM_NAME_MIN_FONT_SIZE : int = 12
 const ITEM_NAME_MAX_FONT_SIZE : int = 20
 const ITEM_NAME_OUTLINE_SIZE : int = 2
 
+static var default_material: ShaderMaterial
+
 var stack_num_font: Font
 var stack_num_font_size: int = 16
 var stack_num_margin: int = 2
@@ -35,8 +37,8 @@ func _init(
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if data.material:
 		material = data.material.duplicate()
-	elif GBIS.item_material:
-		material = GBIS.item_material.duplicate()
+	elif default_material:
+		material = default_material.duplicate()
 	if data is SoulData:
 		_soul_overlay = SoulOverlay.new(self, data as SoulData)
 	data.sig_refresh.connect(_on_data_refresh)

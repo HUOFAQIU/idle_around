@@ -86,7 +86,7 @@ static func click_map_start_button(slot_index : int) -> bool:
 
 static func click_map_drop_slot() -> bool:
 	var content := Cube.face_content(GameFlow.FACE_MAP) as MapBoardContent
-	if content == null or not GBIS.moving_item_service.is_dragging():
+	if content == null or not GBIS.drag_controller.is_dragging():
 		return false
 	content.activate_drop_slot()
 	return true

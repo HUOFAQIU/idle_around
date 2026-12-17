@@ -15,7 +15,8 @@ static func add_soul(id: StringName, container: String = "") -> bool:
 	if not has_container(container):
 		push_warning("TestAPI：容器不存在 %s" % container)
 		return false
-	return GBIS.add_item(container, soul)
+	var target := ContainerRepository.instance.get_container(container)
+	return GBIS.inventory_service.add_template(target, soul)
 
 
 static func has_container(container: String) -> bool:
@@ -44,7 +45,8 @@ static func shop_add_soul(id: StringName) -> bool:
 		push_warning("TestAPI：商店容器尚未注册，先打开商店窗口")
 		return false
 	var goods: Array[ItemData] = [soul]
-	GBIS.shop_service.load_goods(ContainerIdsScript.SHOP, goods)
+	var shop := ContainerRepository.instance.get_container(ContainerIdsScript.SHOP)
+	GBIS.shop_service.load_goods(shop, goods)
 	GBIS.sig_inv_refresh.emit()
 	return true
 
@@ -60,23 +62,25 @@ static func pick_up_item(container: String, grid_id: Vector2i) -> bool:
 	if origin_grids.is_empty():
 		return false
 	var anchor := ContainerData.anchor_of(origin_grids)
-	return GBIS.moving_item_service.pick_from_grid(container, grid_id, grid_id - anchor, 32)
+	return GBIS.drag_controller.pick_from_container(data, grid_id, grid_id - anchor, 32)
 
 
 static func cancel_moving_item() -> bool:
-	return GBIS.moving_item_service.cancel()
+	return GBIS.drag_controller.cancel()
 
 
 static func drop_moving_item(container: String, grid_id: Vector2i) -> bool:
-	return GBIS.moving_item_service.drop_on_grid(container, grid_id)
+	var target := ContainerRepository.instance.get_container(container)
+	return GBIS.drag_controller.drop_on_container(target, grid_id)
 
 
 static func sell_moving_item() -> bool:
-	return GBIS.moving_item_service.sell_dragged()
+	return GBIS.drag_controller.sell_dragged()
 
 
 static func quick_sell(container: String, grid_id: Vector2i) -> bool:
-	return GBIS.inventory_service.quick_sell(container, grid_id)
+	var source := ContainerRepository.instance.get_container(container)
+	return GBIS.quick_sell_from(source, grid_id)
 
 
 static func set_warehouse_page(page: int) -> bool:
@@ -112,7 +116,8 @@ static func add_item(id: StringName, container: String = "") -> bool:
 	if not has_container(container):
 		push_warning("TestAPI：容器不存在 %s" % container)
 		return false
-	return GBIS.add_item(container, item)
+	var target := ContainerRepository.instance.get_container(container)
+	return GBIS.inventory_service.add_template(target, item)
 
 
 static func add_vessel(id: StringName, container: String = "") -> bool:
@@ -122,7 +127,8 @@ static func add_vessel(id: StringName, container: String = "") -> bool:
 		return false
 	if container.is_empty():
 		return Warehouse.add_item(vessel)
-	return GBIS.add_item(container, vessel)
+	var target := ContainerRepository.instance.get_container(container)
+	return GBIS.inventory_service.add_template(target, vessel)
 
 
 static func equip_vessel(id: StringName) -> bool:
@@ -130,7 +136,8 @@ static func equip_vessel(id: StringName) -> bool:
 	if vessel == null:
 		push_warning("TestAPI：魂器不存在 %s" % id)
 		return false
-	return GBIS.add_item(ContainerIdsScript.VESSEL_GRID, vessel)
+	var grid := ContainerRepository.instance.get_container(ContainerIdsScript.VESSEL_GRID)
+	return GBIS.inventory_service.add_template(grid, vessel)
 
 
 static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
@@ -142,13 +149,7 @@ static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
 	if vessel == null:
 		push_warning("TestAPI：魂器网格第 %d 个魂器不存在" % vessel_slot)
 		return false
-	var contents := vessel.ensure_contents()
-	var item := soul.make_instance()
-	var grids := contents.add_item(item)
-	if grids.is_empty():
-		return false
-	GBIS.sig_inv_item_added.emit(contents.container_name, item, grids)
-	return true
+	return GBIS.inventory_service.add_template(vessel.ensure_contents(), soul)
 
 
 static func get_vessel_contents(vessel_slot: int = 0) -> Array[String]:

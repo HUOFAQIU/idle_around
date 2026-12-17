@@ -47,13 +47,12 @@ func has_shop(container_name: String) -> bool:
 	return container != null and container.is_shop
 
 
-func get_inventory_names() -> Array[String]:
-	var names: Array[String] = []
-	for key in _container_data_map:
-		var container := _container_data_map[key]
+func get_inventories() -> Array[ContainerData]:
+	var inventories: Array[ContainerData] = []
+	for container: ContainerData in _container_data_map.values():
 		if container != null and not container.is_shop:
-			names.append(key)
-	return names
+			inventories.append(container)
+	return inventories
 
 
 func get_shop_names() -> Array[String]:
@@ -104,5 +103,12 @@ func remove_quick_move_relation(inv_name: String, target_inv_name: String) -> vo
 		relations.erase(target_inv_name)
 
 
-func get_quick_move_relations(inv_name: String) -> Array[String]:
-	return _quick_move_relations_map.get(inv_name, [] as Array[String])
+func get_quick_move_targets(source: ContainerData) -> Array[ContainerData]:
+	var targets: Array[ContainerData] = []
+	if get_container(source.container_name) != source:
+		return targets
+	for target_name: String in _quick_move_relations_map.get(source.container_name, []):
+		var target := get_container(target_name)
+		if target != null and target != source:
+			targets.append(target)
+	return targets

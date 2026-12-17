@@ -24,6 +24,7 @@ prepare_isolated() {
 	ISOLATED="$TMP_DIR/user_data"
 	mkdir -p "$ISOLATED"
 	trap cleanup EXIT
+	touch "$ISOLATED/.idle_around_scenario_root"
 
 	local cache="$ROOT/.godot/global_script_class_cache.cfg"
 	local stale=""
@@ -61,6 +62,7 @@ run_godot_scene() {
 	(
 		export APPDATA="$ISOLATED"
 		export XDG_DATA_HOME="$ISOLATED"
+		export IDLE_AROUND_SCENARIO_ROOT="$ISOLATED"
 		"$GODOT_BIN" --headless --path "$ROOT" "$scene" --quit-after "$GODOT_FRAMES" -- "$@"
 	) > "$out" 2>&1 || rc=$?
 	return "$rc"

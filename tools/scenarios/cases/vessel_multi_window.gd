@@ -76,11 +76,112 @@ func run(ctx: ScenarioContext) -> void:
 
 	await _test_vessel_links(ctx, ui, tree, template)
 	await VesselLinkChecks.test_link_port_rules(ctx, ui, tree, template)
+	await _check_cross_window(ctx, ui, tree, template)
 	VesselPlacementChecks.test_vessel_placement(ctx)
 
 	host.get_parent().remove_child(host)
 	host.queue_free()
 	await tree.process_frame
+
+
+func _click_cell(view: InventoryView, cell: Vector2i = Vector2i.ZERO) -> void:
+	view.refresh()
+	view.handle_grid_click(cell, Vector2i.ZERO, view.base_size)
+
+
+func _check_cross_window(
+		ctx: ScenarioContext, ui: GameUI, tree: SceneTree, template: SoulVesselData
+) -> void:
+	ui.open_panel(&"inventory")
+	ui.open_panel(&"character")
+	await tree.process_frame
+	var bag := ui.get_panel(&"inventory") as InventoryWindow
+	var equipment := ui.get_panel(&"character").find_child("VesselGrid", true, false) as InventoryView
+	var grid := ContainerRepository.instance.get_container(ContainerIds.VESSEL_GRID)
+	var last := Warehouse.PAGE_COUNT - 1
+	var page := Warehouse.get_page_container(last)
+	if not page.items.is_empty() or not grid.items.is_empty() or GBIS.has_moving_item():
+		ctx.check(false, "跨窗口测试需要空的末页、魂器栏和手持位")
+		ui.close_all_panels()
+		return
+	var lamp := template.make_instance() as SoulVesselData
+	var other := template.make_instance() as SoulVesselData
+	var soul := ContentDB.get_soul(&"bing_cha_ji_soul").make_instance()
+	bag.set_page(last)
+	page.add_item(lamp)
+	_click_cell(bag.inventory_view)
+	_check_close_source(ctx, ui, bag, lamp)
+	_click_cell(equipment)
+	ctx.check(grid.has_item(lamp), "仓库装备到角色栏")
+	var right := Vector2i(2, 0)
+	_click_cell(equipment)
+	_click_cell(equipment, right)
+	ctx.equal(grid.find_item_data_by_grid(right), lamp, "角色栏内调位")
+	ui.open_panel(&"inventory")
+	bag = ui.get_panel(&"inventory") as InventoryWindow
+	bag.set_page(last)
+	page.add_item(soul)
+	page.add_item(other)
+	ctx.check(GBIS.inventory_service.use_item_in(grid, right), "使用角色栏魂器打开窗口")
+	var other_cell := ContainerData.anchor_of(page.find_grids_by_item_data(other))
+	ctx.check(GBIS.inventory_service.use_item_in(page, other_cell), "使用仓库魂器打开窗口")
+	var a := ui.get_vessel_window(lamp) as SoulVesselWindow
+	var b := ui.get_vessel_window(other) as SoulVesselWindow
+	_click_cell(bag.inventory_view)
+	_click_cell(a.inventory_view)
+	ctx.check(lamp.contents.has_item(soul), "仓库装入魂灵")
+	_click_cell(a.inventory_view)
+	_click_cell(equipment)
+	ctx.equal(GBIS.drag_controller.moving_item, soul, "角色栏拒绝魂灵")
+	_click_cell(b.inventory_view)
+	ctx.check(other.contents.has_item(soul) and lamp.contents.items.is_empty(), "跨魂器移动")
+	_click_cell(b.inventory_view)
+	_click_cell(bag.inventory_view)
+	ctx.check(page.has_item(soul) and other.contents.items.is_empty(), "魂灵取回仓库")
+	_click_cell(bag.inventory_view)
+	_click_cell(a.inventory_view)
+	_check_inner_swap(ctx, a, b, soul)
+	_click_cell(equipment, right)
+	_click_cell(b.inventory_view)
+	ctx.equal(GBIS.drag_controller.moving_item, lamp, "魂器内部拒绝另一魂器")
+	_click_cell(bag.inventory_view)
+	ctx.check(page.has_item(lamp) and grid.items.is_empty(), "卸下魂器回仓库")
+	ctx.check(ui.get_vessel_window(lamp) == a and a.get_vessel() == lamp, "卸下后窗口仍绑定原实例")
+	ctx.check(lamp.contents.has_item(soul) and not GBIS.has_moving_item(), "卸下保留嵌套魂灵")
+	ui.close_all_panels()
+	page.clear()
+	grid.clear()
+	await tree.process_frame
+
+
+func _check_close_source(
+		ctx: ScenarioContext, ui: GameUI, bag: InventoryWindow, lamp: SoulVesselData
+) -> void:
+	bag.set_page(Warehouse.PAGE_COUNT - 2)
+	ui.close_panel(&"inventory")
+	var doc := {}
+	ContainerSaveParticipant.new().collect_into(doc)
+	ctx.equal(Warehouse.find_item_page(lamp), -1, "切页关窗后仓库无重复实例")
+	ctx.equal(GBIS.drag_controller.moving_item, lamp, "切页关窗保留手持")
+	ctx.equal(doc[SaveDocument.KEY_DETACHED].size(), 1, "保存时只有一件手持物")
+
+
+func _check_inner_swap(
+		ctx: ScenarioContext, a: SoulVesselWindow, b: SoulVesselWindow, soul: ItemData
+) -> void:
+	var second := ContentDB.get_soul(&"bing_cha_ji_soul").make_instance()
+	var first_bag := a.get_vessel().contents
+	var second_bag := b.get_vessel().contents
+	second_bag.add_item(second)
+	_click_cell(b.inventory_view)
+	_click_cell(a.inventory_view)
+	ctx.check(first_bag.has_item(second) and GBIS.drag_controller.moving_item == soul, "跨魂器交换")
+	_click_cell(a.inventory_view, GBIS.drag_controller.moving_item_offset)
+	_click_cell(b.inventory_view, GBIS.drag_controller.moving_item_offset)
+	ctx.check(first_bag.has_item(soul) and second_bag.has_item(second), "连续交换后保留两个实例")
+	_click_cell(a.inventory_view)
+	_click_cell(a.inventory_view, Vector2i(2, 0))
+	ctx.equal(first_bag.find_item_data_by_grid(Vector2i(2, 0)), soul, "魂器内调位")
 
 
 func _check_reopened_window(
@@ -145,8 +246,8 @@ func _test_vessel_links(
 	GBIS.sig_inv_refresh.emit()
 	await tree.process_frame
 
-	ctx.check(GBIS.add_item(ContainerIds.VESSEL_GRID, template), "应能向魂器网格添加第一盏煤油灯")
-	ctx.check(GBIS.add_item(ContainerIds.VESSEL_GRID, template), "应能向魂器网格添加第二盏煤油灯")
+	ctx.check(GBIS.inventory_service.add_template(equip_container, template), "应能向魂器网格添加第一盏煤油灯")
+	ctx.check(GBIS.inventory_service.add_template(equip_container, template), "应能向魂器网格添加第二盏煤油灯")
 	await tree.process_frame
 
 	var equipped := SoulVesselData.combat_vessels_in(equip_container)
@@ -178,7 +279,7 @@ func _test_vessel_links(
 	if not grids_a.is_empty():
 		var anchor_a := ContainerData.anchor_of(grids_a)
 		ctx.check(
-				GBIS.moving_item_service.pick_from_container(equip_container, anchor_a, Vector2i.ZERO, 32),
+				GBIS.drag_controller.pick_from_container(equip_container, anchor_a, Vector2i.ZERO, 32),
 				"应能拿起魂器网格中的第一盏煤油灯"
 		)
 		await tree.process_frame
@@ -356,7 +457,7 @@ func _check_drag_motion(
 			"拖动魂器移动时连线起点应实时跟随魂器图标移动"
 	)
 
-	ctx.check(GBIS.moving_item_service.cancel(), "应能取消拖拽放回魂器")
+	ctx.check(GBIS.drag_controller.cancel(), "应能取消拖拽放回魂器")
 	await tree.process_frame
 	ctx.check(not ui.should_lock_passthrough(), "取消拖拽放回后应释放整窗穿透锁定")
 	ctx.check(ui.get_vessel_window(lamp_a) == win_a, "取消拖拽放回后应仍保持原窗口")
@@ -383,12 +484,12 @@ func _check_disposal(
 	var restore_grids := equip_container.find_grids_by_item_data(lamp_a)
 	var restore_anchor := ContainerData.anchor_of(restore_grids)
 	ctx.check(
-			GBIS.moving_item_service.pick_from_container(
+			GBIS.drag_controller.pick_from_container(
 					equip_container, restore_anchor, Vector2i.ZERO, 32
 			),
 			"应能再次拿起第一盏煤油灯"
 	)
-	ctx.check(GBIS.moving_item_service.drop_to_world(), "丢弃销毁拿起的第一盏煤油灯应成功")
+	ctx.check(GBIS.drag_controller.drop_to_world(), "丢弃销毁拿起的第一盏煤油灯应成功")
 	await tree.process_frame
 	ctx.check(ui.get_vessel_window(lamp_a) == null, "真正销毁第一盏煤油灯后其窗口应关闭并销毁")
 	var links := link_layer.get_links()

@@ -13,7 +13,7 @@ enum CellState {
 
 @export_group("Container Settings")
 ## 背包名字，如果重复，则显示同一来源的数据
-@export var container_name: String = GBIS.DEFAULT_INVENTORY_NAME
+@export var container_name: String = ContainerData.DEFAULT_INVENTORY_NAME
 ## 背包列数，如果背包名字重复，列数需要一样
 @export var container_columns: int = 2:
 	set(value):
@@ -203,14 +203,11 @@ func _is_valid_grid(grid_id: Vector2i) -> bool:
 func _container_data() -> ContainerData:
 	if _bound_container != null:
 		return _bound_container
-	var container_data := GBIS.inventory_service.get_container(container_name)
-	if container_data:
-		return container_data
-	return GBIS.shop_service.get_container(container_name)
+	return ContainerRepository.instance.get_container(container_name)
 
 
 func _apply_drag_ghost_style() -> void:
-	GBIS.moving_item_service.apply_stack_style(
+	GBIS.drag_presenter.apply_stack_style(
 			base_size, stack_num_font, stack_num_font_size, stack_num_margin, stack_num_color
 	)
 

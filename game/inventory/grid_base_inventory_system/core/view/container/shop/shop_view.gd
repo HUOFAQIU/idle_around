@@ -14,16 +14,18 @@ func _ready() -> void:
 		push_error("Shop must have a name.")
 		return
 
-	var ret := GBIS.shop_service.regist(container_name, container_columns, container_rows, true)
+	_bound_container = GBIS.shop_service.regist(
+			container_name, container_columns, container_rows, true
+	)
 
 	if is_visible_in_tree() and not GBIS.opened_containers.has(container_name):
 		GBIS.opened_containers.append(container_name)
 
-	container_columns = ret.columns
-	container_rows = ret.rows
+	container_columns = _bound_container.columns
+	container_rows = _bound_container.rows
 
-	GBIS.shop_service.get_container(container_name).clear()
-	GBIS.shop_service.load_goods(container_name, goods)
+	_bound_container.clear()
+	GBIS.shop_service.load_goods(_bound_container, goods)
 
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_init_item_container()
@@ -38,8 +40,8 @@ func _ready() -> void:
 
 
 func grid_hover(grid_id: Vector2i) -> void:
-	if not GBIS.moving_item_service.is_dragging():
-		var data: ItemData = GBIS.shop_service.find_item_data_by_grid(container_name, grid_id)
+	if not GBIS.drag_controller.is_dragging():
+		var data: ItemData = _container_data().find_item_data_by_grid(grid_id)
 		if data:
 			GBIS.item_focus_service.focus_item(data, container_name)
 		return
@@ -58,8 +60,8 @@ func _handle_grid_input(grid_id: Vector2i, event: InputEvent) -> void:
 
 
 func handle_grid_click(grid_id: Vector2i, _offset: Vector2i, _base_size: int) -> void:
-	if GBIS.moving_item_service.is_dragging():
-		GBIS.moving_item_service.sell_dragged()
+	if GBIS.drag_controller.is_dragging():
+		GBIS.drag_controller.sell_dragged()
 		return
-	var item := GBIS.shop_service.find_item_data_by_grid(container_name, grid_id)
-	GBIS.shop_service.buy(container_name, item)
+	var item := _container_data().find_item_data_by_grid(grid_id)
+	GBIS.shop_service.buy(item)

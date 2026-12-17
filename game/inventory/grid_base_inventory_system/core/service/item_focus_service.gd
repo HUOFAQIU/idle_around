@@ -1,14 +1,22 @@
 class_name ItemFocusService
 extends RefCounted
 
+signal focused(item: ItemData, container_name: String)
+signal focus_lost(item: ItemData)
+
+var _drag: DragController
 var current_item_data: ItemData
 var current_container_name: String = ""
 
 var _lost_pending: bool = false
 
 
+func _init(drag: DragController) -> void:
+	_drag = drag
+
+
 func focus_item(item_data: ItemData, container_name: String) -> void:
-	if GBIS.moving_item_service.is_dragging():
+	if _drag.is_dragging():
 		return
 
 	if current_item_data == item_data and current_container_name == container_name:
@@ -18,7 +26,7 @@ func focus_item(item_data: ItemData, container_name: String) -> void:
 	_lost_pending = false
 	current_item_data = item_data
 	current_container_name = container_name
-	GBIS.sig_item_focused.emit(item_data, current_container_name)
+	focused.emit(item_data, current_container_name)
 
 
 func item_lose_focus() -> void:
@@ -36,7 +44,7 @@ func _flush_lost() -> void:
 	current_item_data = null
 	current_container_name = ""
 	if lost_item != null:
-		GBIS.sig_item_focus_lost.emit(lost_item)
+		focus_lost.emit(lost_item)
 
 
 func lost_by_container_close(container_name: String) -> void:

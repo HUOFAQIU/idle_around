@@ -90,8 +90,8 @@ class InvariantTest(unittest.TestCase):
         for path, src, key in cases:
             with self.subTest(src=src):
                 self.assertEqual([(d.rule_id, d.severity) for d in self.check(path, src)], [(key, "error")])
-        for service in ("Inventory", "Shop", "MovingItem", "ItemFocus"):
-            src = f"{service}Service.new()"
+        for service in ("InventoryService", "ShopService", "DragController", "ItemFocusService"):
+            src = f"{service}.new()"
             self.assertEqual(self.check("windows/a.gd", src)[0].rule_id, "gbis-service-creation")
             self.assertEqual(self.check("game/inventory/grid_base_inventory_system/a.gd", src), [])
         self.assertEqual(self.check("game/battle/runtime/battle_session.gd", "battle.begin()"), [])

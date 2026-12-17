@@ -8,7 +8,7 @@
 |---|---|---|
 | [架构与启动](architecture.md) | `architecture.md` | `project.godot`、`main/Cube/Scenes/main.tscn` |
 | [开局、切换存档与恢复](lifecycle.md) | `lifecycle.md` | `game/flow/game_flow.gd`、`scripts/save/save_manager.gd` |
-| [背包、容器与拖拽](inventory.md) | `inventory.md` | `windows/Inventory/inventory_window.gd`、`game/inventory/grid_base_inventory_system/core/service/moving_item_service.gd` |
+| [背包、容器与拖拽](inventory.md) | `inventory.md` | `windows/Inventory/inventory_window.gd`、`game/inventory/grid_base_inventory_system/core/service/drag_controller.gd` |
 | [地图、战斗与掉落](battle.md) | `battle.md` | `game/battle/runtime/battle_session.gd`、`game/battle/runtime/battle_manager.gd` |
 | [魂灵、技能与 GAS](gas.md) | `gas.md` | `game/battle/souls/soul_runtime.gd`、`game/battle/abilities/charged_ability.gd` |
 | [官方内容与 Mod 加载](mod.md) | `mod.md` | `base_mods/core/mod.json`、`scripts/mod/mod_loader.gd`、`scripts/content/content_db.gd` |

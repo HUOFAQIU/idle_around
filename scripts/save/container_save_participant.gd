@@ -93,7 +93,7 @@ func collect_into(document: Dictionary) -> void:
 
 	var detached: Array[Dictionary] = []
 	if GBIS.has_moving_item():
-		var record := SaveCodec.encode_item(GBIS.moving_item_service.moving_item)
+		var record := SaveCodec.encode_item(GBIS.drag_controller.moving_item)
 		if not record.is_empty():
 			detached.append(record)
 	document[SaveDocument.KEY_DETACHED] = detached

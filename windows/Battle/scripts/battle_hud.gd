@@ -3,6 +3,7 @@ extends Control
 
 signal toggle_weather_requested
 signal reset_run_requested
+signal resume_battle_requested
 
 const HP_FRAME := Color(0.04, 0.04, 0.06, 0.88)
 const SOLDIER_HP_BG := Color(0.16, 0.14, 0.12, 0.92)
@@ -36,6 +37,8 @@ var _last_dof: int = -1
 var _last_weather: String = ""
 var _last_weather_tip: String = ""
 var _last_banner: String = ""
+var _last_pause_title: String = ""
+var _last_pause_detail: String = ""
 var _overlay_dirty: bool = true
 var _hovered_ring_mask: int = 0
 var _boss_banner_t: float = 0.0
@@ -56,6 +59,11 @@ var _last_boss_absorb_text: String = ""
 @onready var perf_line1: Label = %PerfLine1
 @onready var perf_line2: Label = %PerfLine2
 @onready var banner_lbl: Label = %BannerLabel
+@onready var pause_overlay: Control = %PauseOverlay
+@onready var pause_title_lbl: Label = %PauseTitle
+@onready var pause_detail_lbl: Label = %PauseDetail
+@onready var resume_btn: Button = %ResumeBtn
+@onready var pause_restart_btn: Button = %PauseRestartBtn
 
 
 func init_ui(game_ref: BattleSim, view_ref: BattleView3D) -> void:
@@ -90,8 +98,11 @@ func init_ui(game_ref: BattleSim, view_ref: BattleView3D) -> void:
 	weather_btn.pressed.connect(toggle_weather_requested.emit)
 	perf_btn.pressed.connect(_on_perf_pressed)
 	reset_btn.pressed.connect(reset_run_requested.emit)
+	resume_btn.pressed.connect(resume_battle_requested.emit)
+	pause_restart_btn.pressed.connect(reset_run_requested.emit)
 	perf_plate.visible = false
 	banner_lbl.visible = false
+	pause_overlay.visible = false
 
 	_sync_hud_layout()
 	resized.connect(_sync_hud_layout)
@@ -158,6 +169,7 @@ func update_ui(
 	if not paused:
 		_advance_boss_banner(dt)
 
+	_update_pause_overlay()
 	_update_banner()
 
 	if not paused or _overlay_dirty:
@@ -229,6 +241,50 @@ func _advance_boss_banner(dt: float) -> void:
 		_boss_banner_t = maxf(0.0, _boss_banner_t - dt)
 
 
+func _update_pause_overlay() -> void:
+	var session := _game.get_battle_session()
+	var paused_now := session != null and session.is_paused()
+	if pause_overlay.visible != paused_now:
+		pause_overlay.visible = paused_now
+	if not paused_now:
+		return
+	var texts := _resolve_pause_texts(session)
+	if texts[0] != _last_pause_title:
+		_last_pause_title = texts[0]
+		pause_title_lbl.text = texts[0]
+	if texts[1] != _last_pause_detail:
+		_last_pause_detail = texts[1]
+		pause_detail_lbl.text = texts[1]
+	resume_btn.visible = session.session_state == BattleSession.SessionState.RUNNING
+	var adjusting := session.is_adjusting()
+	resume_btn.disabled = adjusting
+	pause_restart_btn.disabled = adjusting
+
+
+func _resolve_pause_texts(session: BattleSession) -> Array[String]:
+	match session.session_state:
+		BattleSession.SessionState.MAP_CLEARED_WAIT:
+			return [
+				"MAP CLEARED · PAUSED",
+				"ADJUSTING LOADOUT · RESTART %.1fs" % session.wait_remaining,
+			]
+		BattleSession.SessionState.PLAYER_DEAD_WAIT:
+			return [
+				"SOLDIER FALLEN · PAUSED",
+				"ADJUSTING LOADOUT · RESPAWN %.1fs" % session.wait_remaining,
+			]
+		_:
+			if session.is_adjusting():
+				return ["PAUSED", "ADJUSTING LOADOUT"]
+			if session.is_resume_countdown():
+				return [
+					"PAUSED",
+					"NEW LOADOUT NEXT RUN · RESUME IN %ds"
+					% session.auto_resume_remaining_seconds(),
+				]
+			return ["PAUSED", ""]
+
+
 func _update_banner() -> void:
 	var banner := _resolve_banner_text()
 	if banner != _last_banner:
@@ -240,37 +296,19 @@ func _update_banner() -> void:
 
 func _resolve_banner_text() -> String:
 	var session := _game.get_battle_session()
-	if session == null:
+	if session == null or session.is_paused():
 		return ""
 	match session.session_state:
 		BattleSession.SessionState.PLAYER_DEAD_WAIT:
-			return _wait_banner_text("角色已倒下，%.1f 秒后复活重来", session)
+			return "SOLDIER FALLEN · RESPAWNING %.1fs" % session.wait_remaining
 		BattleSession.SessionState.MAP_CLEARED_WAIT:
-			return _wait_banner_text("地图已通关，%.1f 秒后重新开始", session)
+			return "MAP CLEARED · RESTARTING %.1fs" % session.wait_remaining
 		BattleSession.SessionState.RUNNING:
-			return _running_banner_text(session)
+			if _boss_banner_t > 0.0 and not _last_boss_absorb_text.is_empty():
+				return _last_boss_absorb_text
+			return ""
 		_:
 			return ""
-
-
-func _wait_banner_text(template: String, session: BattleSession) -> String:
-	var base := template % session.wait_remaining
-	if session.is_adjusting():
-		return "%s（正在调整装备，等待已暂停）" % base
-	return base
-
-
-func _running_banner_text(session: BattleSession) -> String:
-	if session.is_adjusting():
-		return "正在调整装备，战斗已暂停"
-	if session.is_resume_countdown():
-		return (
-				"战斗已暂停。装备调整将在下场战斗生效。%d 秒后自动继续本场。"
-				% session.auto_resume_remaining_seconds()
-		)
-	if _boss_banner_t > 0.0 and not _last_boss_absorb_text.is_empty():
-		return _last_boss_absorb_text
-	return ""
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -22,6 +22,7 @@ func _ready() -> void:
 	ui.init_ui(game, view_3d)
 	ui.toggle_weather_requested.connect(toggle_weather)
 	ui.reset_run_requested.connect(reset_run)
+	ui.resume_battle_requested.connect(resume_run)
 	_connect_inventory_signals()
 
 
@@ -155,3 +156,9 @@ func reset_run() -> void:
 		return
 	game.reset_run()
 	game.play_ui_click()
+
+
+func resume_run() -> void:
+	var session := get_battle_session()
+	if session != null and session.resume_from_countdown():
+		game.play_ui_click()

@@ -242,7 +242,7 @@ func _test_arena_visual_sync(ctx: ScenarioContext) -> void:
 func _check_hud_controls(ctx: ScenarioContext, arena: BattleArena) -> void:
 	var hud := arena.ui
 	ctx.check(hud.find_child("PauseBtn", true, false) == null, "HUD 不应存在主动暂停按钮")
-	ctx.check(hud.reset_btn != null, "HUD 应保留重新开始战斗按钮")
+	ctx.check(hud.reset_btn != null and hud.reset_btn.text == "RESTART", "HUD 应保留 RESTART 按钮")
 	hud.mute_btn.pressed.emit()
 	ctx.check(arena.game.muted, "静音按钮应关闭本场战斗的音效")
 	var dof := arena.view_3d.dof_enabled

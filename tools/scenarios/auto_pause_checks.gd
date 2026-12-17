@@ -30,14 +30,20 @@ static func check_no_manual_pause(ctx: ScenarioContext, arena: BattleArena) -> v
 	ctx.check(not hud.has_signal("toggle_pause_requested"), "HUD 不应保留主动暂停信号")
 	ctx.check(not arena.has_method("toggle_pause"), "BattleArena 不应保留 toggle_pause")
 	ctx.check(not arena.game.has_method("set_paused"), "BattleSim 不应保留 set_paused")
-	ctx.check(hud.reset_btn != null, "应保留重新开始战斗按钮")
+	ctx.check(hud.reset_btn != null, "应保留重新开始按钮")
 	if hud.reset_btn != null:
-		ctx.equal(hud.reset_btn.text, "重新开始战斗", "重开按钮文案应为重新开始战斗")
-	var forbidden := ["立即继续", "主动暂停", "恢复战斗"]
+		ctx.equal(hud.reset_btn.text, "RESTART", "重开按钮文案应为 RESTART")
+	ctx.check(hud.pause_overlay != null and not hud.pause_overlay.visible, "未暂停时隐藏暂停图层")
+	ctx.check(hud.resume_btn != null and hud.resume_btn.text == "RESUME", "暂停图层应提供 RESUME 按钮")
+	ctx.check(
+			hud.pause_restart_btn != null and hud.pause_restart_btn.text == "RESTART",
+			"暂停图层应提供 RESTART 按钮"
+	)
+	var forbidden := ["立即继续", "主动暂停", "恢复战斗", "PAUSE"]
 	for node in hud.find_children("*", "Button", true, false):
 		var btn := node as Button
 		for kw in forbidden:
-			ctx.check(not btn.text.contains(kw), "不应存在主动暂停/继续按钮：%s" % btn.text)
+			ctx.check(not btn.text.contains(kw), "不应存在主动暂停按钮：%s" % btn.text)
 
 
 static func check_stopped_adjustment(
@@ -87,6 +93,7 @@ static func check_trigger_matrix(
 
 	_check_non_triggers(ctx, session, bag, unequipped, tool)
 	await _check_drag_and_hold(ctx, arena, clock, bag, equipped)
+	await _check_manual_resume(ctx, arena, clock, grid)
 	await _check_continuous_swap(ctx, arena, clock, bag)
 	await _check_cancel_and_quick(ctx, arena, clock, bag, equipped)
 
@@ -132,8 +139,13 @@ static func _check_drag_and_hold(
 	await tree.process_frame
 	ctx.check(session.is_adjusting() and session.is_paused(), "从战斗装备容器拿起立即暂停")
 	ctx.check(not tree.paused, "仅暂停战斗模拟，SceneTree 保持运行")
-	ctx.equal(hud.banner_lbl.text, "正在调整装备，战斗已暂停", "调整中应显示暂停提示")
-	ctx.check(hud.reset_btn.disabled, "拖拽期间禁用重新开始按钮")
+	ctx.check(hud.pause_overlay.visible and not hud.banner_lbl.visible, "调整中显示暂停图层并隐藏顶部提示")
+	ctx.equal(hud.pause_title_lbl.text, "PAUSED", "调整中暂停标题为 PAUSED")
+	ctx.equal(hud.pause_detail_lbl.text, "ADJUSTING LOADOUT", "调整中暂停说明为 ADJUSTING LOADOUT")
+	ctx.check(hud.reset_btn.disabled and hud.pause_restart_btn.disabled, "拖拽期间禁用重新开始按钮")
+	ctx.check(hud.resume_btn.visible and hud.resume_btn.disabled, "拖拽期间禁用继续按钮")
+	hud.resume_btn.pressed.emit()
+	ctx.check(session.is_adjusting(), "拖拽期间点击 RESUME 不得提前恢复")
 	arena.reset_run()
 	ctx.equal(session.run_id, run_before, "调整中调用 reset_run 不得重开")
 
@@ -166,7 +178,33 @@ static func _check_drag_and_hold(
 
 	clock.advance(10000)
 	await tree.process_frame
-	ctx.check(not session.is_paused(), "10 秒后恢复")
+	ctx.check(not session.is_paused(), "10 秒后后恢复")
+	ctx.check(not hud.pause_overlay.visible, "恢复后隐藏暂停图层")
+
+
+static func _check_manual_resume(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		clock: FakeClock,
+		grid: ContainerData
+) -> void:
+	var tree := arena.get_tree()
+	var session := arena.get_battle_session()
+	var hud := arena.ui
+	var drag := Inventory.drag_controller
+	var run_before := session.run_id
+	ctx.check(drag.pick_from_container(grid, Vector2i(4, 0), Vector2i.ZERO, 48), "拿起测立即继续")
+	ctx.check(drag.drop_on_container(grid, Vector2i(4, 0)), "放回进入倒计时")
+	await tree.process_frame
+	ctx.check(hud.pause_overlay.visible, "倒计时期间显示暂停图层")
+	ctx.check(hud.resume_btn.visible and not hud.resume_btn.disabled, "倒计时期间可点击 RESUME")
+	ctx.check(not hud.pause_restart_btn.disabled, "倒计时期间可点击 RESTART")
+	clock.advance(2000)
+	hud.resume_btn.pressed.emit()
+	await tree.process_frame
+	ctx.check(not session.is_paused(), "点击 RESUME 立即恢复战斗")
+	ctx.equal(session.run_id, run_before, "点击 RESUME 保留原场次")
+	ctx.check(not hud.pause_overlay.visible, "点击 RESUME 后隐藏暂停图层")
 
 
 static func _check_continuous_swap(

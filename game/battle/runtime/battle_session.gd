@@ -233,6 +233,16 @@ func poll_auto_resume() -> bool:
 	return resumed
 
 
+func resume_from_countdown() -> bool:
+	if session_state != SessionState.RUNNING or battle == null:
+		return false
+	if not pause_timer.is_resume_countdown():
+		return false
+	pause_timer.reset()
+	_sync_clock_pause()
+	return true
+
+
 func _sync_clock_pause() -> void:
 	if battle != null and battle.clock != null:
 		battle.clock.paused = pause_timer.is_paused()

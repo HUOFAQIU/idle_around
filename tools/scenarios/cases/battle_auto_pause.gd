@@ -116,6 +116,7 @@ func _check_countdown_and_preservation(
 	clock.advance(1)
 	await tree.process_frame
 	ctx.check(not session.is_paused(), "10000 ms 后首次更新恢复原场次")
+	ctx.check(not arena.ui.pause_overlay.visible, "自动继续后隐藏暂停图层")
 	ctx.check(not arena.ui.banner_lbl.visible, "自动继续后清除提示，不常驻变更文案")
 	ctx.check(not bool(session.get_state()["paused"]), "get_state 同步恢复未暂停状态")
 	_assert_snapshot_preserved(ctx, session, rt, snap)
@@ -165,9 +166,11 @@ func _verify_countdown_seconds(
 	var hud := arena.ui
 	for sec in range(10, 0, -1):
 		await tree.process_frame
+		ctx.check(hud.pause_overlay.visible and not hud.banner_lbl.visible, "倒计时显示暂停图层")
+		ctx.equal(hud.pause_title_lbl.text, "PAUSED", "倒计时标题为 PAUSED")
 		ctx.equal(
-				hud.banner_lbl.text,
-				"战斗已暂停。装备调整将在下场战斗生效。%d 秒后自动继续本场。" % sec,
+				hud.pause_detail_lbl.text,
+				"NEW LOADOUT NEXT RUN · RESUME IN %ds" % sec,
 				"第 %d 秒倒计时提示应逐秒更新" % sec
 		)
 		clock.advance(999 if sec == 1 else 1000)
@@ -341,8 +344,10 @@ func _check_clear_wait_freezing(
 	Inventory.drag_controller.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48)
 	await tree.process_frame
 	ctx.check(arena.ui.reset_btn.disabled, "通关等待调整期间禁用重开")
-	ctx.check(arena.ui.banner_lbl.text.contains("等待已暂停"), "通关等待调整期间提示等待已暂停")
-	ctx.check(not arena.ui.banner_lbl.text.contains("10 秒后"), "通关等待不显示 10 秒恢复倒计时")
+	ctx.check(arena.ui.pause_overlay.visible and not arena.ui.resume_btn.visible, "通关等待暂停图层隐藏 RESUME")
+	ctx.check(arena.ui.pause_title_lbl.text.contains("PAUSED"), "通关等待调整期间标题提示暂停")
+	ctx.check(arena.ui.pause_detail_lbl.text.contains("ADJUSTING LOADOUT"), "通关等待调整期间提示调整装备")
+	ctx.check(not arena.ui.pause_detail_lbl.text.contains("RESUME IN"), "通关等待不显示 10 秒恢复倒计时")
 	clock.advance(15000)
 	ctx.check(not session.step_ticks(1), "等待冻结期间不能推进模拟步")
 	ctx.near(session.wait_remaining, 2.0, 0.001, "冻结期间剩余等待不变")
@@ -375,7 +380,9 @@ func _check_dead_wait_freezing(
 	var lamp2 := AutoPauseChecks.make_lamp()
 	Inventory.drag_controller.pick_from_container(grid, Vector2i(2, 0), Vector2i.ZERO, 48)
 	await tree.process_frame
-	ctx.check(arena.ui.banner_lbl.text.contains("等待已暂停"), "死亡等待调整期间提示等待已暂停")
+	ctx.check(arena.ui.pause_overlay.visible and not arena.ui.resume_btn.visible, "死亡等待调整显示暂停图层且隐藏 RESUME")
+	ctx.check(arena.ui.pause_title_lbl.text.contains("PAUSED"), "死亡等待调整期间标题提示暂停")
+	ctx.check(arena.ui.pause_detail_lbl.text.contains("ADJUSTING LOADOUT"), "死亡等待调整期间提示调整装备")
 	Inventory.drag_controller.drop_on_container(grid, Vector2i.ZERO)
 	grid.add_item(lamp2)
 	ctx.check(not session.is_paused(), "死亡等待调整完成后直接恢复原等待，不追加 10 秒")

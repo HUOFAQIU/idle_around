@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Common = preload("res://scripts/test_api/common.gd")
-const ContainerIdsScript = preload("res://scripts/state/container_ids.gd")
+const ContainerIdsScript = preload("res://game/inventory/model/container_ids.gd")
 const ContainerSpecsScript = preload("res://scripts/state/container_specs.gd")
 
 
@@ -16,7 +16,7 @@ static func add_soul(id: StringName, container: String = "") -> bool:
 		push_warning("TestAPI：容器不存在 %s" % container)
 		return false
 	var target := ContainerRepository.instance.get_container(container)
-	return GBIS.inventory_service.add_template(target, soul)
+	return Inventory.inventory_service.add_template(target, soul)
 
 
 static func has_container(container: String) -> bool:
@@ -46,8 +46,8 @@ static func shop_add_soul(id: StringName) -> bool:
 		return false
 	var goods: Array[ItemData] = [soul]
 	var shop := ContainerRepository.instance.get_container(ContainerIdsScript.SHOP)
-	GBIS.shop_service.load_goods(shop, goods)
-	GBIS.sig_inv_refresh.emit()
+	Inventory.shop_service.load_goods(shop, goods)
+	Inventory.sig_inv_refresh.emit()
 	return true
 
 
@@ -62,25 +62,25 @@ static func pick_up_item(container: String, grid_id: Vector2i) -> bool:
 	if origin_grids.is_empty():
 		return false
 	var anchor := ContainerData.anchor_of(origin_grids)
-	return GBIS.drag_controller.pick_from_container(data, grid_id, grid_id - anchor, 32)
+	return Inventory.drag_controller.pick_from_container(data, grid_id, grid_id - anchor, 32)
 
 
 static func cancel_moving_item() -> bool:
-	return GBIS.drag_controller.cancel()
+	return Inventory.drag_controller.cancel()
 
 
 static func drop_moving_item(container: String, grid_id: Vector2i) -> bool:
 	var target := ContainerRepository.instance.get_container(container)
-	return GBIS.drag_controller.drop_on_container(target, grid_id)
+	return Inventory.drag_controller.drop_on_container(target, grid_id)
 
 
 static func sell_moving_item() -> bool:
-	return GBIS.drag_controller.sell_dragged()
+	return Inventory.drag_controller.sell_dragged()
 
 
 static func quick_sell(container: String, grid_id: Vector2i) -> bool:
 	var source := ContainerRepository.instance.get_container(container)
-	return GBIS.quick_sell_from(source, grid_id)
+	return Inventory.quick_sell_from(source, grid_id)
 
 
 static func set_warehouse_page(page: int) -> bool:
@@ -117,7 +117,7 @@ static func add_item(id: StringName, container: String = "") -> bool:
 		push_warning("TestAPI：容器不存在 %s" % container)
 		return false
 	var target := ContainerRepository.instance.get_container(container)
-	return GBIS.inventory_service.add_template(target, item)
+	return Inventory.inventory_service.add_template(target, item)
 
 
 static func add_vessel(id: StringName, container: String = "") -> bool:
@@ -128,7 +128,7 @@ static func add_vessel(id: StringName, container: String = "") -> bool:
 	if container.is_empty():
 		return Warehouse.add_item(vessel)
 	var target := ContainerRepository.instance.get_container(container)
-	return GBIS.inventory_service.add_template(target, vessel)
+	return Inventory.inventory_service.add_template(target, vessel)
 
 
 static func equip_vessel(id: StringName) -> bool:
@@ -137,7 +137,7 @@ static func equip_vessel(id: StringName) -> bool:
 		push_warning("TestAPI：魂器不存在 %s" % id)
 		return false
 	var grid := Equipment.vessel_grid()
-	return GBIS.inventory_service.add_template(grid, vessel)
+	return Inventory.inventory_service.add_template(grid, vessel)
 
 
 static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
@@ -149,7 +149,7 @@ static func vessel_add_soul(soul_id: StringName, vessel_slot: int = 0) -> bool:
 	if vessel == null:
 		push_warning("TestAPI：魂器网格第 %d 个魂器不存在" % vessel_slot)
 		return false
-	return GBIS.inventory_service.add_template(vessel.ensure_contents(), soul)
+	return Inventory.inventory_service.add_template(vessel.ensure_contents(), soul)
 
 
 static func get_vessel_contents(vessel_slot: int = 0) -> Array[String]:
@@ -172,7 +172,7 @@ static func clear_container(container: String) -> void:
 	if data == null:
 		return
 	data.clear()
-	GBIS.sig_inv_refresh.emit()
+	Inventory.sig_inv_refresh.emit()
 
 
 static func get_container_items(container: String) -> Array[String]:

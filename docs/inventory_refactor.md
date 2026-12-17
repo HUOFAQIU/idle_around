@@ -280,8 +280,21 @@ BattleSession 以会话状态和一个剩余时间字段统一维护通关与死
 
 **验收**
 
-- [ ] 旧目录、名称和资源路径引用无残留，不保留兼容别名。检查场景、资源与 Mod 实际加载，验证全新启动及已有存档恢复。
-- [ ] 重跑全量检查和第 4 节流程，迁移前后玩法与依赖边界一致。
+- [x] 旧目录、名称和资源路径引用无残留，不保留兼容别名。检查场景、资源与 Mod 实际加载，验证全新启动及已有存档恢复。
+- [x] 重跑全量检查和第 4 节流程，迁移前后玩法与依赖边界一致。
+
+#### 阶段 6B 验收记录
+
+完成 `game/inventory/` 目录整理（`inventory.gd`、`equipment.gd`、`model/`、`service/`、`interaction/`、`view/`），并移除 `grid_base_inventory_system/` 目录。魂灵定义迁至 `game/battle/souls/soul_data.gd`，魂器定义迁至 `game/content/vessels/soul_vessel_data.gd`。`project.godot` 的 Autoload `GBIS` 改名为 `Inventory`，同步调整命令行动作/补全脚本中 `const Inventory` 局部变量名避免遮蔽全局单例。一次更新全部 `.gd`、`.tscn`、`.tres`、lint 规则（`boundaries.toml` 切分为 `inventory-model`、`inventory-service`、`inventory-interaction`；`invariants.py` 规则更新为 `inventory-service-creation`）以及导航/专题文档。
+
+全仓扫描所有 `.gd`、`.tscn`、`.tres`、`.json`、`.py`、`.toml`、`project.godot` 及现行系统导航文档，旧目录与旧单例名及已迁出的原状态脚本路径均已清零。
+
+| 依赖检查 | 阶段 6A | 阶段 6B |
+|---|---|---|
+| 战斗所在文件分量 | 42 个文件，背包目录仅剩 SoulData | 42 个文件，`game/inventory/` 已无任何成员 |
+| 背包服务与视图循环、静态加载循环 | 均为 0 组 | 均为 0 组 |
+| 模块循环 | 1 组，9 层 | 1 组，成员不变 |
+| dependency-boundary 警告 | 2 条 | 2 条 |
 
 ## 4. 最终整体验收
 

@@ -1,7 +1,7 @@
 class_name ContainerSpecs
 extends RefCounted
 
-const ContainerIdsScript: GDScript = preload("res://scripts/state/container_ids.gd")
+const ContainerIdsScript: GDScript = preload("res://game/inventory/model/container_ids.gd")
 
 const WAREHOUSE_PAGE_COUNT: int = 10
 const WAREHOUSE_COLUMNS: int = 18
@@ -16,14 +16,14 @@ const VESSEL_GRID_KIND: String = "COMBAT"
 
 static func register_all() -> void:
 	for page in WAREHOUSE_PAGE_COUNT:
-		GBIS.inventory_service.regist(
+		Inventory.inventory_service.regist(
 				ContainerIdsScript.warehouse_page(page),
 				WAREHOUSE_COLUMNS,
 				WAREHOUSE_ROWS,
 				false,
 				WAREHOUSE_TYPES.duplicate()
 		)
-	var vessel_grid := GBIS.inventory_service.regist(
+	var vessel_grid := Inventory.inventory_service.regist(
 			ContainerIdsScript.VESSEL_GRID,
 			VESSEL_GRID_COLUMNS,
 			VESSEL_GRID_ROWS,

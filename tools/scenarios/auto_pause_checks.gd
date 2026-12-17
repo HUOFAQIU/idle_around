@@ -49,7 +49,7 @@ static func check_stopped_adjustment(
 	arena.stop_run()
 	var lamp := make_lamp()
 	grid.add_item(lamp)
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	ctx.check(drag.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48), "停战时可拿起装备")
 	ctx.check(drag.drop_on_container(bag, Vector2i.ZERO), "停战时可放回仓库")
 	var session := arena.get_battle_session()
@@ -102,9 +102,9 @@ static func _check_non_triggers(
 		tool: SoulVesselData
 ) -> void:
 	var grid := Equipment.vessel_grid()
-	var drag := GBIS.drag_controller
-	GBIS.inventory_service.use_item_in(bag, Vector2i.ZERO)
-	GBIS.inventory_service.add_template(bag, ContentDB.get_vessel(&"mei_you_deng_vessel"))
+	var drag := Inventory.drag_controller
+	Inventory.inventory_service.use_item_in(bag, Vector2i.ZERO)
+	Inventory.inventory_service.add_template(bag, ContentDB.get_vessel(&"mei_you_deng_vessel"))
 	ctx.check(drag.pick_from_container(bag, Vector2i(4, 0), Vector2i.ZERO, 48), "仓库拿起")
 	ctx.check(not session.is_paused(), "从仓库拿起不暂停")
 	ctx.check(not drag.drop_on_container(grid, Vector2i.LEFT), "仓库侧非法放置失败")
@@ -124,7 +124,7 @@ static func _check_drag_and_hold(
 ) -> void:
 	var tree := arena.get_tree()
 	var grid := Equipment.vessel_grid()
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var session := arena.get_battle_session()
 	var hud := arena.ui
 	var run_before := session.run_id
@@ -177,7 +177,7 @@ static func _check_continuous_swap(
 ) -> void:
 	var tree := arena.get_tree()
 	var grid := Equipment.vessel_grid()
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var session := arena.get_battle_session()
 	var hud := arena.ui
 	ctx.check(drag.pick_from_container(bag, Vector2i(4, 0), Vector2i.ZERO, 48), "连续交换从仓库拿起")
@@ -204,7 +204,7 @@ static func _check_cancel_and_quick(
 ) -> void:
 	var tree := arena.get_tree()
 	var grid := Equipment.vessel_grid()
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var session := arena.get_battle_session()
 	var hud := arena.ui
 	var inner := equipped.contents
@@ -222,17 +222,17 @@ static func _check_cancel_and_quick(
 	await tree.process_frame
 	ctx.check(not session.is_paused(), "恢复后继续")
 
-	ctx.check(not GBIS.quick_move_from(bag, Vector2i(4, 0)), "关闭目标快捷移动失败")
+	ctx.check(not Inventory.quick_move_from(bag, Vector2i(4, 0)), "关闭目标快捷移动失败")
 	ctx.check(not session.is_paused(), "快捷移动失败不触发暂停")
-	GBIS.opened_containers.append(grid.container_name)
-	GBIS.opened_containers.append(bag.container_name)
-	ctx.check(GBIS.quick_move_from(bag, Vector2i(4, 0)), "快捷装备成功")
+	Inventory.opened_containers.append(grid.container_name)
+	Inventory.opened_containers.append(bag.container_name)
+	ctx.check(Inventory.quick_move_from(bag, Vector2i(4, 0)), "快捷装备成功")
 	ctx.equal(session.auto_resume_remaining_ms(), 10000, "快捷装备直接开始 10 秒倒计时")
 	clock.advance(4000)
-	ctx.check(GBIS.quick_move_from(grid, Vector2i(4, 0)), "快捷卸下成功")
+	ctx.check(Inventory.quick_move_from(grid, Vector2i(4, 0)), "快捷卸下成功")
 	ctx.equal(session.auto_resume_remaining_ms(), 10000, "快捷卸下重置为 10 秒倒计时")
-	GBIS.opened_containers.erase(grid.container_name)
-	GBIS.opened_containers.erase(bag.container_name)
+	Inventory.opened_containers.erase(grid.container_name)
+	Inventory.opened_containers.erase(bag.container_name)
 	clock.advance(10000)
 	await tree.process_frame
 	ctx.check(not session.is_paused(), "快捷操作倒计时结束恢复")

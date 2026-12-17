@@ -63,7 +63,7 @@ func _check_live_clock(
 	await tree.physics_frame
 	var before := _capture_snapshot(session, rt)
 	ctx.check(not session.battle.clock.manual and before["tick"] > 0, "自然物理帧推进战斗")
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	ctx.check(drag.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48), "自然时钟拿起装备")
 	await tree.physics_frame
 	ctx.check(drag.cancel(), "自然时钟取消调整")
@@ -189,7 +189,7 @@ func _check_env_invariance(
 	var arena := battle_win.battle_arena
 	var tree := arena.get_tree()
 	var session := arena.get_battle_session()
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 
 	Engine.time_scale = 0.25
 	drag.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48)
@@ -248,7 +248,7 @@ func _check_reset_and_lifecycle(
 
 	_trigger_quick_swap(grid, bag)
 	clock.advance(7000)
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	drag.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48)
 	clock.advance(500)
 	drag.drop_on_container(grid, Vector2i(2, 0))
@@ -338,7 +338,7 @@ func _check_clear_wait_freezing(
 	session.step_ticks(tps * 3)
 	ctx.near(session.wait_remaining, 2.0, 0.001, "通关等 3 秒后剩 2 秒")
 	grid.add_item(lamp)
-	GBIS.drag_controller.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48)
+	Inventory.drag_controller.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48)
 	await tree.process_frame
 	ctx.check(arena.ui.reset_btn.disabled, "通关等待调整期间禁用重开")
 	ctx.check(arena.ui.banner_lbl.text.contains("等待已暂停"), "通关等待调整期间提示等待已暂停")
@@ -346,7 +346,7 @@ func _check_clear_wait_freezing(
 	clock.advance(15000)
 	ctx.check(not session.step_ticks(1), "等待冻结期间不能推进模拟步")
 	ctx.near(session.wait_remaining, 2.0, 0.001, "冻结期间剩余等待不变")
-	GBIS.drag_controller.drop_on_container(grid, Vector2i(2, 0))
+	Inventory.drag_controller.drop_on_container(grid, Vector2i(2, 0))
 	await tree.process_frame
 	ctx.check(not session.is_paused(), "通关等待调整完成后直接恢复原等待，不追加 10 秒")
 	session.step_ticks(tps * 2 - 1)
@@ -373,10 +373,10 @@ func _check_dead_wait_freezing(
 	session.step_ticks(tps * 2)
 	ctx.near(session.wait_remaining, 1.0, 0.001, "死亡等 2 秒后剩 1 秒")
 	var lamp2 := AutoPauseChecks.make_lamp()
-	GBIS.drag_controller.pick_from_container(grid, Vector2i(2, 0), Vector2i.ZERO, 48)
+	Inventory.drag_controller.pick_from_container(grid, Vector2i(2, 0), Vector2i.ZERO, 48)
 	await tree.process_frame
 	ctx.check(arena.ui.banner_lbl.text.contains("等待已暂停"), "死亡等待调整期间提示等待已暂停")
-	GBIS.drag_controller.drop_on_container(grid, Vector2i.ZERO)
+	Inventory.drag_controller.drop_on_container(grid, Vector2i.ZERO)
 	grid.add_item(lamp2)
 	ctx.check(not session.is_paused(), "死亡等待调整完成后直接恢复原等待，不追加 10 秒")
 	session.step_ticks(tps - 1)
@@ -416,12 +416,12 @@ func _check_wait_manual_reset(
 
 
 func _trigger_quick_swap(grid: ContainerData, bag: ContainerData) -> void:
-	GBIS.opened_containers.append(grid.container_name)
-	GBIS.opened_containers.append(bag.container_name)
-	GBIS.quick_move_from(grid, Vector2i.ZERO)
-	GBIS.quick_move_from(bag, Vector2i.ZERO)
-	GBIS.opened_containers.erase(grid.container_name)
-	GBIS.opened_containers.erase(bag.container_name)
+	Inventory.opened_containers.append(grid.container_name)
+	Inventory.opened_containers.append(bag.container_name)
+	Inventory.quick_move_from(grid, Vector2i.ZERO)
+	Inventory.quick_move_from(bag, Vector2i.ZERO)
+	Inventory.opened_containers.erase(grid.container_name)
+	Inventory.opened_containers.erase(bag.container_name)
 
 
 func _cleanup(
@@ -432,10 +432,10 @@ func _cleanup(
 		bag: ContainerData
 ) -> void:
 	Engine.time_scale = 1.0
-	if GBIS.has_moving_item():
-		GBIS.drag_controller.cancel()
-		if GBIS.has_moving_item():
-			GBIS.drag_controller.finish()
+	if Inventory.has_moving_item():
+		Inventory.drag_controller.cancel()
+		if Inventory.has_moving_item():
+			Inventory.drag_controller.finish()
 	var session := battle_win.get_battle_session()
 	if session != null:
 		session.set_monotonic_clock(Callable())

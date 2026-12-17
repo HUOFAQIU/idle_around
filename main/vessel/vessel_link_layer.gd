@@ -108,7 +108,7 @@ func _collect_links() -> Array[VesselLink]:
 		return result
 
 	var active_panel := _panel_manager.get_active() if _panel_manager != null else null
-	var focused_item := GBIS.item_focus_service.current_item_data
+	var focused_item := Inventory.item_focus_service.current_item_data
 	var origin := global_position
 
 	for raw_vessel in vessel_windows:
@@ -196,10 +196,10 @@ func _connect_sources() -> void:
 			and not _panel_manager.active_panel_changed.is_connected(_on_active_panel_changed)
 	):
 		_panel_manager.active_panel_changed.connect(_on_active_panel_changed)
-	if not GBIS.sig_item_focused.is_connected(_on_item_focused):
-		GBIS.sig_item_focused.connect(_on_item_focused)
-	if not GBIS.sig_item_focus_lost.is_connected(_on_item_focus_lost):
-		GBIS.sig_item_focus_lost.connect(_on_item_focus_lost)
+	if not Inventory.sig_item_focused.is_connected(_on_item_focused):
+		Inventory.sig_item_focused.connect(_on_item_focused)
+	if not Inventory.sig_item_focus_lost.is_connected(_on_item_focus_lost):
+		Inventory.sig_item_focus_lost.connect(_on_item_focus_lost)
 
 
 func _disconnect_sources() -> void:
@@ -210,10 +210,10 @@ func _disconnect_sources() -> void:
 	if _panel_manager != null and is_instance_valid(_panel_manager):
 		if _panel_manager.active_panel_changed.is_connected(_on_active_panel_changed):
 			_panel_manager.active_panel_changed.disconnect(_on_active_panel_changed)
-	if GBIS.sig_item_focused.is_connected(_on_item_focused):
-		GBIS.sig_item_focused.disconnect(_on_item_focused)
-	if GBIS.sig_item_focus_lost.is_connected(_on_item_focus_lost):
-		GBIS.sig_item_focus_lost.disconnect(_on_item_focus_lost)
+	if Inventory.sig_item_focused.is_connected(_on_item_focused):
+		Inventory.sig_item_focused.disconnect(_on_item_focused)
+	if Inventory.sig_item_focus_lost.is_connected(_on_item_focus_lost):
+		Inventory.sig_item_focus_lost.disconnect(_on_item_focus_lost)
 
 
 func _on_active_panel_changed(_panel: BaseWindow) -> void:

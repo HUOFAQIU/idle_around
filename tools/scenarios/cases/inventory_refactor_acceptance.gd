@@ -43,8 +43,8 @@ func _check_buy_targets(ctx: ScenarioContext, grid: ContainerData) -> void:
 	var fillers := _fill_all_warehouse_pages()
 	var lamp := AutoPauseChecks.make_lamp()
 	ctx.check(grid.can_fit(lamp), "仓库满时角色栏仍为空")
-	ctx.check(not GBIS.shop_service.can_deliver(lamp), "默认购买预检不投向角色栏")
-	ctx.check(not GBIS.shop_service.buy(lamp), "仓库满时购买失败")
+	ctx.check(not Inventory.shop_service.can_deliver(lamp), "默认购买预检不投向角色栏")
+	ctx.check(not Inventory.shop_service.buy(lamp), "仓库满时购买失败")
 	ctx.check(grid.items.is_empty(), "购买失败不得把商品放进角色栏")
 	_clear_warehouse_fillers(fillers)
 
@@ -57,18 +57,18 @@ func _check_buy_targets(ctx: ScenarioContext, grid: ContainerData) -> void:
 	var incoming := ProbeStack.new()
 	incoming.stack_size = 5
 	incoming.current_amount = 4
-	ctx.check(not GBIS.shop_service.can_deliver(incoming, [target]), "余量无空格时预检拒绝")
-	ctx.check(not GBIS.shop_service.buy(incoming, [target]), "堆叠余量不足时购买失败")
+	ctx.check(not Inventory.shop_service.can_deliver(incoming, [target]), "余量无空格时预检拒绝")
+	ctx.check(not Inventory.shop_service.buy(incoming, [target]), "堆叠余量不足时购买失败")
 	ctx.equal(existing.current_amount, 3, "购买失败不得部分修改已有堆叠")
 	ctx.equal(incoming.cost_count, 0, "购买失败不触发扣费回调")
 	incoming.current_amount = 2
-	ctx.check(GBIS.shop_service.can_deliver(incoming, [target]), "可完全合并时预检通过")
-	ctx.check(GBIS.shop_service.buy(incoming, [target]), "可完全合并时购买成功")
+	ctx.check(Inventory.shop_service.can_deliver(incoming, [target]), "可完全合并时预检通过")
+	ctx.check(Inventory.shop_service.buy(incoming, [target]), "可完全合并时购买成功")
 	ctx.equal(existing.current_amount, 5, "购买成功合并堆叠")
 	ctx.equal(incoming.cost_count, 1, "购买成功只触发一次扣费回调")
 	incoming.allow_buy = false
 	var spare := ContainerData.new("trade_spare", 2, 2)
-	ctx.check(not GBIS.shop_service.buy(incoming, [spare]), "can_buy 为假时拒绝购买")
+	ctx.check(not Inventory.shop_service.buy(incoming, [spare]), "can_buy 为假时拒绝购买")
 	ctx.equal(incoming.cost_count, 1, "拒绝购买不触发扣费")
 
 
@@ -76,8 +76,8 @@ func _check_deliver_and_disposal(ctx: ScenarioContext, bag: ContainerData) -> vo
 	var events: Array[String] = []
 	var on_removed := func(_name: String, _item: ItemData) -> void: events.append("removed")
 	var on_disposed := func(_item: ItemData) -> void: events.append("disposed")
-	GBIS.sig_inv_item_removed.connect(on_removed)
-	GBIS.sig_item_disposed.connect(on_disposed)
+	Inventory.sig_inv_item_removed.connect(on_removed)
+	Inventory.sig_item_disposed.connect(on_disposed)
 
 	var source := ContainerData.new("trade_src", 3, 2)
 	var lamp := AutoPauseChecks.make_lamp()
@@ -87,7 +87,7 @@ func _check_deliver_and_disposal(ctx: ScenarioContext, bag: ContainerData) -> vo
 	var tool_only := ContainerData.new("trade_tool", 4, 4, ["VESSEL"])
 	tool_only.vessel_kind = "TOOL"
 	ctx.check(
-			not GBIS.shop_service.deliver_from(source, lamp, [small, soul_only, tool_only]),
+			not Inventory.shop_service.deliver_from(source, lamp, [small, soul_only, tool_only]),
 			"目标满或类型不符时交付失败"
 	)
 	ctx.equal(source.find_item_data_by_grid(Vector2i(1, 0)), lamp, "交付失败保留来源实例与位置")
@@ -98,13 +98,13 @@ func _check_deliver_and_disposal(ctx: ScenarioContext, bag: ContainerData) -> vo
 	flaky.accept_rule = func(_c: ContainerData, _i: ItemData) -> bool:
 		gate["calls"] = int(gate["calls"]) + 1
 		return int(gate["calls"]) == 1
-	ctx.check(not GBIS.shop_service.deliver_from(source, lamp, [flaky]), "写入期拒绝时回滚")
+	ctx.check(not Inventory.shop_service.deliver_from(source, lamp, [flaky]), "写入期拒绝时回滚")
 	ctx.equal(source.find_item_data_by_grid(Vector2i(1, 0)), lamp, "写入失败恢复原锚点")
 	ctx.check(flaky.items.is_empty(), "失败目标无残留")
 	ctx.check(not events.has("disposed"), "写入失败恢复不发出销毁信号")
 	events.clear()
 
-	ctx.check(GBIS.shop_service.deliver_from(source, lamp, [bag]), "交付至仓库成功")
+	ctx.check(Inventory.shop_service.deliver_from(source, lamp, [bag]), "交付至仓库成功")
 	ctx.check(bag.has_item(lamp) and not source.has_item(lamp), "交付保留原实例并离开来源")
 	ctx.equal(events, ["removed"], "正常交付只发移除，不误发销毁")
 
@@ -112,16 +112,16 @@ func _check_deliver_and_disposal(ctx: ScenarioContext, bag: ContainerData) -> vo
 	var token := ProbeStack.new()
 	bag.try_add_to_grid(token, RIGHT)
 	token.allow_sell = false
-	ctx.check(GBIS.drag_controller.pick_from_container(bag, RIGHT, ZERO, 48), "拿起待售测试物")
-	ctx.check(not GBIS.drag_controller.sell_dragged(), "禁止出售时保留手持")
-	ctx.check(GBIS.drag_controller.moving_item == token, "售出失败不丢物")
+	ctx.check(Inventory.drag_controller.pick_from_container(bag, RIGHT, ZERO, 48), "拿起待售测试物")
+	ctx.check(not Inventory.drag_controller.sell_dragged(), "禁止出售时保留手持")
+	ctx.check(Inventory.drag_controller.moving_item == token, "售出失败不丢物")
 	token.allow_sell = true
-	ctx.check(GBIS.drag_controller.sell_dragged(), "允许出售时卖出手持物")
+	ctx.check(Inventory.drag_controller.sell_dragged(), "允许出售时卖出手持物")
 	ctx.equal(token.sold_count, 1, "卖出触发一次 sold 回调")
 	ctx.equal(events, ["removed", "disposed"], "拿起移除后出售销毁发出 disposed")
 
-	GBIS.sig_inv_item_removed.disconnect(on_removed)
-	GBIS.sig_item_disposed.disconnect(on_disposed)
+	Inventory.sig_inv_item_removed.disconnect(on_removed)
+	Inventory.sig_item_disposed.disconnect(on_disposed)
 	bag.clear()
 
 
@@ -139,7 +139,7 @@ func _check_shop_and_commands(
 		var goods: Array[ItemData] = [good]
 		var shop_data := ContainerRepository.instance.get_container(shop_view.container_name)
 		shop_data.clear()
-		GBIS.shop_service.load_goods(shop_data, goods)
+		Inventory.shop_service.load_goods(shop_data, goods)
 		ctx.equal(shop_data.items.size(), 1, "商店加载预览商品")
 		shop_view.handle_grid_click(ZERO, ZERO, shop_view.base_size)
 		ctx.check(
@@ -149,13 +149,13 @@ func _check_shop_and_commands(
 		var locked := ProbeStack.new()
 		locked.allow_sell = false
 		bag.add_item(locked)
-		GBIS.opened_containers.append(bag.container_name)
-		ctx.check(not GBIS.quick_sell_from(bag, ZERO), "不可出售物品快捷卖出失败")
+		Inventory.opened_containers.append(bag.container_name)
+		ctx.check(not Inventory.quick_sell_from(bag, ZERO), "不可出售物品快捷卖出失败")
 		ctx.check(bag.has_item(locked), "快捷卖出失败保留原物品")
 		locked.allow_sell = true
-		ctx.check(GBIS.quick_sell_from(bag, ZERO), "快捷卖出成功")
+		ctx.check(Inventory.quick_sell_from(bag, ZERO), "快捷卖出成功")
 		ctx.check(not bag.has_item(locked) and locked.sold_count == 1, "快捷卖出销毁并回调")
-		GBIS.opened_containers.erase(bag.container_name)
+		Inventory.opened_containers.erase(bag.container_name)
 		Warehouse.get_page_container(0).clear()
 		shop_data.clear()
 	host.close_panel(&"shop")
@@ -229,7 +229,7 @@ func _check_section4_e2e(
 func _setup_section4_vessels(
 		ctx: ScenarioContext, host: GameUI, bag: ContainerData, grid: ContainerData
 ) -> Dictionary:
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var lamp_a := AutoPauseChecks.make_lamp()
 	var lamp_b := AutoPauseChecks.make_lamp()
 	var unequipped := AutoPauseChecks.make_lamp()
@@ -277,7 +277,7 @@ func _check_section4_pauses(
 	var win_a := setup["win_a"] as SoulVesselWindow
 	var win_b := setup["win_b"] as SoulVesselWindow
 	var soul_a := setup["soul_a"] as SoulData
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var session := arena.get_battle_session()
 	var hud := arena.ui
 	drag.pick_from_container(unequipped.contents, ZERO, ZERO, 48)
@@ -325,7 +325,7 @@ func _check_section4_waits_and_save(
 	var tree := host.get_tree()
 	var arena := battle_win.battle_arena
 	var session := arena.get_battle_session()
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	drag.pick_from_container(win_b.get_vessel().contents, FAR, ZERO, 48)
 	drag.drop_on_container(win_b.get_vessel().contents, RIGHT)
 	var before_reset := session.run_id
@@ -357,7 +357,7 @@ func _check_section4_waits_and_save(
 
 	arena.start_run(_fast_map(2))
 	session.set_manual_time(true)
-	ctx.check(GBIS.quick_move_from(grid, ZERO), "快捷卸下魂器触发暂停倒计时")
+	ctx.check(Inventory.quick_move_from(grid, ZERO), "快捷卸下魂器触发暂停倒计时")
 	cube_rig.flip_to_face(GameFlow.FACE_MENU)
 	clock.advance(10000)
 	await tree.process_frame

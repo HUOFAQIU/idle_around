@@ -207,18 +207,18 @@ func _container_data() -> ContainerData:
 
 
 func _apply_drag_ghost_style() -> void:
-	GBIS.drag_presenter.apply_stack_style(
+	Inventory.drag_presenter.apply_stack_style(
 			base_size, stack_num_font, stack_num_font_size, stack_num_margin, stack_num_color
 	)
 
 
 func _on_visible_changed() -> void:
 	if is_visible_in_tree():
-		if not GBIS.opened_containers.has(container_name):
-			GBIS.opened_containers.append(container_name)
+		if not Inventory.opened_containers.has(container_name):
+			Inventory.opened_containers.append(container_name)
 		_sync_on_show()
 	else:
-		GBIS.opened_containers.erase(container_name)
+		Inventory.opened_containers.erase(container_name)
 		_on_mouse_exited()
 
 

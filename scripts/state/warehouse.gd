@@ -2,7 +2,7 @@ extends Node
 
 signal item_rejected_full(item_data: ItemData)
 
-const ContainerIdsScript: GDScript = preload("res://scripts/state/container_ids.gd")
+const ContainerIdsScript: GDScript = preload("res://game/inventory/model/container_ids.gd")
 const ContainerSpecsScript: GDScript = preload("res://scripts/state/container_specs.gd")
 
 const PAGE_COUNT: int = ContainerSpecsScript.WAREHOUSE_PAGE_COUNT
@@ -11,8 +11,8 @@ const PAGE_COUNT: int = ContainerSpecsScript.WAREHOUSE_PAGE_COUNT
 func _ready() -> void:
 	# why: 在 SaveManager 读档前完成所有常驻容器注册，保证存档回放容器就绪
 	ContainerSpecsScript.register_all()
-	GBIS.combat_container_query = Equipment.is_combat_container
-	GBIS.shop_service.delivery_targets = get_page_containers
+	Inventory.combat_container_query = Equipment.is_combat_container
+	Inventory.shop_service.delivery_targets = get_page_containers
 	var repo := ContainerRepository.instance
 	var grid := Equipment.vessel_grid()
 	for page in PAGE_COUNT:
@@ -70,7 +70,7 @@ func add_item(template: ItemData) -> bool:
 
 
 func add_item_to_page(page: int, template: ItemData) -> bool:
-	return GBIS.inventory_service.add_template(get_page_container(page), template)
+	return Inventory.inventory_service.add_template(get_page_container(page), template)
 
 
 func add_item_instance(item_data: ItemData) -> bool:
@@ -82,4 +82,4 @@ func add_item_instance(item_data: ItemData) -> bool:
 
 
 func add_item_instance_to_page(page: int, item_data: ItemData) -> bool:
-	return GBIS.inventory_service.add_instance(get_page_container(page), item_data)
+	return Inventory.inventory_service.add_instance(get_page_container(page), item_data)

@@ -20,8 +20,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_init_item_container()
 	mouse_exited.connect(_on_mouse_exited)
-	GBIS.sig_inv_refresh.connect(mark_dirty)
-	GBIS.drag_controller.drag_ended.connect(_on_drag_ended)
+	Inventory.sig_inv_refresh.connect(mark_dirty)
+	Inventory.drag_controller.drag_ended.connect(_on_drag_ended)
 	visibility_changed.connect(_on_visible_changed)
 
 	if not stack_num_font:
@@ -40,7 +40,7 @@ func bind(container: ContainerData) -> void:
 		return
 	var old_container_name := container_name
 	var was_visible := is_visible_in_tree()
-	GBIS.item_focus_service.item_lose_focus()
+	Inventory.item_focus_service.item_lose_focus()
 	_disconnect_bound_container()
 	_bound_container = container
 	if _bound_container != null:
@@ -50,13 +50,13 @@ func bind(container: ContainerData) -> void:
 		_connect_bound_container(_bound_container)
 	_clear_inv()
 	if not old_container_name.is_empty():
-		GBIS.opened_containers.erase(old_container_name)
+		Inventory.opened_containers.erase(old_container_name)
 	if (
 			was_visible
 			and not container_name.is_empty()
-			and not GBIS.opened_containers.has(container_name)
+			and not Inventory.opened_containers.has(container_name)
 	):
-		GBIS.opened_containers.append(container_name)
+		Inventory.opened_containers.append(container_name)
 	mark_dirty()
 
 
@@ -72,19 +72,19 @@ func _handle_grid_hover(grid_id: Vector2i, is_hover: bool) -> void:
 	var container := _container_data()
 	if container == null:
 		return
-	if not GBIS.drag_controller.is_dragging():
+	if not Inventory.drag_controller.is_dragging():
 		var data := container.find_item_data_by_grid(grid_id)
 		if data:
 			if is_hover:
-				GBIS.item_focus_service.focus_item(data, container.container_name)
+				Inventory.item_focus_service.focus_item(data, container.container_name)
 			else:
-				GBIS.item_focus_service.item_lose_focus()
+				Inventory.item_focus_service.item_lose_focus()
 		return
 
 	if is_hover:
 		_apply_drag_ghost_style()
-	var moving_item_offset := GBIS.drag_controller.moving_item_offset
-	var moving_item := GBIS.drag_controller.moving_item
+	var moving_item_offset := Inventory.drag_controller.moving_item_offset
+	var moving_item := Inventory.drag_controller.moving_item
 	var grids := _get_grids_by_shape(grid_id - moving_item_offset, moving_item.get_shape())
 
 	_preview_cells.clear()
@@ -104,28 +104,31 @@ func _handle_grid_input(grid_id: Vector2i, event: InputEvent) -> void:
 	var container := _container_data()
 	if container == null:
 		return
-	GBIS.item_focus_service.item_lose_focus()
+	Inventory.item_focus_service.item_lose_focus()
 	var offset: Vector2i = _cell_offset_map.get(grid_id, Vector2i.ZERO)
-	if event.is_action_pressed(GBIS.input_click, false, true):
+	if event.is_action_pressed(Inventory.input_click, false, true):
 		handle_grid_click(grid_id, offset, base_size)
 		return
 	if _grid_item_map.get(grid_id) == null:
 		return
-	if event.is_action_pressed(GBIS.input_quick_move):
-		GBIS.quick_move_from(container, grid_id)
-	elif event.is_action_pressed(GBIS.input_quick_sell):
-		GBIS.quick_sell_from(container, grid_id)
-	elif event.is_action_pressed(GBIS.input_use):
-		GBIS.inventory_service.use_item_in(container, grid_id)
-	elif event.is_action_pressed(GBIS.input_split) and not GBIS.drag_controller.is_dragging():
-		GBIS.drag_controller.split_from(container, grid_id, offset, base_size)
+	if event.is_action_pressed(Inventory.input_quick_move):
+		Inventory.quick_move_from(container, grid_id)
+	elif event.is_action_pressed(Inventory.input_quick_sell):
+		Inventory.quick_sell_from(container, grid_id)
+	elif event.is_action_pressed(Inventory.input_use):
+		Inventory.inventory_service.use_item_in(container, grid_id)
+	elif (
+			event.is_action_pressed(Inventory.input_split)
+			and not Inventory.drag_controller.is_dragging()
+	):
+		Inventory.drag_controller.split_from(container, grid_id, offset, base_size)
 
 
 func handle_grid_click(grid_id: Vector2i, offset: Vector2i, pick_base_size: int) -> void:
 	var container := _container_data()
 	if container == null:
 		return
-	var moving := GBIS.drag_controller
+	var moving := Inventory.drag_controller
 	if moving.is_dragging():
 		moving.drop_on_container(container, grid_id)
 	elif _grid_item_map.get(grid_id) != null:
@@ -142,11 +145,11 @@ func _input(event: InputEvent) -> void:
 		return
 	if not is_visible_in_tree():
 		return
-	if not event.is_action_pressed(GBIS.input_use):
+	if not event.is_action_pressed(Inventory.input_use):
 		return
-	if not GBIS.has_moving_item():
+	if not Inventory.has_moving_item():
 		return
-	GBIS.drag_controller.cancel()
+	Inventory.drag_controller.cancel()
 	get_viewport().set_input_as_handled()
 
 

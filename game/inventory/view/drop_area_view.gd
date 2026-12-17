@@ -5,8 +5,8 @@ extends Control
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
-		GBIS.drag_controller.drag_started.connect(_show_area)
-		GBIS.drag_controller.drag_ended.connect(hide)
+		Inventory.drag_controller.drag_started.connect(_show_area)
+		Inventory.drag_controller.drag_ended.connect(hide)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	call_deferred("resize")
 	hide()
@@ -23,5 +23,5 @@ func resize() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event.is_action_pressed(GBIS.input_click):
-		GBIS.drag_controller.drop_to_world()
+	if event.is_action_pressed(Inventory.input_click):
+		Inventory.drag_controller.drop_to_world()

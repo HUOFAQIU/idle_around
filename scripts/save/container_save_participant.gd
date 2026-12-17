@@ -28,7 +28,7 @@ func missing_dependencies() -> Array[String]:
 
 
 func block_load_reason() -> String:
-	if GBIS.has_moving_item():
+	if Inventory.has_moving_item():
 		return "正在拖拽物品，先放下再操作"
 	return ""
 
@@ -38,19 +38,19 @@ func prepare_load() -> void:
 
 
 func after_load() -> void:
-	GBIS.sig_inv_refresh.emit()
+	Inventory.sig_inv_refresh.emit()
 
 
 func bind_dirty_signals(mark_dirty: Callable) -> void:
 	_mark_dirty = mark_dirty
-	if not GBIS.sig_inv_item_added.is_connected(_on_inv_item_added):
-		GBIS.sig_inv_item_added.connect(_on_inv_item_added)
-	if not GBIS.sig_inv_item_removed.is_connected(_on_inv_item_removed):
-		GBIS.sig_inv_item_removed.connect(_on_inv_item_removed)
-	if not GBIS.sig_inv_item_updated.is_connected(_on_inv_item_updated):
-		GBIS.sig_inv_item_updated.connect(_on_inv_item_updated)
-	if not GBIS.sig_inv_refresh.is_connected(_on_inv_refresh):
-		GBIS.sig_inv_refresh.connect(_on_inv_refresh)
+	if not Inventory.sig_inv_item_added.is_connected(_on_inv_item_added):
+		Inventory.sig_inv_item_added.connect(_on_inv_item_added)
+	if not Inventory.sig_inv_item_removed.is_connected(_on_inv_item_removed):
+		Inventory.sig_inv_item_removed.connect(_on_inv_item_removed)
+	if not Inventory.sig_inv_item_updated.is_connected(_on_inv_item_updated):
+		Inventory.sig_inv_item_updated.connect(_on_inv_item_updated)
+	if not Inventory.sig_inv_refresh.is_connected(_on_inv_refresh):
+		Inventory.sig_inv_refresh.connect(_on_inv_refresh)
 
 
 func _on_inv_item_added(_inv_name: String, _item_data: ItemData, _grids: Array[Vector2i]) -> void:
@@ -92,8 +92,8 @@ func collect_into(document: Dictionary) -> void:
 	document[SaveDocument.KEY_CONTAINERS] = containers
 
 	var detached: Array[Dictionary] = []
-	if GBIS.has_moving_item():
-		var record := SaveCodec.encode_item(GBIS.drag_controller.moving_item)
+	if Inventory.has_moving_item():
+		var record := SaveCodec.encode_item(Inventory.drag_controller.moving_item)
 		if not record.is_empty():
 			detached.append(record)
 	document[SaveDocument.KEY_DETACHED] = detached

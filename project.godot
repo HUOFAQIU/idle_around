@@ -21,7 +21,7 @@ run/max_fps=60
 
 ContentDB="*res://scripts/content/content_db.gd"
 ModLoader="*res://scripts/mod/mod_loader.gd"
-GBIS="*res://game/inventory/grid_base_inventory_system/core/grid_base_inventory_system.gd"
+Inventory="*res://game/inventory/inventory.gd"
 ModCueRegistrar="*res://scripts/mod/mod_cue_registrar.gd"
 CollectionDB="*res://scripts/state/collection_db.gd"
 CombatTelemetry="*res://scripts/debug/combat_telemetry.gd"

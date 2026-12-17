@@ -25,8 +25,8 @@ func _ready() -> void:
 	_body_terminal.visible = false
 	_apply_panel_colors()
 	reset_size()
-	GBIS.sig_item_focused.connect(_on_item_focused)
-	GBIS.sig_item_focus_lost.connect(_on_item_focus_lost)
+	Inventory.sig_item_focused.connect(_on_item_focused)
+	Inventory.sig_item_focus_lost.connect(_on_item_focus_lost)
 
 
 func _process(_delta: float) -> void:

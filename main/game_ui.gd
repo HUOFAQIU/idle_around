@@ -44,7 +44,7 @@ func _ready() -> void:
 	var item_window := get_node_or_null("DragLayer/ItemWindow") as ItemWindow
 	if item_window != null:
 		register_overlay(item_window, true)
-	GBIS.sig_item_focused.connect(_on_item_focused_lazy)
+	Inventory.sig_item_focused.connect(_on_item_focused_lazy)
 	_vessel_anchors.bind(self, item_window)
 	_vessel_controller.bind(self, panel_manager, _vessel_anchors)
 	_setup_vessel_link_layer()
@@ -52,8 +52,8 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	TooltipService.unbind_factory(_ensure_tooltip_window)
-	if GBIS.sig_item_focused.is_connected(_on_item_focused_lazy):
-		GBIS.sig_item_focused.disconnect(_on_item_focused_lazy)
+	if Inventory.sig_item_focused.is_connected(_on_item_focused_lazy):
+		Inventory.sig_item_focused.disconnect(_on_item_focused_lazy)
 	_vessel_controller.unbind()
 	_vessel_anchors.unbind()
 
@@ -210,8 +210,8 @@ func open_vessel_window(vessel: SoulVesselData) -> SoulVesselWindow:
 func _ensure_tooltip_window() -> Control:
 	if _tooltip_window != null and is_instance_valid(_tooltip_window):
 		return _tooltip_window
-	if GBIS.sig_item_focused.is_connected(_on_item_focused_lazy):
-		GBIS.sig_item_focused.disconnect(_on_item_focused_lazy)
+	if Inventory.sig_item_focused.is_connected(_on_item_focused_lazy):
+		Inventory.sig_item_focused.disconnect(_on_item_focused_lazy)
 	var packed := _load_lazy_scene(TOOLTIP_WINDOW_SCENE_PATH)
 	var tooltip := packed.instantiate() as Control if packed != null else null
 	if tooltip == null:

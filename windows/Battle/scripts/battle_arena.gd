@@ -22,7 +22,7 @@ func _ready() -> void:
 	ui.init_ui(game, view_3d)
 	ui.toggle_weather_requested.connect(toggle_weather)
 	ui.reset_run_requested.connect(reset_run)
-	_connect_gbis_signals()
+	_connect_inventory_signals()
 
 
 func _process(delta: float) -> void:
@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
-	_disconnect_gbis_signals()
+	_disconnect_inventory_signals()
 
 
 func get_weather_label() -> String:
@@ -76,22 +76,22 @@ func is_battle_paused() -> bool:
 	return session != null and session.is_paused()
 
 
-func _connect_gbis_signals() -> void:
-	if GBIS == null:
+func _connect_inventory_signals() -> void:
+	if Inventory == null:
 		return
-	if not GBIS.adjustment_started.is_connected(_on_equipment_adjustment_started):
-		GBIS.adjustment_started.connect(_on_equipment_adjustment_started)
-	if not GBIS.adjustment_finished.is_connected(_on_equipment_adjustment_finished):
-		GBIS.adjustment_finished.connect(_on_equipment_adjustment_finished)
+	if not Inventory.adjustment_started.is_connected(_on_equipment_adjustment_started):
+		Inventory.adjustment_started.connect(_on_equipment_adjustment_started)
+	if not Inventory.adjustment_finished.is_connected(_on_equipment_adjustment_finished):
+		Inventory.adjustment_finished.connect(_on_equipment_adjustment_finished)
 
 
-func _disconnect_gbis_signals() -> void:
-	if GBIS == null:
+func _disconnect_inventory_signals() -> void:
+	if Inventory == null:
 		return
-	if GBIS.adjustment_started.is_connected(_on_equipment_adjustment_started):
-		GBIS.adjustment_started.disconnect(_on_equipment_adjustment_started)
-	if GBIS.adjustment_finished.is_connected(_on_equipment_adjustment_finished):
-		GBIS.adjustment_finished.disconnect(_on_equipment_adjustment_finished)
+	if Inventory.adjustment_started.is_connected(_on_equipment_adjustment_started):
+		Inventory.adjustment_started.disconnect(_on_equipment_adjustment_started)
+	if Inventory.adjustment_finished.is_connected(_on_equipment_adjustment_finished):
+		Inventory.adjustment_finished.disconnect(_on_equipment_adjustment_finished)
 
 
 func _on_equipment_adjustment_started() -> void:

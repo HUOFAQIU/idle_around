@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Battle: GDScript = preload("res://scripts/commands/actions/battle_actions.gd")
-const Inventory: GDScript = preload("res://scripts/commands/actions/inventory_actions.gd")
+const InventoryActions: GDScript = preload("res://scripts/commands/actions/inventory_actions.gd")
 const Map: GDScript = preload("res://scripts/commands/actions/map_actions.gd")
 const Save: GDScript = preload("res://scripts/commands/actions/save_actions.gd")
 const Cube: GDScript = preload("res://scripts/commands/actions/cube_actions.gd")
@@ -107,12 +107,12 @@ static func _inventory_commands() -> Dictionary:
 		"soul.list": {
 			"usage": "soul.list",
 			"summary": "列出所有魂灵 content_id",
-			"handler": Callable(Inventory, "soul_list"),
+			"handler": Callable(InventoryActions, "soul_list"),
 		},
 		"soul.add": {
 			"usage": "soul.add <soul_id> [container]",
 			"summary": "把魂灵放进容器；container 为空时从仓库第 1 页找空位",
-			"handler": Callable(Inventory, "soul_add"),
+			"handler": Callable(InventoryActions, "soul_add"),
 			"complete": [
 				Callable(Completers, "soul_ids"),
 				Callable(Completers, "container_names"),
@@ -121,18 +121,18 @@ static func _inventory_commands() -> Dictionary:
 		"soul.roll": {
 			"usage": "soul.roll <soul_id> [rarity]",
 			"summary": "按稀有度生成一颗带情绪构成的魂灵并放入仓库；rarity 默认 3",
-			"handler": Callable(Inventory, "soul_roll"),
+			"handler": Callable(InventoryActions, "soul_roll"),
 			"complete": [Callable(Completers, "soul_ids")],
 		},
 		"vessel.list": {
 			"usage": "vessel.list",
 			"summary": "列出所有魂器 content_id",
-			"handler": Callable(Inventory, "vessel_list"),
+			"handler": Callable(InventoryActions, "vessel_list"),
 		},
 		"vessel.add": {
 			"usage": "vessel.add <vessel_id> [container]",
 			"summary": "把魂器放进容器；container 为空时从仓库第 1 页找空位",
-			"handler": Callable(Inventory, "vessel_add"),
+			"handler": Callable(InventoryActions, "vessel_add"),
 			"complete": [
 				Callable(Completers, "vessel_ids"),
 				Callable(Completers, "container_names"),
@@ -141,7 +141,7 @@ static func _inventory_commands() -> Dictionary:
 		"vessel.equip": {
 			"usage": "vessel.equip <vessel_id>",
 			"summary": "把魂器直接装进角色魂器网格",
-			"handler": Callable(Inventory, "vessel_equip"),
+			"handler": Callable(InventoryActions, "vessel_equip"),
 			"complete": [Callable(Completers, "vessel_ids")],
 		},
 	}
@@ -177,7 +177,7 @@ static func _world_commands() -> Dictionary:
 		"collection.unlock": {
 			"usage": "collection.unlock",
 			"summary": "永久解锁全部见闻（怪物/魂灵/魂器）",
-			"handler": Callable(Inventory, "collection_unlock"),
+			"handler": Callable(InventoryActions, "collection_unlock"),
 		},
 		"map.unlock_stones": {
 			"usage": "map.unlock_stones",

@@ -30,7 +30,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	StartupTimingScript.mark("autoload 全部就绪")
-	GBIS.drag_controller.restore_failed.connect(_on_restore_failed)
+	Inventory.drag_controller.restore_failed.connect(_on_restore_failed)
 	SaveManager.slot_list_changed.connect(_on_slot_list_changed)
 	SaveManager.active_slot_changed.connect(_on_active_slot_changed)
 
@@ -183,7 +183,7 @@ func _on_restore_failed() -> void:
 
 
 func _prepare_session_change() -> bool:
-	if GBIS.has_moving_item() and not GBIS.drag_controller.cancel():
+	if Inventory.has_moving_item() and not Inventory.drag_controller.cancel():
 		return false
 	session_will_change.emit()
 	return true
@@ -202,8 +202,8 @@ func _save_current_before_switch() -> bool:
 func _on_active_slot_changed(slot: int) -> void:
 	if slot >= 0:
 		return
-	if GBIS.has_moving_item():
-		GBIS.drag_controller.cancel()
+	if Inventory.has_moving_item():
+		Inventory.drag_controller.cancel()
 	session_will_change.emit()
 	_set_active_character(null)
 	_set_state(State.NO_SESSION)

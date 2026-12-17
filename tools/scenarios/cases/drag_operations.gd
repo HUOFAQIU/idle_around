@@ -9,7 +9,7 @@ func case_name() -> StringName:
 
 
 func run(ctx: ScenarioContext) -> void:
-	if GBIS.has_moving_item():
+	if Inventory.has_moving_item():
 		ctx.check(false, "测试开始时不应存在手持物")
 		return
 	_check_chain(ctx)
@@ -19,7 +19,7 @@ func run(ctx: ScenarioContext) -> void:
 
 
 func _check_chain(ctx: ScenarioContext) -> void:
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var source := ContainerData.new("source", 1, 1)
 	var target := ContainerData.new("target", 2, 1)
 	var a := ItemData.new()
@@ -51,7 +51,7 @@ func _check_chain(ctx: ScenarioContext) -> void:
 
 
 func _check_split(ctx: ScenarioContext) -> void:
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var bag := ContainerData.new("bag", 1, 1)
 	var stack := StackableData.new()
 	stack.stack_size = 10
@@ -65,7 +65,7 @@ func _check_split(ctx: ScenarioContext) -> void:
 
 
 func _check_restore(ctx: ScenarioContext) -> void:
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var source := ContainerData.new("full", 2, 1)
 	var item := ItemData.new()
 	var blocker := ItemData.new()
@@ -97,14 +97,14 @@ func _check_quick_move(ctx: ScenarioContext) -> void:
 	repo.add_quick_move_relation(source.container_name, target.container_name)
 	var item := ItemData.new()
 	source.add_item(item)
-	ctx.check(not GBIS.quick_move_from(source, ZERO), "不能移入关闭的目标")
-	GBIS.opened_containers.append(target.container_name)
-	ctx.check(GBIS.quick_move_from(source, ZERO), "快捷移动到已打开的目标")
+	ctx.check(not Inventory.quick_move_from(source, ZERO), "不能移入关闭的目标")
+	Inventory.opened_containers.append(target.container_name)
+	ctx.check(Inventory.quick_move_from(source, ZERO), "快捷移动到已打开的目标")
 	ctx.check(source.items.is_empty() and target.has_item(item), "快捷移动保留原实例")
 	ctx.check(InventoryApi.pick_up_item(target.container_name, ZERO), "测试入口拿起同一物品")
 	ctx.check(InventoryApi.drop_moving_item(source.container_name, ZERO), "测试入口调用相同放置逻辑")
-	ctx.check(source.has_item(item) and not GBIS.has_moving_item(), "放置后手持归空")
-	GBIS.opened_containers.erase(target.container_name)
+	ctx.check(source.has_item(item) and not Inventory.has_moving_item(), "放置后手持归空")
+	Inventory.opened_containers.erase(target.container_name)
 	repo.remove_quick_move_relation(source.container_name, target.container_name)
 	repo.remove_container(source.container_name)
 	repo.remove_container(target.container_name)

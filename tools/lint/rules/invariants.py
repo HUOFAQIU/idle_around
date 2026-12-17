@@ -24,7 +24,7 @@ ENSURE_CONTENTS = re.compile(r"\bensure_contents\s*\(")
 TELEMETRY_RECORD = re.compile(r"\bCombatTelemetry\.record\s*\(")
 PRINT_RICH = re.compile(r"\bprint_rich\s*\(")
 BARE_EDITOR_IFACE = re.compile(r"\bEditorInterface\b")
-GBIS_SERVICE_NEW = re.compile(
+INVENTORY_SERVICE_NEW = re.compile(
     r"\b(?:InventoryService|ShopService|DragController|ItemFocusService)\.new\s*\("
 )
 PRELOAD_BASE_MODS = re.compile(
@@ -59,7 +59,7 @@ class ProjectInvariantsRule(Rule):
         "face-lock": Subrule("Face3D.set_locked() 仅由 main/Cube/Scripts/core/ 驱动"),
         "mouse-passthrough": Subrule("禁止用 WINDOW_FLAG_MOUSE_PASSTHROUGH 替代 WindowPassthrough 多边形穿透"),
         "tooltip-readonly": Subrule("Tooltip 禁止调用 ensure_contents()，请直接读 vessel.contents"),
-        "gbis-service-creation": Subrule("禁止外部直接 new() GBIS Service，统一走 GBIS 单例"),
+        "inventory-service-creation": Subrule("禁止外部直接 new() 背包服务，统一走 Inventory 单例"),
         "editor-interface": Subrule('禁止裸写 EditorInterface，请用 Engine.get_singleton("EditorInterface")'),
         "addon-path-extends": Subrule("按路径继承 addons 脚本可能影响导出，请核对导出资源", "warning"),
         "mod-loader-order": Subrule("ContentDB 应先于 ModLoader，ModLoader 应先于依赖它的单例加载"),
@@ -109,8 +109,8 @@ class ProjectInvariantsRule(Rule):
             checks.append((BATTLE_BEGIN, "battle-entry"))
         if rel.startswith("windows/Tooltip/"):
             checks.append((ENSURE_CONTENTS, "tooltip-readonly"))
-        if not rel.startswith("game/inventory/grid_base_inventory_system/"):
-            checks.append((GBIS_SERVICE_NEW, "gbis-service-creation"))
+        if not rel.startswith("game/inventory/"):
+            checks.append((INVENTORY_SERVICE_NEW, "inventory-service-creation"))
 
         findings = []
         for number, line in ctx.masked_code_lines:
@@ -239,7 +239,7 @@ class ProjectInvariantsRule(Rule):
         return findings
 
     def _check_container_ids(self) -> list[Diagnostic]:
-        ids_file = self._root / "scripts/state/container_ids.gd"
+        ids_file = self._root / "game/inventory/model/container_ids.gd"
         if not ids_file.is_file():
             return []
         const_map: dict[str, str] = {}

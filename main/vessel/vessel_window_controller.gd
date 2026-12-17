@@ -20,17 +20,17 @@ func bind(
 	_host = host
 	_panel_manager = panel_manager
 	_anchors = anchors
-	if not GBIS.sig_item_activated.is_connected(_on_item_activated):
-		GBIS.sig_item_activated.connect(_on_item_activated)
-	if not GBIS.sig_item_disposed.is_connected(_on_item_disposed):
-		GBIS.sig_item_disposed.connect(_on_item_disposed)
+	if not Inventory.sig_item_activated.is_connected(_on_item_activated):
+		Inventory.sig_item_activated.connect(_on_item_activated)
+	if not Inventory.sig_item_disposed.is_connected(_on_item_disposed):
+		Inventory.sig_item_disposed.connect(_on_item_disposed)
 
 
 func unbind() -> void:
-	if GBIS.sig_item_activated.is_connected(_on_item_activated):
-		GBIS.sig_item_activated.disconnect(_on_item_activated)
-	if GBIS.sig_item_disposed.is_connected(_on_item_disposed):
-		GBIS.sig_item_disposed.disconnect(_on_item_disposed)
+	if Inventory.sig_item_activated.is_connected(_on_item_activated):
+		Inventory.sig_item_activated.disconnect(_on_item_activated)
+	if Inventory.sig_item_disposed.is_connected(_on_item_disposed):
+		Inventory.sig_item_disposed.disconnect(_on_item_disposed)
 	for vessel in _windows.keys():
 		_detach_window(vessel, _windows[vessel])
 	_windows.clear()

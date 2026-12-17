@@ -95,11 +95,11 @@ func init_ui(game_ref: BattleSim, view_ref: BattleView3D) -> void:
 
 	_sync_hud_layout()
 	resized.connect(_sync_hud_layout)
-	if GBIS != null:
-		if not GBIS.sig_item_focused.is_connected(_on_item_focused):
-			GBIS.sig_item_focused.connect(_on_item_focused)
-		if not GBIS.sig_item_focus_lost.is_connected(_on_item_focus_lost):
-			GBIS.sig_item_focus_lost.connect(_on_item_focus_lost)
+	if Inventory != null:
+		if not Inventory.sig_item_focused.is_connected(_on_item_focused):
+			Inventory.sig_item_focused.connect(_on_item_focused)
+		if not Inventory.sig_item_focus_lost.is_connected(_on_item_focus_lost):
+			Inventory.sig_item_focus_lost.connect(_on_item_focus_lost)
 
 
 func _sync_hud_layout() -> void:
@@ -297,11 +297,11 @@ func _draw_ground_ring(center: Vector3, radius: float, color: Color, width: floa
 
 
 func _exit_tree() -> void:
-	if GBIS != null:
-		if GBIS.sig_item_focused.is_connected(_on_item_focused):
-			GBIS.sig_item_focused.disconnect(_on_item_focused)
-		if GBIS.sig_item_focus_lost.is_connected(_on_item_focus_lost):
-			GBIS.sig_item_focus_lost.disconnect(_on_item_focus_lost)
+	if Inventory != null:
+		if Inventory.sig_item_focused.is_connected(_on_item_focused):
+			Inventory.sig_item_focused.disconnect(_on_item_focused)
+		if Inventory.sig_item_focus_lost.is_connected(_on_item_focus_lost):
+			Inventory.sig_item_focus_lost.disconnect(_on_item_focus_lost)
 
 
 func _on_item_focused(item_data: ItemData, _container_name: String) -> void:

@@ -13,11 +13,11 @@ func case_name() -> StringName:
 func run(ctx: ScenarioContext) -> void:
 	var grid := Equipment.vessel_grid()
 	var bag := Warehouse.get_page_container(Warehouse.PAGE_COUNT - 1)
-	if not grid.items.is_empty() or not bag.items.is_empty() or GBIS.has_moving_item():
+	if not grid.items.is_empty() or not bag.items.is_empty() or Inventory.has_moving_item():
 		ctx.check(false, "测试需要空的角色栏、仓库末页和手持位")
 		return
-	GBIS.adjustment_started.connect(_started)
-	GBIS.adjustment_finished.connect(_finished)
+	Inventory.adjustment_started.connect(_started)
+	Inventory.adjustment_finished.connect(_finished)
 	_check_drag(ctx, grid, bag)
 	grid.clear()
 	bag.clear()
@@ -32,8 +32,8 @@ func run(ctx: ScenarioContext) -> void:
 	bag.clear()
 	_check_load(ctx, grid)
 	grid.clear()
-	GBIS.adjustment_started.disconnect(_started)
-	GBIS.adjustment_finished.disconnect(_finished)
+	Inventory.adjustment_started.disconnect(_started)
+	Inventory.adjustment_finished.disconnect(_finished)
 
 
 func _started() -> void:
@@ -49,7 +49,7 @@ func _lamp() -> SoulVesselData:
 
 
 func _check_drag(ctx: ScenarioContext, grid: ContainerData, bag: ContainerData) -> void:
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var a := _lamp()
 	var b := _lamp()
 	var c := _lamp()
@@ -59,7 +59,7 @@ func _check_drag(ctx: ScenarioContext, grid: ContainerData, bag: ContainerData) 
 	ctx.check(Equipment.is_combat_container(grid) and not Equipment.is_combat_container(bag), "角色栏归属")
 	ctx.check(not Equipment.is_combat_container(a.ensure_contents()), "仓库内魂器不参战")
 	ctx.check(Equipment.is_combat_container(b.ensure_contents()), "已装备魂器参战")
-	GBIS.inventory_service.use_item_in(bag, ZERO)
+	Inventory.inventory_service.use_item_in(bag, ZERO)
 	drag.pick_from_container(bag, ZERO, ZERO, 48)
 	drag.drop_on_container(grid, Vector2i.LEFT)
 	ctx.equal(_events, [], "发放、浏览、仓库拿起与非法目标均不触发")
@@ -82,7 +82,7 @@ func _check_drag(ctx: ScenarioContext, grid: ContainerData, bag: ContainerData) 
 
 
 func _check_contents(ctx: ScenarioContext, grid: ContainerData, bag: ContainerData) -> void:
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var lamp := _lamp()
 	var tool := _lamp()
 	tool.vessel_kind = "TOOL"
@@ -132,7 +132,7 @@ func _check_partial_stack(ctx: ScenarioContext, grid: ContainerData, bag: Contai
 	var target := stack.duplicate() as StackableData
 	bag.add_item(stack)
 	inner.add_item(target)
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	drag.pick_from_container(bag, ZERO, ZERO, 48)
 	drag.drop_on_container(inner, ZERO)
 	ctx.check(target.current_amount == 10 and stack.current_amount == 6, "部分堆叠保留余量")
@@ -146,22 +146,22 @@ func _check_partial_stack(ctx: ScenarioContext, grid: ContainerData, bag: Contai
 
 func _check_quick(ctx: ScenarioContext, grid: ContainerData, bag: ContainerData) -> void:
 	bag.add_item(_lamp())
-	ctx.check(not GBIS.quick_move_from(bag, ZERO), "关闭的目标不可快捷移入")
+	ctx.check(not Inventory.quick_move_from(bag, ZERO), "关闭的目标不可快捷移入")
 	ctx.equal(_events, [], "快捷操作失败无通知")
-	GBIS.opened_containers.append(grid.container_name)
-	GBIS.opened_containers.append(bag.container_name)
-	ctx.check(GBIS.quick_move_from(bag, ZERO), "快捷装备")
-	ctx.check(GBIS.quick_move_from(grid, ZERO), "快捷卸下")
+	Inventory.opened_containers.append(grid.container_name)
+	Inventory.opened_containers.append(bag.container_name)
+	ctx.check(Inventory.quick_move_from(bag, ZERO), "快捷装备")
+	ctx.check(Inventory.quick_move_from(grid, ZERO), "快捷卸下")
 	ctx.equal(_events, ["end", "end"], "快捷操作只报告完成")
-	GBIS.opened_containers.erase(grid.container_name)
-	GBIS.opened_containers.erase(bag.container_name)
+	Inventory.opened_containers.erase(grid.container_name)
+	Inventory.opened_containers.erase(bag.container_name)
 	_events.clear()
 
 
 func _check_load(ctx: ScenarioContext, grid: ContainerData) -> void:
 	var lamp := _lamp()
 	var old := lamp.ensure_contents()
-	GBIS.inventory_service.add_instance(grid, lamp)
+	Inventory.inventory_service.add_instance(grid, lamp)
 	var save := GridSave.new()
 	var doc := {}
 	save.collect_into(doc)

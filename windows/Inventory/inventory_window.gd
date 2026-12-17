@@ -52,7 +52,7 @@ func set_page(page: int) -> void:
 
 
 func show_stones_page() -> void:
-	if GBIS.has_moving_item() and not GBIS.drag_controller.cancel():
+	if Inventory.has_moving_item() and not Inventory.drag_controller.cancel():
 		return
 	_showing_stones = true
 	for btn in _page_buttons:

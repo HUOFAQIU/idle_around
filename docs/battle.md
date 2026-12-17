@@ -17,7 +17,7 @@
 
 正常模式下 BattleSession 的 `_physics_process()` 调用 `advance()` 推进地图和刷怪，`_process()` 与 `_physics_process()` 轮询单调时钟的自动恢复。手动模式用 `set_manual_time()` 和 `step_ticks()`。每个手动 tick 依次推进时钟、会话、单位、投射物和战斗管理器。只推进时钟会漏掉其他步骤。死亡等待时仅推进时钟。通关和死亡等待共用 `BattleSession.wait_remaining`，停场时解除时钟监听。
 
-装备调整暂停由 `BattleArena` 响应 `GBIS` 的调整信号通知 `BattleSession`，经 `BattlePauseTimer` 与 `BattleClock.paused` 冻结模拟与等待推进（与 `manual` 正交）。正常战斗调整完成后计满 10 秒单调实时自动继续本场；通关与死亡等待期间不追加 10 秒，仅冻结剩余等待。`BattleHud` 保留「重新开始战斗」按钮，游戏内无主动暂停或手动恢复入口。
+装备调整暂停由 `BattleArena` 响应 `Inventory` 的调整信号通知 `BattleSession`，经 `BattlePauseTimer` 与 `BattleClock.paused` 冻结模拟与等待推进（与 `manual` 正交）。正常战斗调整完成后计满 10 秒单调实时自动继续本场；通关与死亡等待期间不追加 10 秒，仅冻结剩余等待。`BattleHud` 保留「重新开始战斗」按钮，游戏内无主动暂停或手动恢复入口。
 
 | 现象 | 代码入口 | 情景名 |
 |---|---|---|

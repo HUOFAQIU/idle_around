@@ -92,8 +92,8 @@ class InvariantTest(unittest.TestCase):
                 self.assertEqual([(d.rule_id, d.severity) for d in self.check(path, src)], [(key, "error")])
         for service in ("InventoryService", "ShopService", "DragController", "ItemFocusService"):
             src = f"{service}.new()"
-            self.assertEqual(self.check("windows/a.gd", src)[0].rule_id, "gbis-service-creation")
-            self.assertEqual(self.check("game/inventory/grid_base_inventory_system/a.gd", src), [])
+            self.assertEqual(self.check("windows/a.gd", src)[0].rule_id, "inventory-service-creation")
+            self.assertEqual(self.check("game/inventory/a.gd", src), [])
         self.assertEqual(self.check("game/battle/runtime/battle_session.gd", "battle.begin()"), [])
 
     def test_content_db_before_mod_loader(self):
@@ -123,10 +123,10 @@ class InvariantTest(unittest.TestCase):
         self.assertEqual([d.rule_id for d in findings if d.severity != "error"], ["window-defaults"])
 
     def test_container_id_reads_constant_and_detects_drift(self):
-        self.write("scripts/state/container_ids.gd", 'const SHOP := "store"')
+        self.write("game/inventory/model/container_ids.gd", 'const SHOP := "store"')
         self.write("windows/Shop/shop_window.tscn", 'container_name = "store"')
         self.assertEqual(self.rule.check_global(), [])
-        self.write("scripts/state/container_ids.gd", 'const SHOP := "new_store"')
+        self.write("game/inventory/model/container_ids.gd", 'const SHOP := "new_store"')
         self.assertEqual([d.rule_id for d in self.rule.check_global()], ["container-id"])
 
     def test_filter_skip_and_strict(self):

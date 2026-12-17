@@ -23,16 +23,16 @@ static func test_link_port_rules(
 		await tree.process_frame
 		return
 	equip_container.clear()
-	GBIS.sig_inv_refresh.emit()
+	Inventory.sig_inv_refresh.emit()
 	await tree.process_frame
 
-	ctx.check(GBIS.inventory_service.add_template(equip_container, template), "端口测试应能添加煤油灯")
+	ctx.check(Inventory.inventory_service.add_template(equip_container, template), "端口测试应能添加煤油灯")
 	await tree.process_frame
 	var equipped := Equipment.equipped_vessels()
 	ctx.equal(equipped.size(), 1, "端口测试魂器网格应有 1 盏煤油灯")
 	if equipped.size() == 1:
 		var lamp := equipped[0]
-		GBIS.sig_item_activated.emit(lamp)
+		Inventory.sig_item_activated.emit(lamp)
 		await tree.process_frame
 		var vessel_win := ui.get_vessel_window(lamp)
 		ctx.check(vessel_win != null, "端口测试应打开魂器窗口")
@@ -79,7 +79,7 @@ static func test_link_port_rules(
 
 	ui.close_all_panels()
 	equip_container.clear()
-	GBIS.sig_inv_refresh.emit()
+	Inventory.sig_inv_refresh.emit()
 	await tree.process_frame
 
 
@@ -150,7 +150,7 @@ static func _check_drag_ports(
 	var grids := equip_container.find_grids_by_item_data(lamp)
 	var anchor_grid := ContainerData.anchor_of(grids)
 	ctx.check(
-			GBIS.drag_controller.pick_from_container(
+			Inventory.drag_controller.pick_from_container(
 					equip_container, anchor_grid, Vector2i.ZERO, 32
 			),
 			"端口测试应能拿起魂器图标"
@@ -170,7 +170,7 @@ static func _check_drag_ports(
 	if drag_link != null:
 		ctx.check(drag_link.start_normal != Vector2.UP, "拖拽图标未开放上 output 时起点法线不应朝上")
 		ctx.equal(drag_link.end_normal, Vector2.UP, "拖拽图标连向魂器窗口时终点法线应朝上")
-	GBIS.drag_controller.cancel()
+	Inventory.drag_controller.cancel()
 	await tree.process_frame
 
 

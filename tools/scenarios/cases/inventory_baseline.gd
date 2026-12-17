@@ -8,7 +8,7 @@ func case_name() -> StringName:
 func run(ctx: ScenarioContext) -> void:
 	var first := Warehouse.get_page_container(Warehouse.PAGE_COUNT - 2)
 	var second := Warehouse.get_page_container(Warehouse.PAGE_COUNT - 1)
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	if first == null or second == null or drag.is_dragging():
 		ctx.check(false, "需要两页仓库且没有手持物品")
 		return
@@ -39,7 +39,7 @@ func _check_swap(ctx: ScenarioContext, first: ContainerData, second: ContainerDa
 	ctx.check(not contents.try_add_to_grid(soul, anchor).is_empty(), "魂灵装入指定列")
 	ctx.check(not first.try_add_to_grid(lamp, anchor).is_empty(), "第一页放入魂器")
 	ctx.check(not second.try_add_to_grid(other, Vector2i.ZERO).is_empty(), "第二页放入同模板魂器")
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	ctx.check(drag.pick_from_container(first, anchor + Vector2i.ONE, Vector2i.ONE, 48), "从右下格拿起")
 	ctx.check(not drag.drop_on_container(second, Vector2i.ZERO), "偏移导致越界时拒绝放置")
 	ctx.check(drag.moving_item == lamp and first.items.is_empty(), "拒绝后保持唯一手持实例")
@@ -115,7 +115,7 @@ func _check_split(ctx: ScenarioContext, first: ContainerData, second: ContainerD
 	target.current_amount = 8
 	first.add_item(stack)
 	second.add_item(target)
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	var part := drag.split_from(first, Vector2i.ZERO, Vector2i.ZERO, 48) as StackableData
 	ctx.check(part != null and drag.moving_item == part and part != stack, "拆分独立手持实例")
 	if part == null:
@@ -129,7 +129,7 @@ func _check_split(ctx: ScenarioContext, first: ContainerData, second: ContainerD
 
 
 func _check_instances(ctx: ScenarioContext) -> void:
-	var service := GBIS.inventory_service
+	var service := Inventory.inventory_service
 	var grid := ContainerData.new("equipment", 4, 2, ["VESSEL"])
 	grid.vessel_kind = "COMBAT"
 	var template := ContentDB.get_vessel(&"mei_you_deng_vessel")

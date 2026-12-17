@@ -51,7 +51,7 @@ func activate() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event.is_action_pressed(GBIS.input_click):
+	if event.is_action_pressed(Inventory.input_click):
 		clicked.emit()
 		accept_event()
 

@@ -43,7 +43,8 @@ reads = [
 name = "content-def"
 paths = ["game/content/"]
 reads = [
-	"game/inventory/",
+	"game/inventory/model/",
+	"game/battle/souls/soul_data.gd",
 	"godot_gas/",
 	"scripts/config/game_colors.gd",
 	"scripts/content/",
@@ -69,25 +70,21 @@ reads = [
 ]
 
 [[layer]]
-name = "inventory-core"
-paths = [
-	"game/inventory/grid_base_inventory_system/core/model/container/",
-	"game/inventory/grid_base_inventory_system/core/model/item/item_data.gd",
-	"game/inventory/grid_base_inventory_system/core/model/item/stackable_data.gd",
-	"game/inventory/grid_base_inventory_system/core/model/item/consumable_data.gd",
-	"game/inventory/grid_base_inventory_system/core/repository/",
-]
+name = "inventory-model"
+paths = ["game/inventory/model/"]
 reads = []
 
 [[layer]]
 name = "inventory-service"
-paths = ["game/inventory/grid_base_inventory_system/core/service/"]
+paths = ["game/inventory/service/"]
+reads = ["game/inventory/model/"]
+
+[[layer]]
+name = "inventory-interaction"
+paths = ["game/inventory/interaction/"]
 reads = [
-	"game/inventory/grid_base_inventory_system/core/model/container/",
-	"game/inventory/grid_base_inventory_system/core/model/item/item_data.gd",
-	"game/inventory/grid_base_inventory_system/core/model/item/stackable_data.gd",
-	"game/inventory/grid_base_inventory_system/core/model/item/consumable_data.gd",
-	"game/inventory/grid_base_inventory_system/core/repository/",
+	"game/inventory/model/",
+	"game/inventory/service/",
 ]
 
 [[layer]]
@@ -97,7 +94,9 @@ reads = [
 	"game/battle/crowd/",
 	"game/battle/targeting/",
 	"game/content/",
-	"game/inventory/",
+	"game/inventory/model/",
+	"game/inventory/service/",
+	"game/inventory/interaction/",
 	"godot_gas/",
 	"scripts/config/game_colors.gd",
 	"scripts/config/game_theme.gd",

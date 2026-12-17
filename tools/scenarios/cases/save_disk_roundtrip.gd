@@ -38,7 +38,7 @@ func _check_files(ctx: ScenarioContext, pipeline: SavePipeline) -> void:
 
 
 func _collect_drag(ctx: ScenarioContext, pipeline: SavePipeline) -> Dictionary:
-	var drag := GBIS.drag_controller
+	var drag := Inventory.drag_controller
 	if drag.is_dragging():
 		ctx.check(false, "测试开始时已有手持物")
 		return {}

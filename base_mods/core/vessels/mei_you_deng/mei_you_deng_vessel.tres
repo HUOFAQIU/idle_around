@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="SoulVesselData" format=3 uid="uid://bb0unqqrxk318"]
 
-[ext_resource type="Script" uid="uid://byqtuku2rmne5" path="res://game/inventory/grid_base_inventory_system/core/model/item/soul_vessel_data.gd" id="1_vessel"]
+[ext_resource type="Script" uid="uid://byqtuku2rmne5" path="res://game/content/vessels/soul_vessel_data.gd" id="1_vessel"]
 [ext_resource type="Texture2D" uid="uid://l6eyff31a7qt" path="res://base_mods/core/vessels/mei_you_deng/mei_you_deng_icon.png" id="3_icon"]
 
 [resource]

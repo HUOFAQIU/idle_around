@@ -4,6 +4,7 @@ extends Node
 signal ticked(delta: float)
 
 var manual: bool = false
+var paused: bool = false
 var ticks_per_second: int = 60
 var tick_seconds: float = 1.0 / 60.0
 
@@ -15,7 +16,7 @@ func _init() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if manual:
+	if manual or paused:
 		return
 	advance(delta)
 

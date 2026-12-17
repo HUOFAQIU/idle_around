@@ -1,0 +1,248 @@
+class_name AutoPauseChecks
+extends RefCounted
+
+
+static func make_map(mob_total: int = 1) -> MapItemData:
+	var map_data := MapData.new()
+	map_data.content_id = &"auto_pause_test_map"
+	map_data.display_name = "自动暂停测试图"
+	map_data.mob_total = mob_total
+	if mob_total > 0:
+		var mob := MapSpawnPoolEntry.new()
+		mob.monster_id = &"green_slime_monster"
+		map_data.mob_pool = [mob]
+	var item := MapItemData.new()
+	item.map_data = map_data
+	return item
+
+
+static func make_lamp() -> SoulVesselData:
+	return ContentDB.get_vessel(&"mei_you_deng_vessel").make_instance() as SoulVesselData
+
+
+static func make_soul() -> SoulData:
+	return ContentDB.get_soul(&"bing_cha_ji_soul").make_instance() as SoulData
+
+
+static func check_no_manual_pause(ctx: ScenarioContext, arena: BattleArena) -> void:
+	var hud := arena.ui
+	ctx.check(hud.find_child("PauseBtn", true, false) == null, "HUD 不应存在主动暂停按钮")
+	ctx.check(not hud.has_signal("toggle_pause_requested"), "HUD 不应保留主动暂停信号")
+	ctx.check(not arena.has_method("toggle_pause"), "BattleArena 不应保留 toggle_pause")
+	ctx.check(not arena.game.has_method("set_paused"), "BattleSim 不应保留 set_paused")
+	ctx.check(hud.reset_btn != null, "应保留重新开始战斗按钮")
+	if hud.reset_btn != null:
+		ctx.equal(hud.reset_btn.text, "重新开始战斗", "重开按钮文案应为重新开始战斗")
+	var forbidden := ["立即继续", "主动暂停", "恢复战斗"]
+	for node in hud.find_children("*", "Button", true, false):
+		var btn := node as Button
+		for kw in forbidden:
+			ctx.check(not btn.text.contains(kw), "不应存在主动暂停/继续按钮：%s" % btn.text)
+
+
+static func check_stopped_adjustment(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		grid: ContainerData,
+		bag: ContainerData
+) -> void:
+	arena.stop_run()
+	var lamp := make_lamp()
+	grid.add_item(lamp)
+	var drag := GBIS.drag_controller
+	ctx.check(drag.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48), "停战时可拿起装备")
+	ctx.check(drag.drop_on_container(bag, Vector2i.ZERO), "停战时可放回仓库")
+	var session := arena.get_battle_session()
+	ctx.check(session != null and not session.is_paused(), "无活跃场次时不创建暂停")
+	ctx.equal(session.auto_resume_remaining_ms(), 0, "无活跃场次时不创建倒计时")
+	grid.clear()
+	bag.clear()
+
+
+static func check_trigger_matrix(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		clock: FakeClock,
+		bag: ContainerData
+) -> void:
+	var grid := Equipment.vessel_grid()
+	var equipped := make_lamp()
+	var backup := make_lamp()
+	var unequipped := make_lamp()
+	var tool := make_lamp()
+	tool.vessel_kind = "TOOL"
+	grid.add_item(equipped)
+	grid.try_add_to_grid(backup, Vector2i(2, 0))
+	bag.add_item(unequipped)
+	bag.try_add_to_grid(tool, Vector2i(2, 0))
+	unequipped.ensure_contents().add_item(make_soul())
+	tool.ensure_contents()
+	equipped.ensure_contents().add_item(make_soul())
+
+	arena.start_run(make_map(3))
+	var session := arena.get_battle_session()
+	session.set_manual_time(true)
+	session.set_monotonic_clock(clock.read)
+	await arena.get_tree().process_frame
+
+	_check_non_triggers(ctx, session, bag, unequipped, tool)
+	await _check_drag_and_hold(ctx, arena, clock, bag, equipped)
+	await _check_continuous_swap(ctx, arena, clock, bag)
+	await _check_cancel_and_quick(ctx, arena, clock, bag, equipped)
+
+	grid.clear()
+	bag.clear()
+
+
+static func _check_non_triggers(
+		ctx: ScenarioContext,
+		session: BattleSession,
+		bag: ContainerData,
+		unequipped: SoulVesselData,
+		tool: SoulVesselData
+) -> void:
+	var grid := Equipment.vessel_grid()
+	var drag := GBIS.drag_controller
+	GBIS.inventory_service.use_item_in(bag, Vector2i.ZERO)
+	GBIS.inventory_service.add_template(bag, ContentDB.get_vessel(&"mei_you_deng_vessel"))
+	ctx.check(drag.pick_from_container(bag, Vector2i(4, 0), Vector2i.ZERO, 48), "仓库拿起")
+	ctx.check(not session.is_paused(), "从仓库拿起不暂停")
+	ctx.check(not drag.drop_on_container(grid, Vector2i.LEFT), "仓库侧非法放置失败")
+	ctx.check(not session.is_paused(), "放置失败不暂停")
+	ctx.check(drag.drop_on_container(bag, Vector2i(6, 0)), "仓库内整理放置")
+	ctx.check(drag.pick_from_container(unequipped.contents, Vector2i.ZERO, Vector2i.ZERO, 48), "拿起未装备魂器内魂灵")
+	ctx.check(drag.drop_on_container(tool.contents, Vector2i.ZERO), "放入工具魂器")
+	ctx.check(not session.is_paused(), "仓库、未装备与工具魂器调整均不暂停")
+
+
+static func _check_drag_and_hold(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		clock: FakeClock,
+		bag: ContainerData,
+		equipped: SoulVesselData
+) -> void:
+	var tree := arena.get_tree()
+	var grid := Equipment.vessel_grid()
+	var drag := GBIS.drag_controller
+	var session := arena.get_battle_session()
+	var hud := arena.ui
+	var run_before := session.run_id
+	ctx.check(drag.pick_from_container(equipped.contents, Vector2i.ZERO, Vector2i.ZERO, 48), "从已装备魂器拿起魂灵")
+	await tree.process_frame
+	ctx.check(session.is_adjusting() and session.is_paused(), "从战斗装备容器拿起立即暂停")
+	ctx.check(not tree.paused, "仅暂停战斗模拟，SceneTree 保持运行")
+	ctx.equal(hud.banner_lbl.text, "正在调整装备，战斗已暂停", "调整中应显示暂停提示")
+	ctx.check(hud.reset_btn.disabled, "拖拽期间禁用重新开始按钮")
+	arena.reset_run()
+	ctx.equal(session.run_id, run_before, "调整中调用 reset_run 不得重开")
+
+	clock.advance(15000)
+	await tree.process_frame
+	ctx.check(session.is_adjusting(), "手持期间超过 10 秒也不进入倒计时或恢复")
+	ctx.check(not session.step_ticks(1), "调整暂停期间禁止推进模拟步")
+	ctx.check(not drag.pick_from_container(bag, Vector2i(6, 0), Vector2i.ZERO, 48), "已有手持时不可另起拖拽")
+	ctx.check(drag.drop_on_container(bag, Vector2i(0, 2)), "手持期间可正常操作仓库并放下")
+	await tree.process_frame
+	ctx.check(session.is_resume_countdown(), "卸到仓库后完成调整并进入 10 秒倒计时")
+	ctx.equal(session.auto_resume_remaining_seconds(), 10, "完成瞬间开始 10 秒倒计时")
+
+	ctx.check(drag.pick_from_container(bag, Vector2i(0, 2), Vector2i.ZERO, 48), "从仓库拿起魂灵")
+	ctx.check(drag.drop_on_container(equipped.contents, Vector2i.ZERO), "成功放入已装备魂器")
+	ctx.check(session.is_resume_countdown(), "从仓库成功放入战斗装备触发 10 秒倒计时")
+
+	clock.advance(3000)
+	ctx.check(drag.pick_from_container(bag, Vector2i(6, 0), Vector2i.ZERO, 48), "倒计时中拿起仓库物品")
+	ctx.check(drag.drop_on_container(bag, Vector2i(4, 0)), "倒计时中在仓库整理")
+	ctx.equal(session.auto_resume_remaining_ms(), 7000, "仓库整理不重置 10 秒倒计时")
+
+	ctx.check(drag.pick_from_container(grid, Vector2i.ZERO, Vector2i.ZERO, 48), "同栏拿起")
+	ctx.check(drag.drop_on_container(grid, Vector2i(4, 0)), "同栏平移")
+	ctx.equal(session.auto_resume_remaining_ms(), 10000, "同栏平移重新计满 10 秒")
+
+	ctx.check(drag.pick_from_container(grid, Vector2i(4, 0), Vector2i.ZERO, 48), "原位拿起")
+	ctx.check(drag.drop_on_container(grid, Vector2i(4, 0)), "原样放回")
+	ctx.equal(session.auto_resume_remaining_ms(), 10000, "原样放回重新计满 10 秒")
+
+	clock.advance(10000)
+	await tree.process_frame
+	ctx.check(not session.is_paused(), "10 秒后恢复")
+
+
+static func _check_continuous_swap(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		clock: FakeClock,
+		bag: ContainerData
+) -> void:
+	var tree := arena.get_tree()
+	var grid := Equipment.vessel_grid()
+	var drag := GBIS.drag_controller
+	var session := arena.get_battle_session()
+	var hud := arena.ui
+	ctx.check(drag.pick_from_container(bag, Vector2i(4, 0), Vector2i.ZERO, 48), "连续交换从仓库拿起")
+	ctx.check(drag.drop_on_container(grid, Vector2i(4, 0)), "连续交换首次换出战斗魂器")
+	ctx.check(drag.drop_on_container(grid, Vector2i(2, 0) + drag.moving_item_offset), "连续交换二次换出")
+	await tree.process_frame
+	ctx.check(session.is_adjusting() and hud.reset_btn.disabled, "连续交换手持中应保持调整暂停并禁用重开")
+	clock.advance(12000)
+	await tree.process_frame
+	ctx.check(session.is_adjusting() and hud.reset_btn.disabled, "连续交换仍手持超过 10 秒仍保持调整暂停且禁用重开")
+	ctx.check(drag.drop_on_container(bag, Vector2i(4, 0) + drag.moving_item_offset), "连续交换放回仓库")
+	ctx.check(session.is_resume_countdown(), "连续交换放妥后进入 10 秒倒计时")
+	clock.advance(10000)
+	await tree.process_frame
+	ctx.check(not session.is_paused(), "连续交换倒计时结束恢复")
+
+
+static func _check_cancel_and_quick(
+		ctx: ScenarioContext,
+		arena: BattleArena,
+		clock: FakeClock,
+		bag: ContainerData,
+		equipped: SoulVesselData
+) -> void:
+	var tree := arena.get_tree()
+	var grid := Equipment.vessel_grid()
+	var drag := GBIS.drag_controller
+	var session := arena.get_battle_session()
+	var hud := arena.ui
+	var inner := equipped.contents
+	inner.max_items = 1
+	ctx.check(drag.pick_from_container(inner, Vector2i.ZERO, Vector2i.ZERO, 48), "拿起已装备魂灵准备测取消")
+	inner.add_item(make_soul())
+	ctx.check(not drag.cancel(), "来源满时取消失败")
+	clock.advance(12000)
+	await tree.process_frame
+	ctx.check(session.is_adjusting() and hud.reset_btn.disabled, "取消失败仍手持时继续等待且禁用重开")
+	inner.clear()
+	ctx.check(drag.cancel(), "腾出位置后取消成功")
+	ctx.equal(session.auto_resume_remaining_ms(), 10000, "取消恢复成功重新计满 10 秒")
+	clock.advance(10000)
+	await tree.process_frame
+	ctx.check(not session.is_paused(), "恢复后继续")
+
+	ctx.check(not GBIS.quick_move_from(bag, Vector2i(4, 0)), "关闭目标快捷移动失败")
+	ctx.check(not session.is_paused(), "快捷移动失败不触发暂停")
+	GBIS.opened_containers.append(grid.container_name)
+	GBIS.opened_containers.append(bag.container_name)
+	ctx.check(GBIS.quick_move_from(bag, Vector2i(4, 0)), "快捷装备成功")
+	ctx.equal(session.auto_resume_remaining_ms(), 10000, "快捷装备直接开始 10 秒倒计时")
+	clock.advance(4000)
+	ctx.check(GBIS.quick_move_from(grid, Vector2i(4, 0)), "快捷卸下成功")
+	ctx.equal(session.auto_resume_remaining_ms(), 10000, "快捷卸下重置为 10 秒倒计时")
+	GBIS.opened_containers.erase(grid.container_name)
+	GBIS.opened_containers.erase(bag.container_name)
+	clock.advance(10000)
+	await tree.process_frame
+	ctx.check(not session.is_paused(), "快捷操作倒计时结束恢复")
+
+
+class FakeClock extends RefCounted:
+	var now_ms: int = 1000
+
+	func read() -> int:
+		return now_ms
+
+	func advance(ms: int) -> void:
+		now_ms += ms

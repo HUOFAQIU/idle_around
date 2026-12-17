@@ -40,7 +40,7 @@ func _started() -> void:
 	_events.append("start")
 
 
-func _finished() -> void:
+func _finished(_quick: bool) -> void:
 	_events.append("end")
 
 

@@ -38,14 +38,20 @@ var _map_item: MapItemData
 var _map_run: MapRun
 var _pending_spawns: Array[Dictionary] = []
 var session_state: SessionState = SessionState.STOPPED
+var pause_timer: BattlePauseTimer = BattlePauseTimer.new()
 var _manual_time: bool = false
 var _map_kills: Dictionary = {}
 var _last_boss_absorb: Dictionary = {}
 var _enemy_pool: Array[BattleUnit] = []
 
 
+func _process(_delta: float) -> void:
+	poll_auto_resume()
+
+
 func _physics_process(delta: float) -> void:
-	if battle == null or battle.clock == null or battle.clock.manual:
+	poll_auto_resume()
+	if battle == null or battle.clock == null or battle.clock.manual or is_paused():
 		return
 	advance(delta)
 
@@ -85,6 +91,7 @@ func start(map_item: MapItemData, build_loadout: Callable) -> void:
 		run_modifiers.apply_to_loot_context(battle.loot_context)
 	battle.loot_rarity = battle.loot_context.rarity
 	battle.clock.manual = _manual_time
+	battle.clock.paused = false
 	if attach_observers.is_valid():
 		attach_observers.call(battle)
 
@@ -105,6 +112,7 @@ func start(map_item: MapItemData, build_loadout: Callable) -> void:
 
 func stop() -> void:
 	run_id += 1
+	pause_timer.reset()
 	_manual_time = false
 	CombatTelemetry.end_run("clear")
 	for rt in SoulRuntimeDB.player_runtimes():
@@ -147,7 +155,7 @@ func spawn_monster_for_test(monster_id: StringName) -> bool:
 
 
 func set_manual_time(enabled: bool) -> bool:
-	if battle == null or battle.clock == null or not battle.is_running:
+	if battle == null or battle.clock == null or (not battle.is_running and wait_remaining <= 0.0):
 		return false
 	_manual_time = enabled
 	battle.clock.manual = enabled
@@ -157,12 +165,16 @@ func set_manual_time(enabled: bool) -> bool:
 	return true
 
 
+func _can_step_manually() -> bool:
+	return battle != null and battle.clock != null and battle.clock.manual and not is_paused()
+
+
 func step_ticks(count: int) -> bool:
-	if battle == null or battle.clock == null or not battle.clock.manual:
+	if not _can_step_manually():
 		return false
 	var delta := battle.clock.tick_seconds
 	for _index in maxi(count, 0):
-		if battle == null or (not battle.is_running and wait_remaining <= 0.0):
+		if not _can_step_manually() or (not battle.is_running and wait_remaining <= 0.0):
 			return false
 		var current := battle
 		battle.clock.advance(delta)
@@ -173,6 +185,57 @@ func step_ticks(count: int) -> bool:
 		battle.advance_projectiles(delta)
 		battle.advance(delta)
 	return true
+
+
+func is_paused() -> bool:
+	return pause_timer.is_paused()
+
+
+func is_adjusting() -> bool:
+	return pause_timer.is_adjusting()
+
+
+func is_resume_countdown() -> bool:
+	return pause_timer.is_resume_countdown()
+
+
+func auto_resume_remaining_ms() -> int:
+	return pause_timer.remaining_ms(run_id)
+
+
+func auto_resume_remaining_seconds() -> int:
+	return pause_timer.remaining_seconds(run_id)
+
+
+func set_monotonic_clock(clock_ms: Callable) -> void:
+	pause_timer.monotonic_clock_ms = clock_ms
+
+
+func on_equipment_adjustment_started() -> void:
+	if session_state == SessionState.STOPPED or battle == null:
+		return
+	pause_timer.begin_adjustment()
+	_sync_clock_pause()
+
+
+func on_equipment_adjustment_finished() -> void:
+	if session_state == SessionState.STOPPED or battle == null:
+		return
+	pause_timer.finish_adjustment(session_state == SessionState.RUNNING, run_id)
+	_sync_clock_pause()
+
+
+func poll_auto_resume() -> bool:
+	var resumed := pause_timer.poll_resume(
+			run_id, session_state == SessionState.RUNNING and battle != null
+	)
+	_sync_clock_pause()
+	return resumed
+
+
+func _sync_clock_pause() -> void:
+	if battle != null and battle.clock != null:
+		battle.clock.paused = pause_timer.is_paused()
 
 
 func get_boss_countdown() -> float:
@@ -192,73 +255,19 @@ func get_map_progress() -> Vector2i:
 
 
 func get_state() -> Dictionary:
-	var state := {
-		"running": false,
-		"elapsed": 0.0,
-		"player": {},
-		"enemies": [],
-		"player_souls": [],
-		"map_id": "",
-		"map_finished": false,
-		"map": {},
-		"map_kills": {},
-		"pending_spawns": 0,
-		"weather": {},
+	var meta := {
+		"state_name": String(SessionState.keys()[session_state]),
+		"cleared_wait": session_state == SessionState.MAP_CLEARED_WAIT,
+		"pending": _pending_spawns.size(),
+		"run_id": run_id,
 	}
-	if battle == null:
-		return state
-
-	state["running"] = battle.is_running
-	state["elapsed"] = battle.elapsed_seconds()
-	state["player"] = _unit_state(battle.player)
-	state["weather"] = battle.weather.get_state() if battle.weather != null else {}
-	state["map_id"] = _map_run.state().get("map_id", "") if _map_run != null else ""
-	state["map_finished"] = session_state == SessionState.MAP_CLEARED_WAIT
-	state["session_state"] = SessionState.keys()[session_state]
-	state["map"] = _map_run.state() if _map_run != null else {}
-	state["pending_spawns"] = _pending_spawns.size()
-	var kills := {}
-	for id in _map_kills:
-		kills[String(id)] = _map_kills[id]
-	state["map_kills"] = kills
-
-	var enemies: Array[Dictionary] = []
-	for unit in battle.units:
-		if unit != battle.player:
-			enemies.append(_unit_state(unit))
-	state["enemies"] = enemies
-
-	_collect_player_souls(state)
-	return state
-
-
-func _ability_state(runtime: SoulRuntime, ability: ChargedAbility) -> Dictionary:
-	return {
-		"name": runtime.display_name(),
-		"cooldown": ability.cooldown if ability != null else 0.0,
-		"charge_ratio": ability.charge_ratio() if ability != null else 0.0,
-		"charge_seconds": ability.charge_seconds() if ability != null else 0.0,
-		"haste": ability.haste_seconds() if ability != null else 0.0,
-		"slow": ability.slow_seconds() if ability != null else 0.0,
-		"freeze": ability.freeze_seconds() if ability != null else 0.0,
-		"frozen": ability.is_frozen() if ability != null else false,
-		"active": ability.is_active if ability != null else false,
-		"activation_lock": ability.activation_lock_seconds() if ability != null else 0.0,
-	}
-
-
-func _collect_player_souls(state: Dictionary) -> void:
-	var player_souls: Array[Dictionary] = []
-	var player := battle.player
-	if player != null and player.soul_loadout != null:
-		for runtime in player.soul_loadout.runtimes:
-			if runtime == null:
-				continue
-			var ability: ChargedAbility = runtime.ability
-			player_souls.append(_ability_state(runtime, ability))
-
-
-	state["player_souls"] = player_souls
+	return BattleStateSnapshot.build(
+			battle,
+			_map_run,
+			meta,
+			_map_kills,
+			pause_timer
+	)
 
 
 func advance(delta: float) -> void:
@@ -544,50 +553,8 @@ func _begin_wait(seconds: float) -> void:
 
 
 func _advance_wait(delta: float) -> void:
+	if is_paused():
+		return
 	wait_remaining = maxf(0.0, wait_remaining - delta)
 	if wait_remaining <= 0.000001:
 		start(_map_item, _build_loadout)
-
-
-func _attr_value(attr: CombatAttr) -> float:
-	return attr.current_value if attr != null else 0.0
-
-
-func _unit_state(unit: BattleUnit) -> Dictionary:
-	if unit == null:
-		return {}
-	var soul_names := _soul_names(unit)
-	var regen_attr := unit.asc.get_attribute("regen") if unit.asc != null else null
-	var poison_attr := unit.asc.get_attribute("poison") if unit.asc != null else null
-	var distance_to_player: float = -1.0
-	var in_attack_range := false
-	if battle != null and battle.player != null:
-		distance_to_player = unit.distance_to_unit(battle.player)
-		in_attack_range = unit.team == BattleUnit.Team.ENEMY and unit.is_in_attack_range(battle.player)
-	return {
-		"name": unit.unit_name,
-		"level": unit.level,
-		"tier": unit.tier,
-		"hp": _attr_value(unit.health_attr),
-		"max_hp": _attr_value(unit.max_health_attr),
-		"shield": _attr_value(unit.shield_attr),
-		"regen": _attr_value(regen_attr),
-		"poison": _attr_value(poison_attr),
-		"move_speed": unit.get_move_speed(),
-		"dead": unit.is_dead,
-		"frozen": unit.asc.has_tag(GameplayTags.State_Frozen) if unit.asc != null else false,
-		"swift": unit.asc.has_tag(GameplayTags.State_Swift) if unit.asc != null else false,
-		"sluggish": unit.asc.has_tag(GameplayTags.State_Sluggish) if unit.asc != null else false,
-		"position": [unit.position.x, unit.position.y],
-		"distance_to_player": distance_to_player,
-		"in_attack_range": in_attack_range,
-		"souls": soul_names,
-	}
-
-
-func _soul_names(unit: BattleUnit) -> Array[String]:
-	var soul_names : Array[String] = []
-	for soul in unit.souls:
-		if soul != null:
-			soul_names.append(soul.item_name)
-	return soul_names

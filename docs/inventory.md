@@ -9,7 +9,7 @@
 
 `scripts/state/equipment.gd` 提供按行再按列排序的 `equipped_vessels()`、按序号查询的 `vessel_at()` 和按模板查找的 `find_soul()`。`is_combat_container()` 只认当前角色栏和已装备战斗魂器的内部容器实例。仓库初始化时把查询函数传给 GBIS。
 
-GBIS 通过 `adjustment_started` 和 `adjustment_finished` 报告战斗装备调整。从装备侧拿起或成功写入装备侧时开始，连续交换、部分堆叠及恢复失败期间保持，手持归空时完成。快捷移动成功只发完成。系统发放、读档和浏览不触发。通知时序见 `scenario:equipment_adjustments`。
+GBIS 通过 `adjustment_started` 和 `adjustment_finished(quick)` 报告战斗装备调整。从装备侧拿起或成功写入装备侧时开始，连续交换、部分堆叠及恢复失败期间保持，手持归空时完成。拖拽完成时 `quick` 为假，战斗窗口只处理本场开始的拖拽。快捷移动成功只发完成，`quick` 为真。系统发放、读档和浏览不触发。通知时序见 `scenario:equipment_adjustments`。
 
 容器名用于注册、查找与存档。放置、使用、交换、取消等操作直接传 ContainerData 实例。InventoryService 用 `add_template()` 从模板发放新实例，用 `add_instance()` 存入现有实例。魂器内部容器按实例绑定，取消拖拽时回到拿起时记录的容器。
 

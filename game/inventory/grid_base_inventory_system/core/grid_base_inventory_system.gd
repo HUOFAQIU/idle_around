@@ -1,7 +1,7 @@
 extends Node
 
 signal adjustment_started
-signal adjustment_finished
+signal adjustment_finished(quick: bool)
 signal sig_inv_item_added(inv_name: String, item_data: ItemData, grids: Array[Vector2i])
 signal sig_inv_item_removed(inv_name: String, item_data: ItemData)
 signal sig_item_disposed(item_data: ItemData)
@@ -43,7 +43,7 @@ func _init() -> void:
 	item_focus_service.focused.connect(sig_item_focused.emit)
 	item_focus_service.focus_lost.connect(sig_item_focus_lost.emit)
 	drag_controller.adjustment_started.connect(adjustment_started.emit)
-	drag_controller.adjustment_finished.connect(adjustment_finished.emit)
+	drag_controller.adjustment_finished.connect(adjustment_finished.emit.bind(false))
 	drag_controller.held_changed.connect(drag_presenter.begin)
 	drag_controller.drag_ended.connect(drag_presenter.end)
 
@@ -61,7 +61,7 @@ func quick_move_from(source: ContainerData, grid: Vector2i) -> bool:
 			continue
 		if inventory_service.transfer(source, target, grid):
 			if combat or _is_combat_container(target):
-				adjustment_finished.emit()
+				adjustment_finished.emit(true)
 			return true
 	return false
 
@@ -75,7 +75,7 @@ func quick_sell_from(source: ContainerData, grid: Vector2i) -> bool:
 		return false
 	inventory_service.remove_item_from_container(source, item)
 	if combat:
-		adjustment_finished.emit()
+		adjustment_finished.emit(true)
 	return true
 
 

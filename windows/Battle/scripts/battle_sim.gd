@@ -35,7 +35,6 @@ var perf_batch_ms: float = 0.0
 var _session: BattleSession
 var _units_root: Node
 var _map_item: MapItemData
-var _paused: bool = false
 var _observers: Array[RefCounted] = []
 var _presenter := WorldPresenter.new()
 
@@ -69,12 +68,8 @@ func get_battle_session() -> BattleSession:
 	return _session
 
 
-func set_paused(is_paused: bool) -> void:
-	if _paused == is_paused:
-		return
-	_paused = is_paused
-	if _session != null and _session.battle != null and _session.battle.is_running:
-		_session.set_manual_time(is_paused)
+func is_paused() -> bool:
+	return _session != null and _session.is_paused()
 
 
 func start_session(map_item: MapItemData) -> void:
@@ -86,6 +81,7 @@ func start_session(map_item: MapItemData) -> void:
 
 func stop_session() -> void:
 	_observers.clear()
+	_map_item = null
 	if _session != null:
 		_session.stop()
 	_presenter.clear_fx()
@@ -205,7 +201,6 @@ func reset_run(silent: bool = false) -> void:
 		_session.spawn_radius_min_logic = spawn_radius_min / BattleSpace.LOGIC_TO_3D_SCALE
 		_session.spawn_radius_max_logic = spawn_radius_max / BattleSpace.LOGIC_TO_3D_SCALE
 		_session.start(_map_item, _build_loadout)
-		_session.set_manual_time(_paused)
 		_sync_soldier_from_session()
 		return
 
@@ -215,12 +210,14 @@ func reset_run(silent: bool = false) -> void:
 
 func step_sim(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
-	elapsed += dt
+	var sim_paused := is_paused()
+	if not sim_paused:
+		elapsed += dt
 
 	var battle := _active_battle()
 	if battle != null:
 		_sync_soldier_from_session()
-		_presenter.step_unit_visuals(battle, dt, _paused)
+		_presenter.step_unit_visuals(battle, dt, sim_paused)
 		var p := battle.player
 		if p != null and not p.is_dead:
 			soldier_yaw = p.yaw

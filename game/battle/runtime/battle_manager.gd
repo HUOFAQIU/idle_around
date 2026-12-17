@@ -40,7 +40,7 @@ var projectiles: Array[SoulProjectile] = []
 
 
 func _physics_process(delta: float) -> void:
-	if clock != null and clock.manual:
+	if clock != null and (clock.manual or clock.paused):
 		return
 	advance_projectiles(delta)
 	advance(delta)

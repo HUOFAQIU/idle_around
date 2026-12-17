@@ -103,16 +103,17 @@ static func create_headless(p_team: Team) -> BattleUnit:
 func _physics_process(delta: float) -> void:
 	if is_dead:
 		return
+	var clock := battle.clock if battle != null else null
+	if clock != null and clock.paused:
+		return
 	if asc != null and not asc.manual_time:
 		asc.advance_time(delta)
-	if (
-			brain != null
-			and brain.is_physics_processing()
-			and battle != null
-			and battle.clock != null
-			and not battle.clock.manual
-	):
+	if clock != null and not clock.manual and _brain_active():
 		brain.advance()
+
+
+func _brain_active() -> bool:
+	return brain != null and brain.is_physics_processing()
 
 
 func setup_from_scene(
@@ -282,8 +283,7 @@ func sync_asc_processing() -> void:
 	if team == Team.PLAYER:
 		set_physics_process(true)
 		return
-	var brain_active := brain != null and brain.is_physics_processing()
-	set_physics_process(brain_active or _active_effect_count > 0)
+	set_physics_process(_brain_active() or _active_effect_count > 0)
 
 
 func _connect_asc() -> void:

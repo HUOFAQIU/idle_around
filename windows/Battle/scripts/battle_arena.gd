@@ -3,7 +3,6 @@ extends Control
 
 signal battle_logged(line: String, color: Color)
 
-var paused: bool = false
 var _preview_weather_id: StringName = WeatherCatalog.CLEAR_WEATHER_ID
 
 @onready var view_3d: BattleView3D = %BattleView3D
@@ -21,26 +20,34 @@ func _ready() -> void:
 	game.init_game(view_3d.get_unit_material(), view_3d.height_at)
 	game.set_grass_audio_env(view_3d.is_grass_enabled(), view_3d.get_dirt_clearing_radius())
 	ui.init_ui(game, view_3d)
-	ui.toggle_pause_requested.connect(toggle_pause)
 	ui.toggle_weather_requested.connect(toggle_weather)
 	ui.reset_run_requested.connect(reset_run)
+	_connect_gbis_signals()
 
 
 func _process(delta: float) -> void:
+	var session := get_battle_session()
+	if session != null:
+		session.poll_auto_resume()
+
 	var active := is_visible_in_tree()
 	view_3d.sync_active(active)
 	if not active:
 		return
 
 	var rdt := minf(delta, 0.05)
-	game.set_paused(paused)
-	if not paused:
+	var sim_paused := is_battle_paused()
+	if not sim_paused:
 		game.step_sim(rdt)
 
 	view_3d.set_trample_targets(game.collect_trample_targets())
-	view_3d.step_visuals(rdt, paused)
+	view_3d.step_visuals(rdt, sim_paused)
 
-	ui.update_ui(rdt, paused, get_weather_label(), get_weather_tooltip())
+	ui.update_ui(rdt, sim_paused, get_weather_label(), get_weather_tooltip())
+
+
+func _exit_tree() -> void:
+	_disconnect_gbis_signals()
 
 
 func get_weather_label() -> String:
@@ -64,10 +71,39 @@ func get_weather_tooltip() -> String:
 	] if not def.description.is_empty() else def.display_name
 
 
-func toggle_pause() -> void:
-	paused = not paused
-	game.set_paused(paused)
-	game.play_ui_click()
+func is_battle_paused() -> bool:
+	var session := get_battle_session()
+	return session != null and session.is_paused()
+
+
+func _connect_gbis_signals() -> void:
+	if GBIS == null:
+		return
+	if not GBIS.adjustment_started.is_connected(_on_equipment_adjustment_started):
+		GBIS.adjustment_started.connect(_on_equipment_adjustment_started)
+	if not GBIS.adjustment_finished.is_connected(_on_equipment_adjustment_finished):
+		GBIS.adjustment_finished.connect(_on_equipment_adjustment_finished)
+
+
+func _disconnect_gbis_signals() -> void:
+	if GBIS == null:
+		return
+	if GBIS.adjustment_started.is_connected(_on_equipment_adjustment_started):
+		GBIS.adjustment_started.disconnect(_on_equipment_adjustment_started)
+	if GBIS.adjustment_finished.is_connected(_on_equipment_adjustment_finished):
+		GBIS.adjustment_finished.disconnect(_on_equipment_adjustment_finished)
+
+
+func _on_equipment_adjustment_started() -> void:
+	var session := get_battle_session()
+	if session != null:
+		session.on_equipment_adjustment_started()
+
+
+func _on_equipment_adjustment_finished(quick: bool) -> void:
+	var session := get_battle_session()
+	if session != null and (quick or session.is_adjusting()):
+		session.on_equipment_adjustment_finished()
 
 
 func toggle_weather() -> void:
@@ -88,13 +124,10 @@ func get_battle_session() -> BattleSession:
 
 
 func start_run(map_item: MapItemData = null) -> void:
-	paused = false
-	game.set_paused(false)
 	game.start_session(map_item)
 
 
 func stop_run() -> void:
-	paused = true
 	game.stop_session()
 
 
@@ -117,5 +150,8 @@ func apply_map_visuals(map_data: MapData) -> void:
 
 
 func reset_run() -> void:
+	var session := get_battle_session()
+	if session != null and session.is_adjusting():
+		return
 	game.reset_run()
 	game.play_ui_click()

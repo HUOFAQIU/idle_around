@@ -9,7 +9,6 @@
 [ext_resource type="Texture2D" uid="uid://bo7tv2dhky2g4" path="res://windows/Battle/assets/icons/flame.png" id="7_fn4jk"]
 [ext_resource type="Texture2D" uid="uid://23sk88nyppxq" path="res://windows/Battle/assets/icons/skull.png" id="8_vwtpn"]
 [ext_resource type="Texture2D" uid="uid://cdvihvs2gqf2j" path="res://windows/Battle/assets/icons/helm.png" id="9_k76y7"]
-[ext_resource type="Texture2D" uid="uid://dgunpmfbwnjar" path="res://windows/Battle/assets/icons/pause.png" id="10_ipuer"]
 [ext_resource type="Texture2D" uid="uid://bjqinqpjoda5i" path="res://windows/Battle/assets/icons/sound.png" id="11_fn4jk"]
 [ext_resource type="Script" uid="uid://bgsuanscecsyw" path="res://windows/Battle/view_3d/battle_view_3d.gd" id="22_v3d"]
 
@@ -222,12 +221,6 @@ offset_bottom = 22.0
 grow_horizontal = 0
 theme_override_constants/separation = 3
 
-[node name="PauseBtn" type="Button" parent="BattleHud/HudRoot/CtrlBox" unique_id=9554627]
-unique_name_in_owner = true
-layout_mode = 2
-focus_mode = 0
-icon = ExtResource("10_ipuer")
-
 [node name="MuteBtn" type="Button" parent="BattleHud/HudRoot/CtrlBox" unique_id=911681886]
 unique_name_in_owner = true
 layout_mode = 2
@@ -257,10 +250,10 @@ text = "PERF"
 
 [node name="ResetBtn" type="Button" parent="BattleHud/HudRoot/CtrlBox" unique_id=344168674]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(30, 0)
 layout_mode = 2
 focus_mode = 0
-text = "RST"
+tooltip_text = "立即使用最新装备重新开始当前地图"
+text = "重新开始战斗"
 
 [node name="PerfPlate" type="PanelContainer" parent="BattleHud/HudRoot" unique_id=1046652962]
 unique_name_in_owner = true

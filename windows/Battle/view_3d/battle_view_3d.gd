@@ -32,6 +32,7 @@ var _tex_height: Texture2DArray
 var _rig := PixelRig.new()
 var _grass_sys := BattleGrassSystem.new()
 var _weather_ctrl := BattleWeatherController.new()
+var _hover_outline := MonsterHoverOutline.new()
 
 var _screen_fade: float = 0.0
 var _initialized: bool = false
@@ -58,6 +59,7 @@ func initialize() -> void:
 
 	_rig.setup(sub_vp, cam, post_rect, true, PixelRig.DEFAULT_CAM_DIST)
 	_rig.set_dof_params(dof_enabled, dof_far_start, dof_far_range, dof_max_radius)
+	_hover_outline.setup(self, post_rect)
 
 	_grass_sys.setup(world, height_at, grass_spacing, grass_blade_size, dirt_clearing_radius)
 	_init_weather_controller()
@@ -68,6 +70,8 @@ func initialize() -> void:
 
 func sync_active(active: bool) -> void:
 	_rig.set_active(active)
+	if not active:
+		_hover_outline.clear()
 
 
 func get_default_view_height() -> float:
@@ -81,6 +85,7 @@ func step_visuals(rdt: float, paused: bool) -> void:
 	if not paused:
 		_screen_fade = minf(1.0, _screen_fade + rdt * 1.45)
 	_rig.sync_frame_uniforms()
+	_hover_outline.sync_sub_texel(_rig.sub_texel)
 	_weather_ctrl.update(rdt, paused, _screen_fade)
 
 
@@ -171,6 +176,7 @@ func toggle_dof() -> void:
 
 func set_post_pixel_enabled(enabled: bool) -> void:
 	_rig.set_post_pixel_enabled(enabled)
+	_hover_outline.resize(sub_vp.size, _rig.post_pixel_enabled)
 
 
 func is_post_pixel_enabled() -> bool:
@@ -185,8 +191,38 @@ func world_to_screen(world_pos: Vector3) -> Vector2:
 	return Vector2(sp.x / vp_sz.x * size.x, sp.y / vp_sz.y * size.y)
 
 
+func screen_to_ray(local_pos: Vector2) -> Dictionary:
+	if cam == null or sub_vp == null or size.x < 1.0 or size.y < 1.0:
+		return {}
+	var vp_sz := Vector2(sub_vp.size)
+	if vp_sz.x < 1.0 or vp_sz.y < 1.0:
+		return {}
+	var vp_pos := Vector2(local_pos.x / size.x * vp_sz.x, local_pos.y / size.y * vp_sz.y)
+	return {
+		"origin": cam.project_ray_origin(vp_pos),
+		"dir": cam.project_ray_normal(vp_pos),
+	}
+
+
+func set_hovered_enemy(unit: BattleUnit, pos_3d: Vector3) -> void:
+	_hover_outline.set_target(unit, pos_3d, cam, is_visible_in_tree())
+
+
+func clear_hovered_enemy() -> void:
+	_hover_outline.clear()
+
+
+func is_hover_outline_visible() -> bool:
+	return _hover_outline.is_visible()
+
+
+func get_hovered_enemy() -> BattleUnit:
+	return _hover_outline.target_unit()
+
+
 func _on_view_resized() -> void:
-	_rig.resize_to_display(size)
+	var vp_sz := _rig.resize_to_display(size)
+	_hover_outline.resize(vp_sz, _rig.post_pixel_enabled)
 
 
 func _init_weather_controller() -> void:

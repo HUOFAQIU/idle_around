@@ -117,16 +117,16 @@ func _face_hit_target(actor: BattleUnit, target: BattleUnit) -> void:
 			actor.swing = 1.0
 
 
+func _actor_origin_3d(actor: BattleUnit, fallback: Vector3) -> Vector3:
+	var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
+	return _to_3d.call(origin_unit.position) if origin_unit != null else fallback
+
+
 func _spawn_slam(
-		event: BattleEvent,
-		actor: BattleUnit,
-		cue_def: BattleCueDef,
-		pos3: Vector3,
-		hit_pos: Vector3
+		event: BattleEvent, actor: BattleUnit, cue_def: BattleCueDef, pos3: Vector3, hit_pos: Vector3
 ) -> void:
 	if int(event.fields.get("hit_index", 0)) == 0:
-		var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
-		var origin3: Vector3 = _to_3d.call(origin_unit.position) if origin_unit != null else pos3
+		var origin3 := _actor_origin_3d(actor, pos3)
 		var slam_radius := cue_def.radius
 		var ring_radius := float(event.fields.get("ring_radius", 0.0))
 		if cue_def.use_ring_radius and ring_radius > 0.0:
@@ -137,20 +137,9 @@ func _spawn_slam(
 
 
 func _spawn_bolt(
-		event: BattleEvent,
-		actor: BattleUnit,
-		cue_def: BattleCueDef,
-		pos3: Vector3,
-		hit_pos: Vector3
+		event: BattleEvent, actor: BattleUnit, cue_def: BattleCueDef, pos3: Vector3, hit_pos: Vector3
 ) -> void:
-	var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
-	var origin3: Vector3 = (
-			_to_3d.call(origin_unit.position) if origin_unit != null else pos3
-	) + Vector3(
-			0.0,
-			1.15,
-			0.0
-	)
+	var origin3 := _actor_origin_3d(actor, pos3) + Vector3(0.0, 1.15, 0.0)
 	_fx.spawn_bolt(origin3, hit_pos, cue_def.color, cue_def.duration)
 	_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 	if int(event.fields.get("hit_index", 0)) == 0:
@@ -158,15 +147,10 @@ func _spawn_bolt(
 
 
 func _spawn_thrust(
-		event: BattleEvent,
-		actor: BattleUnit,
-		cue_def: BattleCueDef,
-		pos3: Vector3,
-		hit_pos: Vector3
+		event: BattleEvent, actor: BattleUnit, cue_def: BattleCueDef, pos3: Vector3, hit_pos: Vector3
 ) -> void:
 	if int(event.fields.get("hit_index", 0)) == 0:
-		var origin_unit := actor if actor != null and is_instance_valid(actor) else _battle.player
-		var origin3: Vector3 = _to_3d.call(origin_unit.position) if origin_unit != null else pos3
+		var origin3 := _actor_origin_3d(actor, pos3)
 		var override_len: float = 0.0
 		var ring_radius := float(event.fields.get("ring_radius", 0.0))
 		if cue_def.use_ring_radius and ring_radius > 0.0:
@@ -176,15 +160,25 @@ func _spawn_thrust(
 	_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 
 
+func _spawn_axe_throw(
+		actor: BattleUnit, cue_def: BattleCueDef, hit_pos: Vector3, sc: float
+) -> void:
+	var is_player := (
+			actor != null and is_instance_valid(actor) and actor.team == BattleUnit.Team.PLAYER
+	)
+	var from_pos: Vector3 = (
+			_get_cast_origin.call(null)
+			if is_player and _get_cast_origin.is_valid()
+			else (_actor_origin_3d(actor, hit_pos) + Vector3(0.0, 0.95, 0.0))
+	)
+	_fx.spawn_axe_throw(from_pos, hit_pos, cue_def, clampf(sc, 0.85, 1.6))
+	_play_cue_sfx(cue_def, 0.84)
+
+
 func _play_hit_cue(
-		event: BattleEvent,
-		cue_def: BattleCueDef,
-		pos3: Vector3,
-		hit_pos: Vector3,
-		sc: float
+		event: BattleEvent, cue_def: BattleCueDef, pos3: Vector3, hit_pos: Vector3, sc: float
 ) -> void:
 	var actor := event.fields.get("actor_unit") as BattleUnit
-
 	match cue_def.kind:
 		BattleCueDef.Kind.CLAW_SLASH:
 			var dir := float(event.fields.get("direction", 1.0))
@@ -192,18 +186,14 @@ func _play_hit_cue(
 			_fx.spawn_claw_slash(hit_pos, dir, clampf(sc * 1.45 * rad_mult, 1.0, 2.4), cue_def.color)
 			_fx.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
 			_play_cue_sfx(cue_def)
+		BattleCueDef.Kind.AXE_THROW:
+			_spawn_axe_throw(actor, cue_def, hit_pos, sc)
 		BattleCueDef.Kind.GROUND_SLAM:
 			_spawn_slam(event, actor, cue_def, pos3, hit_pos)
-
-
 		BattleCueDef.Kind.LIGHTNING_BOLT:
 			_spawn_bolt(event, actor, cue_def, pos3, hit_pos)
-
-
 		BattleCueDef.Kind.TRIDENT_THRUST:
 			_spawn_thrust(event, actor, cue_def, pos3, hit_pos)
-
-
 		BattleCueDef.Kind.RING_PARTICLES, BattleCueDef.Kind.POISON_BUBBLES:
 			if _play_cue_style(pos3, hit_pos, sc, cue_def):
 				_play_cue_sfx(cue_def)
@@ -216,7 +206,6 @@ func _on_cast_fx(event: BattleEvent) -> void:
 	var target := _cast_target(event, actor)
 
 	var soul := event.fields.get("soul_data") as SoulData
-
 	var vessel := event.fields.get("vessel") as SoulVesselData
 	var kind := String(event.fields.get("cast_kind", "melee"))
 	var cue_tag := String(event.fields.get("cue_tag", ""))
@@ -224,14 +213,24 @@ func _on_cast_fx(event: BattleEvent) -> void:
 	var fallback_tint := raw_tint as Color if raw_tint is Color else CLEAR_COLOR
 	var tint := _resolve_cast_color(soul, cue_tag, fallback_tint)
 	var is_large := _notify_player_cast(soul, kind, tint, vessel)
-
 	var origin3: Vector3 = (
 			_get_cast_origin.call(vessel)
 			if _get_cast_origin.is_valid()
 			else (_to_3d.call(actor.position) + Vector3(0.0, 0.95, 0.0))
 	)
-	var melee_target := target if target != actor and cue_tag != "Cue.Combat.Lightning" else null
+	var melee_target := (
+			target if target != actor and not _should_skip_cast_streak(cue_tag) else null
+	)
 	_spawn_cast_trail(origin3, melee_target, tint, kind, is_large)
+
+
+func _should_skip_cast_streak(cue_tag: String) -> bool:
+	if cue_tag == "Cue.Combat.Lightning":
+		return true
+	if cue_tag.is_empty():
+		return false
+	var cue_def := BattleCuePresets.get_def(cue_tag)
+	return cue_def != null and cue_def.kind == BattleCueDef.Kind.AXE_THROW
 
 
 func _cast_target(event: BattleEvent, actor: BattleUnit) -> BattleUnit:
@@ -306,9 +305,9 @@ func _soul_cast_color(soul: SoulData) -> Color:
 	return CAST_DEFAULT
 
 
-func _play_cue_sfx(cue_def: BattleCueDef) -> void:
+func _play_cue_sfx(cue_def: BattleCueDef, pitch_mult: float = 1.0) -> void:
 	if not cue_def.sfx_name.is_empty():
-		_sfx.play(cue_def.sfx_name, cue_def.sfx_volume)
+		_sfx.play(cue_def.sfx_name, cue_def.sfx_volume, pitch_mult)
 
 
 func _play_cue_style(pos3: Vector3, hit_pos: Vector3, sc: float, cue_def: BattleCueDef) -> bool:

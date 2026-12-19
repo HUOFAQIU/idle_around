@@ -97,6 +97,10 @@ static func is_cooldown_line(line: String) -> bool:
 	return line.begins_with("(") and line.ends_with("秒 )")
 
 
+static func is_click_line(line: String) -> bool:
+	return line.begins_with("<") and line.ends_with(">")
+
+
 static func escape_bbcode(text: String) -> String:
 	const OPEN_PLACEHOLDER : String = "\u0001"
 	const CLOSE_PLACEHOLDER : String = "\u0002"
@@ -107,7 +111,7 @@ static func escape_bbcode(text: String) -> String:
 static func _append_line_runs(runs: Array[Run], line: String) -> void:
 	if is_separator_line(line):
 		runs.append(Run.new(line, SEPARATOR_COLOR))
-	elif is_cooldown_line(line):
+	elif is_cooldown_line(line) or is_click_line(line):
 		_append_keyword_runs(runs, line, true)
 	elif line.begins_with(CRIT_PREFIX):
 		runs.append(Run.new(line, GameColors.CRIT))

@@ -7,6 +7,7 @@ var slots: Array[SoulSlot] = []
 var abilities: Array[AutoCastAbility] = []
 var runtimes: Array[SoulRuntime] = []
 var event_runners: Array[SoulEventRunner] = []
+var _event_states: Array[SoulEventRunner.SharedState] = []
 
 
 static func collect_passive_effects(soul_list: Array[SoulData]) -> Array[CombatEffectDef]:
@@ -87,6 +88,21 @@ func clear() -> void:
 	abilities.clear()
 	runtimes.clear()
 	event_runners.clear()
+	_event_states.clear()
+
+
+func reset_event_locks() -> void:
+	for st in _event_states:
+		if st != null:
+			st.reset_activation_lock()
+
+
+func advance_event_locks(base_units: int) -> void:
+	if base_units <= 0:
+		return
+	for st in _event_states:
+		if st != null:
+			st.advance_activation_lock(base_units)
 
 
 func _create_abilities() -> void:
@@ -152,6 +168,7 @@ func _create_runtimes() -> void:
 
 func _create_event_runners() -> void:
 	event_runners.clear()
+	_event_states.clear()
 	var pending: Array[Dictionary] = []
 	for i in runtimes.size():
 		var runtime := runtimes[i]
@@ -185,6 +202,7 @@ func _create_event_runners() -> void:
 		var hook := item["hook"] as Dictionary
 		var source_index := int(item["index"])
 		var shared_state := SoulEventRunner.SharedState.new()
+		_event_states.append(shared_state)
 		for tag in item["events"]:
 			var runner := SoulEventRunner.new(
 					hook,

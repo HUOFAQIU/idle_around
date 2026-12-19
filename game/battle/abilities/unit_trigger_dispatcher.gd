@@ -30,6 +30,40 @@ static func dispatch_self_event(
 	owner.asc.send_gameplay_event(event_tag, payload)
 
 
+static func dispatch_enemy_clicked(
+		battle: BattleManager,
+		target_enemy: BattleUnit,
+		parent_trace: CombatTrace = null
+) -> bool:
+	if not _can_dispatch_enemy_click(battle, target_enemy):
+		return false
+	var player := battle.player
+	var trace := (
+			parent_trace
+			if parent_trace != null
+			else CombatTrace.new("event:EnemyClicked", null)
+	)
+	dispatch_self_event(player, SoulEvents.ENEMY_CLICKED, target_enemy, trace)
+	return true
+
+
+static func _can_dispatch_enemy_click(battle: BattleManager, target_enemy: BattleUnit) -> bool:
+	if battle == null or not battle.is_running:
+		return false
+	var player := battle.player
+	if not _is_valid_click_player(player):
+		return false
+	if target_enemy == null or not is_instance_valid(target_enemy) or target_enemy.is_dead:
+		return false
+	return target_enemy.team != player.team
+
+
+static func _is_valid_click_player(player: BattleUnit) -> bool:
+	if player == null or player.is_dead or player.asc == null or player.soul_loadout == null:
+		return false
+	return player.soul_loadout.has_trigger(SoulEvents.ENEMY_CLICKED)
+
+
 static func dispatch_enemy_killed(battle: BattleManager, dead_unit: BattleUnit) -> void:
 	if battle == null or not battle.is_running or dead_unit == null:
 		return

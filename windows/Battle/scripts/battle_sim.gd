@@ -195,6 +195,22 @@ func get_player_hp_bar_height() -> float:
 	return _presenter.get_player_hp_bar_height()
 
 
+func pick_enemy_at_ray(ray_origin: Vector3, ray_dir: Vector3) -> BattleUnit:
+	return _presenter.pick_enemy_at_ray(_active_battle(), ray_origin, ray_dir)
+
+
+func get_unit_pos_3d(unit: BattleUnit) -> Vector3:
+	if unit == null or not is_instance_valid(unit):
+		return Vector3.ZERO
+	return _presenter.unit_pos_3d(unit)
+
+
+func click_enemy(enemy: BattleUnit) -> bool:
+	if is_paused():
+		return false
+	return UnitTriggerDispatcher.dispatch_enemy_clicked(_active_battle(), enemy)
+
+
 func reset_run(silent: bool = false) -> void:
 	_presenter.reset_visuals(silent)
 	_reset_local_state(_map_item == null)

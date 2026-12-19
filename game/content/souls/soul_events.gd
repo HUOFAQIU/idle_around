@@ -11,6 +11,7 @@ const SELF_USED: StringName = &"Event.Combat.SelfUsed"
 const BATTLE_STARTED: StringName = &"Event.Battle.Started"
 const WEATHER_CHANGED: StringName = &"Event.Weather.Changed"
 const WEATHER_TICKED: StringName = &"Event.Weather.Ticked"
+const ENEMY_CLICKED: StringName = &"Event.Input.EnemyClicked"
 const UNIT_MOVED: StringName = GameplayTags.Event_Movement_UnitMoved
 const HEALTH_BELOW_PERCENT: StringName = GameplayTags.Event_Health_BelowPercent
 const SOUL_USED: StringName = GameplayTags.Event_Combat_SoulUsed
@@ -127,6 +128,12 @@ const EVENT_SPECS: Array[Dictionary] = [
 		"label": "天气脉动",
 		"ability_tag": &"Skill.Trigger.WeatherTick",
 		"global_listener": true,
+	},
+	{
+		"tag": ENEMY_CLICKED,
+		"label": "点击怪物",
+		"ability_tag": &"Skill.Trigger.EnemyClicked",
+		"global_listener": false,
 	},
 ]
 

@@ -152,6 +152,46 @@ func unit_pos_3d(u: BattleUnit) -> Vector3:
 	return Vector3(x, u.cached_ground_y, z)
 
 
+func pick_enemy_at_ray(
+		battle: BattleManager,
+		ray_origin: Vector3,
+		ray_dir: Vector3
+) -> BattleUnit:
+	if battle == null or ray_dir.length_squared() <= 0.0001:
+		return null
+	var dir := ray_dir.normalized()
+	var best: BattleUnit = null
+	var best_t: float = INF
+	for u in battle.enemies:
+		if u == null or u.is_dead:
+			continue
+		var t := _ray_hit_unit(u, ray_origin, dir)
+		if t >= 0.0 and t < best_t:
+			best_t = t
+			best = u
+	return best
+
+
+func _ray_hit_unit(u: BattleUnit, ray_origin: Vector3, ray_dir: Vector3) -> float:
+	var pos := unit_pos_3d(u)
+	var center := pos + Vector3(0.0, maxf(u.hit_height * 0.5, 0.35), 0.0)
+	var radius := maxf(
+			u.body_radius * BattleSpace.LOGIC_TO_3D_SCALE * 1.15,
+			maxf(u.hit_height * 0.52, 0.45)
+	)
+	var oc := ray_origin - center
+	var b := oc.dot(ray_dir)
+	var c := oc.dot(oc) - radius * radius
+	var disc := b * b - c
+	if disc < 0.0:
+		return -1.0
+	var sqrt_d := sqrt(disc)
+	var t := -b - sqrt_d
+	if t < 0.0:
+		t = -b + sqrt_d
+	return t if t >= 0.0 else -1.0
+
+
 func step_unit_visuals(battle: BattleManager, dt: float, paused: bool) -> void:
 	if battle == null:
 		return

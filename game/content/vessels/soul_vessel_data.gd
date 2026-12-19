@@ -34,6 +34,8 @@ func resolve_mesh_3d() -> Mesh:
 
 func make_instance() -> ItemData:
 	var copy := duplicate() as SoulVesselData
+	copy.stat_bonuses = stat_bonuses.duplicate(true)
+	copy.tooltip_blocks = tooltip_blocks.duplicate()
 	copy.contents = copy._clone_contents_from(contents)
 	return copy
 

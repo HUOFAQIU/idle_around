@@ -32,6 +32,10 @@
         "path": "souls/du_ya/du_ya_soul.gd"
       },
       {
+        "id": "fei_fu_soul",
+        "path": "souls/fei_fu/fei_fu_soul.gd"
+      },
+      {
         "id": "jian_ya_soul",
         "path": "souls/jian_ya/jian_ya_soul.gd"
       },
@@ -146,6 +150,10 @@
       {
         "tag": "Cue.Combat.ArrowHit",
         "scene": "cues/arrow_hit.tres"
+      },
+      {
+        "tag": "Cue.Combat.AxeSlash",
+        "scene": "cues/axe_slash.tres"
       },
       {
         "tag": "Cue.Combat.TridentThrust",

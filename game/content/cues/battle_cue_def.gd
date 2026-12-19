@@ -9,6 +9,7 @@ enum Kind {
 	LIGHTNING_BOLT = 3,
 	TRIDENT_THRUST = 4,
 	POISON_BUBBLES = 5,
+	AXE_THROW = 6,
 }
 
 const DEFAULT_SPARK_COLOR := Color(2.4, 1.7, 0.6, 1.0)

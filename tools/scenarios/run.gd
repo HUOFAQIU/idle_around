@@ -21,6 +21,7 @@ const CASES: Array[GDScript] = [
 	preload("res://tools/scenarios/cases/battle_event_ports.gd"),
 	preload("res://tools/scenarios/cases/battle_unified_runtime.gd"),
 	preload("res://tools/scenarios/cases/battle_bing_cha_ji.gd"),
+	preload("res://tools/scenarios/cases/battle_fei_fu.gd"),
 	preload("res://tools/scenarios/cases/battle_damage_numbers.gd"),
 	preload("res://tools/scenarios/cases/battle_weather_system.gd"),
 	preload("res://tools/scenarios/cases/loot_pipeline.gd"),

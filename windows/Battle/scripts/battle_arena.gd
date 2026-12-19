@@ -23,6 +23,7 @@ func _ready() -> void:
 	ui.toggle_weather_requested.connect(toggle_weather)
 	ui.reset_run_requested.connect(reset_run)
 	ui.resume_battle_requested.connect(resume_run)
+	view_3d.gui_input.connect(_on_view_3d_gui_input)
 	_connect_inventory_signals()
 
 
@@ -42,6 +43,7 @@ func _process(delta: float) -> void:
 
 	view_3d.set_trample_targets(game.collect_trample_targets())
 	view_3d.step_visuals(rdt, sim_paused)
+	_update_hover_enemy(sim_paused)
 
 	ui.update_ui(rdt, sim_paused, get_weather_label(), get_weather_tooltip())
 
@@ -142,6 +144,7 @@ func start_run(map_item: MapItemData = null) -> void:
 
 
 func stop_run() -> void:
+	view_3d.clear_hovered_enemy()
 	game.stop_session()
 
 
@@ -172,7 +175,57 @@ func reset_run() -> void:
 	):
 		return
 	game.reset_run()
+	view_3d.clear_hovered_enemy()
 	game.play_ui_click()
+
+
+func _can_interact_arena(sim_paused: bool) -> bool:
+	if sim_paused or game == null or view_3d == null or game.get_enemy_count() <= 0:
+		return false
+	if Inventory != null and Inventory.drag_controller != null:
+		if Inventory.drag_controller.is_dragging():
+			return false
+	return true
+
+
+func _pick_enemy_at_local_pos(local_pos: Vector2) -> BattleUnit:
+	if not Rect2(Vector2.ZERO, view_3d.size).has_point(local_pos):
+		return null
+	var ray := view_3d.screen_to_ray(local_pos)
+	if ray.is_empty():
+		return null
+	return game.pick_enemy_at_ray(ray["origin"] as Vector3, ray["dir"] as Vector3)
+
+
+func _update_hover_enemy(sim_paused: bool) -> void:
+	if not _can_interact_arena(sim_paused):
+		view_3d.clear_hovered_enemy()
+		return
+	var vp := get_viewport()
+	if vp == null or vp.gui_get_hovered_control() != view_3d:
+		view_3d.clear_hovered_enemy()
+		return
+	var enemy := _pick_enemy_at_local_pos(view_3d.get_local_mouse_position())
+	if enemy == null:
+		view_3d.clear_hovered_enemy()
+		return
+	view_3d.set_hovered_enemy(enemy, game.get_unit_pos_3d(enemy))
+
+
+func _on_view_3d_gui_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var mb := event as InputEventMouseButton
+	if not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if not _can_interact_arena(is_battle_paused()):
+		return
+	var enemy := _pick_enemy_at_local_pos(mb.position)
+	if enemy == null:
+		view_3d.clear_hovered_enemy()
+		return
+	view_3d.set_hovered_enemy(enemy, game.get_unit_pos_3d(enemy))
+	game.click_enemy(enemy)
 
 
 func resume_run() -> void:

@@ -8,6 +8,7 @@ const BOLT_LIGHT := Color(0.59, 0.74, 1.0)
 const ICE_LIGHT := Color(0.38, 0.90, 1.0)
 const POISON_LIGHT := Color(0.60, 1.0, 0.29)
 const SLAM_LIGHT := Color(1.0, 0.67, 0.32)
+const AXE_LIGHT := Color(1.0, 0.76, 0.36)
 const SLAM_SHADER := preload("res://windows/Battle/shaders/ground_slam_3d.gdshader")
 const SLAM_ROCK_COLOR := Color(0.58, 0.44, 0.30, 1.0)
 const SLAM_DUST_COLOR := Color(0.94, 0.78, 0.48, 0.95)
@@ -16,6 +17,7 @@ var _particles := FxParticlesPool.new()
 var _rings := FxRingsPool.new()
 var _slams := FxRingsPool.new()
 var _slashes := FxSlashesPool.new()
+var _axes := FxAxePool.new()
 var _thrusts := FxThrustsPool.new()
 var _bolts := FxBoltsPool.new()
 var _loot := FxLootPool.new()
@@ -28,6 +30,7 @@ func init(owner: Node3D) -> void:
 	_rings.init(owner)
 	_slams.init(owner, SLAM_SHADER)
 	_slashes.init(owner)
+	_axes.init(owner)
 	_thrusts.init(owner)
 	_bolts.init(owner)
 	_loot.init(owner, _rings)
@@ -62,6 +65,7 @@ func clear() -> void:
 	_rings.clear()
 	_slams.clear()
 	_slashes.clear()
+	_axes.clear()
 	_thrusts.clear()
 	_bolts.clear()
 	_loot.clear()
@@ -197,6 +201,19 @@ func spawn_claw_slash(
 	_slashes.spawn(pos, direction, scale, col)
 
 
+func spawn_axe_throw(
+		from_pos: Vector3,
+		hit_pos: Vector3,
+		cue: BattleCueDef,
+		scale_mult: float = 1.0
+) -> void:
+	_axes.spawn(from_pos, hit_pos, cue, scale_mult)
+
+
+func _on_axe_impact(hit_pos: Vector3) -> void:
+	_flash(hit_pos + Vector3.UP * 0.35, AXE_LIGHT, 1.25, 2.2, 0.14)
+
+
 func spawn_shatter(pos: Vector3, sc: float, col: Color, dir: Vector3) -> void:
 	_particles.spawn_shatter(pos, sc, col, dir)
 
@@ -206,6 +223,7 @@ func spawn_loot_drop(pos: Vector3, target_pos: Vector3, col: Color, importance: 
 
 
 func step(dt: float, height_fn: Callable) -> void:
+	_axes.step(dt, _particles, _on_axe_impact)
 	_step_lights(dt)
 	_particles.step_debris(dt, height_fn)
 	var sc := _particles.step_sparks_begin(dt)

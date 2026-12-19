@@ -5,6 +5,7 @@ const CHARACTER_PATHS: Array[String] = [
 	"res://game/content/characters/characters/little_nun.tres",
 	"res://game/content/characters/characters/rabbit.tres",
 	"res://game/content/characters/characters/wolf_warrior.tres",
+	"res://game/content/characters/characters/san.tres",
 ]
 
 static var _cache: Array[CharacterDefinition] = []

@@ -40,6 +40,19 @@ func threshold_ratio() -> float:
 	return float(hook.get("threshold_ratio", 0.5))
 
 
+func activation_lock_units() -> int:
+	if hook.has("activation_lock_units"):
+		return maxi(int(hook["activation_lock_units"]), 0)
+	var use_lock := bool(hook.get("use_activation_lock", trigger_event_tag == SoulEvents.ENEMY_CLICKED))
+	return ChargedAbility.ACTIVATION_LOCK_UNITS if use_lock else 0
+
+
+func activation_lock_seconds() -> float:
+	if state == null:
+		return 0.0
+	return float(state.activation_lock_units) / float(ChargedAbility.UNITS_PER_SECOND)
+
+
 func _activate_ability() -> bool:
 	if not _can_fire():
 		return false
@@ -59,8 +72,7 @@ func _activate_ability() -> bool:
 	state.is_executing = true
 	state.last_root_trace_id = parent_trace.root_id
 	state.run_count += 1
-	if once_per_battle():
-		state.fired = true
+	_mark_triggered()
 
 	var battle := owner_unit.battle
 	var label := _label()
@@ -100,7 +112,17 @@ func _can_fire() -> bool:
 		return false
 	if once_per_battle() and state.fired:
 		return false
+	if activation_lock_units() > 0 and state.activation_lock_units > 0:
+		return false
 	return true
+
+
+func _mark_triggered() -> void:
+	var lock := activation_lock_units()
+	if lock > 0:
+		state.activation_lock_units = lock
+	if once_per_battle():
+		state.fired = true
 
 
 func _record_trigger(
@@ -137,7 +159,8 @@ func _conditions_match(payload: Dictionary) -> bool:
 		GameplayTags.Event_Combat_FreezeApplied, \
 				GameplayTags.Event_Combat_SlowApplied, \
 				GameplayTags.Event_Combat_SluggishApplied, \
-				GameplayTags.Event_Movement_UnitMoved:
+				GameplayTags.Event_Movement_UnitMoved, \
+				SoulEvents.ENEMY_CLICKED:
 			if not (payload.get("target") is BattleUnit):
 				return false
 	return true
@@ -239,3 +262,11 @@ class SharedState:
 	var run_count: int = 0
 	var is_executing: bool = false
 	var last_root_trace_id: int = -1
+	var activation_lock_units: int = 0
+
+	func advance_activation_lock(base_units: int) -> void:
+		if activation_lock_units > 0 and base_units > 0:
+			activation_lock_units = maxi(activation_lock_units - base_units, 0)
+
+	func reset_activation_lock() -> void:
+		activation_lock_units = 0

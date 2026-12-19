@@ -47,6 +47,8 @@ func begin_charge() -> void:
 		if charged:
 			charged.reset_charge()
 			charged.reset_activation_lock()
+	if unit != null and unit.soul_loadout != null:
+		unit.soul_loadout.reset_event_locks()
 
 
 func request_activation(ability: ChargedAbility, trace: CombatTrace = null) -> void:
@@ -234,6 +236,8 @@ func _advance_charges(base_units: int, frozen: bool) -> void:
 		if not frozen and not charged.is_frozen():
 			charged.advance_charge(base_units)
 		charged.advance_status(base_units)
+	if unit != null and unit.soul_loadout != null:
+		unit.soul_loadout.advance_event_locks(base_units)
 
 
 func _activate_ready_abilities() -> bool:
@@ -290,6 +294,8 @@ func _flush_deferred_units() -> void:
 		charged.advance_activation_lock(units)
 		charged.advance_charge(units)
 		charged.advance_status(units)
+	if unit != null and unit.soul_loadout != null:
+		unit.soul_loadout.advance_event_locks(units)
 
 
 func mark_dirty() -> void:

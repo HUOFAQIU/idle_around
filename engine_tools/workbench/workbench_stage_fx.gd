@@ -43,6 +43,8 @@ func spawn_impact_preview(
 			_spawn_bolt_preview(cue_def, origin3, hit_pos, subject_hh, on_subject)
 		BattleCueDef.Kind.TRIDENT_THRUST:
 			_spawn_thrust_preview(cue_def, origin3, target_pos, hit_pos, on_subject)
+		BattleCueDef.Kind.AXE_THROW:
+			_spawn_axe_preview(cue_def, origin3, hit_pos, on_subject)
 		BattleCueDef.Kind.POISON_BUBBLES:
 			var p_scale := (
 					renderer.current_visual_scale()
@@ -74,6 +76,7 @@ func spawn_cast_preview(
 			or cue_def.kind == BattleCueDef.Kind.GROUND_SLAM
 			or cue_def.kind == BattleCueDef.Kind.LIGHTNING_BOLT
 			or cue_def.kind == BattleCueDef.Kind.TRIDENT_THRUST
+			or cue_def.kind == BattleCueDef.Kind.AXE_THROW
 	):
 		pool.spawn_cast_motes(cast_origin, cast_tint * 1.35, 4)
 	else:
@@ -107,6 +110,21 @@ func _spawn_thrust_preview(
 	var thrust_to := target_pos if not on_subject else origin3
 	pool.spawn_trident_thrust(thrust_from, thrust_to, cue_def)
 	pool.spawn_sparks(hit_pos, cue_def.spark_count, cue_def.spark_color, cue_def.spark_speed)
+
+
+func _spawn_axe_preview(
+		cue_def: BattleCueDef,
+		origin3: Vector3,
+		hit_pos: Vector3,
+		on_subject: bool
+) -> void:
+	var from_pos := (
+			renderer.current_cast_origin(origin3)
+			if not on_subject
+			else (renderer.dummy_pos + Vector3(0.0, renderer.dummy_hit_height(), 0.0))
+	)
+	var sc := renderer.dummy_visual_scale() if not on_subject else renderer.current_visual_scale()
+	pool.spawn_axe_throw(from_pos, hit_pos, cue_def, clampf(sc, 0.85, 1.6))
 
 
 func spawn_ring_preview(
